@@ -4,7 +4,6 @@
   "app/src/main/java/com/jestk/browser/engine/WebViewPool.kt": 648,
   "app/src/main/java/com/jestk/browser/engine/download/HoriDownloadManager.kt": 551,
   "app/src/main/java/com/jestk/browser/ui/navigation/TabStripDragState.kt": 940,
-  "app/src/main/java/com/jestk/browser/ui/overlays/SearchEngineCarousel.kt": 821,
   "app/src/main/java/com/jestk/browser/ui/overlays/SearchEngineReorderList.kt": 707,
   "app/src/main/java/com/jestk/browser/ui/overlays/SearchOverlay.kt": 563,
   "app/src/main/java/com/jestk/browser/ui/screens/DownloadsScreen.kt": 654
