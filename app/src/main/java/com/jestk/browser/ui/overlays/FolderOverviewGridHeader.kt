@@ -128,6 +128,8 @@ internal fun computeStickyHeaderStateFromBounds(
 
 /**
  * Computes bounding rectangle of an expanded folder's member items for drawing the underlay.
+ * [contentOriginY] is the grid's top content padding: item offsets exclude it, but the underlay is
+ * drawn in the grid container's coordinates.
  */
 internal fun calculateFolderUnderlayBounds(
     visibleItems: List<LazyGridItemInfo>,
@@ -135,12 +137,14 @@ internal fun calculateFolderUnderlayBounds(
     gridWidth: Float,
     horizontalMarginPx: Float = 0f,
     verticalPaddingPx: Float = 0f,
+    contentOriginY: Float = 0f,
 ): FolderUnderlayBounds? = calculateFolderUnderlayBoundsFromBounds(
     visibleItems = visibleItems.map { GridItemBounds(it.key, it.offset, it.size) },
     folderTabKeys = folderTabKeys,
     gridWidth = gridWidth,
     horizontalMarginPx = horizontalMarginPx,
     verticalPaddingPx = verticalPaddingPx,
+    contentOriginY = contentOriginY,
 )
 
 internal fun calculateFolderUnderlayBoundsFromBounds(
@@ -149,14 +153,15 @@ internal fun calculateFolderUnderlayBoundsFromBounds(
     gridWidth: Float,
     horizontalMarginPx: Float = 0f,
     verticalPaddingPx: Float = 0f,
+    contentOriginY: Float = 0f,
 ): FolderUnderlayBounds? {
     val memberItems = visibleItems.filter { it.key in folderTabKeys }
     if (memberItems.isEmpty()) return null
 
     val minX = horizontalMarginPx
     val maxX = gridWidth - horizontalMarginPx
-    val minY = memberItems.minOf { it.offset.y } - verticalPaddingPx
-    val maxY = memberItems.maxOf { it.offset.y + it.size.height } + verticalPaddingPx
+    val minY = memberItems.minOf { it.offset.y } + contentOriginY - verticalPaddingPx
+    val maxY = memberItems.maxOf { it.offset.y + it.size.height } + contentOriginY + verticalPaddingPx
     return FolderUnderlayBounds(minX = minX, minY = minY, maxX = maxX, maxY = maxY)
 }
 

@@ -213,6 +213,7 @@ fun TabOverviewGrid(
                                         gridWidth = size.width,
                                         horizontalMarginPx = 10.dp.toPx(),
                                         verticalPaddingPx = 6.dp.toPx(),
+                                        contentOriginY = TAB_OVERVIEW_GRID_TOP_PADDING.toPx(),
                                     ) ?: continue
 
                                     val cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx())

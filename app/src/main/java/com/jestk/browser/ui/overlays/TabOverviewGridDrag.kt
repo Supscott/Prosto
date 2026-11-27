@@ -182,18 +182,15 @@ internal class TabOverviewReorderState(
         val state = gridState ?: return
         val info = state.layoutInfo
         val ghostCenterY = ghostTopLeft.y + ghostSize.height / 2f
-        val viewportTop = info.viewportStartOffset.toFloat()
-        val viewportBottom = info.viewportEndOffset.toFloat()
-        val zone = edgeZonePx.coerceAtLeast(1f)
-
         autoScrollVelocity =
-            when {
-                ghostCenterY < viewportTop + zone ->
-                    -maxScrollPxPerSecond * ((viewportTop + zone - ghostCenterY) / zone).coerceIn(0f, 1f)
-                ghostCenterY > viewportBottom - zone ->
-                    maxScrollPxPerSecond * ((ghostCenterY - (viewportBottom - zone)) / zone).coerceIn(0f, 1f)
-                else -> 0f
-            }
+            overviewAutoScrollVelocity(
+                ghostCenterY = ghostCenterY,
+                viewportStartOffset = info.viewportStartOffset,
+                viewportEndOffset = info.viewportEndOffset,
+                contentOriginY = contentOrigin.y,
+                zonePx = edgeZonePx,
+                maxPxPerSecond = maxScrollPxPerSecond,
+            )
 
         if (autoScrollVelocity == 0f) {
             autoScrollJob?.cancel()
