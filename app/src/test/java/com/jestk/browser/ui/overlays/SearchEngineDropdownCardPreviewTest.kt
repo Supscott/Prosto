@@ -1,8 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,23 +10,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.CoilPreviewRule
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.util.VibrationFeedback
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,11 +35,13 @@ class SearchEngineDropdownCardPreviewTest {
 
     @Test
     fun renderSearchEngineDropdownCardPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        val outputFile = renderComposePreview(
+            "search_engine_dropdown_card_preview.png",
+            width = 560,
+            height = 800,
+            coil = coil,
+            settleMainLooper = true,
+            content = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -128,37 +125,14 @@ class SearchEngineDropdownCardPreviewTest {
                         }
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-        Thread.sleep(200)
-        org.robolectric.shadows.ShadowLooper.idleMainLooper()
-
-        val width = 560
-        val height = 800
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        coil.awaitIdle(composeView, width, height)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/search_engine_dropdown_card_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
         assertTrue(outputFile.exists())
     }
 
     @Test
     fun renderSearchEngineDropdownCardDragPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
+        val screenDensity = RuntimeEnvironment.getApplication().resources.displayMetrics.density
 
         val dummyVibration = object : VibrationFeedback {
             override fun tick() {}
@@ -167,27 +141,32 @@ class SearchEngineDropdownCardPreviewTest {
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
 
         val lightDragState = SearchEngineReorderState(
-            slotHeightPx = 48f * activity.resources.displayMetrics.density,
+            slotHeightPx = 48f * screenDensity,
             coroutineScope = scope,
             vibration = dummyVibration,
             onReorder = {}
         ).apply {
             onDragStart(0)
-            onDrag(26f * activity.resources.displayMetrics.density, SearchEngine.DEFAULT_ENGINES.size)
+            onDrag(26f * screenDensity, SearchEngine.DEFAULT_ENGINES.size)
         }
 
         val darkDragState = SearchEngineReorderState(
-            slotHeightPx = 48f * activity.resources.displayMetrics.density,
+            slotHeightPx = 48f * screenDensity,
             coroutineScope = scope,
             vibration = dummyVibration,
             onReorder = {}
         ).apply {
             onDragStart(0)
-            onDrag(56f * activity.resources.displayMetrics.density, SearchEngine.DEFAULT_ENGINES.size)
+            onDrag(56f * screenDensity, SearchEngine.DEFAULT_ENGINES.size)
         }
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        val outputFile = renderComposePreview(
+            "search_engine_dropdown_drag_preview.png",
+            width = 560,
+            height = 450,
+            coil = coil,
+            settleMainLooper = true,
+            content = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -235,30 +214,8 @@ class SearchEngineDropdownCardPreviewTest {
                         }
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-        Thread.sleep(200)
-        org.robolectric.shadows.ShadowLooper.idleMainLooper()
-
-        val width = 560
-        val height = 450
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        coil.awaitIdle(composeView, width, height)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/search_engine_dropdown_drag_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
         assertTrue(outputFile.exists())
     }
 }

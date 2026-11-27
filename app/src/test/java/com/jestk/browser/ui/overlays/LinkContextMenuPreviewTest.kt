@@ -1,8 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,16 +8,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jestk.browser.testing.renderComposePreview
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -28,11 +22,11 @@ class LinkContextMenuPreviewTest {
 
     @Test
     fun renderLinkContextMenuPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        renderComposePreview(
+            "link_context_menu_preview.png",
+            width = 440,
+            height = 1200,
+            content = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -46,26 +40,7 @@ class LinkContextMenuPreviewTest {
                     Text("Dark Theme", fontSize = 13.sp, color = Color.White)
                     LinkContextMenuDarkPreview()
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-
-        val width = 440
-        val height = 1200
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/link_context_menu_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
     }
 }

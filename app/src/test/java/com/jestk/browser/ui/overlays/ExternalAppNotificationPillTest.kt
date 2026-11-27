@@ -1,8 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,18 +8,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.domain.model.ExternalAppPrompt
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -30,9 +24,6 @@ class ExternalAppNotificationPillTest {
 
     @Test
     fun renderExternalAppNotificationPillPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val samplePrompt = ExternalAppPrompt(
             id = "test_prompt_1",
             tabId = "tab_1",
@@ -53,8 +44,11 @@ class ExternalAppNotificationPillTest {
             domain = "com.example.app"
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        val outputFile = renderComposePreview(
+            "outputs/roborazzi/external_app_notification_pill.png",
+            width = 420,
+            height = 450,
+            content = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -89,29 +83,8 @@ class ExternalAppNotificationPillTest {
                         )
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-
-        val width = 420
-        val height = 450
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bitmap)
-        composeView.draw(canvas)
-
-        val outputDir = File("build/outputs/roborazzi")
-        if (!outputDir.exists()) outputDir.mkdirs()
-        val outputFile = File(outputDir, "external_app_notification_pill.png")
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
 
         assert(outputFile.exists() && outputFile.length() > 0)
     }

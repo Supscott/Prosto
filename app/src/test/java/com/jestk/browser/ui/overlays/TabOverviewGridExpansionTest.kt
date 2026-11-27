@@ -1,7 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.graphics.Bitmap
-import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -28,17 +25,16 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -593,9 +589,6 @@ class TabOverviewGridExpansionTest {
 
     @Test
     fun renderTabOverviewGridExpansionPreviews() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val folder = TabFolder(
             id = "f1",
             title = "Work & Research",
@@ -608,8 +601,11 @@ class TabOverviewGridExpansionTest {
             Tab(id = "4", url = "https://duckduckgo.com", title = "DuckDuckGo", folderId = null),
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        val outputFile = renderComposePreview(
+            "reports/previews/TabOverviewGridExpansionTest.png",
+            width = 440,
+            height = 1100,
+            content = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -637,43 +633,14 @@ class TabOverviewGridExpansionTest {
                         }
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-
-        val width = 440
-        val height = 1100
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+            },
         )
-        composeView.layout(0, 0, width, height)
 
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputDir = File("build/reports/previews")
-        outputDir.mkdirs()
-        val outputFile = File(outputDir, "TabOverviewGridExpansionTest.png")
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-
-        val buildDir = File("build")
-        buildDir.mkdirs()
-        val buildOutputFile = File(buildDir, "tab_overview_grid_expansion_preview.png")
-        FileOutputStream(buildOutputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
+        val buildOutputFile = outputFile.copyTo(File("build/tab_overview_grid_expansion_preview.png"), overwrite = true)
 
         val rootBuildDir = File("../build")
         if (rootBuildDir.exists() || File("..").isDirectory) {
-            rootBuildDir.mkdirs()
-            val rootBuildOutputFile = File(rootBuildDir, "tab_overview_grid_expansion_preview.png")
-            FileOutputStream(rootBuildOutputFile).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            }
+            outputFile.copyTo(File(rootBuildDir, "tab_overview_grid_expansion_preview.png"), overwrite = true)
         }
 
         assertThat(outputFile.exists()).isTrue()

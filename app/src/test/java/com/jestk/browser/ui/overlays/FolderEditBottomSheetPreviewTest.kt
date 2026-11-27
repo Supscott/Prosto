@@ -1,7 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.graphics.Bitmap
-import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -25,15 +22,14 @@ import androidx.compose.ui.unit.sp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -180,11 +176,11 @@ class FolderEditBottomSheetPreviewTest {
 
     @Test
     fun renderFolderEditBottomSheetPreviews() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        val outputFile = renderComposePreview(
+            "reports/previews/FolderEditBottomSheetPreviewTest.png",
+            width = 440,
+            height = 1100,
+            content = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -198,35 +194,9 @@ class FolderEditBottomSheetPreviewTest {
                     Text("Dark Theme - Edit", fontSize = 13.sp, color = Color.White)
                     FolderEditBottomSheetDarkPreview()
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-
-        val width = 440
-        val height = 1100
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputDir = File("build/reports/previews")
-        outputDir.mkdirs()
-        val outputFile = File(outputDir, "FolderEditBottomSheetPreviewTest.png")
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-
-        val buildDir = File("build")
-        buildDir.mkdirs()
-        val buildOutputFile = File(buildDir, "folder_edit_bottom_sheet_preview.png")
-        FileOutputStream(buildOutputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
+        outputFile.copyTo(File("build/folder_edit_bottom_sheet_preview.png"), overwrite = true)
 
         assertThat(outputFile.exists()).isTrue()
         assertThat(outputFile.length()).isGreaterThan(0L)

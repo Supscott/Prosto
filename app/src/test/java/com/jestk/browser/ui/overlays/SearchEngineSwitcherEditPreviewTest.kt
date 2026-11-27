@@ -1,8 +1,6 @@
 package com.jestk.browser.ui.overlays
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,11 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,15 +24,13 @@ import com.jestk.browser.ui.navigation.SearchEngineSwitcherRow
 import com.jestk.browser.ui.screens.SearchPageProvidersDialogContent
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.testing.CoilPreviewRule
+import com.jestk.browser.testing.renderComposePreview
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -77,32 +71,15 @@ class SearchEngineSwitcherEditPreviewTest {
     @get:Rule
     val coil = CoilPreviewRule()
 
-    private fun renderToBitmap(width: Int, height: Int, content: @Composable () -> Unit): Bitmap {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                content()
-            }
-        }
-        activity.setContentView(composeView)
-        org.robolectric.shadows.ShadowLooper.idleMainLooper()
-
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-        // Engine badges load through Coil off the main thread: wait for them, or the capture races.
-        coil.awaitIdle(composeView, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-        return bitmap
-    }
-
     @Test
     fun renderSearchEngineSwitcherRow_withEditButton() {
-        val bitmap = renderToBitmap(width = 412, height = 120) {
+        val outputFile = renderComposePreview(
+            "search_switcher_row_preview.png",
+            width = 412,
+            height = 120,
+            coil = coil,
+            settleMainLooper = true,
+        ) {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 Box(
                     modifier = Modifier
@@ -124,20 +101,21 @@ class SearchEngineSwitcherEditPreviewTest {
             }
         }
 
+        val bitmap = BitmapFactory.decodeFile(outputFile.path)
         assertThat(bitmap.width).isEqualTo(412)
         assertThat(bitmap.height).isEqualTo(120)
-
-        val outputFile = File("build/search_switcher_row_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
         assertTrue(outputFile.exists())
     }
 
     @Test
     fun renderSearchEngineSwitcherEditPopup_lightAndDark() {
-        val bitmap = renderToBitmap(width = 500, height = 400) {
+        val outputFile = renderComposePreview(
+            "search_switcher_edit_popup_preview.png",
+            width = 500,
+            height = 400,
+            coil = coil,
+            settleMainLooper = true,
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -196,17 +174,18 @@ class SearchEngineSwitcherEditPreviewTest {
             }
         }
 
-        val outputFile = File("build/search_switcher_edit_popup_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
         assertTrue(outputFile.exists())
     }
 
     @Test
     fun renderSearchPageProvidersDialog() {
-        val bitmap = renderToBitmap(width = 412, height = 500) {
+        val outputFile = renderComposePreview(
+            "search_page_providers_dialog_preview.png",
+            width = 412,
+            height = 500,
+            coil = coil,
+            settleMainLooper = true,
+        ) {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 Box(
                     modifier = Modifier
@@ -227,11 +206,6 @@ class SearchEngineSwitcherEditPreviewTest {
             }
         }
 
-        val outputFile = File("build/search_page_providers_dialog_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
         assertTrue(outputFile.exists())
     }
 }

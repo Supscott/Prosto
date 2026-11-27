@@ -1,8 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +12,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -23,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.CoilPreviewRule
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.util.VibrationFeedback
 import kotlinx.coroutines.launch
@@ -33,11 +30,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -318,8 +312,6 @@ class SearchEngineCarouselTest {
 
     @Test
     fun renderSearchEngineSelectorActiveAndDimmedVisualPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
         val density = Density(1f)
 
         val dummyVibration = object : VibrationFeedback {
@@ -327,8 +319,13 @@ class SearchEngineCarouselTest {
             override fun confirm() {}
         }
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        val outputFile = renderComposePreview(
+            "search_selector_active_dimmed_preview.png",
+            width = 480,
+            height = 240,
+            coil = coil,
+            settleMainLooper = true,
+            content = {
                 val coroutineScope = rememberCoroutineScope()
 
                 // State scrolled with center item (Google) active, Bing and DuckDuckGo adjacent
@@ -403,29 +400,8 @@ class SearchEngineCarouselTest {
                         }
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-        Thread.sleep(250)
-        org.robolectric.shadows.ShadowLooper.idleMainLooper()
-        val width = 480
-        val height = 240
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        coil.awaitIdle(composeView, width, height)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/search_selector_active_dimmed_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
         assertTrue(outputFile.exists())
     }
 }
