@@ -36,6 +36,19 @@ class FestiveSeasonTest {
     }
 
     @Test
+    fun motionStopsWhenTheAnimatorScaleIsZeroOrBatterySaverIsOn() {
+        assertThat(festiveMotionAllowed(animatorScale = 1f, powerSave = false)).isTrue()
+        assertThat(festiveMotionAllowed(animatorScale = 0.5f, powerSave = false)).isTrue()
+        assertThat(festiveMotionAllowed(animatorScale = 0f, powerSave = false)).isFalse()
+        assertThat(festiveMotionAllowed(animatorScale = 1f, powerSave = true)).isFalse()
+    }
+
+    @Test
+    fun stateDefaultsToNoMotion() {
+        assertThat(FestiveSeason.stateFor(enabled = true, today = LocalDate.of(2027, 1, 1)).motionAllowed).isFalse()
+    }
+
+    @Test
     fun toggleStaysAvailableInSeasonEvenWhenSwitchedOff() {
         val state = FestiveSeason.stateFor(enabled = false, today = LocalDate.of(2027, 1, 31))
 

@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.festive
 
 import android.graphics.Bitmap
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -32,7 +31,6 @@ import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.views.HomeScreen
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.VibrationFeedback
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,8 +41,8 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * PRO-181: the New Year theme on the real dock and the real home screen. The animator scale is set
- * to 0 so the clocks hold one static frame (an endless frame loop would keep the test from idling).
+ * PRO-181: the New Year theme on the real dock and the real home screen. [FestiveState.motionAllowed]
+ * stays false, so the clocks hold one static frame (an endless frame loop would keep the test from idling).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -59,15 +57,6 @@ class FestiveWiredPreviewTest {
 
             override fun confirm() {}
         }
-
-    @Before
-    fun freezeAnimations() {
-        Settings.Global.putFloat(
-            composeRule.activity.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            0f,
-        )
-    }
 
     private val tabs =
         listOf(

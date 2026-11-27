@@ -3,6 +3,7 @@ package com.jestk.browser.ui.festive
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -35,8 +36,9 @@ data class SnowfallConfig(
  * Place it above the background and below clickable content: it draws only and handles no input.
  *
  * [frozenTimeMillis] renders one fixed frame (previews, tests); with the system animator scale at 0
- * or battery saver on, the layer is a static scatter of flakes. [frameIntervalMillis] throttles the
- * redraw rate (0 = every frame).
+ * or battery saver on ([FestiveState.motionAllowed] false), the layer is a static scatter of flakes.
+ * [frameIntervalMillis] throttles the redraw rate (0 = every frame). A [sharedClock] replaces the
+ * layer's own clock, so several layers redraw on the same tick.
  */
 @Composable
 fun SnowfallLayer(
@@ -46,8 +48,10 @@ fun SnowfallLayer(
     seed: Int = 2026,
     frozenTimeMillis: Long? = null,
     frameIntervalMillis: Long = 0L,
+    sharedClock: State<Long>? = null,
 ) {
-    val clock = rememberFestiveClock(frozenTimeMillis, frameIntervalMillis)
+    val ownClock = rememberFestiveClock(frozenTimeMillis, frameIntervalMillis, LocalFestiveState.current.motionAllowed, running = sharedClock == null)
+    val clock = sharedClock ?: ownClock
     val flakes = remember(seed, config.flakeCount) { FlakeField(config.flakeCount, seed) }
     val color = FestiveColors.flake(isDark)
     val rim = FestiveColors.flakeRim(isDark)

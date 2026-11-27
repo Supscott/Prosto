@@ -183,7 +183,7 @@ fun HomeScreen(
 
         FestiveThemeToggle(
             onEvent = onEvent,
-            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 8.dp),
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 4.dp, end = 4.dp),
         )
     }
 }

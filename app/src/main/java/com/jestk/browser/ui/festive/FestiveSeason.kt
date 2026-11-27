@@ -11,7 +11,12 @@ import java.time.LocalDate
  * State of the temporary New Year theme (PRO-181): [inSeason] is the date window, [enabled] the
  * user's switch. Decorations draw only while [active]; the home-page toggle shows while [inSeason].
  */
-data class FestiveState(val inSeason: Boolean, val enabled: Boolean) {
+data class FestiveState(
+    val inSeason: Boolean,
+    val enabled: Boolean,
+    /** False while the animator scale is 0 or battery saver is on: decorations hold a static frame. */
+    val motionAllowed: Boolean = false,
+) {
     val active: Boolean get() = inSeason && enabled
 
     companion object {
@@ -35,9 +40,16 @@ val LocalFestiveState = compositionLocalOf { FestiveState.Off }
 /** Source of "today" for the season gate; tests provide a fixed clock. */
 val LocalFestiveDateClock = staticCompositionLocalOf<Clock> { Clock.systemDefaultZone() }
 
-/** Resolves the theme state for the user's switch against the local date. */
+/**
+ * Resolves the theme state for the user's switch against the local date. Until the stored settings
+ * were read ([settingsLoaded]) the theme is entirely off, so a user who switched it off sees no flash
+ * of snow while the database loads. Call it once: it owns the motion observers.
+ */
 @Composable
-fun rememberFestiveState(enabled: Boolean): FestiveState {
+fun rememberFestiveState(enabled: Boolean, settingsLoaded: Boolean): FestiveState {
     val today = LocalDate.now(LocalFestiveDateClock.current)
-    return remember(enabled, today) { FestiveSeason.stateFor(enabled, today) }
+    val motionAllowed = rememberFestiveMotionAllowed()
+    return remember(enabled, settingsLoaded, today, motionAllowed) {
+        if (settingsLoaded) FestiveSeason.stateFor(enabled, today).copy(motionAllowed = motionAllowed) else FestiveState.Off
+    }
 }

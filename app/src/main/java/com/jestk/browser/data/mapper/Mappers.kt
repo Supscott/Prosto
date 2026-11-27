@@ -203,6 +203,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         isBackgroundPlaybackEnabled = isBackgroundPlaybackEnabled,
         isAskBeforeDownloadEnabled = isAskBeforeDownloadEnabled,
         isFestiveThemeEnabled = isFestiveThemeEnabled,
+        isLoaded = true,
     )
 }
 

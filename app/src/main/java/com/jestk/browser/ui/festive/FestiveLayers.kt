@@ -13,8 +13,8 @@ import com.jestk.browser.ui.theme.ProstoShapes
 
 /**
  * Sparse snow inside the dock capsule, drawn above the capsule surface and below the tabs. Fills
- * its parent (the capsule box). Redrawn at ~20 fps: it stays on screen while the user reads, and
- * every redraw re-composites the window over the WebView.
+ * its parent (the capsule box). Redrawn at ~20 fps on the dock's shared clock: it stays on screen
+ * while the user reads, and every redraw re-composites the window over the WebView.
  */
 @Composable
 fun FestiveDockSnow(modifier: Modifier = Modifier) {
@@ -23,7 +23,7 @@ fun FestiveDockSnow(modifier: Modifier = Modifier) {
         SnowfallLayer(
             config = SnowfallConfig.Dock,
             isDark = LocalIsDarkTheme.current,
-            frameIntervalMillis = DOCK_FRAME_INTERVAL_MILLIS,
+            sharedClock = LocalFestiveDockClock.current,
         )
     }
 }

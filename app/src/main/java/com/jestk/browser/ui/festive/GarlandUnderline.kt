@@ -47,7 +47,7 @@ fun GarlandUnderline(
     isDark: Boolean = LocalIsDarkTheme.current,
     frozenTimeMillis: Long? = null,
 ) {
-    val clock = rememberFestiveClock(frozenTimeMillis, DOCK_FRAME_INTERVAL_MILLIS)
+    val clock = rememberFestiveClock(frozenTimeMillis, DOCK_FRAME_INTERVAL_MILLIS, LocalFestiveState.current.motionAllowed)
     val wire = remember { Path() }
     Canvas(modifier.height(GarlandHeight)) { drawGarland(size.width, clock.value, bulbCount, isDark, wire) }
 }
@@ -55,12 +55,13 @@ fun GarlandUnderline(
 /**
  * Hangs the garland under the element, inset from its rounded ends, when the New Year theme is
  * active. Drawn outside the element's bounds: the dock reserves [GarlandHeight] below the pill.
+ * Animated by the shared [LocalFestiveDockClock].
  */
 @Composable
 fun Modifier.festiveGarland(): Modifier {
     if (!LocalFestiveState.current.active) return this
     val isDark = LocalIsDarkTheme.current
-    val clock = rememberFestiveClock(null, DOCK_FRAME_INTERVAL_MILLIS)
+    val clock = LocalFestiveDockClock.current
     val wire = remember { Path() }
     return drawWithContent {
         drawContent()

@@ -36,7 +36,9 @@ import com.jestk.browser.ui.app.hasDockPrompt
 import com.jestk.browser.ui.app.NavigationCommandEffect
 import com.jestk.browser.ui.app.WebViewPoolBindingEffects
 import com.jestk.browser.ui.app.rememberSystemBarsEffects
+import com.jestk.browser.ui.festive.LocalFestiveDockClock
 import com.jestk.browser.ui.festive.LocalFestiveState
+import com.jestk.browser.ui.festive.rememberFestiveDockClock
 import com.jestk.browser.ui.festive.rememberFestiveState
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.overlays.FullscreenVideoLayer
@@ -97,7 +99,7 @@ fun JestkApp(
         }
 
         val showHomeScreen = uiState.isHomeContentVisible
-        val festiveState = rememberFestiveState(uiState.settings.isFestiveThemeEnabled)
+        val festiveState = rememberFestiveState(uiState.settings.isFestiveThemeEnabled, uiState.settings.isLoaded)
 
         val systemBarColors = rememberSystemBarsEffects(uiState, isDark)
         val animatedStatusBarBg = systemBarColors.statusBar
@@ -228,6 +230,7 @@ fun JestkApp(
                 CompositionLocalProvider(
                     LocalIsDarkTheme provides (isDark || uiState.activeTab?.isIncognito == true),
                     LocalFestiveState provides festiveState,
+                    LocalFestiveDockClock provides rememberFestiveDockClock(festiveState),
                 ) {
                     UnifiedBottomBar(
                         uiState = uiState,
