@@ -10,12 +10,16 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+
+private const val REVEAL_TIMEOUT_MILLIS = 1000L
 
 /**
  * Scroll delta (positive = towards the end of the strip) that shows a just opened folder.
@@ -67,13 +71,12 @@ internal fun TabStripFolderReveal(
     LaunchedEffect(folderId) {
         if (folderId == null) return@LaunchedEffect
         try {
-            // First the expanded items, then their layout pass.
-            val items =
-                snapshotFlow { dockItemsState.value }.first { items ->
-                    items.any { it is DockItem.FolderItem && it.folder.id == folderId && !it.folder.isCollapsed }
-                }
-            snapshotFlow { lazyListState.layoutInfo.totalItemsCount }.first { it == items.size }
+            if (!awaitRevealLayout(folderId, dockItemsState, lazyListState) { currentActiveTabId }) {
+                return@LaunchedEffect
+            }
             scrollMutex.withLock {
+                // Collapsed again while the centring ran.
+                if (!dockItemsState.value.isExpanded(folderId)) return@withLock
                 val delta =
                     lazyListState.layoutInfo.folderRevealDelta(
                         items = dockItemsState.value,
@@ -89,6 +92,38 @@ internal fun TabStripFolderReveal(
         }
     }
 }
+
+/**
+ * Waits for the tapped folder to expand and for the expanded items to be laid out. False ends the request:
+ * the active tab changed (the centring owns that), the folder was collapsed again, or nothing happened in time
+ * (two quick toggles can cancel out unseen). So a request never waits for a later, unrelated expansion.
+ */
+private suspend fun awaitRevealLayout(
+    folderId: String,
+    dockItemsState: State<List<DockItem>>,
+    lazyListState: LazyListState,
+    activeTabId: () -> String?,
+): Boolean {
+    val tappedWithActiveTabId = activeTabId()
+    return withTimeoutOrNull(REVEAL_TIMEOUT_MILLIS) {
+        val expandedByTap =
+            snapshotFlow { dockItemsState.value.isExpanded(folderId) to (activeTabId() != tappedWithActiveTabId) }
+                .first { (expanded, activeChanged) -> expanded || activeChanged }
+                .let { (_, activeChanged) -> !activeChanged }
+        expandedByTap &&
+            snapshotFlow {
+                val items = dockItemsState.value
+                when {
+                    !items.isExpanded(folderId) -> false
+                    lazyListState.layoutInfo.totalItemsCount == items.size -> true
+                    else -> null
+                }
+            }.filterNotNull().first()
+    } ?: false
+}
+
+private fun List<DockItem>.isExpanded(folderId: String): Boolean =
+    any { it is DockItem.FolderItem && it.folder.id == folderId && !it.folder.isCollapsed }
 
 private fun LazyListLayoutInfo.folderRevealDelta(
     items: List<DockItem>,

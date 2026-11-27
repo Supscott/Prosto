@@ -59,6 +59,11 @@ class TabStripFolderRevealTest {
         ),
     )
 
+    /** False: the tap leaves the state as it was, like two quick toggles that cancel out. */
+    private var applyToggle = true
+
+    private fun expandedFolders() = listOf(folder.copy(isCollapsed = false))
+
     private fun render() {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
@@ -68,8 +73,8 @@ class TabStripFolderRevealTest {
                             uiState = uiState.value,
                             lazyListState = listState,
                             onEvent = { event ->
-                                if (event is BrowserUiEvent.ToggleFolderCollapse) {
-                                    uiState.value = uiState.value.copy(folders = listOf(folder.copy(isCollapsed = false)))
+                                if (applyToggle && event is BrowserUiEvent.ToggleFolderCollapse) {
+                                    uiState.value = uiState.value.copy(folders = expandedFolders())
                                 }
                             },
                         )
@@ -102,6 +107,47 @@ class TabStripFolderRevealTest {
         assertThat(activeLeft()).isAtLeast(strip.left)
         assertThat(activeLeft() + active.size.width).isAtMost(strip.right)
         composeRule.onNodeWithTag("tab_member1").assertExists()
+    }
+
+    @Test
+    fun activatingATabInACollapsedFolderFromOutside_centresIt() {
+        render()
+
+        uiState.value = uiState.value.copy(folders = expandedFolders(), activeTabId = "member3")
+        composeRule.waitForIdle()
+
+        val strip = bounds("dock_tab_strip")
+        val pill = bounds("tab_member3")
+        // A folder reveal would have left the pill off centre.
+        assertThat(pill.center.x).isWithin(9f).of(strip.center.x)
+    }
+
+    @Test
+    fun aTapThatNeverExpandsTheFolder_doesNotRevealALaterExpansion() {
+        render()
+        composeRule.onNodeWithTag("dock_tab_strip").performScrollToIndex(8)
+        composeRule.waitForIdle()
+        applyToggle = false
+        composeRule.onNodeWithTag("folder_indicator_f1").performClick()
+        composeRule.waitForIdle()
+        // Past the request's timeout. The wait above matters: it starts the request first.
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        val leftBefore = activeLeft()
+
+        uiState.value = uiState.value.copy(folders = expandedFolders())
+        composeRule.waitForIdle()
+
+        assertThat(activeLeft()).isEqualTo(leftBefore)
+
+        // A repeat tap on the same folder works again.
+        uiState.value = uiState.value.copy(folders = listOf(folder))
+        composeRule.waitForIdle()
+        applyToggle = true
+        composeRule.onNodeWithTag("folder_indicator_f1").performClick()
+        composeRule.waitForIdle()
+
+        assertThat(activeLeft()).isLessThan(leftBefore)
     }
 
     private fun activeLeft() = composeRule.onNodeWithTag("tab_tab6").fetchSemanticsNode().positionInRoot.x
