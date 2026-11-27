@@ -10,9 +10,12 @@ MAX_TASKS_LINES = 40
 
 
 def check_tasks_file_size():
-    """TASKS.md stays short enough to read at the start of every task (done items are deleted)."""
+    """TASKS.md stays short enough to read at the start of every task (done items are deleted).
+
+    TASKS.md is git-ignored and local-only, so a clean checkout (CI) has none: skip the check then.
+    """
     if not TASKS_FILE.exists():
-        return ["TASKS.md is missing"]
+        return []
     lines = len(TASKS_FILE.read_text(encoding="utf-8").splitlines())
     if lines > MAX_TASKS_LINES:
         return [f"TASKS.md: {lines} lines, over {MAX_TASKS_LINES}. Delete done tasks; git log is the history."]
