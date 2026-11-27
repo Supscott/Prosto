@@ -36,6 +36,9 @@
 #                                   tree; --compressed = what TalkBack-style services see (accessibility checks);
 #                                   --native drops the nodes inside a WebView (page content), so only the dock,
 #                                   pills and prompts remain (PRO-186)
+#   tools/device.sh dock            one line: "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px" (the
+#                                   dock's tab strip, the active pill, pill centre x minus strip centre x);
+#                                   exit 1 with a message when either is not on screen
 #   tools/device.sh tapui [--compressed] <label>  tap the node whose text or content-desc is exactly
 #                                   <label>; exit 1 with a message when it is not on screen (dock tabs scroll
 #                                   out of view). --compressed reads the same dump as "ui --compressed"
@@ -391,7 +394,7 @@ pill_timeout_restore() {
 cmd="${1:-}"
 shift || true
 case "$cmd" in
-    wake|sleep|install|start|stop|kill|reset|perms|open|caller|back|home|enter|tap|taps|ui|tapui|type|swipe|top|pages|visible|eval|js|serve|secure|log|clearlog|shot|pill-timeout|bounds|fps|record) require_device ;;
+    wake|sleep|install|start|stop|kill|reset|perms|open|caller|back|home|enter|tap|taps|ui|dock|tapui|type|swipe|top|pages|visible|eval|js|serve|secure|log|clearlog|shot|pill-timeout|bounds|fps|record) require_device ;;
 esac
 case "$cmd" in
     open|tap|tapui|eval|js|ui|log|visible|pages) install_stamp_check "$ROOT" ;;
@@ -588,6 +591,11 @@ case "$cmd" in
         done
         dump="$(ui_dump_or_die ui "$mode")" || exit 1
         printf '%s\n' "$dump" | python3 "$ROOT/tools/ui_nodes.py" list $native
+        ;;
+    dock)
+        [[ $# -eq 0 ]] || die "usage: device.sh dock"
+        dump="$(ui_dump_or_die dock full)" || exit 1
+        printf '%s\n' "$dump" | python3 "$ROOT/tools/ui_nodes.py" dock
         ;;
     tapui)
         mode=full

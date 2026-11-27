@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
@@ -46,9 +47,7 @@ import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * Horizontal scrollable strip of tabs (`LazyRow`).
@@ -177,30 +176,9 @@ fun TabStripRow(
         }
         val currentDockItemsState = rememberUpdatedState(dockItems)
 
-        var previousCollapsedFolderIds by remember {
-            mutableStateOf(uiState.folders.filter { it.isCollapsed }.map { it.id }.toSet())
-        }
-        val folderToLeftAlignIdState = remember { mutableStateOf<String?>(null) }
-        var folderToLeftAlignId by folderToLeftAlignIdState
-
-        LaunchedEffect(dockItems) {
-            val currentFolders = uiState.folders
-            val newlyExpandedFolderId = folderToLeftAlignId ?: currentFolders.firstOrNull { folder ->
-                !folder.isCollapsed && folder.id in previousCollapsedFolderIds
-            }?.id
-
-            previousCollapsedFolderIds = currentFolders.filter { it.isCollapsed }.map { it.id }.toSet()
-            folderToLeftAlignId = null
-
-            if (newlyExpandedFolderId != null) {
-                val idx = dockItems.indexOfFirst { it is DockItem.FolderItem && it.folder.id == newlyExpandedFolderId }
-                if (idx >= 0) {
-                    coroutineScope.launch {
-                        lazyListState.animateScrollToItem(idx, 0)
-                    }
-                }
-            }
-        }
+        val folderToRevealIdState = remember { mutableStateOf<String?>(null) }
+        // One owner of programmatic scrolls: the centring and the folder reveal take turns.
+        val scrollMutex = remember { Mutex() }
 
         val activeIndex =
             remember(dragState.currentTabs, uiState.activeTabId, uiState.activeTabIndex) {
@@ -319,12 +297,15 @@ fun TabStripRow(
             collapsedWidthPx = inactiveTabWidthPx,
             tabSwitch = tabSwitch,
             density = density,
+            scrollMutex = scrollMutex,
         )
+        TabStripFolderReveal(folderToRevealIdState, currentDockItemsState, uiState.activeTabId, lazyListState, scrollMutex, inactiveTabWidthPx, tabSpacingPx)
 
         LazyRow(
             state = lazyListState,
             modifier =
                 Modifier
+                    .testTag("dock_tab_strip")
                     .fillMaxWidth()
                     .fillMaxHeight()
                     .clip(ProstoShapes.Dock)
@@ -370,7 +351,7 @@ fun TabStripRow(
                     fallbackTitle = fallbackTitle,
                     contextMenuTabIdState = contextMenuTabIdState,
                     contextMenuFolderIdState = contextMenuFolderIdState,
-                    folderToLeftAlignIdState = folderToLeftAlignIdState,
+                    folderToRevealIdState = folderToRevealIdState,
                 )
             }
         }

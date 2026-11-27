@@ -26,6 +26,8 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.abs
 
 @Composable
@@ -40,6 +42,7 @@ internal fun TabStripActiveTabCentering(
     collapsedWidthPx: Float,
     tabSwitch: TabSwitchAnimationState,
     density: Density,
+    scrollMutex: Mutex,
 ) {
     val currentDockItems by currentDockItemsState
     val currentActiveWidthPx by rememberUpdatedState(activeTabWidthPx)
@@ -68,18 +71,20 @@ internal fun TabStripActiveTabCentering(
                             ?.toFloat()
                             ?: totalChipWidthPx
                     val centeringOffsetPx = ((viewportWidthPx - currentActiveWidthPx) / 2f).coerceAtLeast(0f)
-                    lazyListState.centreTabEased(
-                        targetKey = activeTabId,
-                        targetIndex = targetIndex,
-                        pillTabId = { tabSwitch.pillTabId },
-                        isPillSettled = {
-                            tabSwitch.pillTabId == activeTabId &&
-                                abs(with(density) { tabSwitch.pillWidth.toPx() } - currentActiveWidthPx) < 1f
-                        },
-                        finalTargetWidthPx = { currentActiveWidthPx },
-                        collapsedWidthPx = collapsedWidthPx,
-                        farOffsetPx = -centeringOffsetPx.toInt(),
-                    )
+                    scrollMutex.withLock {
+                        lazyListState.centreTabEased(
+                            targetKey = activeTabId,
+                            targetIndex = targetIndex,
+                            pillTabId = { tabSwitch.pillTabId },
+                            isPillSettled = {
+                                tabSwitch.pillTabId == activeTabId &&
+                                    abs(with(density) { tabSwitch.pillWidth.toPx() } - currentActiveWidthPx) < 1f
+                            },
+                            finalTargetWidthPx = { currentActiveWidthPx },
+                            collapsedWidthPx = collapsedWidthPx,
+                            farOffsetPx = -centeringOffsetPx.toInt(),
+                        )
+                    }
                     // Set only after the scroll ran to its end: an interrupted run is redone by the next effect.
                     lastCenteredActiveTabId = activeTabId
                 }

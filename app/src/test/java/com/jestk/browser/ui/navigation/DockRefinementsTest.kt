@@ -146,26 +146,6 @@ class DockRefinementsTest {
     }
 
     @Test
-    fun testCenteringScrollOffsetCalculation() {
-        // When active tab width is 50% of viewport width
-        val viewportWidthPx = 1000f
-        val activeTabWidthPx = 500f
-
-        val centeringOffsetPx = ((viewportWidthPx - activeTabWidthPx) / 2f).coerceAtLeast(0f)
-        val scrollOffset = -centeringOffsetPx.toInt()
-
-        // Negative scroll offset scrolls list less, centering the active tab at 250px from start
-        assertThat(centeringOffsetPx).isEqualTo(250f)
-        assertThat(scrollOffset).isEqualTo(-250)
-
-        // When item width equals viewport width
-        val fullWidthItemPx = 1000f
-        val fullCenteringOffset = ((viewportWidthPx - fullWidthItemPx) / 2f).coerceAtLeast(0f)
-        assertThat(fullCenteringOffset).isEqualTo(0f)
-        assertThat(-fullCenteringOffset.toInt()).isEqualTo(0)
-    }
-
-    @Test
     fun testTabReorderSwapThresholdLogic() {
         val tabs = mutableListOf(
             Tab(id = "1", url = "https://one.com", title = "One", isActive = true),

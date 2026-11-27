@@ -106,6 +106,37 @@ class NativeNodesTest(unittest.TestCase):
         )
 
 
+def dock_dump(*nodes):
+    """A dump with one node per (resource-id, bounds)."""
+    body = "".join(f'<node resource-id="{ident}" text="" content-desc="" bounds="{box}" />' for ident, box in nodes)
+    return f'<hierarchy rotation="0">{body}</hierarchy>'
+
+
+STRIP = ("dock_tab_strip", "[100,2200][900,2350]")
+PILL = ("tab_abc", "[400,2215][700,2335]")
+INACTIVE = ("tab_def", "[710,2215][824,2335]")
+
+
+class DockTest(unittest.TestCase):
+    def run_dock(self, dump):
+        return subprocess.run([sys.executable, str(SCRIPT), "dock"], input=dump, capture_output=True, text=True)
+
+    def test_prints_strip_pill_and_offset_on_one_line(self):
+        done = self.run_dock(dock_dump(STRIP, INACTIVE, PILL, ("tab_card_x", "[0,0][1000,900]")))
+        self.assertEqual(done.returncode, 0)
+        self.assertEqual(
+            done.stdout, "strip=[100,2200][900,2350] pill=tab_abc [400,2215][700,2335] offset=50px\n"
+        )
+
+    def test_missing_strip_exits_1_with_the_message(self):
+        done = self.run_dock(dock_dump(PILL))
+        self.assertEqual((done.returncode, done.stderr.strip()), (1, "dock: the tab strip is not on screen"))
+
+    def test_only_inactive_tabs_means_no_pill(self):
+        done = self.run_dock(dock_dump(STRIP, INACTIVE))
+        self.assertEqual((done.returncode, done.stderr.strip()), (1, "dock: the active pill is not on screen"))
+
+
 DUMPSYS_SAMPLE = SCRIPT.parent / "testdata" / "dumpsys_activity_component.txt"
 
 

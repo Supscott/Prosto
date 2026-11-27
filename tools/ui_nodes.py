@@ -7,6 +7,9 @@
                                 the native views (dock, pills, prompts) stay (PRO-186)
     ui_nodes.py find <label>    centre "x y" of the first node whose text or content-desc
                                 equals <label>; exit 1 when there is none
+    ui_nodes.py dock            "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px": the dock's tab
+                                strip, its active pill and the pill's centre minus the strip's centre;
+                                exit 1 when either is not on screen
     ui_nodes.py webview         "l t r b" of the largest android.webkit.WebView; exit 1 when none
     ui_nodes.py webview-from-dumpsys
                                 reads `dumpsys activity <component>` text instead of XML; prints the
@@ -60,6 +63,32 @@ def parse_bounds(bounds):
     """(l, t, r, b) from "[l,t][r,b]", or None when the string is not a rectangle."""
     numbers = list(map(int, re.findall(r"-?\d+", bounds)))
     return tuple(numbers) if len(numbers) == 4 else None
+
+
+def dock_line(root):
+    """One line with the tab strip, the active pill and how far off centre the pill is.
+
+    The ids are the Compose test tags (the dock sets testTagsAsResourceId). The pill is the widest
+    `tab_<id>` node centred inside the strip; it must be wider than the strip is high, which every
+    inactive (38 dp) tab is not. Raises ValueError when the strip or the pill is not on screen.
+    """
+    boxes = [(node.get("resource-id", ""), parse_bounds(node.get("bounds", ""))) for node in root.iter("node")]
+    strip = next((box for ident, box in boxes if ident == "dock_tab_strip" and box), None)
+    if strip is None:
+        raise ValueError("the tab strip is not on screen")
+    left, top, right, bottom = strip
+    tabs = [
+        (box[2] - box[0], ident, box)
+        for ident, box in boxes
+        if ident.startswith("tab_") and box
+        and left <= (box[0] + box[2]) / 2 <= right and top <= (box[1] + box[3]) / 2 <= bottom
+    ]
+    width, ident, pill = max(tabs, default=(0, "", None))
+    if width <= bottom - top:
+        raise ValueError("the active pill is not on screen")
+    offset = round((pill[0] + pill[2] - left - right) / 2)
+    rect = "[{},{}][{},{}]".format
+    return f"strip={rect(*strip)} pill={ident} {rect(*pill)} offset={offset}px"
 
 
 def webview_bounds(root):
@@ -200,6 +229,13 @@ def main() -> int:
         for text, desc, bounds, checked in listed:
             suffix = "" if checked is None else f" | checked={checked}"
             print(f"{text} | {desc} | {bounds}{suffix}")
+        return 0
+    if argv == ["dock"]:
+        try:
+            print(dock_line(root))
+        except ValueError as error:
+            print(f"dock: {error}", file=sys.stderr)
+            return 1
         return 0
     if argv == ["webview"]:
         box = webview_bounds(root)

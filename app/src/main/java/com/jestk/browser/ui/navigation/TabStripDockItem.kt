@@ -47,13 +47,13 @@ internal fun LazyItemScope.TabStripDockItem(
     fallbackTitle: String,
     contextMenuTabIdState: MutableState<String?>,
     contextMenuFolderIdState: MutableState<String?>,
-    folderToLeftAlignIdState: MutableState<String?>,
+    folderToRevealIdState: MutableState<String?>,
 ) {
     val context = LocalContext.current
     val isHome = uiState.isHome
     var contextMenuTabId by contextMenuTabIdState
     var contextMenuFolderId by contextMenuFolderIdState
-    var folderToLeftAlignId by folderToLeftAlignIdState
+    var folderToRevealId by folderToRevealIdState
 
     when (item) {
         is DockItem.FolderItem -> {
@@ -100,7 +100,7 @@ internal fun LazyItemScope.TabStripDockItem(
                     folder = folder,
                     onClick = {
                         if (folder.isCollapsed) {
-                            folderToLeftAlignId = folder.id
+                            folderToRevealId = folder.id
                         }
                         onEvent(BrowserUiEvent.ToggleFolderCollapse(folder.id, fromDock = true))
                     },

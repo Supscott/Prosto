@@ -413,7 +413,7 @@ class TabStripRowFolderTest {
     }
 
     @Test
-    fun tabStripRow_expandingFolderInDock_scrollsFolderToLeftEdge() {
+    fun tabStripRow_expandingFolderInDock_keepsTheActiveTabAtTheStripStart() {
         val folder = TabFolder(id = "f1", title = "Work", color = 0xFF2196F3.toInt(), isCollapsed = true)
         val tabs = listOf(
             Tab(id = "tab1", title = "Tab 1", url = "https://example1.com"),
@@ -472,9 +472,9 @@ class TabStripRowFolderTest {
         testUiState.value = testUiState.value!!.copy(folders = listOf(expandedFolder))
         composeRule.waitForIdle()
 
-        // In dockItems, tabs 1..5 occupy indexes 0..4; folder f1 is at index 5.
-        // It must be scrolled to the left edge (firstVisibleItemIndex == 5).
-        assertThat(listState!!.firstVisibleItemIndex).isEqualTo(5)
+        // The active tab1 is at the strip start: showing more of the folder would push it out.
+        assertThat(listState!!.firstVisibleItemIndex).isEqualTo(0)
+        assertThat(listState!!.firstVisibleItemScrollOffset).isEqualTo(0)
     }
 
     // --- 4. FolderContextMenu Tests ---

@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
@@ -237,7 +239,9 @@ fun UnifiedBottomBar(
                         .fillMaxWidth()
                         .height(54.dp)
                         .padding(horizontal = 16.dp)
-                        .systemGestureExclusion(),
+                        .systemGestureExclusion()
+                        // Test tags show up as resource ids in uiautomator dumps (tools/device.sh dock).
+                        .semantics { testTagsAsResourceId = true },
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
