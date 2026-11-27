@@ -1,0 +1,98 @@
+package com.jestk.browser.ui.festive
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.theme.LocalIsDarkTheme
+import kotlin.math.floor
+import kotlin.math.sin
+import kotlin.random.Random
+
+/** Density and motion of a [SnowfallLayer]; [Dock] is sparse and small, [Home] denser and larger. */
+data class SnowfallConfig(
+    val flakeCount: Int,
+    val minRadius: Dp,
+    val maxRadius: Dp,
+    /** Fall speed of an average flake, dp per second. */
+    val fallSpeed: Dp,
+    /** Horizontal sway amplitude, dp. */
+    val driftAmplitude: Dp,
+) {
+    companion object {
+        val Dock = SnowfallConfig(flakeCount = 22, minRadius = 0.7.dp, maxRadius = 1.5.dp, fallSpeed = 9.dp, driftAmplitude = 4.dp)
+        val Home = SnowfallConfig(flakeCount = 44, minRadius = 1.1.dp, maxRadius = 3.2.dp, fallSpeed = 34.dp, driftAmplitude = 14.dp)
+    }
+}
+
+/**
+ * Snow drifting down over its bounds. The flake set is generated once from [seed]; each frame only
+ * evaluates a closed-form position per flake from the clock, so drawing allocates nothing.
+ * Place it above the background and below clickable content: it draws only and handles no input.
+ *
+ * [frozenTimeMillis] renders one fixed frame (previews, tests); with the system animator scale at 0
+ * the layer is a static scatter of flakes.
+ */
+@Composable
+fun SnowfallLayer(
+    modifier: Modifier = Modifier,
+    config: SnowfallConfig = SnowfallConfig.Home,
+    isDark: Boolean = LocalIsDarkTheme.current,
+    seed: Int = 2026,
+    frozenTimeMillis: Long? = null,
+) {
+    val clock = rememberFestiveClock(frozenTimeMillis)
+    val flakes = remember(seed, config.flakeCount) { FlakeField(config.flakeCount, seed) }
+    val color = FestiveColors.flake(isDark)
+    Canvas(modifier.fillMaxSize()) {
+        val width = size.width
+        val height = size.height
+        if (width <= 0f || height <= 0f) return@Canvas
+        val seconds = clock.value / 1000f
+        val minR = config.minRadius.toPx()
+        val maxR = config.maxRadius.toPx()
+        val fall = config.fallSpeed.toPx()
+        val drift = config.driftAmplitude.toPx()
+        for (i in 0 until flakes.count) {
+            val depth = flakes.depth[i] // 0 = far (small, slow, faint), 1 = near
+            val radius = minR + (maxR - minR) * depth
+            val travel = height + 4f * radius
+            val progress = flakes.startY[i] + seconds * fall * (0.55f + 0.9f * depth) / travel
+            val y = (progress - floor(progress)) * travel - 2f * radius
+            val x = flakes.x[i] * width + sin(seconds * flakes.sway[i] + flakes.phase[i]) * drift * (0.5f + depth)
+            drawCircle(color.copy(alpha = color.alpha * (0.45f + 0.55f * depth)), radius, Offset(x, y))
+        }
+    }
+}
+
+/** Per-flake constants as parallel arrays: no object per flake, nothing allocated while drawing. */
+private class FlakeField(val count: Int, seed: Int) {
+    val x = FloatArray(count)
+    val startY = FloatArray(count)
+    val depth = FloatArray(count)
+    val sway = FloatArray(count)
+    val phase = FloatArray(count)
+
+    init {
+        val random = Random(seed)
+        for (i in 0 until count) {
+            // Stratified columns keep the scatter even instead of clumping.
+            x[i] = (i + random.nextFloat()) / count
+            startY[i] = random.nextFloat()
+            depth[i] = random.nextFloat()
+            sway[i] = 0.6f + random.nextFloat() * 1.2f
+            phase[i] = random.nextFloat() * 6.2831855f
+        }
+        // Shuffle columns against rows so neighbouring x do not share a height.
+        for (i in count - 1 downTo 1) {
+            val j = random.nextInt(i + 1)
+            val t = x[i]
+            x[i] = x[j]
+            x[j] = t
+        }
+    }
+}
