@@ -17,6 +17,7 @@ are in `AGENTS.md`, which you receive in context.
    `check_invariants.py`. Not through rtk (PRO-198).
 3. Do not call Linear: the brief has the issue text.
 4. `CLAUDE.md` is a symlink that the Edit tool refuses: edit `AGENTS.md` instead.
+5. Debug-only code and intent filters go in `src/debug`, never `src/main`.
 
 ## Gradle and verification
 
