@@ -1,6 +1,9 @@
 package com.jestk.browser.ui.views
 
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.ui.navigation.DockItem
+import com.jestk.browser.ui.navigation.computeDockItems
 
 /** Tuning constants of the page-change animation played when another tab is picked. */
 internal object TabSwitchTransitionSpec {
@@ -34,24 +37,42 @@ internal fun tabSwitchExitDirection(oldIndex: Int, newIndex: Int): TabSwitchExit
 }
 
 /**
+ * Position of [tabId] among the dock's displayed items, or -1 when it is not shown. A tab inside
+ * a collapsed folder takes its folder chip's position.
+ */
+internal fun dockPositionOf(tabId: String, tabs: List<Tab>, folders: List<TabFolder>): Int {
+    val tab = tabs.firstOrNull { it.id == tabId } ?: return -1
+    return computeDockItems(tabs, folders).indexOfFirst { item ->
+        when (item) {
+            is DockItem.TabItem -> item.tab.id == tabId
+            is DockItem.FolderItem -> item.folder.id == tab.folderId && item.folder.isCollapsed
+        }
+    }
+}
+
+/**
  * Decides how the outgoing page of a tab switch is animated, or null for no animation.
  *
- * [newTabs] is the dock's displayed list. An old tab missing from it in the same workspace was
- * just closed: no animation. A workspace change or an incognito/normal switch has no position
- * order, so the page only shrinks and fades.
+ * Positions follow the dock's displayed order ([computeDockItems]) over [newTabs]. An old tab
+ * missing from [newTabs] in the same workspace was just closed: no animation. While an earlier
+ * exit animation still runs ([exitRunning]) nothing new is captured: it finishes undisturbed.
+ * A workspace change or an incognito/normal switch (a workspace holds both) is not a move along
+ * the dock, so the page only shrinks and fades.
  */
 internal fun planTabSwitchExit(
     oldTabId: String,
     newTabId: String,
     oldTabs: List<Tab>,
     newTabs: List<Tab>,
+    folders: List<TabFolder>,
     oldWorkspaceId: String?,
     newWorkspaceId: String?,
+    exitRunning: Boolean = false,
 ): TabSwitchExitDirection? {
-    if (oldTabId == newTabId) return null
-    val oldIndex = newTabs.indexOfFirst { it.id == oldTabId }
-    val newIndex = newTabs.indexOfFirst { it.id == newTabId }
+    if (exitRunning || oldTabId == newTabId) return null
     if (oldWorkspaceId != newWorkspaceId) return TabSwitchExitDirection.InPlace
+    val oldIndex = dockPositionOf(oldTabId, newTabs, folders)
+    val newIndex = dockPositionOf(newTabId, newTabs, folders)
     if (oldIndex < 0) return null
     val oldIncognito = oldTabs.firstOrNull { it.id == oldTabId }?.isIncognito
     val newIncognito = newTabs.getOrNull(newIndex)?.isIncognito

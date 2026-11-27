@@ -12,7 +12,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -30,6 +29,8 @@ import androidx.compose.ui.util.lerp
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+
+private const val TAG = "TabSwitchTransition"
 
 /** A captured frame of the outgoing page and how it leaves. */
 internal class TabSwitchExitFrame(val bitmap: Bitmap, val direction: TabSwitchExitDirection)
@@ -77,14 +78,16 @@ internal fun rememberTabSwitchPageTransition(
                 newTabId = tabId,
                 oldTabs = state.committedTabs,
                 newTabs = uiState.tabs,
+                folders = uiState.folders,
                 oldWorkspaceId = state.committedWorkspaceId,
                 newWorkspaceId = uiState.activeWorkspaceId,
+                exitRunning = state.frame != null,
             )
         }
-        val bitmap = direction?.let {
-            webViewPool.getWebView(oldTabId)?.let { captureOutgoingPage(it, topColor, bottomColor) }
+        if (direction != null) {
+            val bitmap = webViewPool.getWebView(oldTabId)?.let { captureOutgoingPage(it, topColor, bottomColor) }
+            if (bitmap != null) state.frame = TabSwitchExitFrame(bitmap, direction)
         }
-        state.frame = if (direction != null && bitmap != null) TabSwitchExitFrame(bitmap, direction) else null
     }
     SideEffect {
         state.committedTabId = tabId
@@ -108,9 +111,6 @@ internal fun TabSwitchPageOverlay(state: TabSwitchPageTransitionState, modifier:
                 animationSpec = tween(TabSwitchTransitionSpec.DURATION_MS, easing = FastOutSlowInEasing),
             )
             if (state.frame === frame) state.frame = null
-        }
-        DisposableEffect(Unit) {
-            onDispose { frame.bitmap.recycle() }
         }
         Image(
             bitmap = image,
@@ -146,6 +146,7 @@ private fun captureOutgoingPage(view: View, topColor: Int, bottomColor: Int): Bi
     val scale = minOf(1f, TabSwitchTransitionSpec.CAPTURE_MAX_WIDTH_PX.toFloat() / width)
     val bitmapWidth = (width * scale).toInt().coerceAtLeast(1)
     val bitmapHeight = (height * scale).toInt().coerceAtLeast(1)
+    val startNanos = System.nanoTime()
     return try {
         Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888).also { bitmap ->
             val canvas = Canvas(bitmap)
@@ -159,12 +160,15 @@ private fun captureOutgoingPage(view: View, topColor: Int, bottomColor: Int): Bi
             canvas.restore()
             canvas.scale(scale, scale)
             view.draw(canvas)
+        }.also {
+            val ms = (System.nanoTime() - startNanos) / 1_000_000
+            Log.d(TAG, "capture $ms ms ${bitmapWidth}x$bitmapHeight")
         }
     } catch (e: Exception) {
-        Log.w("TabSwitchTransition", "Could not capture the outgoing page", e)
+        Log.w(TAG, "Could not capture the outgoing page", e)
         null
     } catch (e: OutOfMemoryError) {
-        Log.w("TabSwitchTransition", "Out of memory capturing the outgoing page", e)
+        Log.w(TAG, "Out of memory capturing the outgoing page", e)
         null
     }
 }
