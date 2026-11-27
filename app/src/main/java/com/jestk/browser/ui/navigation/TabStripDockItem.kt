@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.festive.festiveGarland
+import com.jestk.browser.ui.festive.festiveOrnament
+import com.jestk.browser.ui.festive.festivePillLift
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.flow.filter
@@ -31,6 +34,7 @@ import kotlinx.coroutines.isActive
 @Composable
 internal fun LazyItemScope.TabStripDockItem(
     item: DockItem,
+    itemIndex: Int,
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     dragState: TabStripDragState,
@@ -208,11 +212,13 @@ internal fun LazyItemScope.TabStripDockItem(
                         },
                         modifier =
                             Modifier
+                                .festivePillLift()
                                 .layoutWidth { tabSwitch.pillWidth }
                                 .testTag("tab_${tab.id}")
                                 .graphicsLayer {
                                     alpha = if (isElevated) 0f else 1f
-                                },
+                                }
+                                .festiveGarland(),
                         menuExpanded = contextMenuTabId == tab.id,
                         onMenuDismiss = { contextMenuTabId = null },
                         isCompact = tabSwitch.isCompact,
@@ -251,7 +257,8 @@ internal fun LazyItemScope.TabStripDockItem(
                                 .graphicsLayer {
                                     alpha = if (isElevated) 0f else 1f
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
-                                },
+                                }
+                                .festiveOrnament(itemIndex),
                         menuExpanded = contextMenuTabId == tab.id,
                         onMenuDismiss = { contextMenuTabId = null },
                         folderId = tab.folderId,

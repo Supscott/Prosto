@@ -39,6 +39,8 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.SiteFavicon
+import com.jestk.browser.ui.festive.FestiveDiscTint
+import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.ProstoMutedSlate
@@ -75,7 +77,10 @@ fun InactiveTabButton(
     val typography = LocalProstoTypography.current
     val isGray = grayUnloadedTabs && !isLoaded
     val contentAlpha = if (isGray) 0.45f else 1.0f
-    val normalTint = if (isDark) {
+    val normalTint = if (LocalFestiveState.current.active) {
+        // The ornament's inner disc is light in both themes: use the dark slate on it.
+        if (isGray) FestiveDiscTint.copy(alpha = 0.6f) else FestiveDiscTint
+    } else if (isDark) {
         if (isGray) DarkOnSurfaceVariant.copy(alpha = 0.6f) else DarkOnSurfaceVariant
     } else {
         if (isGray) ProstoMutedSlate.copy(alpha = 0.6f) else ProstoMutedSlate

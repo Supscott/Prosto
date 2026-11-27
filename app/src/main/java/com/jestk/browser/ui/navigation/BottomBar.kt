@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.ui.festive.FestiveDockSnow
 import com.jestk.browser.ui.theme.DarkDockSurface
 import com.jestk.browser.ui.theme.IncognitoAccent
 import com.jestk.browser.ui.theme.IncognitoActivePill
@@ -276,6 +277,8 @@ fun UnifiedBottomBar(
                                     clip = true,
                                 )
                         )
+
+                        FestiveDockSnow()
 
                         // Tab Strip Row (tabs rest on the dock surface and clip cleanly to the dock capsule during horizontal scroll)
                         TabStripRow(

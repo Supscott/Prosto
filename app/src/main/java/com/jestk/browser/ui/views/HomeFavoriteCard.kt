@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.jestk.browser.ui.festive.festiveSnowCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -94,7 +95,7 @@ internal fun FavoriteSquircleCard(
                 color = squircleBg,
                 border = null,
                 shadowElevation = 0.dp,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(44.dp).festiveSnowCap(14.dp, 4.dp, seed = item.id.hashCode()),
             ) {
                 Box(
                     modifier =

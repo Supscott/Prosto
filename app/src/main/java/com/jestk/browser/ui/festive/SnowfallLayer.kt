@@ -35,7 +35,8 @@ data class SnowfallConfig(
  * Place it above the background and below clickable content: it draws only and handles no input.
  *
  * [frozenTimeMillis] renders one fixed frame (previews, tests); with the system animator scale at 0
- * the layer is a static scatter of flakes.
+ * or battery saver on, the layer is a static scatter of flakes. [frameIntervalMillis] throttles the
+ * redraw rate (0 = every frame).
  */
 @Composable
 fun SnowfallLayer(
@@ -44,10 +45,12 @@ fun SnowfallLayer(
     isDark: Boolean = LocalIsDarkTheme.current,
     seed: Int = 2026,
     frozenTimeMillis: Long? = null,
+    frameIntervalMillis: Long = 0L,
 ) {
-    val clock = rememberFestiveClock(frozenTimeMillis)
+    val clock = rememberFestiveClock(frozenTimeMillis, frameIntervalMillis)
     val flakes = remember(seed, config.flakeCount) { FlakeField(config.flakeCount, seed) }
     val color = FestiveColors.flake(isDark)
+    val rim = FestiveColors.flakeRim(isDark)
     Canvas(modifier.fillMaxSize()) {
         val width = size.width
         val height = size.height
@@ -64,7 +67,11 @@ fun SnowfallLayer(
             val progress = flakes.startY[i] + seconds * fall * (0.55f + 0.9f * depth) / travel
             val y = (progress - floor(progress)) * travel - 2f * radius
             val x = flakes.x[i] * width + sin(seconds * flakes.sway[i] + flakes.phase[i]) * drift * (0.5f + depth)
-            drawCircle(color.copy(alpha = color.alpha * (0.45f + 0.55f * depth)), radius, Offset(x, y))
+            val fade = 0.45f + 0.55f * depth
+            val center = Offset(x, y)
+            // Light theme: a thin cool rim under the white flake keeps it visible on white and mint.
+            if (rim.alpha > 0f) drawCircle(rim.copy(alpha = fade), radius + 0.7f * density, center)
+            drawCircle(color.copy(alpha = color.alpha * fade), radius, center)
         }
     }
 }

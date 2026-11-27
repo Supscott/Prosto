@@ -26,6 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.components.workspaceDisplayName
+import com.jestk.browser.ui.festive.FestiveHomeSnow
+import com.jestk.browser.ui.festive.FestiveThemeToggle
+import com.jestk.browser.ui.festive.festiveSnowCap
 import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.LocalActiveWorkspaceColor
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
@@ -38,6 +41,8 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 private val ScreenGutter = 20.dp
 private val SectionGap = 28.dp
+private val CardCorner = 24.dp
+private val CardCap = 7.dp
 
 /**
  * Home Screen: deliberately quiet. A fresh install shows the workspace title, one tutorial card
@@ -88,6 +93,8 @@ fun HomeScreen(
             )
         }
 
+        FestiveHomeSnow()
+
         // Layer 2: Scrolling foreground content
         Column(
             modifier =
@@ -127,7 +134,7 @@ fun HomeScreen(
                     isDark = isDark,
                     onStartClick = { onEvent(HomeUiEvent.OpenTutorial) },
                     onDismissClick = { onEvent(HomeUiEvent.DismissTutorialCard) },
-                    modifier = cardModifier,
+                    modifier = cardModifier.festiveSnowCap(CardCorner, CardCap, seed = 1),
                 )
             }
 
@@ -137,7 +144,7 @@ fun HomeScreen(
                     blockedAdsCount = uiState.blockedAdsCount,
                     blockedTrackersCount = uiState.blockedTrackersCount,
                     isDark = isDark,
-                    modifier = cardModifier,
+                    modifier = cardModifier.festiveSnowCap(CardCorner, CardCap, seed = 2),
                 )
             }
 
@@ -169,9 +176,14 @@ fun HomeScreen(
                     onRateClick = { onEvent(BrowserUiEvent.OpenFeedbackSheet) },
                     onSnoozeClick = { onEvent(BrowserUiEvent.SnoozeFeedbackPrompt()) },
                     onDismissClick = { onEvent(BrowserUiEvent.DismissFeedbackPrompt) },
-                    modifier = cardModifier,
+                    modifier = cardModifier.festiveSnowCap(CardCorner, CardCap, seed = 3),
                 )
             }
         }
+
+        FestiveThemeToggle(
+            onEvent = onEvent,
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 8.dp),
+        )
     }
 }

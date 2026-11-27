@@ -19,6 +19,7 @@ import com.jestk.browser.ui.viewmodel.RecordOpenInAppDismissal
 import com.jestk.browser.ui.viewmodel.DownloadCoordinator
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.SetBackgroundPlaybackEnabled
+import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
 import com.jestk.browser.ui.viewmodel.UpdateCoordinator
 import kotlinx.coroutines.CoroutineDispatcher
@@ -66,6 +67,11 @@ internal class SettingsEventHandler(
                 scope.launch(ioDispatcher) {
                     settingsRepository.setAskBeforeDownloadEnabled(event.enabled)
                 }
+            }
+
+            is SetFestiveThemeEnabled -> {
+                updateUiState { it.copy(settings = it.settings.copy(isFestiveThemeEnabled = event.enabled)) }
+                scope.launch(ioDispatcher) { settingsRepository.setFestiveThemeEnabled(event.enabled) }
             }
 
             is BrowserUiEvent.PauseDownload -> {

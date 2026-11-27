@@ -52,6 +52,8 @@ interface SettingsRepository {
 
     suspend fun setAskBeforeDownloadEnabled(enabled: Boolean) {}
 
+    suspend fun setFestiveThemeEnabled(enabled: Boolean) {}
+
     fun getBlockedAdsCount(): Flow<Long>
 
     fun getBlockedTrackersCount(): Flow<Long>

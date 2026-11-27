@@ -1,0 +1,45 @@
+package com.jestk.browser.ui.festive
+
+import com.google.common.truth.Truth.assertThat
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Test
+
+class FestiveSeasonTest {
+    private fun clockOn(date: LocalDate): Clock =
+        Clock.fixed(date.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())
+
+    @Test
+    fun lastDayOfJanuary_isStillInSeason() {
+        assertThat(FestiveSeason.isInSeason(LocalDate.of(2027, 1, 31))).isTrue()
+    }
+
+    @Test
+    fun firstDayOfFebruary_isOutOfSeason() {
+        assertThat(FestiveSeason.isInSeason(LocalDate.of(2027, 2, 1))).isFalse()
+    }
+
+    @Test
+    fun december_isInSeason() {
+        assertThat(FestiveSeason.isInSeason(LocalDate.of(2026, 12, 25))).isTrue()
+    }
+
+    @Test
+    fun activeNeedsBothTheSwitchAndTheSeason() {
+        val jan31 = LocalDate.now(clockOn(LocalDate.of(2027, 1, 31)))
+        val feb1 = LocalDate.now(clockOn(LocalDate.of(2027, 2, 1)))
+
+        assertThat(FestiveSeason.stateFor(enabled = true, today = jan31).active).isTrue()
+        assertThat(FestiveSeason.stateFor(enabled = false, today = jan31).active).isFalse()
+        assertThat(FestiveSeason.stateFor(enabled = true, today = feb1).active).isFalse()
+    }
+
+    @Test
+    fun toggleStaysAvailableInSeasonEvenWhenSwitchedOff() {
+        val state = FestiveSeason.stateFor(enabled = false, today = LocalDate.of(2027, 1, 31))
+
+        assertThat(state.inSeason).isTrue()
+        assertThat(state.active).isFalse()
+    }
+}

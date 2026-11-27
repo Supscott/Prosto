@@ -36,6 +36,8 @@ import com.jestk.browser.ui.app.hasDockPrompt
 import com.jestk.browser.ui.app.NavigationCommandEffect
 import com.jestk.browser.ui.app.WebViewPoolBindingEffects
 import com.jestk.browser.ui.app.rememberSystemBarsEffects
+import com.jestk.browser.ui.festive.LocalFestiveState
+import com.jestk.browser.ui.festive.rememberFestiveState
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.overlays.FullscreenVideoLayer
 import com.jestk.browser.ui.overlays.WORKSPACE_CARD_CORNER_RADIUS_DP
@@ -95,6 +97,7 @@ fun JestkApp(
         }
 
         val showHomeScreen = uiState.isHomeContentVisible
+        val festiveState = rememberFestiveState(uiState.settings.isFestiveThemeEnabled)
 
         val systemBarColors = rememberSystemBarsEffects(uiState, isDark)
         val animatedStatusBarBg = systemBarColors.statusBar
@@ -167,17 +170,19 @@ fun JestkApp(
                 }
 
                 if (showHomeScreen) {
-                    HomeScreen(
-                        uiState = uiState,
-                        onEvent = handleUiEvent,
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) {},
-                    )
+                    CompositionLocalProvider(LocalFestiveState provides festiveState) {
+                        HomeScreen(
+                            uiState = uiState,
+                            onEvent = handleUiEvent,
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) {},
+                        )
+                    }
                 }
             }
 
@@ -220,7 +225,10 @@ fun JestkApp(
 
             if (effectiveBottomBarAlpha > 0f) {
                 // An incognito tab gets the dark dock whatever the app theme is.
-                CompositionLocalProvider(LocalIsDarkTheme provides (isDark || uiState.activeTab?.isIncognito == true)) {
+                CompositionLocalProvider(
+                    LocalIsDarkTheme provides (isDark || uiState.activeTab?.isIncognito == true),
+                    LocalFestiveState provides festiveState,
+                ) {
                     UnifiedBottomBar(
                         uiState = uiState,
                         onEvent = handleUiEvent,

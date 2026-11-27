@@ -25,4 +25,5 @@ object SettingKeys {
     const val TUTORIAL_COMPLETED = "tutorial_completed"
     const val BACKGROUND_PLAYBACK_ENABLED = "background_playback_enabled"
     const val ASK_BEFORE_DOWNLOAD_ENABLED = "ask_before_download_enabled"
+    const val FESTIVE_THEME_ENABLED = "festive_theme_enabled"
 }

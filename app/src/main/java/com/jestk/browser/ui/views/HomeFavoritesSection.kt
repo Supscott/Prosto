@@ -48,6 +48,7 @@ import com.jestk.browser.ui.theme.ProstoBrandPrimary
 import com.jestk.browser.ui.theme.ProstoCanvasFloor
 import com.jestk.browser.ui.theme.ProstoDarkText
 import com.jestk.browser.ui.theme.ProstoMutedSlate
+import com.jestk.browser.ui.festive.festiveSnowCap
 import com.jestk.browser.ui.theme.ProstoShapes
 
 // Favorite item model for 4-column layout
@@ -119,7 +120,7 @@ internal fun FavoritesSection(
             color = if (isDark) DarkSurface else Color.White,
             border = ProstoBorders.cardBorder(isDark),
             shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().festiveSnowCap(24.dp, 6.dp, seed = 4),
         ) {
             Column(
                 modifier =

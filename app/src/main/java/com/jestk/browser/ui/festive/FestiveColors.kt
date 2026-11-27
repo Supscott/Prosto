@@ -3,6 +3,9 @@ package com.jestk.browser.ui.festive
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
+/** Glyph colour on an ornament's light inner disc, in both themes. */
+val FestiveDiscTint = Color(0xFF3F4947)
+
 /** Colours of the New Year theme (PRO-181). Dark-theme variants are slightly deeper. */
 internal object FestiveColors {
     private val ornamentLight =
@@ -32,17 +35,19 @@ internal object FestiveColors {
             Color(0xFFD16BFF),
         )
 
-    val ornamentCount: Int get() = ornamentLight.size
+    private val coolRim = Color(0xFFC9D6E3)
 
-    /** Falling flakes: white on dark, pale blue-grey on light, where white would vanish. */
-    fun flake(isDark: Boolean): Color = if (isDark) Color.White.copy(alpha = 0.85f) else Color(0xFFB8C7D9)
+    /** Falling flakes: white; on light a thin blue-grey rim keeps them visible on white and mint. */
+    fun flake(isDark: Boolean): Color = if (isDark) Color.White.copy(alpha = 0.85f) else Color.White
 
-    fun capFill(isDark: Boolean): Color = if (isDark) Color.White.copy(alpha = 0.88f) else Color.White
+    fun flakeRim(isDark: Boolean): Color = if (isDark) Color.Transparent else coolRim
 
-    fun capShadow(isDark: Boolean): Color =
-        if (isDark) Color.Black.copy(alpha = 0.35f) else Color(0xFF5F7790).copy(alpha = 0.24f)
+    fun capFill(isDark: Boolean): Color = if (isDark) Color.White.copy(alpha = 0.88f) else Color(0xFFF4F8FC)
 
-    fun capOutline(isDark: Boolean): Color = if (isDark) Color.Transparent else Color(0xFFB4C4D6)
+    /** Underside shade of a cap: it separates the snow from a white card below it. */
+    fun capShadow(isDark: Boolean): Color = if (isDark) Color.Black.copy(alpha = 0.35f) else coolRim
+
+    fun capOutline(isDark: Boolean): Color = if (isDark) Color.Transparent else coolRim
 
     fun ornamentColor(index: Int, isDark: Boolean): Color =
         (if (isDark) ornamentDark else ornamentLight)[Math.floorMod(index, ornamentLight.size)]
@@ -55,6 +60,3 @@ internal object FestiveColors {
         return lerp(bulbs[from], bulbs[to], scaled - from)
     }
 }
-
-/** Stable palette index for a tab: the same id always gets the same ball. */
-fun ornamentIndexFor(tabId: String): Int = Math.floorMod(tabId.hashCode(), FestiveColors.ornamentCount)

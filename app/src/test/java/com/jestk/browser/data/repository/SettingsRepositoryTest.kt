@@ -286,6 +286,18 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun festiveTheme_defaultsToEnabledAndPersists() =
+        runTest(testDispatcher) {
+            assertThat(repository.getCurrentSettings().isFestiveThemeEnabled).isTrue()
+
+            repository.setFestiveThemeEnabled(false)
+            assertThat(repository.getSettings().first().isFestiveThemeEnabled).isFalse()
+
+            repository.setFestiveThemeEnabled(true)
+            assertThat(repository.getCurrentSettings().isFestiveThemeEnabled).isTrue()
+        }
+
+    @Test
     fun autoConsentDefaultsToEnabled() =
         runTest(testDispatcher) {
             assertThat(repository.getCurrentSettings().isAutoConsentEnabled).isTrue()

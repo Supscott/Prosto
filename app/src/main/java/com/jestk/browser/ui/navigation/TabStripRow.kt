@@ -351,9 +351,10 @@ fun TabStripRow(
             itemsIndexed(
                 items = dockItems,
                 key = { _, item -> item.key },
-            ) { _, item ->
+            ) { index, item ->
                 TabStripDockItem(
                     item = item,
+                    itemIndex = index,
                     uiState = uiState,
                     onEvent = onEvent,
                     dragState = dragState,

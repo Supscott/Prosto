@@ -139,8 +139,8 @@ class FestivePreviewTest {
                     frozenTimeMillis = garlandTime,
                 )
             }
-            listOf("tab-a1", "tab-b22", "tab-c333", "tab-d4444").forEachIndexed { i, id ->
-                OrnamentBall(id, isDark = isDark) { Favicon("ABCD"[i].toString(), faviconColors[i]) }
+            for (i in 0 until 4) {
+                OrnamentBall(i + 1, isDark = isDark) { Favicon("ABCD"[i].toString(), faviconColors[i]) }
             }
         }
     }
@@ -203,8 +203,8 @@ class FestivePreviewTest {
         val card = if (isDark) Color(0xFF171D1C) else Color.White
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("a", "b", "c", "d", "e", "f", "g").forEachIndexed { i, id ->
-                    OrnamentBall(id + i, isDark = isDark) { Favicon("ABCDEFG"[i].toString(), faviconColors[i % 4]) }
+                for (i in 0 until 7) {
+                    OrnamentBall(i, isDark = isDark) { Favicon("ABCDEFG"[i].toString(), faviconColors[i % 4]) }
                 }
             }
             GarlandUnderline(Modifier.width(150.dp), isDark = isDark, frozenTimeMillis = garlandTime)

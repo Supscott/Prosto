@@ -24,32 +24,41 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
  * highlight, a metal cap and a hook. The favicon ([content]) sits on a lighter inner disc so it
  * stays recognisable on any ball colour.
  *
- * The ball is [size] wide (the chip size, 38.dp in the dock). The cap and hook rise about 5.dp
- * above the ball and are drawn outside the layout bounds, so the host must not clip its children
- * (the dock capsule leaves 6.dp above the chip).
+ * [colorIndex] picks the colour (it cycles through the 5-colour palette), so the caller passes the
+ * tab's position in the dock and neighbours differ. The ball is slightly smaller than [size] and
+ * the cap and hook rise at most 5.6.dp above it, all inside the chip's own bounds plus the 6.dp
+ * the dock leaves above a 38.dp chip. They are drawn outside the layout bounds, so the host must
+ * not clip tighter than that.
  */
 @Composable
 fun OrnamentBall(
-    tabId: String,
+    colorIndex: Int,
     modifier: Modifier = Modifier,
     size: Dp = 38.dp,
     isDark: Boolean = LocalIsDarkTheme.current,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val base = FestiveColors.ornamentColor(ornamentIndexFor(tabId), isDark)
     Box(
-        modifier = modifier.size(size).ornamentBallDecoration(base, isDark),
+        modifier = modifier.size(size).ornamentBallDecoration(colorIndex, isDark),
         contentAlignment = Alignment.Center,
         content = content,
     )
 }
 
-private fun Modifier.ornamentBallDecoration(base: Color, isDark: Boolean): Modifier =
+/**
+ * Draws the ball behind the element when the New Year theme is active, nothing otherwise. Apply to
+ * the chip's modifier chain; the chip's own background must be transparent.
+ */
+@Composable
+fun Modifier.festiveOrnament(colorIndex: Int): Modifier =
+    if (LocalFestiveState.current.active) ornamentBallDecoration(colorIndex, LocalIsDarkTheme.current) else this
+
+internal fun Modifier.ornamentBallDecoration(colorIndex: Int, isDark: Boolean): Modifier =
     drawWithCache {
-        val diameter = this.size.minDimension
-        val radius = diameter / 2f
+        val base = FestiveColors.ornamentColor(colorIndex, isDark)
+        val unit = this.size.minDimension / 38f // one dp at the default 38.dp chip
+        val radius = this.size.minDimension / 2f - 1f * unit // 1.dp smaller than the chip: room for the cap
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
-        val unit = diameter / 38f // one dp at the default 38.dp ball
         val ballBrush =
             Brush.radialGradient(
                 colorStops =
@@ -66,22 +75,22 @@ private fun Modifier.ornamentBallDecoration(base: Color, isDark: Boolean): Modif
         val capBrush =
             Brush.horizontalGradient(
                 listOf(Color(0xFF8E98A3), Color(0xFFF1F3F5), Color(0xFFB3BCC6), Color(0xFF7C8691)),
-                startX = center.x - 4.5f * unit,
-                endX = center.x + 4.5f * unit,
+                startX = center.x - 4.2f * unit,
+                endX = center.x + 4.2f * unit,
             )
-        val capSize = Size(9f * unit, 4.6f * unit)
-        val capTopLeft = Offset(center.x - capSize.width / 2f, center.y - radius - 2.4f * unit)
-        val hookCenter = Offset(center.x, center.y - radius - 4.1f * unit)
-        val hookRadius = 2.2f * unit
-        val hookStroke = Stroke(width = 1.1f * unit)
-        val highlightSize = Size(11f * unit, 6f * unit)
+        val capSize = Size(8.4f * unit, 4.2f * unit)
+        val capTopLeft = Offset(center.x - capSize.width / 2f, center.y - radius - 2.2f * unit)
+        val hookCenter = Offset(center.x, center.y - radius - 3.3f * unit)
+        val hookRadius = 1.8f * unit
+        val hookStroke = Stroke(width = 1f * unit)
+        val highlightSize = Size(10.5f * unit, 5.6f * unit)
         val highlightCenter = Offset(center.x - radius * 0.5f, center.y - radius * 0.6f)
         onDrawBehind {
             drawCircle(Color(0xFF9AA4AF), radius = hookRadius, center = hookCenter, style = hookStroke)
             drawCircle(ballBrush, radius = radius, center = center)
             drawCircle(rimBrush, radius = radius, center = center, style = Stroke(width = 1.2f * unit))
-            drawRoundRect(capBrush, capTopLeft, capSize, CornerRadius(1.6f * unit))
-            drawCircle(discColor, radius = 11.6f * unit, center = center)
+            drawRoundRect(capBrush, capTopLeft, capSize, CornerRadius(1.5f * unit))
+            drawCircle(discColor, radius = 11.4f * unit, center = center)
             rotate(-38f, pivot = highlightCenter) {
                 drawOval(
                     Color.White.copy(alpha = 0.78f),
