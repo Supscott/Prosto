@@ -177,6 +177,16 @@ fun WebViewContainer(
         label = "WebViewContainerBottomBg"
     )
 
+    // Captures the outgoing page before the AndroidView update below swaps the WebViews.
+    val pageTransition = rememberTabSwitchPageTransition(
+        tabId = tabId,
+        uiState = uiState,
+        isNeutralScreen = isHomeOrNeutral,
+        webViewPool = webViewPool,
+        topColor = animatedTopBg.toArgb(),
+        bottomColor = animatedBottomBg.toArgb(),
+    )
+
     val contentModifier = Modifier
         .fillMaxSize()
         .statusBarsPadding()
@@ -396,6 +406,8 @@ fun WebViewContainer(
                     modifier = Modifier.fillMaxSize(),
                 ) {}
             }
+
+            TabSwitchPageOverlay(pageTransition)
         }
     }
 }
