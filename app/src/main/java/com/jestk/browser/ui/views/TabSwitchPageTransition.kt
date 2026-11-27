@@ -7,10 +7,8 @@ import android.provider.Settings
 import android.util.Log
 import android.view.View
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -22,10 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.util.lerp
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -98,35 +93,21 @@ internal fun rememberTabSwitchPageTransition(
     return state
 }
 
-/** Draws the captured frame above the incoming page: shrink, fade and slide away, then drop it. */
+/** Plays the captured frame above the incoming page as a card leaving over a scrim, then drops it. */
 @Composable
 internal fun TabSwitchPageOverlay(state: TabSwitchPageTransitionState, modifier: Modifier = Modifier) {
     val frame = state.frame ?: return
     key(frame) {
-        val progress = remember { Animatable(0f) }
+        val time = remember { Animatable(0f) }
         val image = remember { frame.bitmap.asImageBitmap() }
         LaunchedEffect(Unit) {
-            progress.animateTo(
+            time.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(TabSwitchTransitionSpec.DURATION_MS, easing = FastOutSlowInEasing),
+                animationSpec = tween(TabSwitchTransitionSpec.DURATION_MS, easing = LinearEasing),
             )
             if (state.frame === frame) state.frame = null
         }
-        Image(
-            bitmap = image,
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val p = progress.value
-                    val scale = lerp(1f, TabSwitchTransitionSpec.END_SCALE, p)
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = 1f - p
-                    translationX = size.width * TabSwitchTransitionSpec.SLIDE_FRACTION * frame.direction.sign * p
-                },
-        )
+        TabSwitchPageOverlayFrame(image, time.value, frame.direction, modifier)
     }
 }
 

@@ -27,6 +27,21 @@ class TabSwitchExitPlanTest {
     ) = planTabSwitchExit(old, new, oldTabs, newTabs, folders, oldWorkspace, newWorkspace, exitRunning)
 
     @Test
+    fun cardStaysOpaqueUntilFadeStartThenFadesToZero() {
+        assertEquals(1f, tabSwitchCardAlpha(0f), 0f)
+        assertEquals(1f, tabSwitchCardAlpha(TabSwitchTransitionSpec.FADE_START), 0f)
+        assertEquals(0.5f, tabSwitchCardAlpha(0.7f), 0.001f)
+        assertEquals(0f, tabSwitchCardAlpha(1f), 0f)
+    }
+
+    @Test
+    fun scrimFadesFromStartAlphaToZero() {
+        assertEquals(0.35f, tabSwitchScrimAlpha(0f, 0.35f), 0f)
+        assertEquals(0.175f, tabSwitchScrimAlpha(0.5f, 0.35f), 0.001f)
+        assertEquals(0f, tabSwitchScrimAlpha(1f, 0.35f), 0f)
+    }
+
+    @Test
     fun pickedTabLeftOfOldPageLeavesToTheRight() {
         assertEquals(TabSwitchExitDirection.SlideRight, tabSwitchExitDirection(oldIndex = 2, newIndex = 0))
         assertEquals(1, TabSwitchExitDirection.SlideRight.sign)

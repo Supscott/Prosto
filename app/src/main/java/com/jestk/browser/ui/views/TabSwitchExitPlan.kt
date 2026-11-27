@@ -7,15 +7,41 @@ import com.jestk.browser.ui.navigation.computeDockItems
 
 /** Tuning constants of the page-change animation played when another tab is picked. */
 internal object TabSwitchTransitionSpec {
-    const val DURATION_MS = 220
-    const val END_SCALE = 0.94f
+    const val DURATION_MS = 260
+    const val END_SCALE = 0.88f
 
     /** Share of the page width the outgoing page travels. */
-    const val SLIDE_FRACTION = 0.25f
+    const val SLIDE_FRACTION = 0.30f
+
+    /** The card stays fully opaque until this share of the time has passed, then fades out. */
+    const val FADE_START = 0.4f
+
+    /** Corner radius the card reaches at the end of the shrink. */
+    const val CARD_CORNER_DP = 24f
+
+    /** How far the card's soft shadow reaches around it at the end of the shrink. */
+    const val CARD_ELEVATION_DP = 20f
+
+    /** Shadow darkness at the card's edge (sum of [SHADOW_STEPS] stacked layers) and layer count. */
+    const val SHADOW_ALPHA = 0.5f
+    const val SHADOW_STEPS = 10
+
+    /** Darkness of the incoming page's scrim at the start (it fades to 0 over the animation). */
+    const val SCRIM_ALPHA_LIGHT = 0.25f
+    const val SCRIM_ALPHA_DARK = 0.35f
 
     /** The captured frame is downscaled to at most this width: a software draw is the cost. */
     const val CAPTURE_MAX_WIDTH_PX = 540
 }
+
+/** Opacity of the outgoing card at [time] (0..1 of the animation): 1 until FADE_START, then linear to 0. */
+internal fun tabSwitchCardAlpha(time: Float): Float {
+    val start = TabSwitchTransitionSpec.FADE_START
+    return if (time <= start) 1f else (1f - (time - start) / (1f - start)).coerceIn(0f, 1f)
+}
+
+/** Opacity of the scrim over the incoming page at [time]: [startAlpha] fading linearly to 0. */
+internal fun tabSwitchScrimAlpha(time: Float, startAlpha: Float): Float = startAlpha * (1f - time).coerceIn(0f, 1f)
 
 /** Where the outgoing page goes; [sign] is the direction of its horizontal travel. */
 internal enum class TabSwitchExitDirection(val sign: Int) {
