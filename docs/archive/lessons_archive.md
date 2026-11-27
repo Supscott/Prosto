@@ -78,3 +78,10 @@ Retired lessons that are permanently guarded by automated tests, assertions, or 
 - **Cause:** `awaitEachGesture` wraps an internal `while (currentCoroutineContext().isActive)` loop. If a condition exits the lambda before calling a suspending pointer method, the loop spins indefinitely without suspending on the main thread.
 - **Do:** Ensure the very first statement inside `awaitEachGesture` is a suspending call (such as `awaitFirstDown()`), and suspend on `awaitPointerEvent` until pointers release if waiting for an ongoing animation.
 - **Don't:** Return early from `awaitEachGesture` before a suspending pointer method is invoked.
+
+## Retired Lesson: Host long-lived drag gestures on the stable list node, never inside a reorderable LazyList item
+- **Graduated On:** 2026-11-27
+- **Graduation Reason:** Retired for the 12-lesson budget as the stalest active lesson; the drag-host rule stays in the archive.
+- **Cause:** Child clickables consume `Main`-pass events, so a parent drag handler must observe `PointerEventPass.Initial`. Worse, reordering changes a slot's content type (active pill vs. inactive circle), so `LazyList` disposes and recreates the dragged item's `LayoutNode`; that detach path calls `HitPathTracker.removePointerInputModifierNode` -> `Node.dispatchCancel`, synthesizing a pointer cancel that aborts the drag mid-reorder and springs the item back. The gesture node is destroyed, so no `onDragEnd` follows.
+- **Do:** Host the long-press/drag loop on the stable `LazyRow`/list node, resolve the item id from the down position via `LazyListState.layoutInfo`, observe `PointerEventPass.Initial`, and consume only after the long-press timeout or touch slop. Keep item composables free of drag state and drag callbacks.
+- **Don't:** Put a long-lived `awaitEachGesture` loop inside a `LazyList` item that can be reordered, or rely on `PointerEventPass.Main` when the item contains clickable children.
