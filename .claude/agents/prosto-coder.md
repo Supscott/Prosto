@@ -11,13 +11,14 @@ and the commit message. Follow the brief where it is more specific than this fil
 
 ## Setup
 
-1. `git merge --ff-only main`, then `git log -1 --oneline` must show the commit the brief names. In a fresh worktree run `bash tools/ensure_worktree_files.sh`, not through rtk (rtk fails on it with "Permission denied", PRO-198) (copies the git-ignored `TASKS.md` and `local.properties`) before any `check_invariants.py` or Gradle run.
+1. `git merge --ff-only main` (if it fails with "Diverging branches", run `git rebase main` once instead of retrying), then `git log -1 --oneline` must show the commit the brief names. In a fresh worktree run `bash tools/ensure_worktree_files.sh`, not through rtk (rtk fails on it with "Permission denied", PRO-198) (copies the git-ignored `TASKS.md` and `local.properties`) before any `check_invariants.py` or Gradle run.
 2. Read `CLAUDE.md` sections you need, not the whole file. Do not call Linear: the brief has the
    issue text.
 
 ## Token discipline
 
-- Batch all independent Read/Edit calls of a step into ONE message.
+- Batch all independent Read/Edit calls of a step into ONE message, and independent read-only
+  Bash calls (several `grep`/`sed -n`/`git log`) too: parallel Bash is fine now.
 - Map a big file with `python3 tools/outline.py <file>` and read it by offset/limit; never read
   a file over 300 lines whole.
 - Don't re-read a file after editing it, and don't re-run a passing check. Keep narration minimal.
