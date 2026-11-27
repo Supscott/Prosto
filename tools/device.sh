@@ -67,6 +67,13 @@
 #   tools/device.sh log [-i] <regex> [n]  last n (default 20) logcat lines matching regex (-i: ignore case)
 #   tools/device.sh clearlog        clear logcat
 #   tools/device.sh shot [name]     screenshot, downscaled to 540px wide; prints the PNG path
+#   tools/device.sh record <ms> -- <subcommand> [args]
+#                                   screen recording (screenrecord, 540px wide) while the subcommand runs, for
+#                                   animations of 200-300 ms that shot is too slow for. Keeps
+#                                   build/device/record-<stamp>.mp4 and, when ffmpeg is on PATH, PNG frames
+#                                   (every ~33 ms from the action start, 360px wide) in
+#                                   build/device/record-<stamp>/. Without ffmpeg: brew install ffmpeg. The
+#                                   recording is kept when the subcommand fails (exit status = its status)
 #
 # Exit codes: 3 = phone locked (wake), 4 = BLOCKED, adb sees no device at all (reconnect or re-pair).
 # PROSTO_PKG picks the package (default com.jestk.browser.debug), ANDROID_SERIAL the device.
@@ -383,7 +390,7 @@ pill_timeout_restore() {
 cmd="${1:-}"
 shift || true
 case "$cmd" in
-    wake|sleep|install|start|stop|kill|reset|perms|open|caller|back|home|enter|tap|taps|ui|tapui|type|swipe|top|pages|visible|eval|js|serve|secure|log|clearlog|shot|pill-timeout|bounds|fps) require_device ;;
+    wake|sleep|install|start|stop|kill|reset|perms|open|caller|back|home|enter|tap|taps|ui|tapui|type|swipe|top|pages|visible|eval|js|serve|secure|log|clearlog|shot|pill-timeout|bounds|fps|record) require_device ;;
 esac
 case "$cmd" in
     open|tap|tapui|eval|js|ui|log|visible|pages) install_stamp_check "$ROOT" ;;
@@ -701,6 +708,67 @@ case "$cmd" in
         adb exec-out screencap -p >"$out"
         sips --resampleWidth 540 "$out" >/dev/null 2>&1 || true
         echo "$out"
+        ;;
+    record)
+        # Screen capture while a device.sh subcommand runs (PRO-218). screenrecord starts late, so the
+        # action waits SETTLE_MS (device_record.py) after the recording starts; frame times come from there.
+        record_ms="${1:-}"
+        record_usage="usage: device.sh record <ms> -- <device.sh subcommand and args>"
+        [[ "$record_ms" =~ ^[1-9][0-9]*$ ]] || die "$record_usage"
+        shift
+        [[ "${1:-}" == "--" ]] || die "$record_usage"
+        shift
+        [[ $# -ge 1 ]] || die "$record_usage"
+        [[ "$1" != record ]] || die "record cannot record itself"
+        record_helper="$ROOT/tools/device_record.py"
+        record_secs="$(python3 "$record_helper" seconds "$record_ms")"
+        record_wm="$(adb shell wm size 2>/dev/null || true)"
+        record_size="$(printf '%s' "$record_wm" | python3 "$record_helper" size)"
+        mkdir -p "$SHOT_DIR"
+        record_stamp="$(date +%Y%m%d-%H%M%S)"
+        record_remote="/sdcard/prosto_rec.mp4"
+        record_mp4="$SHOT_DIR/record-$record_stamp.mp4"
+        record_frames="$SHOT_DIR/record-$record_stamp"
+        adb shell screenrecord --time-limit "$record_secs" --size "$record_size" "$record_remote" &
+        record_pid=$!
+        sleep 0.3
+        action_status=0
+        "$0" "$@" || action_status=$?
+        rec_status=0
+        wait "$record_pid" || rec_status=$?
+        record_pulled=0
+        # An empty file is a failed recording: screenrecord leaves one when the screen is off or locked.
+        if adb pull "$record_remote" "$record_mp4" >/dev/null 2>&1 && [[ -s "$record_mp4" ]]; then
+            record_pulled=1
+            echo "$record_mp4"
+        else
+            rm -f "$record_mp4"
+            echo "record: no recording from $record_remote (screenrecord exit $rec_status; the screen must be on and unlocked)" >&2
+        fi
+        adb shell rm -f "$record_remote" >/dev/null 2>&1 || true
+        if [[ $record_pulled -eq 1 ]]; then
+            if command -v ffmpeg >/dev/null 2>&1; then
+                mkdir -p "$record_frames"
+                frame_count=0
+                # -nostdin: ffmpeg must not read the loop's input (the frame plan).
+                while IFS=$'\t' read -r frame_at frame_png; do
+                    if ffmpeg -nostdin -v error -y -ss "$frame_at" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$frame_png" 2>/dev/null; then
+                        echo "$frame_png"
+                        frame_count=$((frame_count + 1))
+                    fi
+                done < <(python3 "$record_helper" frames "$record_ms" "$record_frames")
+                echo "record: $frame_count frames extracted (frames past the end of the recording are skipped)" >&2
+            else
+                echo "record: ffmpeg is not on PATH, so no frames were extracted (brew install ffmpeg); the mp4 above is kept" >&2
+            fi
+        fi
+        if [[ $action_status -ne 0 ]]; then
+            echo "record: '$*' failed (exit $action_status); the recording was kept" >&2
+            exit "$action_status"
+        fi
+        if [[ $record_pulled -ne 1 ]]; then
+            exit 1
+        fi
         ;;
     *)
         sed -n '2,/^[^#]/p' "${BASH_SOURCE[0]}" | grep '^#' | sed 's/^# \{0,1\}//'
