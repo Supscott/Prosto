@@ -27,8 +27,3 @@ runs/
 
 # Native adblock-jni build output
 native/adblock-jni/target/
-
-# Local task notes (not shared)
-
-# Local agent skills (not published)
-.agent/

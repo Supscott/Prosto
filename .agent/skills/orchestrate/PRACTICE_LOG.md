@@ -1,0 +1,39 @@
+# Orchestrate: practice log
+
+The evidence behind the rules in `SKILL.md`. Not loaded with the skill: read it when you change a
+rule, and add an entry when you do. One entry per finding: the date, what was measured or what
+failed (`tools/agent_cost.py` units, turns), and `→` the rule it changed. Newest first. Prune
+details that no longer help judge a rule (a since-fixed tool, a changed flag); shorten settled
+entries whose numbers are in *Baselines* to one line. Design and slicing evidence lives in
+`../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
+
+## Entries
+- 2026-11-27 — Split: design, triage and user questions moved to the `architect` skill; the
+  orchestrator runs on Sonnet (medium) and returns unclear tickets with `needs-spec`. First
+  Sonnet sessions set the new orchestrator baseline.
+- 2026-11-27 — 5 issues, Opus orchestrator 56 turns/1048k. Sonnet dock fix 22 turns/435k. Device
+  run of 8 checks: 87 turns/800k, mostly deriving dock geometry by hand (PRO-229); 5 fps checks
+  49 turns/179k. Haiku harness 153–238k. The user watches motion and animation themselves → step 5
+  "user check". PRO-218 passed its tests but captured no animation on the phone → a phone-driving
+  harness tool needs one real run before Done.
+- 2026-11-27 — 7 issues, orchestrator 110 turns/2600k (two user feedback rounds on the phone).
+  Frame-rate runs read gfxinfo's total (double-counts WebView frames), one ran in battery saver
+  → `device.sh fps`, wake warns. Injected touches never reproduce edge-gesture delays; the user's
+  hand test + a 2-line timing log settled PRO-212 in 4 calls → hand test for edge gestures.
+- 2026-11-26 — `prosto-reviewer` on a 1177-line branch (PRO-172): 8 turns/115k, 2 real bugs →
+  review every Kotlin branch over ~100 lines. Device runs: 13 checks 1237k, 6 checks 114k → under
+  ~8 checks per run. A device check found what no unit test could (getUserMedia needed
+  MODIFY_AUDIO_SETTINGS, PRO-186).
+- 2026-11-25 — A coder that ran only the default verify set let a lint crash through (PRO-180) →
+  coders finish with `verify.sh --changed`. A Sonnet agent with 3 unrelated test issues
+  (1082k/62 turns) hung a Gradle worker (PRO-164).
+- 2026-11-23 — First `prosto-reviewer` run: 4 of 5 findings fixed, 1 rejected (`isTrusted` would
+  drop names on `a.click()`) → keep the review step, confirm each finding.
+- 2026-11-22 — PRO-93 hung its test JVM twice (TestScope used as the engine scope) and held the
+  Gradle lock ~26 min → one shared test run after merging.
+- 2026-11-20 — Orchestrator 189 turns/4950k; half its Bash calls were device commands →
+  `prosto-device` runs the checks. Two builds at once on the 8 GB machine: a 34 min preview run
+  and a Kotlin OOM → `tools/gradle_lock.sh`; at most 2 Gradle agents.
+- 2026-11-19 — Device checks found 3 bugs that 1572 green tests missed → no UI ticket Done before
+  the phone check. A concurrent Gradle run caused 188 failures → foreground Gradle, LOW_MEM=1
+  rerun instead of chasing.

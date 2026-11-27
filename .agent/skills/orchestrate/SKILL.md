@@ -1,0 +1,72 @@
+---
+name: orchestrate
+description: "Run specified Linear tickets (team PRO, state Ready, written by the architect skill) to merged, verified work: dispatch subagents in parallel worktrees, review, merge, verify on the phone and update Linear. Does not design or plan: tickets without Agent notes or with an open design question go back to the architect. Use when asked to implement or run Linear tickets, work the Ready queue, or after the architect's handoff."
+model: claude-sonnet-5-5
+effort: medium
+---
+
+# Orchestrate: specified tickets → merged, verified work
+
+You dispatch, review, merge and verify. You work only on *Ready* tickets (*Backlog* and *Todo* belong to the user and the architect). You do **not** design, plan or ask the user design questions: the architect (`/architect`) wrote every decision into the tickets. When a ticket is not enough to act on, return it (step 6) instead of filling the gap yourself.
+
+Living skill: when a session finds a better practice (measured with `tools/agent_cost.py` or shown by a real failure), change the rule here, log the date and evidence in `PRACTICE_LOG.md`, and delete what it replaces. Keep this file under 150 lines.
+
+## 1. Read the tickets
+- The ids from the arguments (`/orchestrate PRO-301 PRO-302`); without ids, `list_issues(team="PRO", state="Ready", fields=["id","title","priority","labels"])`.
+- `get_issue(id, fields=["description","relations","parentId"])` for each. Startable = every `blockedBy` issue is Done (or merged in this session). Order: the arguments' order, else priority.
+- No `+++ Agent notes` section, or notes that leave a decision open → return it (step 6).
+- Staleness: `git log --oneline <base commit>..main -- <files from the notes>`. Commits from the ticket's own blockers are expected. Other commits touching the named functions → return it.
+- `git status`: uncommitted changes not named in a ticket → ask the user before starting. Run `adb devices`; if the phone is missing, say so now.
+
+## 2. Dispatch
+- Agent type and model come from the notes. **At most 2 Gradle agents** at a time (builds queue on the Gradle lock); a harness agent without Gradle can be a third.
+- **One shared test run**: coding agents run only their own new/edited tests (`GRADLE_TIMEOUT=600`), previews and invariants, then `verify.sh --changed`, then commit. You run `verify.sh --all` once after the last merge. An agent build idling at 0% CPU while others wait: kill its test JVM.
+- **Fresh agent per ticket**; SendMessage only for a short fix-up of the agent's own work. A mock ticket stops at the PNGs; its wiring ticket is a new agent.
+- When a ticket merges, its dependents become startable: dispatch them from the new `main`.
+- A mechanical step over many files: the notes may allow one reviewed script (per-file Edits cost PRO-121 308 calls).
+
+## 3. Brief (`isolation: "worktree"`, `run_in_background: true`; `subagent_type` and `model` from the notes)
+Standing rules live in `.claude/agents/<agent>.md`; the brief carries only the ticket.
+```
+Implement Linear PRO-NN. Base commit after `git merge --ff-only main`: <hash> (<subject>).
+<ticket description, pasted whole: What to build, Acceptance, Device checks, Agent notes>
+<"Files changed since the notes' base commit by blockers: <commits>", if any>
+Report in ≤ 15 lines: commits, tests run, platform assumptions, findings.
+```
+Do not paraphrase or extend the design; paste it.
+
+## 4. Review and merge each branch as it finishes
+1. Kotlin branch over ~100 changed lines: run `prosto-reviewer` (worktree, base commit, ticket summary); confirm each finding against the diff before acting.
+2. `git diff --stat main...<branch>`, then key files. Check against the ticket's acceptance criteria. Look for release exposure (debug code in `src/main`, BROWSABLE filters), missing failure paths, admitted leftovers, deleted tests (`git show <base>:<file> | grep -A1 @Test`).
+3. A finding inside the ticket's design → fix-up (SendMessage to the same agent if small, else a fresh agent with the finding). A finding that needs a design change → return the ticket (step 6).
+4. `git -C <worktree> rebase main`; resolve doc conflicts keeping both edits. Uncommitted user work in the same files: `git stash push -m <tag> -- <files>`, drop by tag after the merge.
+5. `git merge --ff-only <branch>`, then `rtk tools/verify.sh --changed` (rebases can break the 500-line cap or tests).
+6. After the last merge, with no agent running: `tools/worktrees.sh prune-merged --yes`, then `rtk tools/verify.sh --all` once.
+Your own edits: merge-conflict resolution only. Code fixes go to agents.
+
+## 5. Device checks (the architect wrote them, `prosto-device` runs them, you route the results)
+- After the merges, collect the merged tickets' *Device checks* plus each agent's platform assumptions, with the commit and the smoke/`shared_prefs` notes the tickets give. Items marked "user check" go to the user in the final report, not to the agent.
+- Launch `prosto-device` (no `isolation`, background) with the list; one run at a time, under ~8 checks per run (13 checks took 187 turns). Don't run `device.sh` yourself meanwhile.
+- PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user. No UI ticket is Done without a PASS from the phone or the user.
+
+## 6. Return a ticket to the architect
+Comment with the question and the evidence (diff lines, agent report, device result), `addLabels: ["needs-spec"]`, state *Todo*. Tickets blocked by it wait. Continue with the rest; list returned tickets in the final report so the user can run `/architect` on them.
+
+## 7. Linear
+- Start: dispatched tickets to *In Progress* (batch `save_issue`/`save_comment` in one message).
+- After merge: comment with commits, what changed, remaining device checks.
+- After a device PASS (and the user's check for motion): *Done*. A parent issue goes *Done* with its last child. Waiting on the user (permission, hand test, motion check): comment, then *In Review*.
+- Every finding (agents' "Findings", your own) → its own issue in *Backlog* with labels `agent` + `Bug`/`Improvement` (+ `harness`), duplicate search first. Never move an issue into *Todo* or *Ready* yourself (except a `needs-spec` return).
+
+## 8. Measure and improve
+- `python3 tools/agent_cost.py <transcript>` for each agent and for your own transcript (newest `~/.claude/projects/-Users-ilya-CODING-browser/*.jsonl`).
+- Log per ticket: cost, turns, fix-ups, returned or not. A ticket that blew its size or needed fix-ups is evidence for the architect's log too.
+- Finish with the retrospective from `AGENTS.md`; harness fixes become *Backlog* issues with `harness`.
+- When done, tell the user to `/clear` before an unrelated task.
+
+## Baselines (`agent_cost.py` units; compare within one model)
+- Sonnet UI feature: 330–520k, 20–27 turns. Data+UI: 470–900k; over 25 files ~2000k (the ticket was too big).
+- Haiku harness: 120–590k. Sonnet research without Gradle ~130k; `refactor-mover` ~165k.
+- Finished agent given a new task: ~750k.
+- Reviewer: ~115k. Device agent: 6 checks ~114k; 8 checks with hand-derived geometry 800k (PRO-229).
+- Orchestrator on Sonnet: no baseline yet (Opus: 1048k for 5 issues, 1245k for 7, incl. design).
