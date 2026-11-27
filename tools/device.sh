@@ -4,6 +4,9 @@
 #
 #   tools/device.sh wake            wake the screen, keep it on over USB, fail if the phone is locked
 #   tools/device.sh sleep           restore the normal screen timeout (undoes "wake")
+#   tools/device.sh fps [seconds]   frame rate of the debug app over a window (default 10 s): UI frames/s
+#                                   (judge by this one) and the gfxinfo total, which also counts WebView
+#                                   render-thread frames. Check battery saver first (wake warns about it).
 #   tools/device.sh install [--force]  build and install the debug app (retries once); records the
 #                                   build in build/device/installed.txt, which later commands check.
 #                                   Skipped when that stamp matches the tree and the app is installed;
@@ -380,7 +383,7 @@ pill_timeout_restore() {
 cmd="${1:-}"
 shift || true
 case "$cmd" in
-    wake|sleep|install|start|stop|kill|reset|perms|open|caller|back|home|enter|tap|taps|ui|tapui|type|swipe|top|pages|visible|eval|js|serve|secure|log|clearlog|shot|pill-timeout|bounds) require_device ;;
+    wake|sleep|install|start|stop|kill|reset|perms|open|caller|back|home|enter|tap|taps|ui|tapui|type|swipe|top|pages|visible|eval|js|serve|secure|log|clearlog|shot|pill-timeout|bounds|fps) require_device ;;
 esac
 case "$cmd" in
     open|tap|tapui|eval|js|ui|log|visible|pages) install_stamp_check "$ROOT" ;;
@@ -416,6 +419,20 @@ case "$cmd" in
             exit 3
         fi
         echo "awake, unlocked"
+        # Battery saver freezes or throttles animations, so frame-rate numbers mean nothing (PRO-223).
+        if [[ "$(adb shell settings get global low_power 2>/dev/null | tr -d '\r[:space:]')" == "1" ]]; then
+            battery_level="$(adb shell dumpsys battery 2>/dev/null | tr -d '\r' | sed -n 's/^ *level: *//p' | head -n 1)"
+            echo "WARNING: battery saver is ON (battery ${battery_level:-?}%): animations may be frozen; frame-rate checks are meaningless" >&2
+        fi
+        ;;
+    fps)
+        # UI frames/s = distinct IntendedVsync per second, from framestats (device_fps.py); the total
+        # includes render-thread-only frames (WebView), so it is not a UI measure.
+        fps_seconds="${1:-10}"
+        [[ "$fps_seconds" =~ ^[1-9][0-9]*$ ]] || die "usage: device.sh fps [seconds]"
+        adb shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1 || die "could not reset gfxinfo for $PKG"
+        adb shell sleep "$fps_seconds"
+        adb shell dumpsys gfxinfo "$PKG" framestats | python3 "$ROOT/tools/device_fps.py" "$fps_seconds"
         ;;
     sleep)
         adb shell svc power stayon false
