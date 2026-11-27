@@ -60,9 +60,10 @@ internal class TabOverviewReorderState(
     var ghostSize by mutableStateOf(IntSize.Zero)
         private set
 
+    private val dropTarget = TabOverviewDropTargetTracker()
+
     /** Card highlighted as the grouping target, null when the gesture currently means "move". */
-    var hoverGroupingKey by mutableStateOf<String?>(null)
-        private set
+    val hoverGroupingKey: String? get() = dropTarget.hoverGroupingKey
 
     var workingTabs by mutableStateOf<List<Tab>>(emptyList())
         private set
@@ -80,9 +81,6 @@ internal class TabOverviewReorderState(
     private var autoScrollVelocity = 0f
     private var edgeZonePx = 0f
     private var maxScrollPxPerSecond = 0f
-
-    private var lastReorderTargetKey: String? = null
-    private var lastReorderTargetRect: Rect? = null
 
     fun onDragStart(
         key: String,
@@ -107,8 +105,7 @@ internal class TabOverviewReorderState(
         initialFolders = folders
         workingTabs = tabs
         workingFolders = folders
-        hoverGroupingKey = null
-        lastReorderTargetKey = null
+        dropTarget.reset()
         this.gridState = gridState
         this.vibration = vibration
         this.edgeZonePx = edgeZonePx
@@ -166,72 +163,19 @@ internal class TabOverviewReorderState(
     private fun updateTarget(visibleItems: List<LazyGridItemInfo>) {
         val dragged = draggedKey ?: return
         val feedback = vibration ?: return
-        val ghost = Rect(ghostTopLeft, Size(ghostSize.width.toFloat(), ghostSize.height.toFloat()))
-        val ghostCenter = ghost.center
-
-        val gapRect =
-            visibleItems.firstOrNull { it.key.toString() == dragged }?.let { itemRect(it) }
-
-        // The target is the card under the ghost centre (what the user watches), not the finger.
-        val target =
-            visibleItems.firstOrNull { item ->
-                val key = item.key.toString()
-                key != dragged && !key.startsWith("folder_spacer_") && itemRect(item).contains(ghostCenter)
-            } ?: return clearTarget()
-
-        val targetKey = target.key.toString()
-        // The target card has moved since the swap: the layout caught up, so a new decision is due.
-        if (targetKey == lastReorderTargetKey && itemRect(target) != lastReorderTargetRect) lastReorderTargetKey = null
-        val zone =
-            decideTabOverviewDropZone(
-                ghostRect = ghost,
-                targetRect = itemRect(target),
-                referenceCenter = gapRect?.center ?: ghostCenter,
-                eligibleForGrouping = isEligibleForGrouping(dragged, targetKey, workingTabs),
-                previous =
-                    when (targetKey) {
-                        hoverGroupingKey -> TabOverviewDropZone.Group
-                        lastReorderTargetKey -> TabOverviewDropZone.Reorder
-                        else -> TabOverviewDropZone.None
-                    },
-            )
-        when (zone) {
-            TabOverviewDropZone.None -> clearTarget()
-            TabOverviewDropZone.Group -> {
-                // Back on a near half: a later far-half entry on this card may reorder again.
-                lastReorderTargetKey = null
-                if (hoverGroupingKey != targetKey) {
-                    hoverGroupingKey = targetKey
-                    feedback.tick()
-                }
-            }
-            TabOverviewDropZone.Reorder -> {
-                clearGrouping()
-                if (targetKey != lastReorderTargetKey) {
-                    lastReorderTargetKey = targetKey
-                    lastReorderTargetRect = itemRect(target)
-                    val (reorderedTabs, reorderedFolders) =
-                        reorderOverviewGrid(
-                            tabs = workingTabs,
-                            folders = workingFolders,
-                            draggedKey = dragged,
-                            targetKey = targetKey,
-                        )
-                    workingTabs = reorderedTabs
-                    workingFolders = reorderedFolders
-                }
-            }
-        }
-    }
-
-    private fun clearGrouping() {
-        hoverGroupingKey = null
-    }
-
-    /** The ghost is over no card: nothing to group with, and the next reorder may fire again. */
-    private fun clearTarget() {
-        hoverGroupingKey = null
-        lastReorderTargetKey = null
+        dropTarget.update(
+            draggedKey = dragged,
+            ghost = Rect(ghostTopLeft, Size(ghostSize.width.toFloat(), ghostSize.height.toFloat())),
+            visibleItems = visibleItems,
+            contentOrigin = contentOrigin,
+            tabs = workingTabs,
+            folders = workingFolders,
+            feedback = feedback,
+            onReorder = { reorderedTabs, reorderedFolders ->
+                workingTabs = reorderedTabs
+                workingFolders = reorderedFolders
+            },
+        )
     }
 
     private fun updateAutoScroll() {
@@ -309,43 +253,6 @@ internal class TabOverviewReorderState(
         }
     }
 
-    /**
-     * Grouping is only offered where the target can actually absorb the dragged item, so the
-     * near zone of an ineligible target means "hold on, keep moving" rather than an action.
-     */
-    private fun isEligibleForGrouping(
-        draggedKey: String,
-        targetKey: String,
-        tabs: List<Tab>,
-    ): Boolean {
-        if (targetKey == draggedKey) return false
-
-        val draggedFolderId = folderIdOf(draggedKey)
-        if (draggedFolderId != null) {
-            val targetFolderId = folderIdOf(targetKey)
-            return targetFolderId != null && targetFolderId != draggedFolderId
-        }
-
-        if (!draggedKey.startsWith("tab_")) return false
-        val draggedTab = tabs.find { it.id == draggedKey.removePrefix("tab_") } ?: return false
-
-        val targetFolderId = folderIdOf(targetKey)
-        if (targetFolderId != null) return draggedTab.folderId != targetFolderId
-
-        val targetTab = tabs.find { "tab_${it.id}" == targetKey } ?: return false
-        return if (targetTab.folderId != null) {
-            draggedTab.folderId != targetTab.folderId
-        } else {
-            draggedTab.folderId == null
-        }
-    }
-
-    private fun itemRect(item: LazyGridItemInfo): Rect =
-        Rect(
-            offset = Offset(item.offset.x.toFloat(), item.offset.y.toFloat()) + contentOrigin,
-            size = Size(item.size.width.toFloat(), item.size.height.toFloat()),
-        )
-
     private fun reset() {
         autoScrollJob?.cancel()
         autoScrollJob = null
@@ -354,12 +261,11 @@ internal class TabOverviewReorderState(
         isDragging = false
         ghostTopLeft = Offset.Zero
         ghostSize = IntSize.Zero
-        hoverGroupingKey = null
+        dropTarget.reset()
         workingTabs = emptyList()
         workingFolders = emptyList()
         initialTabs = emptyList()
         initialFolders = emptyList()
-        lastReorderTargetKey = null
         grabOffset = Offset.Zero
         contentOrigin = Offset.Zero
         gridState = null
@@ -371,7 +277,7 @@ internal class TabOverviewReorderState(
     }
 }
 
-private fun folderIdOf(key: String): String? =
+internal fun folderIdOf(key: String): String? =
     when {
         key.startsWith("folder_header_") -> key.removePrefix("folder_header_")
         key.startsWith("folder_") && !key.startsWith("folder_spacer_") -> key.removePrefix("folder_")
