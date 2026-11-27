@@ -1,6 +1,8 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.domain.model.TabFolder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,7 +26,55 @@ class TabSwitchExitPlanTest {
         oldWorkspace: String = "w",
         newWorkspace: String = "w",
         exitRunning: Boolean = false,
-    ) = planTabSwitchExit(old, new, oldTabs, newTabs, folders, oldWorkspace, newWorkspace, exitRunning)
+        oldIsHome: Boolean = false,
+        newIsHome: Boolean = false,
+    ) = planTabSwitchExit(old, new, oldTabs, newTabs, folders, oldWorkspace, newWorkspace, exitRunning, oldIsHome, newIsHome)
+
+    private fun homeTab(id: String) = Tab(id = id, url = "")
+
+    @Test
+    fun homeToTabFollowsDockOrder() {
+        val list = listOf(homeTab("h"), tab("a"), tab("b"))
+        assertEquals(TabSwitchExitDirection.SlideLeft, plan("h", "a", oldTabs = list, newTabs = list, oldIsHome = true))
+        assertEquals(TabSwitchExitDirection.SlideLeft, plan("h", "b", oldTabs = list, newTabs = list, oldIsHome = true))
+    }
+
+    @Test
+    fun tabToHomeFollowsDockOrder() {
+        val list = listOf(tab("a"), homeTab("h"), tab("b"))
+        assertEquals(TabSwitchExitDirection.SlideLeft, plan("a", "h", oldTabs = list, newTabs = list, newIsHome = true))
+        assertEquals(TabSwitchExitDirection.SlideRight, plan("b", "h", oldTabs = list, newTabs = list, newIsHome = true))
+    }
+
+    @Test
+    fun pageKindTellsHomeSettingsAndWebViewApart() {
+        assertEquals(TabSwitchPageKind.Home, tabSwitchPageKind(BrowserUiState(activeOverlay = OverlayType.HOME)))
+        assertEquals(TabSwitchPageKind.Neutral, tabSwitchPageKind(BrowserUiState(activeOverlay = OverlayType.SETTINGS)))
+        assertEquals(TabSwitchPageKind.Neutral, tabSwitchPageKind(BrowserUiState(activeOverlay = OverlayType.DOWNLOADS)))
+        val page = BrowserUiState(tabs = listOf(tab("a")), activeTabId = "a", currentUrl = "https://a.test")
+        assertEquals(TabSwitchPageKind.WebView, tabSwitchPageKind(page))
+    }
+
+    @Test
+    fun homeToHomeHasNoAnimation() {
+        val list = listOf(homeTab("h1"), tab("a"), homeTab("h2"))
+        assertNull(plan("h1", "h2", oldTabs = list, newTabs = list, oldIsHome = true, newIsHome = true))
+    }
+
+    @Test
+    fun closedHomeTabHasNoAnimation() {
+        val before = listOf(homeTab("h"), tab("a"))
+        assertNull(plan("h", "a", oldTabs = before, newTabs = listOf(tab("a")), oldIsHome = true))
+    }
+
+    @Test
+    fun homeToTabInAnotherWorkspaceShrinksInPlace() {
+        val other = listOf(tab("x"))
+        assertEquals(
+            TabSwitchExitDirection.InPlace,
+            plan("h", "x", oldTabs = listOf(homeTab("h")), newTabs = other, oldWorkspace = "w1", newWorkspace = "w2", oldIsHome = true),
+        )
+    }
 
     @Test
     fun cardStaysOpaqueUntilFadeStartThenFadesToZero() {

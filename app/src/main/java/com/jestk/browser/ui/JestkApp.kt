@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,8 @@ import com.jestk.browser.ui.theme.ProstoCanvasFloor
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.views.HomeScreen
+import com.jestk.browser.ui.views.TabSwitchPageHost
+import com.jestk.browser.ui.views.recordHomePage
 import com.jestk.browser.ui.views.WebViewClientDeps
 import com.jestk.browser.ui.views.WebViewContainer
 
@@ -100,6 +103,7 @@ fun JestkApp(
 
         val showHomeScreen = uiState.isHomeContentVisible
         val festiveState = rememberFestiveState(uiState.settings.isFestiveThemeEnabled, uiState.settings.isLoaded)
+        val homeLayer = rememberGraphicsLayer()
 
         val systemBarColors = rememberSystemBarsEffects(uiState, isDark)
         val animatedStatusBarBg = systemBarColors.statusBar
@@ -179,6 +183,7 @@ fun JestkApp(
                             modifier =
                                 Modifier
                                     .fillMaxSize()
+                                    .recordHomePage(homeLayer)
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
@@ -186,6 +191,9 @@ fun JestkApp(
                         )
                     }
                 }
+
+                // Card animation of a tab switch, above both the WebView container and Home.
+                TabSwitchPageHost(uiState, webViewPool, homeLayer, animatedStatusBarBg, animatedBottomBarBg)
             }
 
             // Outside dim scrim to close expanded menu or edit popup when tapping on webpage

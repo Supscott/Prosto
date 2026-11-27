@@ -86,7 +86,8 @@ internal fun dockPositionOf(tabId: String, tabs: List<Tab>, folders: List<TabFol
  * missing from [newTabs] in the same workspace was just closed: no animation. While an earlier
  * exit animation still runs ([exitRunning]) nothing new is captured: it finishes undisturbed.
  * A workspace change or an incognito/normal switch (a workspace holds both) is not a move along
- * the dock, so the page only shrinks and fades.
+ * the dock, so the page only shrinks and fades. Home tabs are ordinary dock items, so Home to a
+ * tab and a tab to Home follow the same order; only Home to Home ([oldIsHome] and [newIsHome]) is skipped.
  */
 internal fun planTabSwitchExit(
     oldTabId: String,
@@ -97,8 +98,12 @@ internal fun planTabSwitchExit(
     oldWorkspaceId: String?,
     newWorkspaceId: String?,
     exitRunning: Boolean = false,
+    oldIsHome: Boolean = false,
+    newIsHome: Boolean = false,
 ): TabSwitchExitDirection? {
     if (exitRunning || oldTabId == newTabId) return null
+    // Home to Home shows the same page layer before and after: nothing leaves.
+    if (oldIsHome && newIsHome) return null
     if (oldWorkspaceId != newWorkspaceId) return TabSwitchExitDirection.InPlace
     val oldIndex = dockPositionOf(oldTabId, newTabs, folders)
     val newIndex = dockPositionOf(newTabId, newTabs, folders)

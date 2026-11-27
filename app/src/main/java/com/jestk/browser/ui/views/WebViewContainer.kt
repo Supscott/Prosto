@@ -10,20 +10,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +28,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.jestk.browser.engine.NestedWebView
@@ -57,7 +47,6 @@ import com.jestk.browser.ui.viewmodel.FirstPaintPlaceholder
 import com.jestk.browser.ui.viewmodel.ReloadTab
 import com.jestk.browser.ui.components.SnapshotImage
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WebViewContainer(
     tabId: String,
@@ -81,21 +70,7 @@ fun WebViewContainer(
     val primaryColor = ProstoBrandPrimary.toArgb()
     val surfaceColor = (if (isDark) DarkSurface else Color.White).toArgb()
 
-    val isImeVisible = WindowInsets.isImeVisible
-    val isFullscreen = uiState.isFullscreenCustomView
-    val targetBottomPadding = when {
-        isFullscreen -> 0.dp
-        isImeVisible -> 0.dp
-        !uiState.isBottomBarVisible -> 0.dp
-        // The dock row is 54.dp tall over a 2.dp bottom margin: the page ends right at its top.
-        else -> 56.dp
-    }
-    val animatedBottomPadding by animateDpAsState(
-        targetValue = targetBottomPadding,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "WebViewBottomPadding"
-    )
-    val bottomPadding = if (isFullscreen) 0.dp else animatedBottomPadding
+    val bottomPadding = rememberPageViewportBottomPadding(uiState)
 
     val context = LocalContext.current
     // After the first frame: spawn the renderer and prepare a spare WebView for the next tab.
@@ -177,22 +152,7 @@ fun WebViewContainer(
         label = "WebViewContainerBottomBg"
     )
 
-    // Captures the outgoing page before the AndroidView update below swaps the WebViews.
-    val pageTransition = rememberTabSwitchPageTransition(
-        tabId = tabId,
-        uiState = uiState,
-        isNeutralScreen = isHomeOrNeutral,
-        webViewPool = webViewPool,
-        topColor = animatedTopBg.toArgb(),
-        bottomColor = animatedBottomBg.toArgb(),
-    )
-
-    val contentModifier = Modifier
-        .fillMaxSize()
-        .statusBarsPadding()
-        .padding(bottom = bottomPadding)
-        .navigationBarsPadding()
-        .imePadding()
+    val contentModifier = Modifier.pageViewportInsets(bottomPadding)
 
     val siteBackgroundBrush = remember(animatedTopBg, animatedBottomBg) {
         Brush.verticalGradient(
@@ -406,8 +366,6 @@ fun WebViewContainer(
                     modifier = Modifier.fillMaxSize(),
                 ) {}
             }
-
-            TabSwitchPageOverlay(pageTransition)
         }
     }
 }

@@ -34,6 +34,27 @@ internal fun TabSwitchPageOverlayFrame(
     direction: TabSwitchExitDirection,
     modifier: Modifier = Modifier,
 ) {
+    TabSwitchPageOverlayFrame(time, direction, modifier) { pageModifier ->
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = pageModifier,
+        )
+    }
+}
+
+/**
+ * Same frame for any page content: [page] draws the outgoing page into the modifier it is given
+ * (full size, rounded clip already applied), e.g. a bitmap or a recorded graphics layer.
+ */
+@Composable
+internal fun TabSwitchPageOverlayFrame(
+    time: Float,
+    direction: TabSwitchExitDirection,
+    modifier: Modifier = Modifier,
+    page: @Composable (Modifier) -> Unit,
+) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val scrimStart = if (dark) TabSwitchTransitionSpec.SCRIM_ALPHA_DARK else TabSwitchTransitionSpec.SCRIM_ALPHA_LIGHT
     Box(modifier = modifier.fillMaxSize()) {
@@ -62,11 +83,8 @@ internal fun TabSwitchPageOverlayFrame(
                     )
                 },
         ) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier
+            page(
+                Modifier
                     .fillMaxSize()
                     .graphicsLayer {
                         val eased = FastOutSlowInEasing.transform(time)

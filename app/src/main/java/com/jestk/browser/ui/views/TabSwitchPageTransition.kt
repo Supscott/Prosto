@@ -19,16 +19,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 private const val TAG = "TabSwitchTransition"
 
-/** A captured frame of the outgoing page and how it leaves. */
-internal class TabSwitchExitFrame(val bitmap: Bitmap, val direction: TabSwitchExitDirection)
+/**
+ * A frame of the outgoing page and how it leaves. [bitmap] is a captured WebView; null means the
+ * outgoing page is Home, drawn from the recorded Home graphics layer (see [recordHomePage]).
+ */
+internal class TabSwitchExitFrame(val bitmap: Bitmap?, val direction: TabSwitchExitDirection)
+
+/** What the main viewport showed in a composition: a WebView page, Home, or Settings/Downloads. */
+internal enum class TabSwitchPageKind { WebView, Home, Neutral }
+
+internal fun tabSwitchPageKind(uiState: BrowserUiState): TabSwitchPageKind = when {
+    uiState.isSettingsVisible || uiState.isDownloadsVisible -> TabSwitchPageKind.Neutral
+    uiState.isHomeContentVisible -> TabSwitchPageKind.Home
+    else -> TabSwitchPageKind.WebView
+}
 
 /**
  * Holds the frame of the outgoing page for the overlay. The "committed" fields describe the last
@@ -41,31 +56,35 @@ internal class TabSwitchPageTransitionState {
     var committedTabId: String? = null
     var committedTabs: List<Tab> = emptyList()
     var committedWorkspaceId: String? = null
-    var committedNeutral: Boolean = false
+    var committedKind: TabSwitchPageKind = TabSwitchPageKind.Neutral
 }
 
 /**
  * Captures the outgoing page while the composition for the new tab runs: the AndroidView update
  * that swaps the WebViews has not run yet, so the old WebView still shows its page. The frame is a
  * bitmap, never the live WebView (a live WebView inside a graphicsLayer flickers on Android 12+).
+ * An outgoing Home needs no bitmap: [homeLayer] still holds its last recorded frame after the Home
+ * composable has left the composition, and the overlay draws that layer.
  *
- * The old page is skipped when it was Home, Settings or Downloads (not a WebView), when its tab
+ * The old page is skipped when it was Settings or Downloads, when both pages are Home, when its tab
  * was closed, when the system animator scale is 0 or when the WebView cannot be drawn.
  */
 @Composable
 internal fun rememberTabSwitchPageTransition(
-    tabId: String,
     uiState: BrowserUiState,
-    isNeutralScreen: Boolean,
     webViewPool: WebViewPool,
+    homeLayer: GraphicsLayer,
     topColor: Int,
     bottomColor: Int,
 ): TabSwitchPageTransitionState {
     val context = LocalContext.current
     val state = remember { TabSwitchPageTransitionState() }
+    val tabId = uiState.activeTabId
+    val kind = tabSwitchPageKind(uiState)
     val oldTabId = state.committedTabId
-    if (oldTabId != null && oldTabId != tabId) {
-        val direction = if (state.committedNeutral || !animatorsEnabled(context)) {
+    val oldKind = state.committedKind
+    if (tabId != null && oldTabId != null && oldTabId != tabId) {
+        val direction = if (oldKind == TabSwitchPageKind.Neutral || !animatorsEnabled(context)) {
             null
         } else {
             planTabSwitchExit(
@@ -77,29 +96,45 @@ internal fun rememberTabSwitchPageTransition(
                 oldWorkspaceId = state.committedWorkspaceId,
                 newWorkspaceId = uiState.activeWorkspaceId,
                 exitRunning = state.frame != null,
+                oldIsHome = oldKind == TabSwitchPageKind.Home,
+                newIsHome = kind == TabSwitchPageKind.Home,
             )
         }
         if (direction != null) {
-            val bitmap = webViewPool.getWebView(oldTabId)?.let { captureOutgoingPage(it, topColor, bottomColor) }
-            if (bitmap != null) state.frame = TabSwitchExitFrame(bitmap, direction)
+            if (oldKind == TabSwitchPageKind.Home) {
+                if (homeLayer.size != IntSize.Zero) state.frame = TabSwitchExitFrame(null, direction)
+            } else {
+                val bitmap = webViewPool.getWebView(oldTabId)?.let { captureOutgoingPage(it, topColor, bottomColor) }
+                if (bitmap != null) state.frame = TabSwitchExitFrame(bitmap, direction)
+            }
         }
     }
     SideEffect {
         state.committedTabId = tabId
         state.committedTabs = uiState.tabs
         state.committedWorkspaceId = uiState.activeWorkspaceId
-        state.committedNeutral = isNeutralScreen
+        state.committedKind = kind
     }
     return state
 }
 
-/** Plays the captured frame above the incoming page as a card leaving over a scrim, then drops it. */
+/**
+ * Plays the captured frame above the incoming page as a card leaving over a scrim, then drops it.
+ * [homeVisible] and [homeOffset] serve a Home frame: it is dropped when Home is shown again (the
+ * layer is recorded anew then) and [homeOffset] is where this overlay's origin sits in Home's space.
+ */
 @Composable
-internal fun TabSwitchPageOverlay(state: TabSwitchPageTransitionState, modifier: Modifier = Modifier) {
+internal fun TabSwitchPageOverlay(
+    state: TabSwitchPageTransitionState,
+    homeLayer: GraphicsLayer,
+    homeVisible: Boolean,
+    homeOffset: Offset,
+    modifier: Modifier = Modifier,
+) {
     val frame = state.frame ?: return
     key(frame) {
         val time = remember { Animatable(0f) }
-        val image = remember { frame.bitmap.asImageBitmap() }
+        val image = remember { frame.bitmap?.asImageBitmap() }
         LaunchedEffect(Unit) {
             time.animateTo(
                 targetValue = 1f,
@@ -107,7 +142,16 @@ internal fun TabSwitchPageOverlay(state: TabSwitchPageTransitionState, modifier:
             )
             if (state.frame === frame) state.frame = null
         }
-        TabSwitchPageOverlayFrame(image, time.value, frame.direction, modifier)
+        LaunchedEffect(homeVisible) {
+            if (image == null && homeVisible && state.frame === frame) state.frame = null
+        }
+        if (image != null) {
+            TabSwitchPageOverlayFrame(image, time.value, frame.direction, modifier)
+        } else {
+            TabSwitchPageOverlayFrame(time.value, frame.direction, modifier) { pageModifier ->
+                HomeLayerPage(homeLayer, homeOffset, pageModifier)
+            }
+        }
     }
 }
 
