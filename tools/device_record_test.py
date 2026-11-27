@@ -7,26 +7,13 @@ import unittest
 
 from device_record import (
     FALLBACK_SIZE,
+    LEAD_MS,
     MAX_FRAMES,
-    SETTLE_MS,
-    TAIL_MS,
     frame_plan,
     frame_times,
+    frame_window,
     screenrecord_size,
-    time_limit_seconds,
 )
-
-
-class TimeLimitTest(unittest.TestCase):
-    def test_rounds_up_and_adds_one_second_of_margin(self):
-        self.assertEqual(time_limit_seconds(200), 2)
-        self.assertEqual(time_limit_seconds(1000), 2)
-        self.assertEqual(time_limit_seconds(1001), 3)
-        self.assertEqual(time_limit_seconds(2500), 4)
-
-    def test_rejects_non_positive_window(self):
-        with self.assertRaises(ValueError):
-            time_limit_seconds(0)
 
 
 class SizeTest(unittest.TestCase):
@@ -47,34 +34,62 @@ class SizeTest(unittest.TestCase):
         self.assertEqual(screenrecord_size("error: device offline"), FALLBACK_SIZE)
 
 
+class FrameWindowTest(unittest.TestCase):
+    def test_window_runs_from_lead_before_the_end_to_ms_after_it(self):
+        self.assertEqual(frame_window(200, 1000), (1000 - LEAD_MS, 1200))
+
+    def test_slow_action_is_not_planned_from_the_settle_time(self):
+        # The action ends at 2.5 s (uiautomator read): frames must start near 2.1 s, not at 300 ms.
+        start, end = frame_window(900, 2500)
+        self.assertEqual(start, 2500 - LEAD_MS)
+        self.assertEqual(end, 3400)
+
+    def test_very_fast_action_clamps_the_start_to_zero(self):
+        # The action ended 50 ms into the recording: the window starts at 0, not at -350 ms.
+        self.assertEqual(frame_window(200, 50), (0, 250))
+
+    def test_action_ending_at_zero_still_has_a_window(self):
+        self.assertEqual(frame_window(100, 0), (0, 100))
+
+    def test_rejects_non_positive_ms_and_negative_end(self):
+        with self.assertRaises(ValueError):
+            frame_window(0, 100)
+        with self.assertRaises(ValueError):
+            frame_window(100, -1)
+
+
 class FrameTimesTest(unittest.TestCase):
-    def test_short_window_uses_33_ms_steps(self):
-        times = frame_times(200)  # window 200 + 500 ms: 700 ms of frames, 33 ms apart
-        self.assertEqual(times[0], SETTLE_MS)
+    def test_short_window_uses_33_ms_steps_around_the_end(self):
+        times = frame_times(200, 1000)  # window 600..1200 ms: 600 ms of frames, 33 ms apart
+        self.assertEqual(times[0], 1000 - LEAD_MS)
         self.assertEqual(times[1] - times[0], 33)
-        self.assertEqual(len(times), 22)
-        self.assertLessEqual(times[-1], SETTLE_MS + 200 + TAIL_MS)
+        self.assertEqual(len(times), 19)
+        self.assertLessEqual(times[-1], 1200)
 
     def test_long_window_is_capped_and_still_covers_it(self):
-        times = frame_times(800)  # 1300 ms cannot fit 30 frames at 33 ms: the step grows
+        times = frame_times(800, 2000)  # 1200 ms cannot fit 30 frames at 33 ms: the step grows
         self.assertEqual(len(times), MAX_FRAMES)
-        self.assertEqual(times[0], SETTLE_MS)
-        self.assertGreater(times[-1], SETTLE_MS + 1000)
-        self.assertLessEqual(times[-1], SETTLE_MS + 800 + TAIL_MS)
+        self.assertEqual(times[0], 2000 - LEAD_MS)
+        self.assertGreater(times[-1], 2000 + 800 - 100)
+        self.assertLessEqual(times[-1], 2800)
 
     def test_times_increase(self):
         for ms in (50, 250, 900, 3000):
-            times = frame_times(ms)
+            times = frame_times(ms, 1500)
             self.assertEqual(times, sorted(set(times)))
 
 
 class FramePlanTest(unittest.TestCase):
-    def test_names_and_seconds(self):
-        plan = frame_plan(200, "/out/record-x")
-        self.assertEqual(plan[0], (0.3, "/out/record-x/frame-001.png"))
+    def test_names_and_seconds_are_relative_to_recording_start(self):
+        plan = frame_plan(200, 1000, "/out/record-x")
+        self.assertEqual(plan[0], (0.6, "/out/record-x/frame-001.png"))
         self.assertEqual(plan[1][1], "/out/record-x/frame-002.png")
-        self.assertAlmostEqual(plan[1][0], 0.333)
-        self.assertEqual(len(plan), 22)
+        self.assertAlmostEqual(plan[1][0], 0.633)
+        self.assertEqual(len(plan), 19)
+
+    def test_clamped_start_gives_a_frame_at_zero(self):
+        plan = frame_plan(200, 50, "/out/record-y")
+        self.assertEqual(plan[0][0], 0.0)
 
 
 if __name__ == "__main__":

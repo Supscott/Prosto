@@ -69,11 +69,12 @@
 #   tools/device.sh shot [name]     screenshot, downscaled to 540px wide; prints the PNG path
 #   tools/device.sh record <ms> -- <subcommand> [args]
 #                                   screen recording (screenrecord, 540px wide) while the subcommand runs, for
-#                                   animations of 200-300 ms that shot is too slow for. Keeps
-#                                   build/device/record-<stamp>.mp4 and, when ffmpeg is on PATH, PNG frames
-#                                   (every ~33 ms from the action start, 360px wide) in
-#                                   build/device/record-<stamp>/. Without ffmpeg: brew install ffmpeg. The
-#                                   recording is kept when the subcommand fails (exit status = its status)
+#                                   animations of 200-300 ms that shot is too slow for. Frames are taken around
+#                                   the END of the subcommand (where tap/taps deliver the touch): from 400 ms
+#                                   before it ends to <ms> after, every ~33 ms, 360px wide, in
+#                                   build/device/record-<stamp>/ (needs ffmpeg: brew install ffmpeg). Keeps
+#                                   build/device/record-<stamp>.mp4. The recording is kept when the
+#                                   subcommand fails (exit status = its status)
 #
 # Exit codes: 3 = phone locked (wake), 4 = BLOCKED, adb sees no device at all (reconnect or re-pair).
 # PROSTO_PKG picks the package (default com.jestk.browser.debug), ANDROID_SERIAL the device.
@@ -711,7 +712,8 @@ case "$cmd" in
         ;;
     record)
         # Screen capture while a device.sh subcommand runs (PRO-218). screenrecord starts late, so the
-        # action waits SETTLE_MS (device_record.py) after the recording starts; frame times come from there.
+        # action waits 0.3 s after the recording starts. The action's end is timed on the wall clock and
+        # the frames are planned around it (device_record.py): tap/taps deliver the touch at the end.
         record_ms="${1:-}"
         record_usage="usage: device.sh record <ms> -- <device.sh subcommand and args>"
         [[ "$record_ms" =~ ^[1-9][0-9]*$ ]] || die "$record_usage"
@@ -721,7 +723,6 @@ case "$cmd" in
         [[ $# -ge 1 ]] || die "$record_usage"
         [[ "$1" != record ]] || die "record cannot record itself"
         record_helper="$ROOT/tools/device_record.py"
-        record_secs="$(python3 "$record_helper" seconds "$record_ms")"
         record_wm="$(adb shell wm size 2>/dev/null || true)"
         record_size="$(printf '%s' "$record_wm" | python3 "$record_helper" size)"
         mkdir -p "$SHOT_DIR"
@@ -729,7 +730,9 @@ case "$cmd" in
         record_remote="/sdcard/prosto_rec.mp4"
         record_mp4="$SHOT_DIR/record-$record_stamp.mp4"
         record_frames="$SHOT_DIR/record-$record_stamp"
-        adb shell screenrecord --time-limit "$record_secs" --size "$record_size" "$record_remote" &
+        record_start="$(python3 "$record_helper" now)"
+        # The limit is only a cap: the recording is stopped with SIGINT (which finalizes the mp4) after the action.
+        adb shell screenrecord --time-limit 30 --size "$record_size" "$record_remote" &
         record_pid=$!
         sleep 0.3
         if ! kill -0 "$record_pid" 2>/dev/null; then
@@ -739,6 +742,9 @@ case "$cmd" in
         fi
         action_status=0
         "$0" "$@" || action_status=$?
+        action_end_ms=$(( $(python3 "$record_helper" now) - record_start ))
+        sleep "$(awk "BEGIN { print ($record_ms + 200) / 1000 }")"
+        adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
         rec_status=0
         wait "$record_pid" || rec_status=$?
         record_pulled=0
@@ -761,7 +767,7 @@ case "$cmd" in
                         echo "$frame_png"
                         frame_count=$((frame_count + 1))
                     fi
-                done < <(python3 "$record_helper" frames "$record_ms" "$record_frames")
+                done < <(python3 "$record_helper" frames "$record_ms" "$action_end_ms" "$record_frames")
                 echo "record: $frame_count frames extracted (frames past the end of the recording are skipped)" >&2
             else
                 echo "record: ffmpeg is not on PATH, so no frames were extracted (brew install ffmpeg); the mp4 above is kept" >&2
