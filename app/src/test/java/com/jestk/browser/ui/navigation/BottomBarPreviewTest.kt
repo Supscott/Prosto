@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.google.common.truth.Truth.assertThat
@@ -77,9 +78,6 @@ class BottomBarPreviewTest {
 
     @Test
     fun renderSimulatedScreen() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val sampleState = BrowserUiState(
             currentUrl = "https://wikipedia.org",
             pageTitle = "Wikipedia",
@@ -92,8 +90,11 @@ class BottomBarPreviewTest {
 
         val bottomBgDark = Color(0xFF161314)
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        renderComposePreview(
+            fileName = "bottom_bar_preview.png",
+            width = 440,
+            height = 956,
+            content = {
                 JestkBrowserTheme(themeMode = ThemeMode.DARK) {
                     // Simulated device screen in Dark Theme with webpage behind it
                     Box(
@@ -121,33 +122,12 @@ class BottomBarPreviewTest {
                         )
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/bottom_bar_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
     }
 
     @Test
     fun renderLightDockPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val figmaLightState = BrowserUiState(
             currentUrl = "https://figma.com",
             pageTitle = "Figma — Palette Presentation",
@@ -158,8 +138,11 @@ class BottomBarPreviewTest {
             activeTabId = "1"
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        renderComposePreview(
+            fileName = "dock_light_preview.png",
+            width = 440,
+            height = 956,
+            content = {
                 JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                     Box(
                         modifier = Modifier
@@ -189,33 +172,12 @@ class BottomBarPreviewTest {
                         )
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/dock_light_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
     }
 
     @Test
     fun renderAppleDarkPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val appleState = BrowserUiState(
             currentUrl = "https://apple.com",
             pageTitle = "Apple",
@@ -232,8 +194,11 @@ class BottomBarPreviewTest {
             activeTabId = "apple_tab"
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        renderComposePreview(
+            fileName = "apple_bottom_bar_preview.png",
+            width = 440,
+            height = 956,
+            content = {
                 JestkBrowserTheme(themeMode = ThemeMode.DARK) {
                     Box(
                         modifier = Modifier
@@ -268,33 +233,12 @@ class BottomBarPreviewTest {
                         )
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/apple_bottom_bar_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
     }
 
     @Test
     fun renderManyTabsPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val manyTabsState = BrowserUiState(
             currentUrl = "https://github.com",
             pageTitle = "GitHub",
@@ -309,8 +253,11 @@ class BottomBarPreviewTest {
             activeTabId = "3"
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        renderComposePreview(
+            fileName = "many_tabs_bottom_bar_preview.png",
+            width = 440,
+            height = 956,
+            content = {
                 JestkBrowserTheme(themeMode = ThemeMode.DARK) {
                     Box(
                         modifier = Modifier
@@ -334,26 +281,8 @@ class BottomBarPreviewTest {
                         )
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/many_tabs_bottom_bar_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
     }
 
     @Test
@@ -475,9 +404,6 @@ class BottomBarPreviewTest {
 
     @Test
     fun renderBottomBarWithSearchEngineSwitcher() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val sampleState = BrowserUiState(
             currentUrl = "https://www.google.com/search?q=apple",
             pageTitle = "apple - Google Search",
@@ -492,8 +418,12 @@ class BottomBarPreviewTest {
         assertThat(sampleState.searchPageMatch?.first).isEqualTo(com.jestk.browser.domain.model.SearchEngine.GOOGLE)
         assertThat(sampleState.searchPageMatch?.second).isEqualTo("apple")
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        val outputFile = renderComposePreview(
+            fileName = "dock_search_switcher_preview.png",
+            width = 440,
+            height = 956,
+            settleMainLooper = true,
+            content = {
                 JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                     Box(
                         modifier = Modifier
@@ -508,29 +438,8 @@ class BottomBarPreviewTest {
                         )
                     }
                 }
-            }
-        }
-        activity.setContentView(composeView)
-        org.robolectric.shadows.ShadowLooper.idleMainLooper()
-        org.robolectric.shadows.ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bitmap)
-        composeView.draw(canvas)
-
-        val outputFile = File("build/dock_search_switcher_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
 
         assertThat(outputFile.exists()).isTrue()
         assertThat(outputFile.length()).isGreaterThan(0L)
@@ -538,50 +447,26 @@ class BottomBarPreviewTest {
 
     @Test
     fun renderHomeScreenWithSwipeUpSearchHintPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val homeState = BrowserUiState(
             tabs = listOf(Tab(id = "home-tab", url = "about:blank", title = "Home")),
             activeTabId = "home-tab",
             isMenuExpanded = false
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.White),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        UnifiedBottomBar(
-                            uiState = homeState,
-                            onEvent = {}
-                        )
-                    }
+        val outputFile = renderComposePreview("dock_home_swipe_hint_preview.png", width = 440, height = 956) {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.White),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    UnifiedBottomBar(
+                        uiState = homeState,
+                        onEvent = {}
+                    )
                 }
             }
-        }
-        activity.setContentView(composeView)
-
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bitmap)
-        composeView.draw(canvas)
-
-        val outputFile = File("build/dock_home_swipe_hint_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
 
         assertThat(outputFile.exists()).isTrue()

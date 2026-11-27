@@ -1,9 +1,5 @@
 package com.jestk.browser.ui.screens
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
@@ -13,17 +9,15 @@ import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -179,34 +173,12 @@ class SettingsScreenPreviewTest {
         category: SettingsCategory?,
         isDefaultBrowser: Boolean,
     ) {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val uiState = BrowserUiState(activeScreen = ScreenType.SETTINGS, isDefaultBrowser = isDefaultBrowser)
 
-        val composeView =
-            ComposeView(activity).apply {
-                setContent {
-                    JestkBrowserTheme(themeMode = mode) {
-                        SettingsScreen(uiState = uiState, onEvent = {}, initialCategory = category)
-                    }
-                }
+        renderComposePreview("$name.png", width = 440, height = 956) {
+            JestkBrowserTheme(themeMode = mode) {
+                SettingsScreen(uiState = uiState, onEvent = {}, initialCategory = category)
             }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/$name.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
     }
 }

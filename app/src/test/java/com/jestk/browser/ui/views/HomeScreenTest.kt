@@ -1,22 +1,16 @@
 package com.jestk.browser.ui.views
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.platform.ComposeView
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -38,9 +32,6 @@ class HomeScreenTest {
 
     @Test
     fun renderHomeScreen_withProtectionCard_lightMode() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val state = BrowserUiState(
             blockedAdsCount = 14L,
             blockedTrackersCount = 1200L,
@@ -50,33 +41,13 @@ class HomeScreenTest {
             )
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                    HomeScreen(
-                        uiState = state,
-                        onEvent = {}
-                    )
-                }
+        val outputFile = renderComposePreview("home_screen_light_protection_card.png", width = 440, height = 956) {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                HomeScreen(
+                    uiState = state,
+                    onEvent = {}
+                )
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/home_screen_light_protection_card.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
 
         assertThat(outputFile.exists()).isTrue()
@@ -85,9 +56,6 @@ class HomeScreenTest {
 
     @Test
     fun renderHomeScreen_withProtectionCard_darkMode() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val state = BrowserUiState(
             blockedAdsCount = 42L,
             blockedTrackersCount = 380L,
@@ -97,33 +65,13 @@ class HomeScreenTest {
             )
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.DARK) {
-                    HomeScreen(
-                        uiState = state,
-                        onEvent = {}
-                    )
-                }
+        val outputFile = renderComposePreview("home_screen_dark_protection_card.png", width = 440, height = 956) {
+            JestkBrowserTheme(themeMode = ThemeMode.DARK) {
+                HomeScreen(
+                    uiState = state,
+                    onEvent = {}
+                )
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/home_screen_dark_protection_card.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
 
         assertThat(outputFile.exists()).isTrue()
@@ -142,8 +90,6 @@ class HomeScreenTest {
 
     /** Favorites is directly followed by the feedback card once the tutorial is done. */
     private fun renderHomeWithFeedbackCard(themeMode: ThemeMode, fileName: String) {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-
         val state = BrowserUiState(
             blockedAdsCount = 42L,
             blockedTrackersCount = 380L,
@@ -157,30 +103,10 @@ class HomeScreenTest {
             )
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = themeMode) {
-                    HomeScreen(uiState = state, onEvent = {})
-                }
+        val outputFile = renderComposePreview(fileName, width = 440, height = 956) {
+            JestkBrowserTheme(themeMode = themeMode) {
+                HomeScreen(uiState = state, onEvent = {})
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/$fileName")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
 
         assertThat(outputFile.exists()).isTrue()

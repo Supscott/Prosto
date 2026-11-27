@@ -1,8 +1,5 @@
 package com.jestk.browser.ui.components
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +13,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
@@ -24,6 +20,7 @@ import com.jestk.browser.domain.model.ThemeMode
 import androidx.compose.ui.unit.Dp
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.testing.CoilPreviewRule
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.overlays.AddEditSearchEnginePrompt
 import com.jestk.browser.ui.overlays.AddFavoritePrompt
 import com.jestk.browser.ui.overlays.ClearHistoryConfirmPrompt
@@ -35,11 +32,8 @@ import com.jestk.browser.ui.theme.JestkBrowserTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -150,9 +144,12 @@ class DockPromptCardPreviewTest {
         imeBottom: Dp? = null,
         prompt: @Composable (Boolean) -> Unit,
     ) {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        val outputFile = renderComposePreview(
+            fileName = fileName,
+            width = 1080,
+            height = 1900,
+            coil = coil,
+            content = {
                 CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalDensity provides Density(3f, fontScale),
                     LocalDockPromptAnimateEnter provides false,
@@ -173,22 +170,8 @@ class DockPromptCardPreviewTest {
                         }
                     }
                 }
-            }
-        }
-        activity.setContentView(composeView)
-        val width = 1080
-        val height = 1900
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+            },
         )
-        composeView.layout(0, 0, width, height)
-        coil.awaitIdle(composeView, width, height)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-        val outputFile = File("build/$fileName")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertThat(outputFile.length()).isGreaterThan(0L)
     }
 }

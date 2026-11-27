@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertWithMessage
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -157,7 +158,7 @@ class TabSwitchPageCardPreviewTest {
 
     @Test
     fun renderTabSwitchCardPreview() {
-        render("build/tab_switch_card_preview.png") {
+        renderComposePreview("tab_switch_card_preview.png", width = 408, height = 808) {
             Column(modifier = Modifier.padding(4.dp)) {
                 Row {
                     Frame(ThemeMode.LIGHT, 0.5f, TabSwitchExitDirection.SlideLeft)

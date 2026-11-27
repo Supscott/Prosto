@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Test
@@ -23,8 +24,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 import java.util.Collections
 
 @RunWith(RobolectricTestRunner::class)
@@ -33,11 +32,11 @@ class DockRefinementsTest {
 
     @Test
     fun renderActiveTabPillWithLoadingProgress() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        val outputFile = renderComposePreview(
+            fileName = "dock_active_tab_loading_preview.png",
+            width = 600,
+            height = 120,
+            content = {
                 JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                     Box(
                         modifier = Modifier
@@ -63,35 +62,14 @@ class DockRefinementsTest {
                         )
                     }
                 }
-            }
-        }
-
-        activity.setContentView(composeView)
-        val width = 600
-        val height = 120
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            },
         )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/dock_active_tab_loading_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
         assertThat(outputFile.exists()).isTrue()
         assertThat(outputFile.length()).isGreaterThan(0L)
     }
 
     @Test
     fun renderDockWithCompactPaddingAndCapsuleHeight() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val sampleState = BrowserUiState(
             currentUrl = "https://example.com",
             pageTitle = "Example Domain",
@@ -105,41 +83,21 @@ class DockRefinementsTest {
             activeTabId = "1"
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(100.dp)
-                            .background(Color(0xFFF1F5F9)),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        UnifiedBottomBar(
-                            uiState = sampleState,
-                            onEvent = {}
-                        )
-                    }
+        val outputFile = renderComposePreview("dock_compact_preview.png", width = 440, height = 200) {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .background(Color(0xFFF1F5F9)),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    UnifiedBottomBar(
+                        uiState = sampleState,
+                        onEvent = {}
+                    )
                 }
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 200
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/dock_compact_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
         assertThat(outputFile.exists()).isTrue()
         assertThat(outputFile.length()).isGreaterThan(0L)
@@ -218,9 +176,6 @@ class DockRefinementsTest {
 
     @Test
     fun renderTabStripRowWithTabs() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val sampleState = BrowserUiState(
             currentUrl = "https://example.com",
             pageTitle = "Example Domain",
@@ -233,40 +188,20 @@ class DockRefinementsTest {
             activeTabId = "1"
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                    Box(
-                        modifier = Modifier
-                            .width(360.dp)
-                            .height(54.dp)
-                            .background(Color(0xFFF1F5F9))
-                    ) {
-                        TabStripRow(
-                            uiState = sampleState,
-                            onEvent = {}
-                        )
-                    }
+        val outputFile = renderComposePreview("tab_strip_row_preview.png", width = 720, height = 108) {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                Box(
+                    modifier = Modifier
+                        .width(360.dp)
+                        .height(54.dp)
+                        .background(Color(0xFFF1F5F9))
+                ) {
+                    TabStripRow(
+                        uiState = sampleState,
+                        onEvent = {}
+                    )
                 }
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 720
-        val height = 108
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/tab_strip_row_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
         assertThat(outputFile.exists()).isTrue()
         assertThat(outputFile.length()).isGreaterThan(0L)
@@ -294,9 +229,6 @@ class DockRefinementsTest {
 
     @Test
     fun renderTabStripRowWithUnloadedGrayTabsAndToggle() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val sampleState = BrowserUiState(
             currentUrl = "https://example.com",
             pageTitle = "Example Domain",
@@ -311,40 +243,20 @@ class DockRefinementsTest {
             settings = com.jestk.browser.domain.model.BrowserSettings(isGrayUnloadedTabsEnabled = true),
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                    Box(
-                        modifier = Modifier
-                            .width(360.dp)
-                            .height(54.dp)
-                            .background(Color(0xFFF1F5F9))
-                    ) {
-                        TabStripRow(
-                            uiState = sampleState,
-                            onEvent = {}
-                        )
-                    }
+        val outputFile = renderComposePreview("tab_strip_row_gray_unloaded_preview.png", width = 720, height = 108) {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                Box(
+                    modifier = Modifier
+                        .width(360.dp)
+                        .height(54.dp)
+                        .background(Color(0xFFF1F5F9))
+                ) {
+                    TabStripRow(
+                        uiState = sampleState,
+                        onEvent = {}
+                    )
                 }
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 720
-        val height = 108
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/tab_strip_row_gray_unloaded_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
         assertThat(outputFile.exists()).isTrue()
         assertThat(outputFile.length()).isGreaterThan(0L)

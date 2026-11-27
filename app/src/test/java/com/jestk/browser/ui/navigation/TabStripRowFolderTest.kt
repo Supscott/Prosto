@@ -21,6 +21,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -713,9 +714,6 @@ class TabStripRowFolderTest {
 
     @Test
     fun renderDockWithFolderIndicatorsPreview() {
-        val controller = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val sampleFolder1 = TabFolder(id = "f1", title = "Work", color = 0xFF2196F3.toInt(), isCollapsed = false)
         val sampleFolder2 = TabFolder(id = "f2", title = "", color = 0xFF10B981.toInt(), isCollapsed = true)
 
@@ -734,39 +732,19 @@ class TabStripRowFolderTest {
             pageTitle = "Jira Sprint",
         )
 
-        val composeView = androidx.compose.ui.platform.ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                    Box(
-                        modifier = Modifier
-                            .width(400.dp)
-                            .height(60.dp),
-                    ) {
-                        TabStripRow(
-                            uiState = sampleState,
-                            onEvent = {},
-                        )
-                    }
+        val outputFile = renderComposePreview("dock_folder_indicators_preview.png", width = 800, height = 120) {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                Box(
+                    modifier = Modifier
+                        .width(400.dp)
+                        .height(60.dp),
+                ) {
+                    TabStripRow(
+                        uiState = sampleState,
+                        onEvent = {},
+                    )
                 }
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 800
-        val height = 120
-        composeView.measure(
-            android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
-            android.view.View.MeasureSpec.makeMeasureSpec(height, android.view.View.MeasureSpec.EXACTLY),
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = java.io.File("build/dock_folder_indicators_preview.png")
-        outputFile.parentFile?.mkdirs()
-        java.io.FileOutputStream(outputFile).use { out ->
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
         }
         assertThat(outputFile.exists()).isTrue()
     }

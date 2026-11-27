@@ -1,21 +1,15 @@
 package com.jestk.browser.ui.screens
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.platform.ComposeView
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -23,49 +17,23 @@ class DownloadsScreenPreviewTest {
 
     @Test
     fun renderEmptyDownloadsScreenPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val emptyState = BrowserUiState(
             activeScreen = ScreenType.DOWNLOADS,
             downloads = emptyList()
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.DARK) {
-                    DownloadsScreen(
-                        uiState = emptyState,
-                        onEvent = {}
-                    )
-                }
+        renderComposePreview("downloads_empty_preview.png", width = 440, height = 956) {
+            JestkBrowserTheme(themeMode = ThemeMode.DARK) {
+                DownloadsScreen(
+                    uiState = emptyState,
+                    onEvent = {}
+                )
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/downloads_empty_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
     }
 
     @Test
     fun renderPopulatedDownloadsScreenPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val sampleDownloads = listOf(
             DownloadItem(
                 id = 1L,
@@ -106,41 +74,18 @@ class DownloadsScreenPreviewTest {
             downloads = sampleDownloads
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                    DownloadsScreen(
-                        uiState = populatedState,
-                        onEvent = {}
-                    )
-                }
+        renderComposePreview("downloads_populated_preview.png", width = 440, height = 956) {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                DownloadsScreen(
+                    uiState = populatedState,
+                    onEvent = {}
+                )
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/downloads_populated_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
     }
 
     @Test
     fun renderActiveDownloadsScreenPreview() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val activity = controller.get()
-
         val sampleDownloads = listOf(
             DownloadItem(
                 id = 1L,
@@ -218,33 +163,13 @@ class DownloadsScreenPreviewTest {
             activeDownloadIds = setOf(1L, 2L)
         )
 
-        val composeView = ComposeView(activity).apply {
-            setContent {
-                JestkBrowserTheme(themeMode = ThemeMode.DARK) {
-                    DownloadsScreen(
-                        uiState = activeState,
-                        onEvent = {}
-                    )
-                }
+        renderComposePreview("downloads_active_preview.png", width = 440, height = 956) {
+            JestkBrowserTheme(themeMode = ThemeMode.DARK) {
+                DownloadsScreen(
+                    uiState = activeState,
+                    onEvent = {}
+                )
             }
-        }
-
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 956
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputFile = File("build/downloads_active_preview.png")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
     }
 }

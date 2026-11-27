@@ -1,13 +1,9 @@
 package com.jestk.browser.ui.screens
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +15,7 @@ import com.jestk.browser.domain.model.SiteAllowlistEntry
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.adblock.ContentBlockingStatus
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.DarkBackground
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.ProstoCanvasFloor
@@ -30,11 +27,8 @@ import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -145,10 +139,12 @@ class SettingsContentBlockingPreviewTest {
     fun renderContentBlockingSectionDarkPreview() = render(ThemeMode.DARK, "settings_content_blocking_dark_preview.png")
 
     private fun render(mode: ThemeMode, fileName: String) {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val isDark = mode == ThemeMode.DARK
-        val composeView = ComposeView(activity).apply {
-            setContent {
+        renderComposePreview(
+            fileName = fileName,
+            width = 440,
+            height = 1000,
+            content = {
                 JestkBrowserTheme(themeMode = mode) {
                     Column(
                         Modifier
@@ -158,20 +154,7 @@ class SettingsContentBlockingPreviewTest {
                         SettingsContentBlockingSection(uiState = sampleState, onEvent = {}, isDark = isDark)
                     }
                 }
-            }
-        }
-        activity.setContentView(composeView)
-        val width = 440
-        val height = 1000
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+            },
         )
-        composeView.layout(0, 0, width, height)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-        val outputFile = File("build/$fileName")
-        outputFile.parentFile?.mkdirs()
-        FileOutputStream(outputFile).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

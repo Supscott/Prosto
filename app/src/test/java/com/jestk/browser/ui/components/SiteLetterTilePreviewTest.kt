@@ -1,8 +1,5 @@
 package com.jestk.browser.ui.components
 
-import android.graphics.Bitmap
-import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,23 +9,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -67,35 +58,13 @@ class SiteLetterTilePreviewTest {
     }
 
     private fun render(fileName: String, fontScale: Float) {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        val composeView =
-            ComposeView(activity).apply {
-                setContent {
-                    val density = LocalDensity.current
-                    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                        Column {
-                            Section(dark = false, background = Color.White, textColor = Color(0xFF0F172A))
-                            Section(dark = true, background = Color(0xFF1E293B), textColor = Color.White)
-                        }
-                    }
+        val outputFile =
+            renderComposePreview("outputs/roborazzi/$fileName", width = 480, height = 300, fontScale = fontScale) {
+                Column {
+                    Section(dark = false, background = Color.White, textColor = Color(0xFF0F172A))
+                    Section(dark = true, background = Color(0xFF1E293B), textColor = Color.White)
                 }
             }
-        activity.setContentView(composeView)
-
-        val width = 480
-        val height = 300
-        composeView.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
-        )
-        composeView.layout(0, 0, width, height)
-
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        composeView.draw(android.graphics.Canvas(bitmap))
-
-        val outputDir = File("build/outputs/roborazzi").also { it.mkdirs() }
-        val outputFile = File(outputDir, fileName)
-        FileOutputStream(outputFile).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         assert(outputFile.exists() && outputFile.length() > 0)
     }
 
