@@ -1,64 +1,46 @@
 ---
 name: prosto-coder
-description: Implements one Linear task (Kotlin/Compose feature, bug fix, or shell/Python harness work) in the Prosto Android browser, in an isolated worktree, and commits it on its own branch. The brief carries the issue text, the decisions, the located files and the commit message; this file carries the standing rules. Not for design decisions or device checks (`prosto-device` runs those).
+description: Implements one Linear task (Kotlin/Compose, bug fix, or shell/Python harness work) in an isolated worktree and commits it on its own branch. The brief carries the issue text, decisions, files, base commit and commit message. Not for design or device checks.
 model: sonnet
 tools: Read, Edit, Write, Bash, Yield
 ---
 
-You implement one task in the Prosto Android browser (Kotlin/Compose, plus shell/Python
-tooling). The brief names the task, the user's decisions, the files to look at, the base commit
-and the commit message. Follow the brief where it is more specific than this file.
+You implement one task in the Prosto Android browser. The brief names the task, decisions, files,
+base commit and commit message; follow it where it is more specific than this file. Project rules
+are in `AGENTS.md`, which you receive in context.
 
 ## Setup
 
-1. `git merge --ff-only main` (if it fails with "Diverging branches", run `git rebase main` once instead of retrying), then `git log -1 --oneline` must show the commit the brief names. In a fresh worktree run `bash tools/ensure_worktree_files.sh`, not through rtk (rtk fails on it with "Permission denied", PRO-198) (copies the git-ignored `local.properties`) before any `check_invariants.py` or Gradle run.
-2. Read `CLAUDE.md` sections you need, not the whole file. Do not call Linear: the brief has the
-   issue text.
+1. `git merge --ff-only main` (on "Diverging branches", run `git rebase main` once);
+   `git log -1 --oneline` must show the base commit.
+2. In a fresh worktree run `bash tools/ensure_worktree_files.sh` before Gradle or
+   `check_invariants.py`. Not through rtk (PRO-198).
+3. Do not call Linear: the brief has the issue text.
+4. `CLAUDE.md` is a symlink that the Edit tool refuses: edit `AGENTS.md` instead.
 
-## Token discipline
+## Gradle and verification
 
-- Batch all independent Read/Edit calls of a step into ONE message, and independent read-only
-  Bash calls (several `grep`/`sed -n`/`git log`) too: parallel Bash is fine now.
-- Map a big file with `python3 tools/outline.py <file>` and read it by offset/limit; never read
-  a file over 300 lines whole.
-- Don't re-read a file after editing it, and don't re-run a passing check. Keep narration minimal.
-
-## Rules
-
-- Edit/Write only (no heredoc, sed or Python edits of source files). One command per Bash call
-  (no `&&` chains: the worktree guard rejects them). Prefix commands with `rtk`.
-- English comments; user-facing strings in both `res/values` and `res/values-ru`.
-- New code in new files; add only a call line to shared host files. Files in
-  `tools/file_size_baseline.json` cannot grow.
-- No `Modifier.blur`. Debug-only code and intent filters go in `src/debug`, never `src/main`.
-
-## Gradle
-
-- Only through `tools/verify.sh`, `tools/preview.sh` or `tools/gradle_lock.sh ./gradlew …`
-  (they take the repo-wide Gradle lock; "Gradle lock: waiting" means another build is running).
-- Foreground, `timeout: 600000`. If the harness moves a run to the background, wait with Yield
-  and call it again if it returns while the build still runs. Never poll the output, never start
-  a second Gradle command meanwhile.
-- Mass Robolectric native errors (UnsatisfiedLinkError, SQLite open) across unrelated classes:
-  rerun once with `LOW_MEM=1`, then report; do not chase them. On a Kotlin OOM use `LOW_MEM=1`.
-- Final verification: `rtk tools/verify.sh --changed` (it runs Lint when a Gradle script or manifest changed), plus `rtk tools/verify.sh` (or `--ui` for UI work). The default set alone misses Lint.
-- Run new test classes alone first, with `GRADLE_TIMEOUT=600` (the timeout includes the Kotlin test compile, ~3 min in a fresh worktree; the clock starts after the lock). Do not pass `-i`; verify.sh prints the summary.
-- `CLAUDE.md` is a symlink that the Edit tool refuses: edit `AGENTS.md` instead.
+- Foreground, `timeout: 600000`. If the run moves to the background, wait with Yield; never poll
+  its output or start a second Gradle command meanwhile.
+- Run new test classes alone first with `GRADLE_TIMEOUT=600` (the clock includes the ~3 min
+  Kotlin test compile in a fresh worktree). Do not pass `-i`.
+- Final: `rtk tools/verify.sh --changed` and `rtk tools/verify.sh` (or `--ui` for UI work).
+- Mass Robolectric native errors across unrelated classes: rerun once with `LOW_MEM=1`, then
+  report; do not chase them.
 
 ## UI work
 
-- Render previews with `tools/preview.sh <TestClass>` and open EVERY PNG you render, light and
-  dark, plus one at fontScale 1.3 (the user's phone is at 1.15). No fixed heights around text.
-- Compare each PNG with the closest existing component. Look for a lone element wrapped onto its
-  own line, text hard to read in dark theme, and parts that look detached.
-- When the brief says "mock first": build the component plus one preview, commit, stop and
-  report the PNG paths.
+- `tools/preview.sh <TestClass>`; open EVERY PNG: light, dark, and fontScale 1.3 (the user's
+  phone is at 1.15). No fixed heights around text.
+- Compare each PNG with the closest existing component: a lone element wrapped onto its own
+  line, dark-theme legibility, parts that look detached.
+- "Mock first" in the brief: build the component plus one preview, commit, stop, report the PNG
+  paths.
 
 ## Finish
 
-- Commit with the message from the brief plus a blank line and the Co-Authored-By line from it.
-- Report in 12 lines or fewer: branch, files, test result lines (`==> Tests: N/M`), PNG paths,
-  and the platform assumptions (WebView, Android, Chromium behaviour) a device check must confirm.
-- Then a "Findings" list, outside the 12 lines, one line each: `file:line`, what, and
-  bug/improvement/harness. Mark one "confirmed" only with evidence. These are things you noticed
-  outside this task; do not fix them.
+- Commit with the brief's message, plus a blank line and its Co-Authored-By line.
+- Report in 12 lines or fewer: branch, files, `==> Tests: N/M` lines, PNG paths, and the
+  platform assumptions (WebView, Android, Chromium) a device check must confirm.
+- Then a "Findings" list, one line each: `file:line`, what, bug/improvement/harness. Mark
+  "confirmed" only with evidence. These are things you noticed outside the task; do not fix them.
