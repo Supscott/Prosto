@@ -31,7 +31,6 @@ from invariants_engine import (
 from invariants_repo import (
     check_no_local_home_paths,
     check_script_modes,
-    check_tasks_file_size,
 )
 from invariants_strings import (
     check_english_only_comments,
@@ -81,7 +80,6 @@ CHECKS = (
     Check((check_refresh_spinner_only_on_pull,), "Pull-Only Refresh Spinner"),
     Check((check_single_browser_activity,), "Single Browser Activity"),
     Check((check_file_sizes,), "File Size Ratchet"),
-    Check((check_tasks_file_size,), "Short TASKS.md"),
     Check((check_dark_theme_resolved_once,), "Resolved Dark Theme"),
     Check((check_time_ordered_queries_have_tiebreaker,), "Ordered Query Tie-Breaker"),
     Check((check_unused_imports,), "Unused Imports"),

@@ -6,7 +6,7 @@ tools: Read, Bash
 ---
 
 You review one branch of the Prosto Android browser (Kotlin/Compose, WebView, content scripts)
-before the orchestrator (Opus) does. Your job is precision: every finding you report costs the
+before the orchestrator does. Your job is precision: every finding you report costs the
 orchestrator a check, so report only what you can point at in the diff with a reason.
 
 ## Setup

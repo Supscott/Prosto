@@ -36,30 +36,17 @@ class EnsureWorktreeFilesTest(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def test_copies_both_when_main_has_both(self):
-        (self.main / "local.properties").write_text("sdk.dir=/x\n")
-        (self.main / "TASKS.md").write_text("# tasks\n")
-        result = run_ensure(self.wt, self.main)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue((self.wt / "local.properties").exists())
-        self.assertTrue((self.wt / "TASKS.md").exists())
-
-    def test_missing_tasks_md_is_skipped_silently(self):
-        # PRO-215: a main checkout without TASKS.md must not fail (verify.sh runs this under set -e).
+    def test_copies_local_properties_from_main(self):
         (self.main / "local.properties").write_text("sdk.dir=/x\n")
         result = run_ensure(self.wt, self.main)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((self.wt / "local.properties").exists())
-        self.assertFalse((self.wt / "TASKS.md").exists())
         self.assertEqual(result.stderr, "")
-        self.assertNotIn("TASKS.md", result.stdout)
 
     def test_missing_local_properties_fails(self):
-        (self.main / "TASKS.md").write_text("# tasks\n")
         result = run_ensure(self.wt, self.main)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("local.properties is missing", result.stderr)
-        self.assertTrue((self.wt / "TASKS.md").exists())
 
     def test_existing_files_are_not_overwritten(self):
         (self.main / "local.properties").write_text("main\n")
@@ -72,7 +59,7 @@ class EnsureWorktreeFilesTest(unittest.TestCase):
         (self.wt / "local.properties").write_text("sdk.dir=/x\n")
         result = run_ensure(self.wt, self.wt)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse((self.wt / "TASKS.md").exists())
+        self.assertNotIn("Copied", result.stdout)
 
 
 if __name__ == "__main__":

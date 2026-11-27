@@ -20,7 +20,7 @@ from pathlib import Path
 HOOK = Path(__file__).resolve().parent / "invariants_after_edit.py"
 ENSURE_SCRIPT = Path(__file__).resolve().parents[1] / "ensure_worktree_files.sh"
 
-# Stands in for tools/check_invariants.py. Reports "TASKS.md is missing" like the real check, plus
+# Stands in for tools/check_invariants.py. Reports "local.properties is missing" (a git-ignored file), plus
 # any lines of the FAILS marker file, and prints the same "FAIL:" lines the hook parses.
 STUB_CHECKS = """#!/usr/bin/env python3
 import sys
@@ -28,8 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
-if not (ROOT / "TASKS.md").exists():
-    failures.append("TASKS.md is missing")
+if not (ROOT / "local.properties").exists():
+    failures.append("local.properties is missing")
 marker = ROOT / "FAILS"
 if marker.exists():
     failures.extend(marker.read_text(encoding="utf-8").splitlines())
@@ -84,7 +84,6 @@ class InvariantsAfterEditTest(unittest.TestCase):
 
         # Git-ignored files exist only in the main checkout, as on a real machine. Written after
         # the commit so they stay untracked and the worktree does not get them from git.
-        (self.main / "TASKS.md").write_text("# Tasks\n", encoding="utf-8")
         (self.main / "local.properties").write_text("sdk.dir=/nonexistent\n", encoding="utf-8")
 
     def run_hook(self, file_path):
@@ -100,11 +99,10 @@ class InvariantsAfterEditTest(unittest.TestCase):
         (self.worktree / "FAILS").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def test_copies_missing_worktree_files_and_passes(self):
-        self.assertFalse((self.worktree / "TASKS.md").exists())
+        self.assertFalse((self.worktree / "local.properties").exists())
         result = self.run_hook(self.worktree / "tools" / "check_invariants.py")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("TASKS.md is missing", result.stdout + result.stderr)
-        self.assertEqual((self.worktree / "TASKS.md").read_text(encoding="utf-8"), "# Tasks\n")
+        self.assertNotIn("local.properties is missing", result.stdout + result.stderr)
         self.assertTrue((self.worktree / "local.properties").exists())
 
     def test_repeated_identical_failures_are_reported_once(self):

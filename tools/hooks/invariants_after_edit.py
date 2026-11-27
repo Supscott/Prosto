@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-WATCHED = ("app/", "tools/", "TASKS.md")
+WATCHED = ("app/", "tools/")
 MAX_LINES = 12
 
 
@@ -29,8 +29,8 @@ def find_root(path):
 
 
 def ensure_worktree_files(root):
-    """Copies the git-ignored TASKS.md and local.properties into a fresh worktree, so the check does
-    not report 'TASKS.md is missing' before the first verify.sh run. Best effort: never fails the hook."""
+    """Copies the git-ignored local.properties into a fresh worktree before the first verify.sh run.
+    Best effort: never fails the hook."""
     script = root / "tools" / "ensure_worktree_files.sh"
     if not script.is_file():
         return
