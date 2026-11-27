@@ -23,9 +23,19 @@ data class SnowfallConfig(
     val fallSpeed: Dp,
     /** Horizontal sway amplitude, dp. */
     val driftAmplitude: Dp,
+    /** Flakes fade in over this distance below the layer's top edge (0 = no fade). */
+    val topFade: Dp = 0.dp,
 ) {
     companion object {
-        val Dock = SnowfallConfig(flakeCount = 22, minRadius = 0.7.dp, maxRadius = 1.5.dp, fallSpeed = 9.dp, driftAmplitude = 4.dp)
+        val Dock =
+            SnowfallConfig(
+                flakeCount = 30,
+                minRadius = 0.7.dp,
+                maxRadius = 1.6.dp,
+                fallSpeed = 14.dp,
+                driftAmplitude = 5.dp,
+                topFade = 12.dp,
+            )
         val Home = SnowfallConfig(flakeCount = 44, minRadius = 1.1.dp, maxRadius = 3.2.dp, fallSpeed = 34.dp, driftAmplitude = 14.dp)
     }
 }
@@ -64,6 +74,7 @@ fun SnowfallLayer(
         val maxR = config.maxRadius.toPx()
         val fall = config.fallSpeed.toPx()
         val drift = config.driftAmplitude.toPx()
+        val fadeSpan = config.topFade.toPx()
         for (i in 0 until flakes.count) {
             val depth = flakes.depth[i] // 0 = far (small, slow, faint), 1 = near
             val radius = minR + (maxR - minR) * depth
@@ -71,7 +82,8 @@ fun SnowfallLayer(
             val progress = flakes.startY[i] + seconds * fall * (0.55f + 0.9f * depth) / travel
             val y = (progress - floor(progress)) * travel - 2f * radius
             val x = flakes.x[i] * width + sin(seconds * flakes.sway[i] + flakes.phase[i]) * drift * (0.5f + depth)
-            val fade = 0.45f + 0.55f * depth
+            val edgeFade = if (fadeSpan > 0f) (y / fadeSpan).coerceIn(0f, 1f) else 1f
+            val fade = (0.45f + 0.55f * depth) * edgeFade
             val center = Offset(x, y)
             // Light theme: a thin cool rim under the white flake keeps it visible on white and mint.
             if (rim.alpha > 0f) drawCircle(rim.copy(alpha = fade), radius + 0.7f * density, center)

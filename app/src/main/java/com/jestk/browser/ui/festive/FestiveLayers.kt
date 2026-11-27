@@ -1,25 +1,43 @@
 package com.jestk.browser.ui.festive
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.ProstoShapes
+
+private val DockRowHeight = 54.dp
+private val DockSnowRise = 10.dp
+private val DockSnowBelow = 2.dp
 
 /**
- * Sparse snow inside the dock capsule, drawn above the capsule surface and below the tabs. Fills
- * its parent (the capsule box). Redrawn at ~20 fps on the dock's shared clock: it stays on screen
- * while the user reads, and every redraw re-composites the window over the WebView.
+ * Snow behind the whole dock: a band across the full width, from [DockSnowRise] above the dock row
+ * down to the bottom of the screen (the row's 2.dp bottom padding plus the navigation bar inset).
+ * Put it first in the Box that holds the dock row and give it `Modifier.align(Alignment.TopStart)`:
+ * it reports no height of its own, so it neither grows the dock nor takes input, and the capsule,
+ * the search button and the menu button are drawn over it. Flakes show in the gaps between them and
+ * through the translucent capsule. Redrawn at ~20 fps on the dock's shared clock: it stays on
+ * screen while the user reads, and every redraw re-composites the window over the WebView.
  */
 @Composable
 fun FestiveDockSnow(modifier: Modifier = Modifier) {
     if (!LocalFestiveState.current.active) return
-    Box(modifier.fillMaxSize().clip(ProstoShapes.Dock)) {
+    val navigationBars = WindowInsets.navigationBars
+    Box(
+        modifier.layout { measurable, constraints ->
+            val rise = DockSnowRise.roundToPx()
+            val width = constraints.maxWidth
+            val height = rise + DockRowHeight.roundToPx() + DockSnowBelow.roundToPx() + navigationBars.getBottom(this)
+            val placeable = measurable.measure(Constraints.fixed(width, height))
+            layout(width, 0) { placeable.place(0, -rise) }
+        },
+    ) {
         SnowfallLayer(
             config = SnowfallConfig.Dock,
             isDark = LocalIsDarkTheme.current,
@@ -29,8 +47,8 @@ fun FestiveDockSnow(modifier: Modifier = Modifier) {
 }
 
 /**
- * Lifts the active pill 2.dp while the theme is active, so the [GarlandHeight] garland under it fits
- * between the pill and the capsule's bottom edge. Put it first in the pill's chain.
+ * Lifts the active pill 2.dp while the theme is active, so the garland under it fits between the
+ * pill and the capsule's bottom edge. Put it first in the pill's chain.
  */
 @Composable
 fun Modifier.festivePillLift(): Modifier = if (LocalFestiveState.current.active) offset(y = (-2).dp) else this

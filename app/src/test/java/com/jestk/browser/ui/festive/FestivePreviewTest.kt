@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -109,10 +112,12 @@ class FestivePreviewTest {
         val dockBg = if (isDark) DarkDockSurface.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.8f)
         val pillBg = if (isDark) DarkDockSurface else Color.White
         val pillWidth = 128.dp
-        Box(Modifier.width(340.dp).height(50.dp).shadow(6.dp, capsule).clip(capsule).background(dockBg)) {
+        val clock = remember { mutableLongStateOf(garlandTime) }
+        // Snow band behind the whole dock, as in the app: it starts above the dock and runs below it.
+        Box(Modifier.offset(x = (-20).dp, y = (-10).dp).width(380.dp).height(70.dp)) {
             SnowfallLayer(config = SnowfallConfig.Dock, isDark = isDark, frozenTimeMillis = snowTime)
         }
-        // Tabs sit outside the clipped layer, as in the dock where only the surface is clipped.
+        Box(Modifier.width(340.dp).height(50.dp).shadow(6.dp, capsule).clip(capsule).background(dockBg))
         Row(
             Modifier.width(340.dp).height(50.dp).padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -121,8 +126,10 @@ class FestivePreviewTest {
             Box(Modifier.width(pillWidth).fillMaxHeight(), contentAlignment = Alignment.Center) {
                 Row(
                     Modifier
+                        .offset(y = (-2).dp)
                         .fillMaxWidth()
                         .height(42.dp)
+                        .hungGarland(isDark, clock, twinkle = true)
                         .shadow(2.dp, RoundedCornerShape(21.dp))
                         .clip(RoundedCornerShape(21.dp))
                         .background(pillBg)
@@ -133,14 +140,9 @@ class FestivePreviewTest {
                     Favicon("E", faviconColors[0])
                     Text("example.com", fontSize = 13.sp, maxLines = 1, softWrap = false,color = if (isDark) Color(0xFF3FD0C6) else Color(0xFF077670))
                 }
-                GarlandUnderline(
-                    Modifier.align(Alignment.BottomCenter).width(pillWidth - 20.dp),
-                    isDark = isDark,
-                    frozenTimeMillis = garlandTime,
-                )
             }
             for (i in 0 until 4) {
-                OrnamentBall(i + 1, isDark = isDark) { Favicon("ABCD"[i].toString(), faviconColors[i]) }
+                OrnamentBall(i + 1, isDark = isDark, capAngle = ornamentCapAngle("tab-$i".hashCode())) { Favicon("ABCD"[i].toString(), faviconColors[i]) }
             }
         }
     }
@@ -207,7 +209,16 @@ class FestivePreviewTest {
                     OrnamentBall(i, isDark = isDark) { Favicon("ABCDEFG"[i].toString(), faviconColors[i % 4]) }
                 }
             }
-            GarlandUnderline(Modifier.width(150.dp), isDark = isDark, frozenTimeMillis = garlandTime)
+            val clock = remember { mutableLongStateOf(garlandTime) }
+            Box(
+                Modifier
+                    .width(150.dp)
+                    .height(42.dp)
+                    .hungGarland(isDark, clock, twinkle = true)
+                    .shadow(2.dp, RoundedCornerShape(21.dp))
+                    .clip(RoundedCornerShape(21.dp))
+                    .background(card),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.padding(top = 8.dp).size(70.dp, 34.dp).snowCap(isDark, 12.dp, seed = 3).clip(RoundedCornerShape(12.dp)).background(card))
                 Box(Modifier.padding(top = 8.dp).size(70.dp, 34.dp).snowCap(isDark, 17.dp, seed = 4).clip(RoundedCornerShape(17.dp)).background(card))

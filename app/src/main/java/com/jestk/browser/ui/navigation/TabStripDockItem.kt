@@ -258,7 +258,7 @@ internal fun LazyItemScope.TabStripDockItem(
                                     alpha = if (isElevated) 0f else 1f
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
                                 }
-                                .festiveOrnament(itemIndex),
+                                .festiveOrnament(itemIndex, tab.id),
                         menuExpanded = contextMenuTabId == tab.id,
                         onMenuDismiss = { contextMenuTabId = null },
                         folderId = tab.folderId,

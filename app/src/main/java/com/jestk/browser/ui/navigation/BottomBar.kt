@@ -228,6 +228,9 @@ fun UnifiedBottomBar(
                     .padding(top = 0.dp, bottom = 2.dp),
                 contentAlignment = Alignment.BottomCenter
             ) {
+                // New Year snow band behind the whole dock (capsule and both buttons draw over it)
+                FestiveDockSnow(Modifier.align(Alignment.TopStart))
+
                 // Floating Dock Row
                 Row(
                     modifier = Modifier
@@ -277,8 +280,6 @@ fun UnifiedBottomBar(
                                     clip = true,
                                 )
                         )
-
-                        FestiveDockSnow()
 
                         // Tab Strip Row (tabs rest on the dock surface and clip cleanly to the dock capsule during horizontal scroll)
                         TabStripRow(

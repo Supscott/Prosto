@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -25,10 +26,11 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
  * stays recognisable on any ball colour.
  *
  * [colorIndex] picks the colour (it cycles through the 5-colour palette), so the caller passes the
- * tab's position in the dock and neighbours differ. The ball is slightly smaller than [size] and
- * the cap and hook rise at most 5.6.dp above it, all inside the chip's own bounds plus the 6.dp
- * the dock leaves above a 38.dp chip. They are drawn outside the layout bounds, so the host must
- * not clip tighter than that.
+ * tab's position in the dock and neighbours differ. [capAngle] tilts the cap and hook around the
+ * ball's centre, so they stay on its surface. The ball is 33.dp in a 38.dp chip; the cap and hook
+ * rise at most 5.6.dp above it, whatever the tilt, so they stay inside the chip's bounds plus the
+ * 6.dp the dock leaves above a 38.dp chip. They are drawn outside the layout bounds, so the host
+ * must not clip tighter than that.
  */
 @Composable
 fun OrnamentBall(
@@ -36,10 +38,11 @@ fun OrnamentBall(
     modifier: Modifier = Modifier,
     size: Dp = 38.dp,
     isDark: Boolean = LocalIsDarkTheme.current,
+    capAngle: Float = ornamentCapAngle(colorIndex),
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
-        modifier = modifier.size(size).ornamentBallDecoration(colorIndex, isDark),
+        modifier = modifier.size(size).ornamentBallDecoration(colorIndex, isDark, capAngle),
         contentAlignment = Alignment.Center,
         content = content,
     )
@@ -47,17 +50,32 @@ fun OrnamentBall(
 
 /**
  * Draws the ball behind the element when the New Year theme is active, nothing otherwise. Apply to
- * the chip's modifier chain; the chip's own background must be transparent.
+ * the chip's modifier chain; the chip's own background must be transparent. The cap's tilt is fixed
+ * per [tabId], so a tab keeps its lean while the dock reorders.
  */
 @Composable
-fun Modifier.festiveOrnament(colorIndex: Int): Modifier =
-    if (LocalFestiveState.current.active) ornamentBallDecoration(colorIndex, LocalIsDarkTheme.current) else this
+fun Modifier.festiveOrnament(colorIndex: Int, tabId: String): Modifier =
+    if (LocalFestiveState.current.active) {
+        ornamentBallDecoration(colorIndex, LocalIsDarkTheme.current, remember(tabId) { ornamentCapAngle(tabId.hashCode()) })
+    } else {
+        this
+    }
 
-internal fun Modifier.ornamentBallDecoration(colorIndex: Int, isDark: Boolean): Modifier =
+/** Largest lean of an ornament's cap and hook either way, in degrees. */
+internal const val MAX_CAP_TILT_DEGREES = 45f
+
+/** A stable tilt in -45..45 degrees for [seed]: a multiplicative hash, so near seeds lean differently. */
+internal fun ornamentCapAngle(seed: Int): Float {
+    val mixed = seed * -1640531535 // 0x9E3779B1, the golden-ratio constant
+    val fraction = ((mixed ushr 8) and 0xFFFFFF) / 16777215f
+    return (fraction * 2f - 1f) * MAX_CAP_TILT_DEGREES
+}
+
+internal fun Modifier.ornamentBallDecoration(colorIndex: Int, isDark: Boolean, capAngle: Float): Modifier =
     drawWithCache {
         val base = FestiveColors.ornamentColor(colorIndex, isDark)
         val unit = this.size.minDimension / 38f // one dp at the default 38.dp chip
-        val radius = this.size.minDimension / 2f - 1f * unit // 1.dp smaller than the chip: room for the cap
+        val radius = 16.5f * unit // a 33.dp ball: room for the cap and for the cap's tilt
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
         val ballBrush =
             Brush.radialGradient(
@@ -83,14 +101,22 @@ internal fun Modifier.ornamentBallDecoration(colorIndex: Int, isDark: Boolean): 
         val hookCenter = Offset(center.x, center.y - radius - 3.3f * unit)
         val hookRadius = 1.8f * unit
         val hookStroke = Stroke(width = 1f * unit)
-        val highlightSize = Size(10.5f * unit, 5.6f * unit)
+        val highlightSize = Size(9.6f * unit, 5.2f * unit)
         val highlightCenter = Offset(center.x - radius * 0.5f, center.y - radius * 0.6f)
+        val rimStroke = Stroke(width = 1.2f * unit)
+        val capCorner = CornerRadius(1.5f * unit)
+        val hookColor = Color(0xFF9AA4AF)
         onDrawBehind {
-            drawCircle(Color(0xFF9AA4AF), radius = hookRadius, center = hookCenter, style = hookStroke)
+            // Cap and hook swing around the ball's centre; the ball, its highlight and the disc stay put.
+            rotate(capAngle, pivot = center) {
+                drawCircle(hookColor, radius = hookRadius, center = hookCenter, style = hookStroke)
+            }
             drawCircle(ballBrush, radius = radius, center = center)
-            drawCircle(rimBrush, radius = radius, center = center, style = Stroke(width = 1.2f * unit))
-            drawRoundRect(capBrush, capTopLeft, capSize, CornerRadius(1.5f * unit))
-            drawCircle(discColor, radius = 11.4f * unit, center = center)
+            drawCircle(rimBrush, radius = radius, center = center, style = rimStroke)
+            rotate(capAngle, pivot = center) {
+                drawRoundRect(capBrush, capTopLeft, capSize, capCorner)
+            }
+            drawCircle(discColor, radius = 10.5f * unit, center = center)
             rotate(-38f, pivot = highlightCenter) {
                 drawOval(
                     Color.White.copy(alpha = 0.78f),

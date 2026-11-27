@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.festive
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 
 /** Glyph colour on an ornament's light inner disc, in both themes. */
 val FestiveDiscTint = Color(0xFF3F4947)
@@ -52,11 +51,6 @@ internal object FestiveColors {
     fun ornamentColor(index: Int, isDark: Boolean): Color =
         (if (isDark) ornamentDark else ornamentLight)[Math.floorMod(index, ornamentLight.size)]
 
-    /** Smooth cycle through the bulb colours; [position] wraps around at 1. */
-    fun bulbColor(position: Float): Color {
-        val scaled = (position - kotlin.math.floor(position)) * bulbs.size
-        val from = scaled.toInt().coerceIn(0, bulbs.size - 1)
-        val to = (from + 1) % bulbs.size
-        return lerp(bulbs[from], bulbs[to], scaled - from)
-    }
+    /** The fixed colour of garland bulb [index]: red, gold, green, blue, purple, repeating. */
+    fun bulbColor(index: Int): Color = bulbs[Math.floorMod(index, bulbs.size)]
 }
