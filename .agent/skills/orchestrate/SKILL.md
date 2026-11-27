@@ -43,6 +43,7 @@ Do not paraphrase or extend the design; paste it.
 5. `git merge --ff-only <branch>`, then `rtk tools/verify.sh --changed` (rebases can break the 500-line cap or tests).
 6. After the last merge, with no agent running: `tools/worktrees.sh prune-merged --yes`, then `rtk tools/verify.sh --all` once.
 Your own edits: merge-conflict resolution only. Code fixes go to agents.
+Never `cd` into an agent's worktree: it becomes your primary directory, and pruning then skips it. Use `git -C <worktree>`.
 
 ## 5. Device checks (the architect wrote them, `prosto-device` runs them, you route the results)
 - After the merges, collect the merged tickets' *Device checks* plus each agent's platform assumptions, with the commit and the smoke/`shared_prefs` notes the tickets give. Items marked "user check" go to the user in the final report, not to the agent.
@@ -69,4 +70,5 @@ Comment with the question and the evidence (diff lines, agent report, device res
 - Haiku harness: 120–590k. Sonnet research without Gradle ~130k; `refactor-mover` ~165k.
 - Finished agent given a new task: ~750k.
 - Reviewer: ~115k. Device agent: 6 checks ~114k; 8 checks with hand-derived geometry 800k (PRO-229).
-- Orchestrator on Sonnet: no baseline yet (Opus: 1048k for 5 issues, 1245k for 7, incl. design).
+- Orchestrator on Sonnet: ~750k, 29 turns for 6 tickets (Opus: 1048k for 5 issues, 1245k for 7, incl. design).
+- Mechanical test refactor over 16 files with a byte-identity check: 600–900k, 18–21 turns.
