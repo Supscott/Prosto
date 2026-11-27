@@ -732,6 +732,11 @@ case "$cmd" in
         adb shell screenrecord --time-limit "$record_secs" --size "$record_size" "$record_remote" &
         record_pid=$!
         sleep 0.3
+        if ! kill -0 "$record_pid" 2>/dev/null; then
+            wait "$record_pid" || true
+            adb shell rm -f "$record_remote" >/dev/null 2>&1 || true
+            die "record: screenrecord exited before the action (the screen must be on and unlocked: device.sh wake); '$*' was not run"
+        fi
         action_status=0
         "$0" "$@" || action_status=$?
         rec_status=0
