@@ -1,8 +1,9 @@
 package com.jestk.browser.ui.navigation
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +28,7 @@ internal enum class TabSwitchStep {
     /** The pill already belongs to the active tab: only retarget its width. */
     Settle,
 
-    /** Collapse the previous pill to a circle first, then open the new one with a bump. */
+    /** Collapse the previous pill to a circle first, then open the new one with an ease-out. */
     CollapseThenAdopt,
 
     /** The previous pill cannot collapse (gone, or the switch is structural): open the new pill at once. */
@@ -58,15 +59,15 @@ internal object TabSwitchAnimationSpecs {
     val CollapsedWidth = 38.dp
     const val CollapseMillis = 120
 
-    /** Damping 0.6 overshoots the open width by about 9% of the travel, then settles in ~250 ms. */
-    const val ExpandDamping = 0.6f
-    const val ExpandStiffness = 800f
-    const val WidthVisibilityThresholdDp = 0.1f
+    /** The new pill opens, the neighbours move and the dock scrolls with this one curve: no overshoot. */
+    const val EaseOutMillis = 300
+
+    fun <T> easeOutSpec(): TweenSpec<T> = tween(EaseOutMillis, easing = EaseOut)
 }
 
 /**
  * Drives the dock pill through a tab switch: the previous pill collapses to a circle (~120 ms), then the
- * new active tab draws as the pill and opens with a small overshoot. The page switch itself is not delayed,
+ * new active tab draws as the pill and opens with a 300 ms ease-out. The page switch itself is not delayed,
  * only the dock drawing lags. A new switch retargets from the current width at once (no animation queue).
  */
 @Stable
@@ -132,12 +133,7 @@ internal class TabSwitchAnimationState(initialPillTabId: String?, initialWidth: 
         isSequencing = false
     }
 
-    private fun expandSpec() =
-        spring(
-            dampingRatio = TabSwitchAnimationSpecs.ExpandDamping,
-            stiffness = TabSwitchAnimationSpecs.ExpandStiffness,
-            visibilityThreshold = TabSwitchAnimationSpecs.WidthVisibilityThresholdDp,
-        )
+    private fun expandSpec() = TabSwitchAnimationSpecs.easeOutSpec<Float>()
 }
 
 /**

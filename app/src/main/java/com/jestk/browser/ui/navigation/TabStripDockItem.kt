@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.navigation
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -70,11 +69,7 @@ internal fun LazyItemScope.TabStripDockItem(
                 } else {
                     Modifier.animateItem(
                         fadeOutSpec = null,
-                        placementSpec =
-                            spring(
-                                stiffness = Spring.StiffnessMedium,
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                            ),
+                        placementSpec = TabSwitchAnimationSpecs.easeOutSpec(),
                     )
                 }
 
@@ -149,14 +144,7 @@ internal fun LazyItemScope.TabStripDockItem(
                         // A sequential switch moves neighbours with the animated pill width: a placement
                         // spring on top would lag behind it and overlap the growing pill.
                         placementSpec =
-                            if (tabSwitch.isSequencing) {
-                                null
-                            } else {
-                                spring(
-                                    stiffness = Spring.StiffnessMedium,
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                )
-                            },
+                            if (tabSwitch.isSequencing) null else TabSwitchAnimationSpecs.easeOutSpec(),
                     )
                 }
 

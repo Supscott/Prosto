@@ -11,6 +11,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -19,11 +20,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlin.math.abs
 
 @Composable
 internal fun TabStripActiveTabCentering(
@@ -34,8 +37,12 @@ internal fun TabStripActiveTabCentering(
     displayTabs: List<Tab>,
     totalChipWidthPx: Float,
     activeTabWidthPx: Float,
+    collapsedWidthPx: Float,
+    tabSwitch: TabSwitchAnimationState,
+    density: Density,
 ) {
     val currentDockItems by currentDockItemsState
+    val currentActiveWidthPx by rememberUpdatedState(activeTabWidthPx)
 
     var lastCenteredActiveTabId by remember { mutableStateOf<String?>(null) }
     var lastActiveOverlay by remember { mutableStateOf<OverlayType?>(null) }
@@ -55,15 +62,26 @@ internal fun TabStripActiveTabCentering(
                             .takeIf { it >= 0 }
                         ?: displayTabs.indexOfFirst { it.id == activeTabId }
                 if (targetIndex >= 0) {
-                    lastCenteredActiveTabId = activeTabId
                     val viewportWidthPx =
                         lazyListState.layoutInfo.viewportSize.width
                             .takeIf { it > 0 }
                             ?.toFloat()
                             ?: totalChipWidthPx
-                    val centeringOffsetPx = ((viewportWidthPx - activeTabWidthPx) / 2f).coerceAtLeast(0f)
-                    val scrollOffset = -centeringOffsetPx.toInt()
-                    lazyListState.animateScrollToItem(targetIndex, scrollOffset)
+                    val centeringOffsetPx = ((viewportWidthPx - currentActiveWidthPx) / 2f).coerceAtLeast(0f)
+                    lazyListState.centreTabEased(
+                        targetKey = activeTabId,
+                        targetIndex = targetIndex,
+                        pillTabId = { tabSwitch.pillTabId },
+                        isPillSettled = {
+                            tabSwitch.pillTabId == activeTabId &&
+                                abs(with(density) { tabSwitch.pillWidth.toPx() } - currentActiveWidthPx) < 1f
+                        },
+                        finalTargetWidthPx = { currentActiveWidthPx },
+                        collapsedWidthPx = collapsedWidthPx,
+                        farOffsetPx = -centeringOffsetPx.toInt(),
+                    )
+                    // Set only after the scroll ran to its end: an interrupted run is redone by the next effect.
+                    lastCenteredActiveTabId = activeTabId
                 }
             }
         }

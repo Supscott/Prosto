@@ -68,6 +68,24 @@ class TabSwitchAnimationTest {
         }
 
     @Test
+    fun openingPillNeverOvershootsItsWidth() =
+        runTest {
+            withContext(TestMonotonicFrameClock(this)) {
+                val state = TabSwitchAnimationState("a", 120.dp)
+                var maxWidth = 0f
+                val job = launch { state.switchTo(TabSwitchStep.CollapseThenAdopt, "b", 130.dp) }
+                repeat(40) {
+                    advanceTimeBy(16)
+                    maxWidth = maxOf(maxWidth, state.pillWidth.value)
+                }
+                job.join()
+                // Collapse starts from 120, so any value above the 130 target would be a bump.
+                assertTrue("max width $maxWidth", maxWidth <= 130.01f)
+                assertEquals(130f, state.pillWidth.value, 0.5f)
+            }
+        }
+
+    @Test
     fun collapsePhaseKeepsOldPillAndCompactFlag() =
         runTest {
             withContext(TestMonotonicFrameClock(this)) {

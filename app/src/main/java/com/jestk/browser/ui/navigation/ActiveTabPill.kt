@@ -3,10 +3,8 @@ package com.jestk.browser.ui.navigation
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -135,10 +133,8 @@ fun ActiveTabPill(
     val resolvedBorder = border
     val pillHeight by animateDpAsState(
         targetValue = if (isCompact) 38.dp else 42.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        // Runs on every tab switch (compact while the pill collapses), so no bounce.
+        animationSpec = TabSwitchAnimationSpecs.easeOutSpec(),
         label = "ActiveTabDragHeight",
     )
 

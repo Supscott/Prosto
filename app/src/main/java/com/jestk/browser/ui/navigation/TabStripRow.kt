@@ -236,17 +236,6 @@ fun TabStripRow(
                 )
             }
 
-        TabStripActiveTabCentering(
-            uiState = uiState,
-            lazyListState = lazyListState,
-            currentDockItemsState = currentDockItemsState,
-            dragState = dragState,
-            displayTabs = displayTabs,
-            totalChipWidthPx = totalChipWidthPx,
-            activeTabWidthPx = activeTabWidthPx,
-        )
-
-
         val edgeTriggerThresholdPx = with(density) { 24.dp.toPx() }
         val rightPinnedOffsetPx = with(density) { 46.dp.toPx() }
         val maxScrollStepPx = with(density) { 8.dp.toPx() }
@@ -317,6 +306,19 @@ fun TabStripRow(
             activeWidth = activeTabWidth,
             bypass = dragState.isDragging || dragState.isSettling,
             draggedWidth = renderedActiveWidth,
+        )
+
+        TabStripActiveTabCentering(
+            uiState = uiState,
+            lazyListState = lazyListState,
+            currentDockItemsState = currentDockItemsState,
+            dragState = dragState,
+            displayTabs = displayTabs,
+            totalChipWidthPx = totalChipWidthPx,
+            activeTabWidthPx = activeTabWidthPx,
+            collapsedWidthPx = inactiveTabWidthPx,
+            tabSwitch = tabSwitch,
+            density = density,
         )
 
         LazyRow(
