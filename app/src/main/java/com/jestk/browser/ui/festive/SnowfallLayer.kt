@@ -4,9 +4,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
@@ -45,10 +47,12 @@ data class SnowfallConfig(
  * evaluates a closed-form position per flake from the clock, so drawing allocates nothing.
  * Place it above the background and below clickable content: it draws only and handles no input.
  *
- * [frozenTimeMillis] renders one fixed frame (previews, tests); with the system animator scale at 0
- * or battery saver on ([FestiveState.motionAllowed] false), the layer is a static scatter of flakes.
- * [frameIntervalMillis] throttles the redraw rate (0 = every frame). A [sharedClock] replaces the
- * layer's own clock, so several layers redraw on the same tick.
+ * The layer reads the app-wide [LocalFestiveClock] and starts no clock of its own. [frozenTimeMillis]
+ * renders one fixed frame instead (previews, tests, the overview miniatures); with the system
+ * animator scale at 0 or battery saver on the app clock holds at 0, a static scatter of flakes.
+ *
+ * It draws into its own `graphicsLayer`, so a tick re-records only the flakes: the parent (the dock
+ * or the home page) keeps its display list. Only flakes are drawn, no background.
  */
 @Composable
 fun SnowfallLayer(
@@ -57,15 +61,14 @@ fun SnowfallLayer(
     isDark: Boolean = LocalIsDarkTheme.current,
     seed: Int = 2026,
     frozenTimeMillis: Long? = null,
-    frameIntervalMillis: Long = 0L,
-    sharedClock: State<Long>? = null,
 ) {
-    val ownClock = rememberFestiveClock(frozenTimeMillis, frameIntervalMillis, LocalFestiveState.current.motionAllowed, running = sharedClock == null)
-    val clock = sharedClock ?: ownClock
+    val appClock = LocalFestiveClock.current
+    val frozen = remember(frozenTimeMillis) { frozenTimeMillis?.let { mutableLongStateOf(it) } }
+    val clock: State<Long> = frozen ?: appClock
     val flakes = remember(seed, config.flakeCount) { FlakeField(config.flakeCount, seed) }
     val color = FestiveColors.flake(isDark)
     val rim = FestiveColors.flakeRim(isDark)
-    Canvas(modifier.fillMaxSize()) {
+    Canvas(modifier.fillMaxSize().graphicsLayer()) {
         val width = size.width
         val height = size.height
         if (width <= 0f || height <= 0f) return@Canvas

@@ -70,44 +70,42 @@ private fun readMotionAllowed(context: Context, powerManager: PowerManager?): Bo
         powerManager?.isPowerSaveMode == true,
     )
 
+/** Tick period of the festive clock: ~20 fps is plenty for a slow twinkle and falling snow. */
+internal const val FESTIVE_FRAME_INTERVAL_MILLIS = 50L
+
+/** Time source of the festive clock loop; tests provide a counting fake to measure the tick rate. */
+internal val LocalFestiveUptime = staticCompositionLocalOf<() -> Long> { SystemClock::uptimeMillis }
+
 /**
- * Milliseconds since the decoration appeared. Read the returned state only inside a draw block,
- * so a tick invalidates drawing and never recomposes.
+ * THE festive clock: milliseconds since the theme started, ticking at ~20 fps. Every animated
+ * festive layer (dock snow, home snow, garland) reads this one state in its draw block, so a tick
+ * invalidates drawing and never recomposes, and two layers never tick on unsynchronised loops.
+ * Nothing else in the theme may run a clock: this is the only caller of [runFestiveClock].
  *
- * [frozenTimeMillis] pins the clock (previews, tests): no frame loop runs. The clock also stays at
- * 0, a static frame, when [motionAllowed] is false or [running] is false. [frameIntervalMillis]
- * is the tick period (50 gives 20 fps): the loop sleeps between ticks (see [runFestiveClock]), so
- * the window is not redrawn on every vsync, and it pauses while the host is not STARTED.
+ * It stays at 0, a static frame, while the theme is inactive or motion is off, and the loop runs
+ * only while the host lifecycle is STARTED (it sleeps instead of waiting for a frame, so it would
+ * keep ticking with the window stopped: home, screen off).
  */
 @Composable
-internal fun rememberFestiveClock(
-    frozenTimeMillis: Long?,
-    frameIntervalMillis: Long = 0L,
-    motionAllowed: Boolean = true,
-    running: Boolean = true,
-): State<Long> {
-    val time = remember { mutableLongStateOf(frozenTimeMillis ?: 0L) }
-    if (frozenTimeMillis != null) {
-        time.longValue = frozenTimeMillis
-    } else if (!motionAllowed || !running) {
-        time.longValue = 0L
-    } else {
-        // The loop sleeps instead of waiting for a frame, so it would keep ticking with the window
-        // stopped (home, screen off): run it only while the host lifecycle is STARTED.
-        val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(frameIntervalMillis, lifecycle) {
+internal fun rememberFestiveClock(state: FestiveState): State<Long> {
+    val time = remember { mutableLongStateOf(0L) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val uptime = LocalFestiveUptime.current
+    if (state.active && state.motionAllowed) {
+        LaunchedEffect(lifecycle, uptime) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                runFestiveClock(frameIntervalMillis, time.longValue, SystemClock::uptimeMillis) { time.longValue = it }
+                runFestiveClock(FESTIVE_FRAME_INTERVAL_MILLIS, time.longValue, uptime) { time.longValue = it }
             }
         }
+    } else {
+        time.longValue = 0L
     }
     return time
 }
 
-/** The one clock the dock's snow and garland share, so a tick redraws the window once. */
-val LocalFestiveDockClock = staticCompositionLocalOf<State<Long>> { mutableLongStateOf(0L) }
+/**
+ * The app-wide festive clock: create it once at the app root with [rememberFestiveClock] and
+ * provide it here. The default is a static frame at 0.
+ */
+val LocalFestiveClock = staticCompositionLocalOf<State<Long>> { mutableLongStateOf(0L) }
 
-/** Create it where the dock is composed and provide it as [LocalFestiveDockClock]; ~20 fps. */
-@Composable
-fun rememberFestiveDockClock(state: FestiveState): State<Long> =
-    rememberFestiveClock(null, DOCK_FRAME_INTERVAL_MILLIS, state.motionAllowed, running = state.active)

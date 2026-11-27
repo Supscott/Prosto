@@ -25,7 +25,7 @@ class FestiveClockLoopTest {
     @Test
     fun dockClockTicksAtMostTwentyOneTimesPerSecond() = runTest {
         var ticks = 0
-        val job = launch { runFestiveClock(DOCK_FRAME_INTERVAL_MILLIS, 0L, { currentTime }) { ticks++ } }
+        val job = launch { runFestiveClock(FESTIVE_FRAME_INTERVAL_MILLIS, 0L, { currentTime }) { ticks++ } }
         runCurrent()
         advanceTimeBy(1_000)
         runCurrent()
@@ -60,10 +60,10 @@ class FestiveClockLoopTest {
     }
 
     @Test
-    fun clockStaysAtZeroWhileNotRunning() {
+    fun clockStaysAtZeroWhileTheThemeIsInactive() {
         lateinit var clock: State<Long>
         composeRule.setContent {
-            clock = rememberFestiveClock(frozenTimeMillis = null, frameIntervalMillis = 50L, motionAllowed = true, running = false)
+            clock = rememberFestiveClock(FestiveState(inSeason = true, enabled = false, motionAllowed = true))
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.waitForIdle()
@@ -75,7 +75,7 @@ class FestiveClockLoopTest {
     fun clockStaysAtZeroWithoutMotion() {
         lateinit var clock: State<Long>
         composeRule.setContent {
-            clock = rememberFestiveClock(frozenTimeMillis = null, frameIntervalMillis = 50L, motionAllowed = false, running = true)
+            clock = rememberFestiveClock(FestiveState(inSeason = true, enabled = true, motionAllowed = false))
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.waitForIdle()

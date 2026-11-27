@@ -22,8 +22,8 @@ private val DockSnowBelow = 2.dp
  * Put it first in the Box that holds the dock row and give it `Modifier.align(Alignment.TopStart)`:
  * it reports no height of its own, so it neither grows the dock nor takes input, and the capsule,
  * the search button and the menu button are drawn over it. Flakes show in the gaps between them and
- * through the translucent capsule. Redrawn at ~20 fps on the dock's shared clock: it stays on
- * screen while the user reads, and every redraw re-composites the window over the WebView.
+ * through the translucent capsule. Redrawn at ~20 fps on the app-wide [LocalFestiveClock]: it stays
+ * on screen while the user reads, and every redraw re-composites the window over the WebView.
  */
 @Composable
 fun FestiveDockSnow(modifier: Modifier = Modifier) {
@@ -41,7 +41,6 @@ fun FestiveDockSnow(modifier: Modifier = Modifier) {
         SnowfallLayer(
             config = SnowfallConfig.Dock,
             isDark = LocalIsDarkTheme.current,
-            sharedClock = LocalFestiveDockClock.current,
         )
     }
 }
@@ -54,10 +53,9 @@ fun FestiveDockSnow(modifier: Modifier = Modifier) {
 fun Modifier.festivePillLift(): Modifier = if (LocalFestiveState.current.active) offset(y = (-2).dp) else this
 
 /**
- * Denser snow for the home page: put it below the content, above the background. Its own clock
- * runs at ~20 fps only while this composable is in the composition, so the caller must leave it
- * out when the home page is not on screen. A miniature ([isPreview]: the tab and workspace
- * overviews) shows one static frame and starts no clock.
+ * Denser snow for the home page: put it below the content, above the background. It reads the
+ * app-wide [LocalFestiveClock], the same tick as the dock, so it adds no clock of its own. A
+ * miniature ([isPreview]: the tab and workspace overviews) shows one static frame.
  */
 @Composable
 fun FestiveHomeSnow(modifier: Modifier = Modifier, isPreview: Boolean = false) {
@@ -67,7 +65,6 @@ fun FestiveHomeSnow(modifier: Modifier = Modifier, isPreview: Boolean = false) {
         config = SnowfallConfig.Home,
         isDark = LocalIsDarkTheme.current,
         frozenTimeMillis = if (isPreview) 0L else null,
-        frameIntervalMillis = DOCK_FRAME_INTERVAL_MILLIS,
     )
 }
 

@@ -12,21 +12,22 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 
-/** Frame interval of the dock's shared clock: ~20 fps is plenty for a slow twinkle. */
-internal const val DOCK_FRAME_INTERVAL_MILLIS = 50L
-
 /**
  * Hangs a garland on the active pill while the New Year theme is active: the wire is clipped to the
  * pill's lower-left and lower-right corners and sags in a few swags, with bulbs hanging from them.
- * The bulbs twinkle on the shared [LocalFestiveDockClock]; with motion off they all stay lit. The
+ * The bulbs twinkle on the app-wide [LocalFestiveClock]; with motion off they all stay lit. The
  * garland is drawn over the pill's lower corners and below it: the dock leaves ~5.dp under the pill,
  * which the bulbs fill.
+ *
+ * Apply it to the pill's outermost modifier: the pill's own surface, shadow and clip are layers, so
+ * a tick re-records only the layer that holds this draw node, which draws a few circles and the
+ * pill's layer by reference, not the pill's favicon and text.
  */
 @Composable
 fun Modifier.festiveGarland(): Modifier {
     val festive = LocalFestiveState.current
     if (!festive.active) return this
-    return hungGarland(LocalIsDarkTheme.current, LocalFestiveDockClock.current, twinkle = festive.motionAllowed)
+    return hungGarland(LocalIsDarkTheme.current, LocalFestiveClock.current, twinkle = festive.motionAllowed)
 }
 
 /** The garland drawn over this element's content; [clock] is read in the draw pass only. */

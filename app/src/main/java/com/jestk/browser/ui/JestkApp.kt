@@ -37,9 +37,9 @@ import com.jestk.browser.ui.app.hasDockPrompt
 import com.jestk.browser.ui.app.NavigationCommandEffect
 import com.jestk.browser.ui.app.WebViewPoolBindingEffects
 import com.jestk.browser.ui.app.rememberSystemBarsEffects
-import com.jestk.browser.ui.festive.LocalFestiveDockClock
+import com.jestk.browser.ui.festive.LocalFestiveClock
 import com.jestk.browser.ui.festive.LocalFestiveState
-import com.jestk.browser.ui.festive.rememberFestiveDockClock
+import com.jestk.browser.ui.festive.rememberFestiveClock
 import com.jestk.browser.ui.festive.rememberFestiveState
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.overlays.FullscreenVideoLayer
@@ -103,6 +103,8 @@ fun JestkApp(
 
         val showHomeScreen = uiState.isHomeContentVisible
         val festiveState = rememberFestiveState(uiState.settings.isFestiveThemeEnabled, uiState.settings.isLoaded)
+        // The one festive clock of the app: dock snow, home snow and the garland all read it.
+        val festiveClock = rememberFestiveClock(festiveState)
         val homeLayer = rememberGraphicsLayer()
 
         val systemBarColors = rememberSystemBarsEffects(uiState, isDark)
@@ -176,7 +178,7 @@ fun JestkApp(
                 }
 
                 if (showHomeScreen) {
-                    CompositionLocalProvider(LocalFestiveState provides festiveState) {
+                    CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock) {
                         HomeScreen(
                             uiState = uiState,
                             onEvent = handleUiEvent,
@@ -238,7 +240,7 @@ fun JestkApp(
                 CompositionLocalProvider(
                     LocalIsDarkTheme provides (isDark || uiState.activeTab?.isIncognito == true),
                     LocalFestiveState provides festiveState,
-                    LocalFestiveDockClock provides rememberFestiveDockClock(festiveState),
+                    LocalFestiveClock provides festiveClock,
                 ) {
                     UnifiedBottomBar(
                         uiState = uiState,
