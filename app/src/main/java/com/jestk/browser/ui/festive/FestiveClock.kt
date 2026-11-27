@@ -8,6 +8,7 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -19,11 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.delay
-
-private const val MIN_FRAME_GAP_MILLIS = 8L
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 
 /** Decorations animate only with the animator scale above 0 and battery saver off. */
 fun festiveMotionAllowed(animatorScale: Float, powerSave: Boolean): Boolean = animatorScale != 0f && !powerSave
@@ -76,8 +76,8 @@ private fun readMotionAllowed(context: Context, powerManager: PowerManager?): Bo
  *
  * [frozenTimeMillis] pins the clock (previews, tests): no frame loop runs. The clock also stays at
  * 0, a static frame, when [motionAllowed] is false or [running] is false. [frameIntervalMillis]
- * throttles the clock (50 gives ~20 fps): the loop sleeps between frames, so the window is not
- * redrawn on every vsync.
+ * is the tick period (50 gives 20 fps): the loop sleeps between ticks (see [runFestiveClock]), so
+ * the window is not redrawn on every vsync, and it pauses while the host is not STARTED.
  */
 @Composable
 internal fun rememberFestiveClock(
@@ -92,16 +92,12 @@ internal fun rememberFestiveClock(
     } else if (!motionAllowed || !running) {
         time.longValue = 0L
     } else {
-        LaunchedEffect(frameIntervalMillis) {
-            var origin = -1L
-            while (true) {
-                withFrameMillis { frame ->
-                    if (origin < 0L) origin = frame - time.longValue
-                    time.longValue = frame - origin
-                }
-                // Never request the next frame straight away: 8 ms still reaches every vsync at 60 Hz,
-                // and a looper that idles until "now" (Robolectric) is not kept spinning by the loop.
-                delay(frameIntervalMillis.coerceAtLeast(MIN_FRAME_GAP_MILLIS))
+        // The loop sleeps instead of waiting for a frame, so it would keep ticking with the window
+        // stopped (home, screen off): run it only while the host lifecycle is STARTED.
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(frameIntervalMillis, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                runFestiveClock(frameIntervalMillis, time.longValue, SystemClock::uptimeMillis) { time.longValue = it }
             }
         }
     }

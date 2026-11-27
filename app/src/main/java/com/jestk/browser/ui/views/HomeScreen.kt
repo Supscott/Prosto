@@ -93,7 +93,7 @@ fun HomeScreen(
             )
         }
 
-        FestiveHomeSnow()
+        FestiveHomeSnow(isPreview = isPreview)
 
         // Layer 2: Scrolling foreground content
         Column(

@@ -35,11 +35,22 @@ fun FestiveDockSnow(modifier: Modifier = Modifier) {
 @Composable
 fun Modifier.festivePillLift(): Modifier = if (LocalFestiveState.current.active) offset(y = (-2).dp) else this
 
-/** Denser snow for the home page: put it below the content, above the background. */
+/**
+ * Denser snow for the home page: put it below the content, above the background. Its own clock
+ * runs at ~20 fps only while this composable is in the composition, so the caller must leave it
+ * out when the home page is not on screen. A miniature ([isPreview]: the tab and workspace
+ * overviews) shows one static frame and starts no clock.
+ */
 @Composable
-fun FestiveHomeSnow(modifier: Modifier = Modifier) {
+fun FestiveHomeSnow(modifier: Modifier = Modifier, isPreview: Boolean = false) {
     if (!LocalFestiveState.current.active) return
-    SnowfallLayer(modifier, config = SnowfallConfig.Home, isDark = LocalIsDarkTheme.current)
+    SnowfallLayer(
+        modifier,
+        config = SnowfallConfig.Home,
+        isDark = LocalIsDarkTheme.current,
+        frozenTimeMillis = if (isPreview) 0L else null,
+        frameIntervalMillis = DOCK_FRAME_INTERVAL_MILLIS,
+    )
 }
 
 /**
