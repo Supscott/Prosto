@@ -184,9 +184,9 @@ fun TabOverviewGrid(
                     state = gridState,
                     contentPadding =
                         PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 8.dp,
+                            start = TAB_OVERVIEW_GRID_HORIZONTAL_PADDING,
+                            end = TAB_OVERVIEW_GRID_HORIZONTAL_PADDING,
+                            top = TAB_OVERVIEW_GRID_TOP_PADDING,
                             bottom = with(density) { bottomBarHeightPx.toDp() } + TAB_OVERVIEW_BOTTOM_BAR_GAP,
                         ),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

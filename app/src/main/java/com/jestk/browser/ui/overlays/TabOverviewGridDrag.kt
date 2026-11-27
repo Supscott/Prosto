@@ -72,6 +72,7 @@ internal class TabOverviewReorderState(
     private var initialTabs: List<Tab> = emptyList()
     private var initialFolders: List<TabFolder> = emptyList()
     private var grabOffset = Offset.Zero
+    private var contentOrigin = Offset.Zero
     private var gridState: LazyGridState? = null
     private var vibration: VibrationFeedback? = null
 
@@ -94,7 +95,9 @@ internal class TabOverviewReorderState(
         vibration: VibrationFeedback,
         edgeZonePx: Float,
         maxScrollPxPerSecond: Float,
+        contentOrigin: Offset = Offset.Zero,
     ) {
+        this.contentOrigin = contentOrigin
         draggedKey = key
         isDragging = true
         grabOffset = initialPointer - sourceBounds.topLeft
@@ -339,7 +342,7 @@ internal class TabOverviewReorderState(
 
     private fun itemRect(item: LazyGridItemInfo): Rect =
         Rect(
-            offset = Offset(item.offset.x.toFloat(), item.offset.y.toFloat()),
+            offset = Offset(item.offset.x.toFloat(), item.offset.y.toFloat()) + contentOrigin,
             size = Size(item.size.width.toFloat(), item.size.height.toFloat()),
         )
 
@@ -358,6 +361,7 @@ internal class TabOverviewReorderState(
         initialFolders = emptyList()
         lastReorderTargetKey = null
         grabOffset = Offset.Zero
+        contentOrigin = Offset.Zero
         gridState = null
         vibration = null
     }
@@ -396,8 +400,10 @@ internal fun rememberTabOverviewReorderModifier(
     val touchSlopPx = with(density) { 8.dp.toPx() }
     val edgeZonePx = with(density) { 56.dp.toPx() }
     val maxScrollPxPerSecond = with(density) { 700.dp.toPx() }
+    val contentOrigin =
+        with(density) { Offset(TAB_OVERVIEW_GRID_HORIZONTAL_PADDING.toPx(), TAB_OVERVIEW_GRID_TOP_PADDING.toPx()) }
 
-    return Modifier.pointerInput(touchSlopPx, edgeZonePx) {
+    return Modifier.pointerInput(touchSlopPx, edgeZonePx, contentOrigin) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val initialDownPos = down.position
@@ -405,8 +411,9 @@ internal fun rememberTabOverviewReorderModifier(
                 gridState.layoutInfo.visibleItemsInfo.firstOrNull { item ->
                     val x = down.position.x.toInt()
                     val y = down.position.y.toInt()
-                    x >= item.offset.x && x <= item.offset.x + item.size.width &&
-                        y >= item.offset.y && y <= item.offset.y + item.size.height
+                    val itemX = item.offset.x + contentOrigin.x.toInt()
+                    val itemY = item.offset.y + contentOrigin.y.toInt()
+                    x >= itemX && x <= itemX + item.size.width && y >= itemY && y <= itemY + item.size.height
                 } ?: return@awaitEachGesture
 
             val downKey = downItem.key.toString()
@@ -448,7 +455,7 @@ internal fun rememberTabOverviewReorderModifier(
                             currentPointer = currentPos,
                             sourceBounds =
                                 Rect(
-                                    offset = Offset(downItem.offset.x.toFloat(), downItem.offset.y.toFloat()),
+                                    offset = Offset(downItem.offset.x.toFloat(), downItem.offset.y.toFloat()) + contentOrigin,
                                     size = Size(downItem.size.width.toFloat(), downItem.size.height.toFloat()),
                                 ),
                             tabs = currentTabs,
@@ -457,6 +464,7 @@ internal fun rememberTabOverviewReorderModifier(
                             vibration = currentVibration,
                             edgeZonePx = edgeZonePx,
                             maxScrollPxPerSecond = maxScrollPxPerSecond,
+                            contentOrigin = contentOrigin,
                         )
                     }
 

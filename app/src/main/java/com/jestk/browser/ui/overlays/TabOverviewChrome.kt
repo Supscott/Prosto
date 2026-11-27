@@ -57,6 +57,14 @@ internal const val TAB_OVERVIEW_BOTTOM_BAR_TAG = "tab_overview_bottom_bar"
 /** Clear space kept between the last grid row and the floating bottom bar at scroll end. */
 internal val TAB_OVERVIEW_BOTTOM_BAR_GAP = 20.dp
 
+/**
+ * Start/end and top content padding of the tabs grid. `LazyGridItemInfo.offset` is measured from
+ * the content origin and leaves them out, so the drag code adds start and top padding to place
+ * items in the grid's pointer coordinates.
+ */
+internal val TAB_OVERVIEW_GRID_HORIZONTAL_PADDING = 16.dp
+internal val TAB_OVERVIEW_GRID_TOP_PADDING = 8.dp
+
 @Composable
 internal fun TabOverviewTopBar(
     isDark: Boolean,
