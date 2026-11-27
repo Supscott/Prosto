@@ -23,8 +23,11 @@ internal object TabSwitchTransitionSpec {
     const val CARD_ELEVATION_DP = 20f
 
     /** Shadow darkness at the card's edge (sum of [SHADOW_STEPS] stacked layers) and layer count. */
-    const val SHADOW_ALPHA = 0.5f
+    const val SHADOW_ALPHA = 0.3f
     const val SHADOW_STEPS = 10
+
+    /** The shadow sits this far lower than the card at the end of the shrink (never more than 2). */
+    const val SHADOW_OFFSET_DP = 2f
 
     /** Darkness of the incoming page's scrim at the start (it fades to 0 over the animation). */
     const val SCRIM_ALPHA_LIGHT = 0.25f

@@ -10,12 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -62,6 +58,7 @@ internal fun TabSwitchPageOverlayFrame(
                     drawCardShadow(
                         cornerPx = TabSwitchTransitionSpec.CARD_CORNER_DP.dp.toPx() * eased,
                         spreadPx = TabSwitchTransitionSpec.CARD_ELEVATION_DP.dp.toPx() * eased,
+                        offsetPx = TabSwitchTransitionSpec.SHADOW_OFFSET_DP.dp.toPx() * eased,
                     )
                 },
         ) {
@@ -78,21 +75,5 @@ internal fun TabSwitchPageOverlayFrame(
                     },
             )
         }
-    }
-}
-
-/** Soft shadow under the card: translucent rounded rects growing outwards, shifted a little down. */
-private fun DrawScope.drawCardShadow(cornerPx: Float, spreadPx: Float) {
-    if (spreadPx <= 0f) return
-    val steps = TabSwitchTransitionSpec.SHADOW_STEPS
-    val color = Color.Black.copy(alpha = TabSwitchTransitionSpec.SHADOW_ALPHA / steps)
-    for (i in steps downTo 1) {
-        val grow = spreadPx * i / steps
-        drawRoundRect(
-            color = color,
-            topLeft = Offset(-grow, -grow + spreadPx * 0.4f),
-            size = Size(size.width + 2 * grow, size.height + 2 * grow),
-            cornerRadius = CornerRadius(cornerPx + grow),
-        )
     }
 }
