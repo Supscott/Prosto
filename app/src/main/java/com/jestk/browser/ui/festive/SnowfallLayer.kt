@@ -65,6 +65,7 @@ fun SnowfallLayer(
     val appClock = LocalFestiveClock.current
     val frozen = remember(frozenTimeMillis) { frozenTimeMillis?.let { mutableLongStateOf(it) } }
     val clock: State<Long> = frozen ?: appClock
+    if (frozen == null) RegisterFestiveClockReader(appClock)
     val flakes = remember(seed, config.flakeCount) { FlakeField(config.flakeCount, seed) }
     val color = FestiveColors.flake(isDark)
     val rim = FestiveColors.flakeRim(isDark)

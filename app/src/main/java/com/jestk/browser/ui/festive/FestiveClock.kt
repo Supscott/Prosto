@@ -18,12 +18,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collectLatest
 
 /** Decorations animate only with the animator scale above 0 and battery saver off. */
 fun festiveMotionAllowed(animatorScale: Float, powerSave: Boolean): Boolean = animatorScale != 0f && !powerSave
@@ -84,23 +87,30 @@ internal val LocalFestiveUptime = staticCompositionLocalOf<() -> Long> { SystemC
  *
  * It stays at 0, a static frame, while the theme is inactive or motion is off, and the loop runs
  * only while the host lifecycle is STARTED (it sleeps instead of waiting for a frame, so it would
- * keep ticking with the window stopped: home, screen off).
+ * keep ticking with the window stopped: home, screen off). It also pauses (keeping its time) while
+ * [visible] is false or no festive layer is in composition (see [RegisterFestiveClockReader]).
  */
 @Composable
-internal fun rememberFestiveClock(state: FestiveState): State<Long> {
-    val time = remember { mutableLongStateOf(0L) }
+internal fun rememberFestiveClock(state: FestiveState, visible: Boolean = true): FestiveClockState {
+    val clock = remember { FestiveClockState() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val uptime = LocalFestiveUptime.current
+    val shown by rememberUpdatedState(visible)
     if (state.active && state.motionAllowed) {
         LaunchedEffect(lifecycle, uptime) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                runFestiveClock(FESTIVE_FRAME_INTERVAL_MILLIS, time.longValue, uptime) { time.longValue = it }
+                // Read in snapshotFlow, not in composition: a layer appearing must not recompose the app root.
+                snapshotFlow { shown && clock.readers > 0 }.collectLatest { wanted ->
+                    if (wanted) {
+                        runFestiveClock(FESTIVE_FRAME_INTERVAL_MILLIS, clock.time.longValue, uptime) { clock.time.longValue = it }
+                    }
+                }
             }
         }
     } else {
-        time.longValue = 0L
+        clock.time.longValue = 0L
     }
-    return time
+    return clock
 }
 
 /**

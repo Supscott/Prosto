@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.ui.festive.LocalFestiveState
+import com.jestk.browser.ui.festive.festiveGarland
+import com.jestk.browser.ui.festive.festiveOrnament
+import com.jestk.browser.ui.festive.festivePillLift
 import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
 import com.jestk.browser.ui.theme.DarkSurface
 import com.jestk.browser.ui.theme.ProstoBorders
@@ -156,6 +160,7 @@ internal fun TabStripDragOverlays(
                 onShare = {},
                 modifier =
                     Modifier
+                        .festivePillLift()
                         .width(renderedOverlayActiveWidth)
                         .zIndex(20f)
                         .graphicsLayer {
@@ -164,7 +169,8 @@ internal fun TabStripDragOverlays(
                             scaleX = effectiveScale
                             scaleY = effectiveScale
                             alpha = itemAlpha
-                        },
+                        }
+                        .festiveGarland(),
                 menuExpanded = false,
                 onMenuDismiss = {},
                 isCompact = isDraggingThis,
@@ -173,14 +179,20 @@ internal fun TabStripDragOverlays(
             )
         } else {
             val isTabLoaded = uiState.isTabLoaded(elevatedTab.id)
+            // The dock item's own index keeps the ball colour; the tab list index is the fallback off screen.
+            val ornamentIndex =
+                lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == elevatedTab.id }?.index
+                    ?: dragState.currentTabs.indexOfFirst { it.id == elevatedTab.id }.coerceAtLeast(0)
+            // An opaque floating chip would hide the ornament ball, which is the floating look itself.
+            val festiveActive = LocalFestiveState.current.active
             val inactiveBtnBgActual =
-                if (isDraggingThis) {
+                if (isDraggingThis && !festiveActive) {
                     if (isDark) DarkSurface else Color.White
                 } else {
                     circleBtnBg
                 }
             val inactiveBtnBorderActual =
-                if (isDraggingThis) {
+                if (isDraggingThis && !festiveActive) {
                     ProstoBorders.floatingBorder(isDark)
                 } else {
                     null
@@ -207,7 +219,8 @@ internal fun TabStripDragOverlays(
                             scaleY = effectiveScale
                             alpha = itemAlpha
                             transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
-                        },
+                        }
+                        .festiveOrnament(ornamentIndex, elevatedTab.id),
                 menuExpanded = false,
                 onMenuDismiss = {},
             )

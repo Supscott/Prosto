@@ -27,7 +27,9 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
 fun Modifier.festiveGarland(): Modifier {
     val festive = LocalFestiveState.current
     if (!festive.active) return this
-    return hungGarland(LocalIsDarkTheme.current, LocalFestiveClock.current, twinkle = festive.motionAllowed)
+    val clock = LocalFestiveClock.current
+    RegisterFestiveClockReader(clock)
+    return hungGarland(LocalIsDarkTheme.current, clock, twinkle = festive.motionAllowed)
 }
 
 /** The garland drawn over this element's content; [clock] is read in the draw pass only. */
