@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.festive
 
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -21,6 +20,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
@@ -37,8 +37,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 /**
  * PRO-181: the New Year theme on the real dock and the real home screen. [FestiveState.motionAllowed]
@@ -93,17 +91,8 @@ class FestiveWiredPreviewTest {
                 }
             }
         }
-        composeRule.waitForIdle()
-        val decor = composeRule.activity.window.decorView
-        val full = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
-        decor.draw(android.graphics.Canvas(full))
         val px = composeRule.activity.resources.displayMetrics.density
-        val bitmap =
-            Bitmap.createBitmap(full, 0, 0, minOf(full.width, (widthDp * px).toInt()), minOf(full.height, (heightDp * px).toInt()))
-        val file = File("build/$fileName")
-        file.parentFile?.mkdirs()
-        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertThat(file.length()).isGreaterThan(0L)
+        composeRule.capturePreview(fileName, cropWidthPx = (widthDp * px).toInt(), cropHeightPx = (heightDp * px).toInt())
     }
 
     private val on = FestiveState(inSeason = true, enabled = true)

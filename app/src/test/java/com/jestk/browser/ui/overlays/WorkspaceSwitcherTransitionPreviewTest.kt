@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -18,6 +17,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
+import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.ProstoCanvasFloor
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -28,7 +28,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /**
  * Renders the workspace switcher mid-transition and at rest with a stand-in for the live app,
@@ -81,8 +80,7 @@ class WorkspaceSwitcherTransitionPreviewTest {
 
         for (progress in listOf(0.5f, 1f)) {
             runBlocking { switcher.progress.snapTo(progress) }
-            composeRule.waitForIdle()
-            save("workspace_switcher_${(progress * 100).toInt()}_preview.png")
+            composeRule.capturePreview("workspace_switcher_${(progress * 100).toInt()}_preview.png")
         }
 
         val rest = switcher.restCardRect
@@ -95,14 +93,5 @@ class WorkspaceSwitcherTransitionPreviewTest {
         assertThat(actual.top).isWithin(1f).of(expected.top)
         assertThat(actual.width).isWithin(1f).of(expected.width)
         assertThat(actual.height).isWithin(2f).of(expected.height)
-    }
-
-    private fun save(name: String) {
-        val view = composeRule.activity.window.decorView
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(android.graphics.Canvas(bitmap))
-        val file = File("build/$name")
-        file.parentFile?.mkdirs()
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

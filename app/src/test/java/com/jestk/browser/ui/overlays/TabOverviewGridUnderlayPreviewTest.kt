@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -8,10 +7,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
-import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
@@ -20,8 +19,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 /** PRO-217: the expanded-folder underlay must wrap its member cards (rendered through the real grid). */
 @RunWith(RobolectricTestRunner::class)
@@ -54,16 +51,7 @@ class TabOverviewGridUnderlayPreviewTest {
             }
         }
         composeRule.onNodeWithTag("folder_header_f1", useUnmergedTree = true).performClick()
-        composeRule.waitForIdle()
-
-        // The window is sized by the class qualifiers, so the grid is laid out once, at its real size.
-        val view = composeRule.activity.window.decorView
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(android.graphics.Canvas(bitmap))
-        val file = File("build/$fileName")
-        file.parentFile?.mkdirs()
-        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertThat(file.length()).isGreaterThan(0L)
+        composeRule.capturePreview(fileName)
     }
 
     @Test

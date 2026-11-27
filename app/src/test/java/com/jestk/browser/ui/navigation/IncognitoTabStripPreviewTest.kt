@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.navigation
 
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -14,9 +13,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.theme.prostoSkyBackground
@@ -29,8 +28,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 /** The tab strip marks incognito tabs with the incognito icon, active or not. */
 @RunWith(RobolectricTestRunner::class)
@@ -74,15 +71,7 @@ class IncognitoTabStripPreviewTest {
                 }
             }
         }
-        composeRule.waitForIdle()
-        val decor = composeRule.activity.window.decorView
-        val full = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
-        decor.draw(android.graphics.Canvas(full))
-        val bitmap = Bitmap.createBitmap(full, 0, 0, full.width, minOf(full.height, 360))
-        val file = File("build/$fileName")
-        file.parentFile?.mkdirs()
-        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertThat(file.length()).isGreaterThan(0L)
+        composeRule.capturePreview(fileName, cropHeightPx = 360)
     }
 
     @Test

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import org.junit.Rule
 import org.junit.Test
@@ -73,12 +74,7 @@ class TutorialStoriesScreenTest {
             composeRule.mainClock.advanceTimeBy(100)
         }
         composeRule.mainClock.advanceTimeBy(3000)
-        val view = composeRule.activity.window.decorView
-        val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-        view.draw(android.graphics.Canvas(bitmap))
-        val file = java.io.File("build/tutorial_incognito_story_large_font.png")
-        file.parentFile?.mkdirs()
-        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        composeRule.capturePreview("tutorial_incognito_story_large_font.png")
     }
 
     @Test

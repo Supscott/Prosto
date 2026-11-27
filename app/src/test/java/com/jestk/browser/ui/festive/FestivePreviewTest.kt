@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.festive
 
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -33,8 +32,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.DarkDockSurface
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
@@ -45,8 +44,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 /** PRO-181 mock stage: renders the New Year components alone and around stand-ins for the dock and home page. */
 @RunWith(RobolectricTestRunner::class)
@@ -78,23 +75,12 @@ class FestivePreviewTest {
                 }
             }
         }
-        composeRule.waitForIdle()
-        val decor = composeRule.activity.window.decorView
-        val full = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
-        decor.draw(android.graphics.Canvas(full))
         val pxPerDp = composeRule.activity.resources.displayMetrics.density * scale
-        val bitmap =
-            Bitmap.createBitmap(
-                full,
-                0,
-                0,
-                minOf(full.width, (widthDp * pxPerDp).toInt()),
-                minOf(full.height, (heightDp * pxPerDp).toInt()),
-            )
-        val file = File("build/$fileName")
-        file.parentFile?.mkdirs()
-        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertThat(file.length()).isGreaterThan(0L)
+        composeRule.capturePreview(
+            fileName,
+            cropWidthPx = (widthDp * pxPerDp).toInt(),
+            cropHeightPx = (heightDp * pxPerDp).toInt(),
+        )
     }
 
     @Composable

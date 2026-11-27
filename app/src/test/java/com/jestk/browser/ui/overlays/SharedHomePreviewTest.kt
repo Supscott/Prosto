@@ -9,6 +9,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
@@ -16,8 +17,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,25 +40,17 @@ class SharedHomePreviewTest {
             }
         }
         val root = rule.activity.window.decorView
-        fun drawFrame(): Bitmap {
-            lateinit var bitmap: Bitmap
-            rule.runOnUiThread {
-                bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
-                root.draw(android.graphics.Canvas(bitmap))
-            }
-            return bitmap
-        }
 
         rule.waitForIdle()
-        drawFrame() // records the hidden Home render
+        // A first draw records the hidden Home render; its pixels are not used.
+        rule.runOnUiThread {
+            root.draw(android.graphics.Canvas(Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)))
+        }
         rule.mainClock.advanceTimeBy(500) // captures it
-        rule.waitForIdle()
-        val bitmap = drawFrame() // cards draw the capture
+        rule.capturePreview("tab_overview_grid_home_tabs_preview.png") // cards draw the capture
 
         val workspaceId = tabs.first().workspaceId
         assertThat(previews.image(workspaceId)).isNotNull()
-        File("build/tab_overview_grid_home_tabs_preview.png").apply { parentFile?.mkdirs() }
-            .let { FileOutputStream(it).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) } }
     }
 
     @Test
