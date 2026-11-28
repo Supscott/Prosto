@@ -34,7 +34,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -602,7 +601,7 @@ class TabOverviewGridExpansionTest {
         )
 
         val outputFile = renderComposePreview(
-            "reports/previews/TabOverviewGridExpansionTest.png",
+            "tab_overview_grid_expansion_preview.png",
             width = 440,
             height = 1100,
             content = {
@@ -636,16 +635,8 @@ class TabOverviewGridExpansionTest {
             },
         )
 
-        val buildOutputFile = outputFile.copyTo(File("build/tab_overview_grid_expansion_preview.png"), overwrite = true)
-
-        val rootBuildDir = File("../build")
-        if (rootBuildDir.exists() || File("..").isDirectory) {
-            outputFile.copyTo(File(rootBuildDir, "tab_overview_grid_expansion_preview.png"), overwrite = true)
-        }
 
         assertThat(outputFile.exists()).isTrue()
         assertThat(outputFile.length()).isGreaterThan(0L)
-        assertThat(buildOutputFile.exists()).isTrue()
-        assertThat(buildOutputFile.length()).isGreaterThan(0L)
     }
 }

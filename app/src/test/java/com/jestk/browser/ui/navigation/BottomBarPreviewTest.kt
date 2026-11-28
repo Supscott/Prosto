@@ -29,6 +29,7 @@ import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -393,13 +394,15 @@ class BottomBarPreviewTest {
         // Assert that the dock area (height - 50) differs between visible dock (dock capsule + underlay) and hidden dock (expanded webpage)
         val checkY = height - 50 // In the 62dp space above safearea bottom
         var hasPixelDiff = false
-        for (x in 200..800 step 20) {
+        for (x in 200 until width step 20) {
             if (visibleBitmap.getPixel(x, checkY) != hiddenBitmap.getPixel(x, checkY)) {
                 hasPixelDiff = true
                 break
             }
         }
-        assertThat(hasPixelDiff).isTrue()
+        assertWithMessage("dock area at y=$checkY should differ between visible and hidden")
+            .that(hasPixelDiff)
+            .isTrue()
     }
 
     @Test

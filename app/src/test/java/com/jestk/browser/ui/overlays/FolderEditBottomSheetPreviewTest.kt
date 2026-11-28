@@ -29,7 +29,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -177,7 +176,7 @@ class FolderEditBottomSheetPreviewTest {
     @Test
     fun renderFolderEditBottomSheetPreviews() {
         val outputFile = renderComposePreview(
-            "reports/previews/FolderEditBottomSheetPreviewTest.png",
+            "folder_edit_bottom_sheet_preview.png",
             width = 440,
             height = 1100,
             content = {
@@ -196,7 +195,6 @@ class FolderEditBottomSheetPreviewTest {
                 }
             },
         )
-        outputFile.copyTo(File("build/folder_edit_bottom_sheet_preview.png"), overwrite = true)
 
         assertThat(outputFile.exists()).isTrue()
         assertThat(outputFile.length()).isGreaterThan(0L)

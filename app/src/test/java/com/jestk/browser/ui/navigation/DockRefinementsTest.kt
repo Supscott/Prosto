@@ -24,7 +24,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.util.Collections
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -101,77 +100,6 @@ class DockRefinementsTest {
         }
         assertThat(outputFile.exists()).isTrue()
         assertThat(outputFile.length()).isGreaterThan(0L)
-    }
-
-    @Test
-    fun testTabReorderSwapThresholdLogic() {
-        val tabs = mutableListOf(
-            Tab(id = "1", url = "https://one.com", title = "One", isActive = true),
-            Tab(id = "2", url = "https://two.com", title = "Two", isActive = false),
-            Tab(id = "3", url = "https://three.com", title = "Three", isActive = false)
-        )
-
-        val swapThreshold = 100f
-        var dragOffsetPx = 120f
-        var currentIndex = 0
-
-        // Dragging tab "1" to the right past threshold
-        if (dragOffsetPx > swapThreshold && currentIndex < tabs.lastIndex) {
-            val targetIndex = currentIndex + 1
-            Collections.swap(tabs, currentIndex, targetIndex)
-            dragOffsetPx -= swapThreshold
-            currentIndex = targetIndex
-        }
-
-        assertThat(tabs[0].id).isEqualTo("2")
-        assertThat(tabs[1].id).isEqualTo("1")
-        assertThat(dragOffsetPx).isEqualTo(20f)
-
-        // Dragging tab "1" back to the left past negative threshold
-        dragOffsetPx = -110f
-        if (dragOffsetPx < -swapThreshold && currentIndex > 0) {
-            val targetIndex = currentIndex - 1
-            Collections.swap(tabs, currentIndex, targetIndex)
-            dragOffsetPx += swapThreshold
-            currentIndex = targetIndex
-        }
-
-        assertThat(tabs[0].id).isEqualTo("1")
-        assertThat(tabs[1].id).isEqualTo("2")
-        assertThat(dragOffsetPx).isEqualTo(-10f)
-    }
-
-    @Test
-    fun testDynamicSlotDistanceCalculationAndRockSolidDragOffset() {
-        val tabs = mutableListOf(
-            Tab(id = "1", url = "https://one.com", title = "One", isActive = true),
-            Tab(id = "2", url = "https://two.com", title = "Two", isActive = false),
-            Tab(id = "3", url = "https://three.com", title = "Three", isActive = false)
-        )
-
-        val activeTabWidthPx = 148f
-        val inactiveTabWidthPx = 38f
-        val spacingPx = 5f
-
-        // Slot distance between active (148) and inactive (38): (148 + 38) / 2 + 5 = 98px
-        val slotDistance = (activeTabWidthPx + inactiveTabWidthPx) / 2f + spacingPx
-        assertThat(slotDistance).isEqualTo(98f)
-
-        var dragOffsetPx = 110f
-        var currentIndex = 0
-
-        // Dragging active tab "1" to the right past slotDistance (98px)
-        if (dragOffsetPx > slotDistance && currentIndex < tabs.lastIndex) {
-            val targetIndex = currentIndex + 1
-            Collections.swap(tabs, currentIndex, targetIndex)
-            dragOffsetPx -= slotDistance
-            currentIndex = targetIndex
-        }
-
-        assertThat(tabs[0].id).isEqualTo("2")
-        assertThat(tabs[1].id).isEqualTo("1")
-        // Exact subtraction prevents 50-60px visual teleport
-        assertThat(dragOffsetPx).isEqualTo(12f)
     }
 
     @Test

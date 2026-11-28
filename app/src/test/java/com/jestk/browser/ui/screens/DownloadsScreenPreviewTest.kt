@@ -15,6 +15,11 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DownloadsScreenPreviewTest {
 
+    private companion object {
+        /** Fixed clock so the rendered timestamps do not change between runs. */
+        const val NOW = 1_790_000_000_000L
+    }
+
     @Test
     fun renderEmptyDownloadsScreenPreview() {
         val emptyState = BrowserUiState(
@@ -41,7 +46,7 @@ class DownloadsScreenPreviewTest {
                 filePath = "/Download/quarterly_financial_report_2026.pdf",
                 mimeType = "application/pdf",
                 contentLength = 4_850_000L,
-                timestamp = System.currentTimeMillis() - 3600_000L
+                timestamp = NOW - 3600_000L
             ),
             DownloadItem(
                 id = 2L,
@@ -49,7 +54,7 @@ class DownloadsScreenPreviewTest {
                 filePath = "/Download/sunset_beach_wallpaper.jpg",
                 mimeType = "image/jpeg",
                 contentLength = 2_150_000L,
-                timestamp = System.currentTimeMillis() - 7200_000L
+                timestamp = NOW - 7200_000L
             ),
             DownloadItem(
                 id = 3L,
@@ -57,7 +62,7 @@ class DownloadsScreenPreviewTest {
                 filePath = "/Download/project_assets_bundle.zip",
                 mimeType = "application/zip",
                 contentLength = 15_400_000L,
-                timestamp = System.currentTimeMillis() - 86400_000L
+                timestamp = NOW - 86400_000L
             ),
             DownloadItem(
                 id = 4L,
@@ -65,7 +70,7 @@ class DownloadsScreenPreviewTest {
                 filePath = "/Download/browser_beta_v1.2.apk",
                 mimeType = "application/vnd.android.package-archive",
                 contentLength = 28_900_000L,
-                timestamp = System.currentTimeMillis() - 172800_000L
+                timestamp = NOW - 172800_000L
             )
         )
 
@@ -96,7 +101,7 @@ class DownloadsScreenPreviewTest {
                 status = com.jestk.browser.domain.model.DownloadStatus.DOWNLOADING,
                 bytesDownloaded = 14_200_000L,
                 totalBytes = 45_000_000L,
-                timestamp = System.currentTimeMillis()
+                timestamp = NOW
             ),
             DownloadItem(
                 id = 2L,
@@ -107,7 +112,7 @@ class DownloadsScreenPreviewTest {
                 status = com.jestk.browser.domain.model.DownloadStatus.PAUSED,
                 bytesDownloaded = 50_000_000L,
                 totalBytes = 100_000_000L,
-                timestamp = System.currentTimeMillis() - 60_000L
+                timestamp = NOW - 60_000L
             ),
             DownloadItem(
                 id = 3L,
@@ -119,7 +124,7 @@ class DownloadsScreenPreviewTest {
                 bytesDownloaded = 2_000_000L,
                 totalBytes = 10_000_000L,
                 errorMessage = "Network timeout",
-                timestamp = System.currentTimeMillis() - 120_000L
+                timestamp = NOW - 120_000L
             ),
             DownloadItem(
                 id = 4L,
@@ -130,7 +135,7 @@ class DownloadsScreenPreviewTest {
                 status = com.jestk.browser.domain.model.DownloadStatus.COMPLETED,
                 bytesDownloaded = 5_000_000L,
                 totalBytes = 5_000_000L,
-                timestamp = System.currentTimeMillis() - 3600_000L
+                timestamp = NOW - 3600_000L
             )
         )
 
