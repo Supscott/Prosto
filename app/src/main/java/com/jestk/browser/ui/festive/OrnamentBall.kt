@@ -93,6 +93,9 @@ internal fun Modifier.ornamentDecoration(
     shape: OrnamentShape = OrnamentShape.BALL,
 ): Modifier =
     drawWithCache {
+        if (shape != OrnamentShape.BALL) {
+            return@drawWithCache onDrawBehind(ornamentShapeDrawing(this.size, shape, colorIndex, isDark, capAngle))
+        }
         val base = FestiveColors.ornamentColor(colorIndex, isDark)
         val unit = this.size.minDimension / 38f // one dp at the default 38.dp chip
         val radius = 16.5f * unit // a 33.dp ball: room for the cap and for the cap's tilt
@@ -121,10 +124,6 @@ internal fun Modifier.ornamentDecoration(
         val rimStroke = Stroke(width = 1.2f * unit)
         val capCorner = CornerRadius(1.5f * unit)
         onDrawBehind {
-            if (shape != OrnamentShape.BALL) {
-                drawOrnamentShape(shape, colorIndex, isDark, capAngle)
-                return@onDrawBehind
-            }
             // Cap and hook swing around the ball's centre; the ball, its highlight and the disc stay put.
             rotate(capAngle, pivot = center) {
                 drawCircle(OrnamentHookColor, radius = hookRadius, center = hookCenter, style = hookStroke)
