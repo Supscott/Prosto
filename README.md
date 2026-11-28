@@ -15,6 +15,8 @@
 
   <sub>If Prosto is useful to you, a ⭐ helps others find it.</sub>
 
+  **[prostobrowser.com](https://prostobrowser.com)**
+
   [Features](#features) · [Install](#install) · [Privacy](#privacy) · [Known limitations](#known-limitations) · [Build](#build-from-source) · [Contributing](#contributing)
 
 </div>
