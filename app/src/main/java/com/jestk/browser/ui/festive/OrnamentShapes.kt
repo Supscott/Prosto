@@ -21,6 +21,33 @@ import kotlin.math.sin
 /** The silhouettes a festive tab chip can take. */
 enum class OrnamentShape { BALL, STAR, BELL, GIFT, STOCKING }
 
+/** How rare each shape is on the dock, out of 100. */
+internal val OrnamentShapeWeights: Map<OrnamentShape, Int> =
+    mapOf(
+        OrnamentShape.BALL to 60,
+        OrnamentShape.STAR to 15,
+        OrnamentShape.BELL to 12,
+        OrnamentShape.GIFT to 8,
+        OrnamentShape.STOCKING to 5,
+    )
+
+/**
+ * A stable shape for [seed], drawn with [OrnamentShapeWeights]. The mix is MurmurHash3's finalizer,
+ * unrelated to the cap tilt's multiplier, so a chip's shape says nothing about its lean.
+ */
+internal fun ornamentShapeFor(seed: Int): OrnamentShape {
+    var mixed = seed
+    mixed = (mixed xor (mixed ushr 16)) * -2048144789 // 0x85EBCA6B
+    mixed = (mixed xor (mixed ushr 13)) * -1028477387 // 0xC2B2AE35
+    mixed = mixed xor (mixed ushr 16)
+    var roll = Math.floorMod(mixed, OrnamentShapeWeights.values.sum())
+    for ((shape, weight) in OrnamentShapeWeights) {
+        if (roll < weight) return shape
+        roll -= weight
+    }
+    return OrnamentShape.BALL
+}
+
 /** The chip's centre in units: every shape below is drawn in a 38 x 38 unit square (dp at the default chip). */
 private val Center38 = Offset(19f, 19f)
 

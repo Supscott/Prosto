@@ -1,7 +1,9 @@
 package com.jestk.browser.ui.festive
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -20,7 +22,9 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.CoilIdleTracker
 import com.jestk.browser.testing.capturePreview
+import com.jestk.browser.ui.navigation.InactiveTabButton
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
@@ -116,6 +120,56 @@ class FestiveWiredPreviewTest {
 
     @Test
     fun dockWithIncognitoActive() = dock(false, "festive_real_dock_incognito_active.png", activeId = "t3")
+
+    /** The real inactive chip in each shape with a site icon; the last has none and keeps its letter. */
+    private fun captureChipShapes(isDark: Boolean, fileName: String, fontScale: Float = 1f) {
+        val ids = OrnamentShape.entries.map { shape -> (0..999).map { "tab-$it" }.first { ornamentShapeFor(it.hashCode()) == shape } }
+        val chips =
+            ids.mapIndexed { i, id -> Tab(id = id, title = "Site", url = "https://s$i.com", faviconUrl = "https://s$i.com/favicon.ico") } +
+                Tab(id = "plain", title = "News", url = "https://news.example")
+        val coil = CoilIdleTracker.install(composeRule.activity)
+        try {
+            composeRule.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalFestiveState provides on) {
+                    JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
+                        CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
+                            Row(
+                                Modifier.width(300.dp).height(60.dp).prostoSkyBackground(isDark = isDark),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                chips.forEachIndexed { i, tab ->
+                                    InactiveTabButton(
+                                        tab = tab,
+                                        isDark = isDark,
+                                        onClick = {},
+                                        onClose = {},
+                                        modifier = Modifier.festiveOrnament(i, tab.id),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            composeRule.waitForIdle()
+            coil.awaitIdle()
+            val px = composeRule.activity.resources.displayMetrics.density
+            composeRule.capturePreview(fileName, cropWidthPx = (300 * px).toInt(), cropHeightPx = (60 * px).toInt())
+        } finally {
+            CoilIdleTracker.uninstall()
+        }
+    }
+
+    @Test
+    fun chipShapesLight() = captureChipShapes(false, "festive_chip_shapes_light.png")
+
+    @Test
+    fun chipShapesDark() = captureChipShapes(true, "festive_chip_shapes_dark.png")
+
+    @Test
+    fun chipShapesDarkLargeFont() = captureChipShapes(true, "festive_chip_shapes_dark_font13.png", fontScale = 1.3f)
 
     private val home =
         BrowserUiState(

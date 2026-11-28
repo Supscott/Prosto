@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -41,6 +42,7 @@ import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.festive.FestiveDiscTint
 import com.jestk.browser.ui.festive.LocalFestiveState
+import com.jestk.browser.ui.festive.OrnamentDiscDiameter
 import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.ProstoMutedSlate
@@ -77,7 +79,8 @@ fun InactiveTabButton(
     val typography = LocalProstoTypography.current
     val isGray = grayUnloadedTabs && !isLoaded
     val contentAlpha = if (isGray) 0.45f else 1.0f
-    val normalTint = if (LocalFestiveState.current.active) {
+    val isOrnament = LocalFestiveState.current.active
+    val normalTint = if (isOrnament) {
         // The ornament's inner disc is light in both themes: use the dark slate on it.
         if (isGray) FestiveDiscTint.copy(alpha = 0.6f) else FestiveDiscTint
     } else if (isDark) {
@@ -145,7 +148,9 @@ fun InactiveTabButton(
                     } else {
                         SiteFavicon(
                             faviconUrl = tab.faviconUrl,
-                            imageSize = 18.dp,
+                            // On an ornament the icon is a circle covering the white disc.
+                            imageSize = if (isOrnament) OrnamentDiscDiameter else 18.dp,
+                            shape = if (isOrnament) CircleShape else RoundedCornerShape(4.dp),
                             colorFilter = grayscaleFilter,
                             placeholder = {
                                 val initial =

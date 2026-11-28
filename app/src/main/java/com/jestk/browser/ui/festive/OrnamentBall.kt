@@ -52,17 +52,25 @@ fun OrnamentBall(
 }
 
 /**
- * Draws the ball behind the element when the New Year theme is active, nothing otherwise. Apply to
- * the chip's modifier chain; the chip's own background must be transparent. The cap's tilt is fixed
- * per [tabId], so a tab keeps its lean while the dock reorders.
+ * Draws an ornament behind the element when the New Year theme is active, nothing otherwise. Apply
+ * to the chip's modifier chain; the chip's own background must be transparent. The shape and the
+ * cap's tilt are fixed per [tabId], so a tab keeps both while the dock reorders and across restarts.
  */
 @Composable
 fun Modifier.festiveOrnament(colorIndex: Int, tabId: String): Modifier =
     if (LocalFestiveState.current.active) {
-        ornamentDecoration(colorIndex, LocalIsDarkTheme.current, remember(tabId) { ornamentCapAngle(tabId.hashCode()) })
+        ornamentDecoration(
+            colorIndex,
+            LocalIsDarkTheme.current,
+            remember(tabId) { ornamentCapAngle(tabId.hashCode()) },
+            remember(tabId) { ornamentShapeFor(tabId.hashCode()) },
+        )
     } else {
         this
     }
+
+/** Diameter of the light disc on a default 38.dp chip (radius 10.5 units); the site icon fills it. */
+internal val OrnamentDiscDiameter = 21.dp
 
 /** Largest lean of an ornament's cap and hook either way, in degrees. */
 internal const val MAX_CAP_TILT_DEGREES = 45f
