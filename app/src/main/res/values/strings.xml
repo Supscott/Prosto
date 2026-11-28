@@ -175,6 +175,8 @@
     <string name="feedback_sheet_github_desc">Report technical bugs, crashes, and suggest features</string>
     <string name="settings_about_feedback_title">Feedback &amp; Community</string>
     <string name="settings_about_feedback_summary">Telegram chat and GitHub bug reports</string>
+    <string name="settings_about_support_title">Buy me a coffee</string>
+    <string name="settings_about_support_summary">Support an indie developer on Ko-fi</string>
     <string name="error_cannot_open_link">Could not open link</string>
 
     <!-- Tab Folders -->

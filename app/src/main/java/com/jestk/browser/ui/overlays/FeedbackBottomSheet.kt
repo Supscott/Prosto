@@ -60,6 +60,8 @@ import com.jestk.browser.ui.theme.ProstoShapes
 
 const val TELEGRAM_COMMUNITY_URL = "https://t.me/prosto_browser_chat"
 const val GITHUB_ISSUES_URL = "https://github.com/Supscott/Prosto/issues"
+// A plain tip link: Google Play allows it only while the page grants no perks (no memberships or shop).
+const val SUPPORT_URL = "https://ko-fi.com/jestk"
 
 /**
  * Safely dispatches an external URL intent with guard against missing browser/activity

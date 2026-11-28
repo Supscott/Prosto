@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.ui.overlays.SUPPORT_URL
+import com.jestk.browser.ui.overlays.launchFeedbackUrl
 import com.jestk.browser.ui.theme.DarkSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.ProstoBrandPrimary
@@ -147,6 +149,19 @@ internal fun SettingsAboutSection(
             onClick = {
                 onEvent(BrowserUiEvent.OpenFeedbackSheet)
             },
+            isDark = isDark,
+        )
+
+        HorizontalDivider(
+            color = if (isDark) DarkSurfaceVariant else Color(0xFFF1F5F9),
+            modifier = Modifier.padding(start = 56.dp),
+        )
+
+        HyperlinkRow(
+            icon = Icons.Default.Favorite,
+            title = stringResource(R.string.settings_about_support_title),
+            subtitle = stringResource(R.string.settings_about_support_summary),
+            onClick = { launchFeedbackUrl(context, SUPPORT_URL) },
             isDark = isDark,
         )
 

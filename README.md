@@ -3,6 +3,7 @@
   <img src="assets/banner.png" alt="Prosto, a browser for Android: your tabs always in sight. One-handed, fast, private." width="800" />
 
   [![Download APK](https://img.shields.io/badge/Download-prosto.apk-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk)
+  [![Buy me a coffee: support indie dev](https://img.shields.io/badge/Buy_me_a_coffee-Support_indie_dev-087E78?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/jestk)
 
   [![Release](https://img.shields.io/github/v/release/Supscott/Prosto?style=flat-square&color=2563EB&label=Release)](https://github.com/Supscott/Prosto/releases)
   [![License: GPL v3](https://img.shields.io/badge/License-GPL_v3-3B82F6.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0)
@@ -173,7 +174,7 @@ Prosto follows Clean Architecture principles with Jetpack Compose.
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. Check the existing [issues](https://github.com/Supscott/Prosto/issues) or open a new one. [CONTRIBUTING.md](CONTRIBUTING.md) covers the dev setup, tests, commit style and how to report a bug. To report a security problem, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+Bug reports, ideas and pull requests are welcome. No GitHub account? [Send a message from the website](https://prostobrowser.com/feedback). Check the existing [issues](https://github.com/Supscott/Prosto/issues) or open a new one. [CONTRIBUTING.md](CONTRIBUTING.md) covers the dev setup, tests, commit style and how to report a bug. To report a security problem, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ---
 
