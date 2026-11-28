@@ -7,9 +7,10 @@
                                 the native views (dock, pills, prompts) stay (PRO-186)
     ui_nodes.py find <label>    centre "x y" of the first node whose text or content-desc
                                 equals <label>; exit 1 when there is none
-    ui_nodes.py dock            "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px": the dock's tab
-                                strip, its active pill and the pill's centre minus the strip's centre;
-                                exit 1 when either is not on screen
+    ui_nodes.py dock            "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px usable=[l,t][r,b]":
+                                the dock's tab strip, its active pill, the pill's centre minus the strip's
+                                centre, and the usable strip area (strip left to the "+" button's left,
+                                PRO-242); exit 1 when either is not on screen
     ui_nodes.py webview         "l t r b" of the largest android.webkit.WebView; exit 1 when none
     ui_nodes.py webview-from-dumpsys
                                 reads `dumpsys activity <component>` text instead of XML; prints the
@@ -70,7 +71,10 @@ def dock_line(root):
 
     The ids are the Compose test tags (the dock sets testTagsAsResourceId). The pill is the widest
     `tab_<id>` node centred inside the strip; it must be wider than the strip is high, which every
-    inactive (38 dp) tab is not. Raises ValueError when the strip or the pill is not on screen.
+    inactive (38 dp) tab is not. `usable` is the strip from its left edge to the left edge of the
+    `dock_add_tab_button` ("+") node, since the strip's end padding lies under that button; it is the
+    whole strip when the "+" button is not in the dump. Raises ValueError when the strip or the pill
+    is not on screen.
     """
     boxes = [(node.get("resource-id", ""), parse_bounds(node.get("bounds", ""))) for node in root.iter("node")]
     strip = next((box for ident, box in boxes if ident == "dock_tab_strip" and box), None)
@@ -87,8 +91,10 @@ def dock_line(root):
     if width <= bottom - top:
         raise ValueError("the active pill is not on screen")
     offset = round((pill[0] + pill[2] - left - right) / 2)
+    plus = next((box for node_ident, box in boxes if node_ident == "dock_add_tab_button" and box), None)
+    usable = (left, top, plus[0] if plus else right, bottom)
     rect = "[{},{}][{},{}]".format
-    return f"strip={rect(*strip)} pill={ident} {rect(*pill)} offset={offset}px"
+    return f"strip={rect(*strip)} pill={ident} {rect(*pill)} offset={offset}px usable={rect(*usable)}"
 
 
 def webview_bounds(root):

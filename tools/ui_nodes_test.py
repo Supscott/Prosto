@@ -125,7 +125,25 @@ class DockTest(unittest.TestCase):
         done = self.run_dock(dock_dump(STRIP, INACTIVE, PILL, ("tab_card_x", "[0,0][1000,900]")))
         self.assertEqual(done.returncode, 0)
         self.assertEqual(
-            done.stdout, "strip=[100,2200][900,2350] pill=tab_abc [400,2215][700,2335] offset=50px\n"
+            done.stdout,
+            "strip=[100,2200][900,2350] pill=tab_abc [400,2215][700,2335] offset=50px usable=[100,2200][900,2350]\n",
+        )
+
+    def test_usable_area_stops_at_the_add_tab_button(self):
+        plus = ("dock_add_tab_button", "[815,2220][866,2330]")
+        done = self.run_dock(dock_dump(STRIP, INACTIVE, PILL, plus))
+        self.assertEqual(done.returncode, 0)
+        self.assertEqual(
+            done.stdout,
+            "strip=[100,2200][900,2350] pill=tab_abc [400,2215][700,2335] offset=50px usable=[100,2200][815,2350]\n",
+        )
+
+    def test_usable_area_is_the_strip_without_the_add_tab_button(self):
+        done = self.run_dock(dock_dump(STRIP, INACTIVE, PILL))
+        self.assertEqual(done.returncode, 0)
+        self.assertEqual(
+            done.stdout,
+            "strip=[100,2200][900,2350] pill=tab_abc [400,2215][700,2335] offset=50px usable=[100,2200][900,2350]\n",
         )
 
     def test_missing_strip_exits_1_with_the_message(self):

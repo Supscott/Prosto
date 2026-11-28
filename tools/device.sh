@@ -36,8 +36,10 @@
 #                                   tree; --compressed = what TalkBack-style services see (accessibility checks);
 #                                   --native drops the nodes inside a WebView (page content), so only the dock,
 #                                   pills and prompts remain (PRO-186)
-#   tools/device.sh dock            one line: "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px" (the
-#                                   dock's tab strip, the active pill, pill centre x minus strip centre x);
+#   tools/device.sh dock            one line: "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px
+#                                   usable=[l,t][r,b]" (the dock's tab strip, the active pill, pill centre x
+#                                   minus strip centre x, and the usable strip area: strip left to the "+"
+#                                   button's left, or the whole strip when the "+" button is not in the dump);
 #                                   exit 1 with a message when either is not on screen
 #   tools/device.sh tapui [--compressed] <label>  tap the node whose text or content-desc is exactly
 #                                   <label>; exit 1 with a message when it is not on screen (dock tabs scroll

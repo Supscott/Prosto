@@ -369,6 +369,7 @@ fun TabStripRow(
                 onClick = {
                     onEvent(BrowserUiEvent.OpenNewTab(""))
                 },
+                modifier = Modifier.testTag("dock_add_tab_button"),
                 onLongClick = onLongClick,
             )
         }
