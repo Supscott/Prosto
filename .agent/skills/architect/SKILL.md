@@ -14,8 +14,8 @@ Living skill: when a session finds a better practice, change the rule here, log 
 ## Linear contract
 | State / label | Meaning | Who sets it |
 |---|---|---|
-| *Backlog* | the user is still deciding whether to build it; never touch it | anyone; agents file findings here |
-| *Todo* | the user decided to build it; not specified yet: **your input** | the user |
+| *Backlog* | the user is still deciding whether to build it; never touch it | the user |
+| *Todo* | to be built, not specified yet: **your input** | the user; agents file findings here |
 | *Todo* + `needs-spec` | returned by the orchestrator with a question in a comment | orchestrator |
 | *Ready* | specified ticket with *Agent notes*; startable once its `blockedBy` issues are Done | architect only |
 | *In Progress* → *In Review* → *Done* | execution | orchestrator |
@@ -46,7 +46,7 @@ A ticket is the unit the orchestrator gives to **one fresh agent**. Rules:
 - **Dependencies** are native Linear relations (`blockedBy`), never prose only. A ticket built on another's new API names that API.
 - **Agent and model** per ticket: `prosto-coder` Sonnet for Kotlin/Compose, `prosto-coder` Haiku for shell/Python harness, `refactor-mover` for moves.
 
-Present the breakdown as a numbered list: title, blocked by, what it delivers, agent/model, rough size. Ask whether granularity and edges are right; iterate until the user approves.
+Present the breakdown as a numbered list: title, blocked by, what it delivers, agent/model, rough size. Check that every issue taken in step 1 appears in it (PRO-233 was dropped once). Ask whether granularity and edges are right; iterate until the user approves.
 
 ## 5. Write the spec (Linear Document)
 Scale to the work: a single bug or harness fix needs no document, only the ticket. A feature or a group of linked tickets gets one document: `save_document(title, issue=<parent>)`, or `team="PRO"` without a parent. Template:
@@ -88,6 +88,7 @@ Uncommitted user changes to pass on: <files, or none>
   - Motion and animation, edge gestures (LESSONS #12) and anything only a hand can feel are "user check": the user does them (injected touches never reproduce edge-gesture timing, PRO-212).
   - A harness tool that drives the phone gets one real run as a check (PRO-218 passed its tests but captured nothing).
   - Unknown runtime caller (who calls a WebView callback?): make a probe ticket first: a temporary `Log.d(TAG, "x", Throwable())` on a branch, a device check that reads the log, then the branch is dropped.
+- Linear rewrites `PRO-NN` into issue tags and `#N` into pull-request links: write "lesson N", never `#N`, and anchor a `patch` on text without issue ids (or use `replace_range` around them). It also autolinks dotted names (`device.sh`, `strip.top`) outside code spans: put commit lines and dotted names in backticks. Merging a duplicate: send `duplicateOf` alone (the state follows); a state change in the same call is refused.
 - Every *Agent notes* fact must be checked in this session (the orchestrator will not re-derive it). Move the ticket to *Ready* last, after its blockers exist, in dependency order. Batch `save_issue` calls in one message.
 
 ## 7. Hand off

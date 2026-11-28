@@ -57,12 +57,12 @@ Comment with the question and the evidence (diff lines, agent report, device res
 - Start: dispatched tickets to *In Progress* (batch `save_issue`/`save_comment` in one message).
 - After merge: comment with commits, what changed, remaining device checks.
 - After a device PASS (and the user's check for motion): *Done*. A parent issue goes *Done* with its last child. Waiting on the user (permission, hand test, motion check): comment, then *In Review*.
-- Every finding (agents' "Findings", your own) → its own issue in *Backlog* with labels `agent` + `Bug`/`Improvement` (+ `harness`), duplicate search first. Never move an issue into *Todo* or *Ready* yourself (except a `needs-spec` return).
+- Every finding (agents' "Findings", your own) → its own issue in *Todo* (not *Backlog*) with labels `agent` + `Bug`/`Improvement` (+ `harness`), duplicate search first. Never move an existing issue into *Todo* (except a `needs-spec` return) or any issue into *Ready* yourself.
 
 ## 8. Measure and improve
 - `python3 tools/agent_cost.py <transcript>` for each agent and for your own transcript (newest `~/.claude/projects/-Users-ilya-CODING-browser/*.jsonl`).
 - Log per ticket: cost, turns, fix-ups, returned or not. A ticket that blew its size or needed fix-ups is evidence for the architect's log too.
-- Finish with the retrospective from `AGENTS.md`; harness fixes become *Backlog* issues with `harness`.
+- Finish with the retrospective from `AGENTS.md`; harness fixes become *Todo* issues with `harness`.
 - When done, tell the user to `/clear` before an unrelated task.
 
 ## Baselines (`agent_cost.py` units; compare within one model)

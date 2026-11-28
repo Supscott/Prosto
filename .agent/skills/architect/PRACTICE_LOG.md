@@ -6,6 +6,14 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-11-28: PRO-238…245: Linear turned `device.sh` and `strip.top` in plain-text commit lines into
+  URLs (three fix-up patches), and refused state *Duplicate* sent together with `duplicateOf` → step 6
+  Linear-formatting rule. PRO-241 turned out to be Claude Code's own Bash permission check, not a repo
+  script, so it was fixed with one prompt line and no ticket.
+- 2026-11-27 — PRO-226/228/229/227/232/233 (951k, 46 turns): PRO-233 fell out of the breakdown
+  and was caught only at hand-off → check the breakdown against the taken issues. Two `save_issue`
+  patches failed or mis-rendered: Linear stores `PRO-NN` as tags and turned `#8` into a PR link →
+  rule in step 6. Counting duplicate test code (33 files) turned a vague user answer into a decision.
 - 2026-11-27 — Skill created: design, triage, user questions and ticket slicing moved out of
   `orchestrate` (the orchestrator was 78% of a session's cost on 2026-11-20 and now runs on Sonnet).
   The rules below were inherited from the orchestrate log.
