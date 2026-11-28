@@ -93,9 +93,10 @@ Uncommitted user changes to pass on: <files, or none>
 
 ## 7. Hand off
 1. Print the summary: document link, tickets in dependency order with blockers, which are startable now.
-2. Ask the user (`AskUserQuestion`): launch the orchestrator now in a new window, or later.
-3. Now: `tools/launch_orchestrator.sh PRO-a PRO-b …` (fresh Sonnet session, medium effort, transcript kept; refuses if an orchestrator already runs). Later or refused: print `/clear` then `/orchestrate PRO-a PRO-b …`.
-4. Your session ends here; any further design question comes back as `needs-spec`.
+2. Before any launch: do the retrospective (step 9) and commit every change on `main` (yours, and with the user's OK theirs) until `git status` is clean. The orchestrator stalls on uncommitted files it did not write.
+3. Ask the user (`AskUserQuestion`): launch the orchestrator now in a new window, or later.
+4. Now: `tools/launch_orchestrator.sh PRO-a PRO-b …` (fresh Sonnet session, medium effort, transcript kept; refuses if an orchestrator already runs). Later or refused: print `/clear` then `/orchestrate PRO-a PRO-b …`.
+5. Your session ends here; any further design question comes back as `needs-spec`.
 
 ## 8. Returned tickets (`needs-spec`)
 Read the orchestrator's comment and evidence, decide with the user (step 3), update the ticket's notes (new base commit) and the document, remove `needs-spec`, move it to *Ready*. If the premise was wrong, add the lesson to step 2 or 4 here.
@@ -103,4 +104,4 @@ Read the orchestrator's comment and evidence, decide with the user (step 3), upd
 ## 9. Measure and improve
 - Your cost: `python3 tools/agent_cost.py <your transcript>` (newest `~/.claude/projects/-Users-ilya-CODING-browser/*.jsonl`).
 - Spec quality is measured downstream: fix-ups per ticket, `needs-spec` returns, tickets that blew their size. Read the orchestrator's log entries for your tickets and log the cause here.
-- Finish with the retrospective from `AGENTS.md`.
+- The retrospective from `AGENTS.md` runs before the handoff (step 7.2), not after it.

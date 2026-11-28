@@ -6,6 +6,9 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-11-28: the orchestrator was launched with the architect's skill edits and the user's
+  edits still uncommitted. It stopped to work out what to do with them, then committed them itself
+  (989cbc7d) → step 7.2: retrospective and a clean `git status` before any launch.
 - 2026-11-28: PRO-238…245: Linear turned `device.sh` and `strip.top` in plain-text commit lines into
   URLs (three fix-up patches), and refused state *Duplicate* sent together with `duplicateOf` → step 6
   Linear-formatting rule. PRO-241 turned out to be Claude Code's own Bash permission check, not a repo
