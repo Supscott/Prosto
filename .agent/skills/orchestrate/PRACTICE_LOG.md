@@ -8,6 +8,10 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-11-28 — 4 tickets, none returned: PRO-240 Sonnet 189k/15 turns; PRO-244 Sonnet 526k/21 (1 fix-up:
+  review found per-draw allocations, user asked for a round icon); PRO-242 Haiku 104k/11; PRO-245
+  Sonnet 284k/15; reviewer 62k; orchestrator 503k/22. A mock the user judges gates its wiring ticket:
+  ask with the PNGs opened, and put new wishes into the wiring brief. Phone absent at the end.
 - 2026-11-27 — The user: file tasks in *Todo*, not *Backlog* → steps 7 and 8 (also `AGENTS.md`
   and the architect's state table).
 - 2026-11-27 — First Sonnet orchestrator: 6 tickets, 29 turns/751k, none returned. PRO-226
