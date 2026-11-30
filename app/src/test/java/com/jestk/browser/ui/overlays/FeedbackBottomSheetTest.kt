@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.common.truth.Truth.assertThat
@@ -31,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
 
@@ -62,6 +64,24 @@ class FeedbackBottomSheetTest {
         composeTestRule.onNodeWithText("Discuss features, ask questions, and share thoughts").assertIsDisplayed()
         composeTestRule.onNodeWithText("GitHub Issue Tracker").assertIsDisplayed()
         composeTestRule.onNodeWithText("Report technical bugs, crashes, and suggest features").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h240dp")
+    fun testShortLandscapeWindow_scrollsToLastChannel() {
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                FeedbackBottomSheet(
+                    isDark = false,
+                    onDismiss = {},
+                    onFeedbackSubmitted = {},
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("GitHub Issue Tracker").performScrollTo().assertIsDisplayed()
     }
 
     @Test
