@@ -40,4 +40,5 @@ The brief names the plan (usually a section of a file in `docs/specs/`), the bas
 ## Report
 
 Branch, commit hash, base, new files with line counts, the verify.sh test line, the `--sub` list,
-and every deviation from the plan or a verbatim move, with the reason.
+and every deviation from the plan or a verbatim move, with the reason. Then a "Findings" list (bugs
+or ideas you noticed, one line each). Never write to the tracker or Linear: the main session files them.

@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: "Run specified Linear tickets (team PRO, state Ready, written by the architect skill) to merged, verified work: dispatch subagents in parallel worktrees, review, merge, verify on the phone and update Linear. Does not design or plan: tickets without Agent notes or with an open design question go back to the architect. Use when asked to implement or run Linear tickets, work the Ready queue, or after the architect's handoff."
+description: "Run specified tickets from the file tracker (`../tracker`, project app, status Ready, written by the architect skill) to merged, verified work: dispatch subagents in parallel worktrees, review, merge, verify on the phone and update the tracker. Does not design or plan: tickets without Agent notes or with an open design question go back to the architect. Use when asked to implement or run tracker tickets, work the Ready queue, or after the architect's handoff."
 model: claude-sonnet-5-5
 effort: medium
 ---
@@ -11,10 +11,12 @@ You dispatch, review, merge and verify. You work only on *Ready* tickets (*Backl
 
 Living skill: when a session finds a better practice (measured with `tools/agent_cost.py` or shown by a real failure), change the rule here, log the date and evidence in `PRACTICE_LOG.md`, and delete what it replaces. Keep this file under 150 lines.
 
+A ticket is `../tracker/issues/PRO-NN.md`: properties, the description, then `## Log` (comments, oldest first). `tracker.py` below is `python3 ../tracker/tools/tracker.py`, run from the main checkout.
+
 ## 1. Read the tickets
-- The ids from the arguments (`/orchestrate PRO-301 PRO-302`); without ids, `list_issues(team="PRO", state="Ready", fields=["id","title","priority","labels"])`.
-- `get_issue(id, fields=["description","relations","parentId"])` for each. Startable = every `blockedBy` issue is Done (or merged in this session). Order: the arguments' order, else priority.
-- No `+++ Agent notes` section, or notes that leave a decision open → return it (step 6).
+- The ids from the arguments (`/orchestrate PRO-301 PRO-302`); without ids, `tracker.py list --project app --status Ready` (it shows what each ticket waits for). Refuse a ticket whose status is not *Ready* or whose `project` is not `app`, and tell the user.
+- Read each ticket's file whole (several Reads in one message). Startable = every `blocked_by` issue is Done (`tracker.py list --project app --startable`) or merged in this session. Order: the arguments' order, else priority.
+- No `## Agent notes` section, or notes that leave a decision open → return it (step 6).
 - Staleness: `git log --oneline <base commit>..main -- <files from the notes>`. Commits from the ticket's own blockers are expected. Other commits touching the named functions → return it.
 - `git status`: uncommitted changes not named in a ticket → ask the user before starting. Run `adb devices`; if the phone is missing, say so now.
 
@@ -28,8 +30,8 @@ Living skill: when a session finds a better practice (measured with `tools/agent
 ## 3. Brief (`isolation: "worktree"`, `run_in_background: true`; `subagent_type`, `model` and `effort` from the notes)
 Standing rules live in `.claude/agents/<agent>.md`; the brief carries only the ticket.
 ```
-Implement Linear PRO-NN. Base commit after `git merge --ff-only main`: <hash> (<subject>).
-<ticket description, pasted whole: What to build, Acceptance, Device checks, Agent notes>
+Implement PRO-NN. Base commit after `git merge --ff-only main`: <hash> (<subject>).
+<ticket description, pasted whole, without the properties and `## Log`: What to build, Acceptance, Device checks, Agent notes>
 <"Files changed since the notes' base commit by blockers: <commits>", if any>
 Report in ≤ 15 lines: commits, tests run, platform assumptions, findings.
 ```
@@ -51,13 +53,15 @@ Never `cd` into an agent's worktree: it becomes your primary directory, and prun
 - PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user. No UI ticket is Done without a PASS from the phone or the user.
 
 ## 6. Return a ticket to the architect
-Comment with the question and the evidence (diff lines, agent report, device result), `addLabels: ["needs-spec"]`, state *Todo*. Tickets blocked by it wait. Continue with the rest; list returned tickets in the final report so the user can run `/architect` on them.
+One call, with the question and the evidence (diff lines, agent report, device result) in the log: `tracker.py set PRO-NN status=Todo labels+=needs-spec --by orchestrator --log - <<'EOF'`. Tickets blocked by it wait. Continue with the rest; list returned tickets in the final report so the user can run `/architect` on them.
 
-## 7. Linear
-- Start: dispatched tickets to *In Progress* (batch `save_issue`/`save_comment` in one message).
-- After merge: comment with commits, what changed, remaining device checks.
-- After a device PASS (and the user's check for motion): *Done*. A parent issue goes *Done* with its last child. Waiting on the user (permission, hand test, motion check): comment, then *In Review*.
-- Every finding (agents' "Findings", your own) → its own issue in *Todo* (not *Backlog*) with labels `agent` + `Bug`/`Improvement` (+ `harness`), duplicate search first. Never move an existing issue into *Todo* (except a `needs-spec` return) or any issue into *Ready* yourself.
+## 7. Tracker
+- Use `tracker.py set PRO-a PRO-b … --by orchestrator --log "…"`: one call changes the status and adds the log entry, for several tickets when the text is the same.
+- Start: dispatched tickets to *In Progress* (`status="In Progress"`).
+- After merge: a log entry with commits, what changed, remaining device checks.
+- After a device PASS (and the user's check for motion): *Done*. A parent issue goes *Done* with its last child. Waiting on the user (permission, hand test, motion check): *In Review*, with what you need from them in the log (the user's *My turn* view shows it).
+- Subagents never write to the tracker: you file every finding (agents' "Findings", your own) as its own issue. Search first, closed issues included: `tracker.py list --search <text>`. Then `tracker.py new --project app --type Bug|Improvement --labels agent[,harness] --title … --body - <<'EOF'` (*Todo* by default, never *Backlog*); the body gives the evidence and the source ticket. Never move an existing issue into *Todo* (except a `needs-spec` return) or any issue into *Ready* yourself.
+- At the end run `tracker.py sync`; fix the `PROBLEM` lines for your tickets and list the others in the final report.
 
 ## 8. Measure and improve
 - `python3 tools/agent_cost.py <transcript>` for each agent and for your own transcript (newest `~/.claude/projects/-Users-ilya-CODING-prosto-browser-browser/*.jsonl`).

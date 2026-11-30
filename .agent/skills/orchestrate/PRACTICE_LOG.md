@@ -14,7 +14,7 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
   error `--changed` missed, PRO-268) + review 205k at effort high; device 213k (8 checks), 43k
   (blocked: animator scale 0.5, ticket required 1), 103k (5 checks); orchestrator 850k/37.
   A check that opens an external link reached the user's own install (PRO-267). Linear's free issue
-  limit stopped issue filing. For the architect: preconditions on user phone settings and exact UI
+  limit stopped issue filing → the file tracker (step 7). For the architect: preconditions on user phone settings and exact UI
   labels ("New tab" vs "New Tab") need to be read from the phone or code.
 - 2026-11-28 — 4 tickets, none returned: PRO-240 Sonnet 189k/15 turns; PRO-244 Sonnet 526k/21 (1 fix-up:
   review found per-draw allocations, user asked for a round icon); PRO-242 Haiku 104k/11; PRO-245

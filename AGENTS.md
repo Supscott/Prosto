@@ -3,7 +3,7 @@
 ## Before a non-trivial task
 1. Read [`LESSONS.md`](LESSONS.md) (active gotchas).
 2. Run `rtk tools/verify.sh` for a green baseline.
-3. Open work lives only in Linear (team PRO); there is no local task list.
+3. Open work lives only in the file tracker `../tracker` (next to this repo). Linear is a read-only archive: never write there.
 
 ## Working with the user
 - **Bug reports**: if the description is symptomatic ("sometimes X breaks"), ask for the exact repro steps before guessing across several paths.
@@ -19,7 +19,7 @@
 - **Unit tests**: `rtk tools/gradle_lock.sh ./gradlew testDebugUnitTest`; never bare `./gradlew test` (`testReleaseUnitTest` fails). In coroutine tests `advanceUntilIdle()` skips `backgroundScope` work; use `runCurrent()`. Robolectric SDK is 35; the invariants reject other pins ≥ 33. On a mass `UnsatisfiedLinkError` (PRO-112), save the first exception from the XML before rerunning.
 - **Invariants**: `python3 tools/check_invariants.py` must pass (it includes unused imports, `tools/unused_imports.py`). Hooks run it after every Edit/Write under `app/` and `tools/`, and refuse edits to generated files, naming the generator.
 - **Device**: checks go to the `prosto-device` agent; to drive the phone yourself, use the `device-check` skill. Never touch `com.jestk.browser` (the user's own install). After changes to WebView attachment, tab switching, intents or the Activity, a `tools/smoke.sh` run is required.
-- **Linear**: `save_issue`/`save_comment` are allowlisted, so batch them in one message; other Linear writes go one per call.
+- **Tracker**: one file per issue, `../tracker/issues/PRO-N.md`; read it and edit its text directly. `python3 ../tracker/tools/tracker.py` (run from the main checkout, `--help` for the syntax) does the rest: `list` (filters, `--search`, `--startable`), `new` (the only way to get a number), `set` (status, fields, labels and a `## Log` entry, several issues in one call), `sync` (numbers the user's inbox notes, checks, commits). Run `sync` after direct edits and fix each `PROBLEM` line you caused. Never rename an issue file or change its `id`. Never delete a `*.sync-conflict-*` copy without the user. **Only the main session writes to the tracker; subagents never do.**
 - **Large files**: map with `python3 tools/outline.py <file>` and read by offset/limit. Check a move-only refactoring with `python3 tools/move_check.py <base> [<head>] [--sub OLD=NEW]`. Delegate the moving to the `refactor-mover` agent.
 
 ## Parallel agents and worktrees
@@ -30,12 +30,12 @@
 
 ## After the work
 - **Retrospective** after non-trivial work and at the end of every session: what slowed you down, whether the bug class can be prevented mechanically (invariant, test, seam), what in the harness would help. Record gotchas with `python3 tools/harness_reflect.py add` (10–12 active lessons). Fix small harness issues at once (in a long session, hand them to one Haiku `prosto-coder`).
-- **Linear** for everything else you found (bugs, ideas, harness gaps outside the task): team PRO, status Todo, not Backlog (the architect takes it from Todo and specifies it into Ready), labels `agent` + `Bug`/`Improvement` (+ `harness` for scripts, invariants, docs, agent prompts). Search for a duplicate first. Add `verif` only when the problem is confirmed with evidence in the issue.
+- **Tracker** for everything else you found (bugs, ideas, harness gaps outside the task). A subagent lists it under "Findings" in its report, and the main session files it: search for a duplicate (`tracker.py list --search <text>`), then `tracker.py new --project app --type Bug|Improvement --labels agent[,harness] --title … --body -` (`harness` for scripts, invariants, docs, agent prompts; `--project landing|content` for the other projects). Status Todo (the default), not Backlog: the architect takes it from Todo and specifies it into Ready. Add `verif` only when the problem is confirmed with evidence in the issue.
 
 ## Orchestration and token economy
-Two skills, two sessions, Linear in between. [`/architect`](.agent/skills/architect/SKILL.md) (Opus, high) takes the *Todo* issues (the user decided to build them), settles every decision with the user, and writes a spec (Linear Document) plus tickets with *Agent notes* into *Ready*; `tools/launch_orchestrator.sh` then opens a fresh [`/orchestrate`](.agent/skills/orchestrate/SKILL.md) session (Sonnet, medium) that dispatches, reviews, merges and verifies, and returns unclear tickets with `needs-spec`. Each skill keeps its evidence in its own `PRACTICE_LOG.md`. Cost ≈ turns × context size (`python3 tools/agent_cost.py <transcript.jsonl>`). Core rules:
+Two skills, two sessions, the tracker in between; both take only `project: app` issues. [`/architect`](.agent/skills/architect/SKILL.md) (Opus, high) takes the *Todo* issues (the user decided to build them), settles every decision with the user, and writes a spec (`../tracker/specs/`) plus tickets with *Agent notes* into *Ready*; `tools/launch_orchestrator.sh` then opens a fresh [`/orchestrate`](.agent/skills/orchestrate/SKILL.md) session (Sonnet, medium) that dispatches, reviews, merges and verifies, and returns unclear tickets with `needs-spec`. Each skill keeps its evidence in its own `PRACTICE_LOG.md`. Cost ≈ turns × context size (`python3 tools/agent_cost.py <transcript.jsonl>`). Core rules:
 - Paste into every coding brief: *"Batch all independent Read/Edit and read-only Bash calls of a step into ONE message. Map a big file with `python3 tools/outline.py` and read it by offset/limit; never read a >300-line file whole. Don't re-read a file after editing it, and don't re-run a passing check. Keep narration minimal."*
-- The architect pre-locates files, entry points and APIs to reuse in the ticket's *Agent notes*; the brief pastes the ticket instead of letting the agent call Linear.
+- The architect pre-locates files, entry points and APIs to reuse in the ticket's *Agent notes*; the brief pastes the ticket instead of sending the agent to the tracker.
 - A fresh agent beats continuing a finished one (continuing carries its whole history); continue only for a short fix-up.
 - Haiku for shell/Python harness work, Sonnet for Kotlin/Compose; the architect keeps design, the orchestrator review and merging.
 - Group small tasks touching the same files into one ticket; run independent ones in parallel worktrees, at most two Gradle users. New code goes in its own file, with only a call line in shared host files.

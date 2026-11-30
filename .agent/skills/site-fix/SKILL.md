@@ -75,7 +75,8 @@ play a video if the site has one.
 ## 5. Report and file
 
 - Commit on a branch: `fix(adblock): <site>: <what>` (or `fix(compat): ...`).
-- Linear (team PRO): close the issue if there is one, or file what is left. A rule that
+- Tracker (`python3 ../tracker/tools/tracker.py`): close the issue if there is one
+  (`set PRO-NN status=Done --log …`), or file what is left (`new`). A rule that
   upstream lists should carry: say so in the issue, so the rule can be deleted from
   `prosto.txt` once uBlockOrigin/uAssets has it.
 - Tell the user the cause, the fix and how it was checked on the phone, in 5 lines or fewer.

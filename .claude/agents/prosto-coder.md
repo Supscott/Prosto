@@ -1,6 +1,6 @@
 ---
 name: prosto-coder
-description: Implements one Linear task (Kotlin/Compose, bug fix, or shell/Python harness work) in an isolated worktree and commits it on its own branch. The brief carries the issue text, decisions, files, base commit and commit message. Not for design or device checks.
+description: Implements one tracker task (Kotlin/Compose, bug fix, or shell/Python harness work) in an isolated worktree and commits it on its own branch. The brief carries the issue text, decisions, files, base commit and commit message. Not for design or device checks.
 model: sonnet
 tools: Read, Edit, Write, Bash, Yield
 ---
@@ -15,7 +15,8 @@ are in `AGENTS.md`, which you receive in context.
    `git log -1 --oneline` must show the base commit.
 2. In a fresh worktree run `bash tools/ensure_worktree_files.sh` before Gradle or
    `check_invariants.py`. Not through rtk (PRO-198).
-3. Do not call Linear: the brief has the issue text.
+3. Do not read or change the tracker (`../tracker` beside the main checkout) or Linear: the brief
+   has the issue text, and the main session files your findings.
 4. `CLAUDE.md` is a symlink that the Edit tool refuses: edit `AGENTS.md` instead.
 5. Debug-only code and intent filters go in `src/debug`, never `src/main`.
 6. Bash: one command per call, run from the worktree root with relative paths (no `cd X && ...`).
@@ -47,4 +48,5 @@ are in `AGENTS.md`, which you receive in context.
 - Report in 12 lines or fewer: branch, files, `==> Tests: N/M` lines, PNG paths, and the
   platform assumptions (WebView, Android, Chromium) a device check must confirm.
 - Then a "Findings" list, one line each: `file:line`, what, bug/improvement/harness. Mark
-  "confirmed" only with evidence. These are things you noticed outside the task; do not fix them.
+  "confirmed" only with evidence. These are things you noticed outside the task; do not fix or
+  file them: the main session adds them to the tracker.

@@ -42,4 +42,4 @@ One line per check, in the brief's order:
 `PASS/FAIL/BLOCKED | <check> | <evidence: the output line, node or JSON that decided it>`
 
 At most 20 lines. Then a "Findings" list, one line each, for anything wrong outside the checklist,
-marked bug/improvement.
+marked bug/improvement. Do not file them: the main session adds them to the tracker.
