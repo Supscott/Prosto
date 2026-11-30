@@ -24,8 +24,8 @@ data class BrowserSettings(
     val isTutorialCompleted: Boolean = false,
     val isBackgroundPlaybackEnabled: Boolean = false,
     val isAskBeforeDownloadEnabled: Boolean = true,
-    /** New Year theme switch (PRO-181); the theme is also gated by date, see FestiveGate. */
-    val isFestiveThemeEnabled: Boolean = true,
+    /** Winter theme switch (PRO-181), off until the user turns it on. */
+    val isFestiveThemeEnabled: Boolean = false,
     /** False for the in-memory default; true once the stored settings were read from the database. */
     val isLoaded: Boolean = false,
 ) {

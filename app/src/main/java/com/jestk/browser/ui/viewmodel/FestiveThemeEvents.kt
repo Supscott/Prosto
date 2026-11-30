@@ -1,4 +1,4 @@
 package com.jestk.browser.ui.viewmodel
 
-/** Home-page snowflake toggle for the temporary New Year theme (PRO-181). */
+/** Winter theme switch (PRO-181): the home-page snowflake and the Settings button. */
 data class SetFestiveThemeEnabled(val enabled: Boolean) : SettingsUiEvent

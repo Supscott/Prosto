@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 /** Glyph colour on an ornament's light inner disc, in both themes. */
 val FestiveDiscTint = Color(0xFF3F4947)
 
-/** Colours of the New Year theme (PRO-181). Dark-theme variants are slightly deeper. */
+/** Colours of the winter theme (PRO-181). Dark-theme variants are slightly deeper. */
 internal object FestiveColors {
     private val ornamentLight =
         listOf(
@@ -33,6 +33,9 @@ internal object FestiveColors {
             Color(0xFF4DA3FF),
             Color(0xFFD16BFF),
         )
+
+    /** Background of the active Settings button: white snow and text stay readable on it. */
+    val buttonNight = Color(0xFF1F5FB0)
 
     private val coolRim = Color(0xFFC9D6E3)
 

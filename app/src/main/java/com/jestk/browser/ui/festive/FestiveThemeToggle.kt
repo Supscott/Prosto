@@ -30,14 +30,14 @@ import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 private val SnowflakeOn = Color(0xFF4DA3FF)
 
 /**
- * Snowflake switch for the New Year theme, for the top-right corner of the home page. Shown only
- * while the season lasts. Bright when the theme is on, muted when off. A 48.dp touch target around
+ * Snowflake switch for the winter theme, for the top-right corner of the home page. Shown while
+ * the season lasts, and afterwards only while the theme is on. Bright when the theme is on, muted when off. A 48.dp touch target around
  * a 40.dp visual; exposed as a switch, so TalkBack announces the state.
  */
 @Composable
 fun FestiveThemeToggle(onEvent: (BrowserUiEvent) -> Unit, modifier: Modifier = Modifier) {
     val state = LocalFestiveState.current
-    if (!state.inSeason) return
+    if (!state.inSeason && !state.enabled) return
     val isDark = LocalIsDarkTheme.current
     val label = stringResource(if (state.enabled) R.string.festive_theme_on else R.string.festive_theme_off)
     val muted = if (isDark) Color(0xFF7A8886) else Color(0xFF8C9896)

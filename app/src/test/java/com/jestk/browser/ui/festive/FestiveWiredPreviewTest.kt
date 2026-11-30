@@ -265,12 +265,21 @@ class FestiveWiredPreviewTest {
         }
 
     @Test
-    fun homeOutOfSeason_hasNoToggle() {
-        capture(412, 300, false, "festive_real_home_out_of_season.png", festive = FestiveState(inSeason = false, enabled = true)) {
+    fun homeOutOfSeasonWithThemeOff_hasNoToggle() {
+        capture(412, 300, false, "festive_real_home_out_of_season.png", festive = FestiveState(inSeason = false, enabled = false)) {
             HomeScreen(uiState = home, onEvent = {}, isPreview = true)
         }
 
         composeRule.onNodeWithTag("festive_theme_toggle").assertDoesNotExist()
+    }
+
+    @Test
+    fun homeOutOfSeasonWithThemeOn_keepsTheToggle() {
+        capture(412, 300, false, "festive_real_home_out_of_season_on.png", festive = FestiveState(inSeason = false, enabled = true)) {
+            HomeScreen(uiState = home, onEvent = {}, isPreview = true)
+        }
+
+        composeRule.onNodeWithTag("festive_theme_toggle").assertExists()
     }
 
     @Test
@@ -280,7 +289,7 @@ class FestiveWiredPreviewTest {
             HomeScreen(uiState = home, onEvent = { events += it }, isPreview = true)
         }
 
-        composeRule.onNodeWithContentDescription("New Year theme: on").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Winter theme: on").assertIsDisplayed().performClick()
 
         assertThat(events).contains(SetFestiveThemeEnabled(false))
     }

@@ -8,9 +8,11 @@ import java.time.Clock
 import java.time.LocalDate
 
 /**
- * State of the temporary New Year theme (PRO-181): [inSeason] is the date window, [enabled] the
- * user's switch. The theme is on while [active]; decorations draw while [visible], which also covers
- * the fade-out. The home-page toggle shows while [inSeason].
+ * State of the winter theme (PRO-181): [enabled] is the user's switch and alone turns the theme on,
+ * all year round. [inSeason] only places the controls: the Settings button sits at the top of
+ * Settings and the home snowflake always shows; afterwards the button lives under General → Themes
+ * and the snowflake shows only while the theme is on. Decorations draw while [visible], which also
+ * covers the fade-out.
  */
 data class FestiveState(
     val inSeason: Boolean,
@@ -20,7 +22,7 @@ data class FestiveState(
     /** True from the moment the theme is switched off until its fade ends; see [rememberFestiveFade]. */
     val fadingOut: Boolean = false,
 ) {
-    val active: Boolean get() = inSeason && enabled
+    val active: Boolean get() = enabled
 
     val visible: Boolean get() = active || fadingOut
 
@@ -29,11 +31,12 @@ data class FestiveState(
     }
 }
 
-/** The season ends on the first day of February 2027: the theme is a temporary event. */
+/** The 2026/27 winter season: through 10 January the theme's controls are promoted. */
 object FestiveSeason {
-    val END: LocalDate = LocalDate.of(2027, 2, 1)
+    /** The first day after the season. */
+    val END: LocalDate = LocalDate.of(2027, 1, 11)
 
-    /** True through 31 January, false from 1 February on. */
+    /** True through 10 January 2027, false from 11 January on. */
     fun isInSeason(today: LocalDate): Boolean = today.isBefore(END)
 
     fun stateFor(enabled: Boolean, today: LocalDate): FestiveState = FestiveState(isInSeason(today), enabled)

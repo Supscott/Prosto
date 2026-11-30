@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.ui.festive.LocalFestiveState
+import com.jestk.browser.ui.festive.WinterThemeButton
 import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.DarkSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
@@ -76,6 +78,10 @@ internal fun SettingsCategoryList(
                 .padding(horizontal = 16.dp)
                 .padding(top = 8.dp, bottom = 36.dp),
     ) {
+        if (LocalFestiveState.current.inSeason) {
+            WinterThemeButton(onEvent = onEvent, isDark = isDark)
+            Spacer(modifier = Modifier.height(12.dp))
+        }
         SettingsQuickTiles(uiState = uiState, onEvent = onEvent, isDark = isDark)
         Spacer(modifier = Modifier.height(24.dp))
         CategoryGroup(

@@ -12,7 +12,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.R
+import com.jestk.browser.ui.festive.LocalFestiveState
+import com.jestk.browser.ui.festive.WinterThemeButton
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.DefaultBrowserHelper
@@ -49,6 +53,11 @@ internal fun SettingsCategoryContent(
             SettingsCategory.GENERAL -> {
                 SettingsAppearanceSection(uiState = uiState, onEvent = onEvent, isDark = isDark)
                 Spacer(modifier = Modifier.height(24.dp))
+                if (!LocalFestiveState.current.inSeason) {
+                    SettingsSectionHeader(title = stringResource(R.string.settings_group_themes))
+                    WinterThemeButton(onEvent = onEvent, isDark = isDark)
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
                 SettingsGeneralSection(
                     uiState = uiState,
                     onEvent = onEvent,

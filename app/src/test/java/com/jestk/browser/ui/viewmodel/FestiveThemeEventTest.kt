@@ -58,12 +58,12 @@ class FestiveThemeEventTest {
         )
 
     @Test
-    fun theme_isOnByDefault_andSettingsAreMarkedLoadedAfterTheFirstEmission() =
+    fun theme_isOffByDefault_andSettingsAreMarkedLoadedAfterTheFirstEmission() =
         runTest(testDispatcher) {
             val viewModel = createViewModel()
             advanceUntilIdle()
 
-            assertThat(viewModel.uiState.value.settings.isFestiveThemeEnabled).isTrue()
+            assertThat(viewModel.uiState.value.settings.isFestiveThemeEnabled).isFalse()
             assertThat(viewModel.uiState.value.settings.isLoaded).isTrue()
         }
 
@@ -73,19 +73,19 @@ class FestiveThemeEventTest {
             val viewModel = createViewModel()
             advanceUntilIdle()
 
-            viewModel.onEvent(SetFestiveThemeEnabled(false))
+            viewModel.onEvent(SetFestiveThemeEnabled(true))
             advanceUntilIdle()
 
-            assertThat(viewModel.uiState.value.settings.isFestiveThemeEnabled).isFalse()
-            assertThat(settingsRepo.getCurrentSettings().isFestiveThemeEnabled).isFalse()
+            assertThat(viewModel.uiState.value.settings.isFestiveThemeEnabled).isTrue()
+            assertThat(settingsRepo.getCurrentSettings().isFestiveThemeEnabled).isTrue()
 
             // A restarted ViewModel reads the stored switch back.
             val restored = createViewModel()
             advanceUntilIdle()
-            assertThat(restored.uiState.value.settings.isFestiveThemeEnabled).isFalse()
+            assertThat(restored.uiState.value.settings.isFestiveThemeEnabled).isTrue()
 
-            viewModel.onEvent(SetFestiveThemeEnabled(true))
+            viewModel.onEvent(SetFestiveThemeEnabled(false))
             advanceUntilIdle()
-            assertThat(settingsRepo.getCurrentSettings().isFestiveThemeEnabled).isTrue()
+            assertThat(settingsRepo.getCurrentSettings().isFestiveThemeEnabled).isFalse()
         }
 }

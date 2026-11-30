@@ -38,6 +38,8 @@ data class SnowfallConfig(
                 driftAmplitude = 5.dp,
                 topFade = 12.dp,
             )
+        val Button =
+            SnowfallConfig(flakeCount = 26, minRadius = 0.8.dp, maxRadius = 2.dp, fallSpeed = 16.dp, driftAmplitude = 6.dp)
         val Home = SnowfallConfig(flakeCount = 44, minRadius = 1.1.dp, maxRadius = 3.2.dp, fallSpeed = 34.dp, driftAmplitude = 14.dp)
     }
 }
