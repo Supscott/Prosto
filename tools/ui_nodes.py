@@ -47,21 +47,6 @@ def nodes(root):
     return _labelled(root.iter("node"))
 
 
-def _outside_webview(element):
-    """Nodes in document order that are not inside a WebView (the WebView node itself is kept)."""
-    for child in element:
-        if child.tag != "node":
-            continue
-        yield child
-        if child.get("class") != "android.webkit.WebView":
-            yield from _outside_webview(child)
-
-
-def native_nodes(root):
-    """Labelled nodes outside every WebView: the dock, the pills and the prompts (ui --native, PRO-186)."""
-    return _labelled(_outside_webview(root))
-
-
 def _test_tag(node):
     """The Compose test tag of a node, or "" when it has none (an Android resource ID has ":id/")."""
     ident = node.get("resource-id", "")

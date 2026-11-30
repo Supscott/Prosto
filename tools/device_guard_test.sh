@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+# Tests tools/device.sh with a fake adb and a fake ffmpeg first on PATH: no phone, no Gradle, and the
+# saved state and screenshots go to temporary folders. Covers the user's-install guard (exit 5), the
+# record frames and the post-action guard, and the wake/sleep animator and timeout messages (PRO-267,
+# PRO-277, PRO-278, PRO-279).
+# Run: tools/device_guard_test.sh. Prints one line per check; exits 1 if any check fails.
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEVICE="$HERE/device.sh"
+T="$(mktemp -d)"
+trap 'rm -rf "$T"' EXIT
+BIN="$T/bin"
+FAKE="$T/fake"
+MAIN="com.jestk.browser"
+fails=0
+RC=0
+OUT=""
+ERR=""
+ALLOW_MAIN=0
+VIDEO_S=3.79
+FFMPEG_EMPTY=""
+mkdir -p "$BIN"
+
+# The fake adb answers from $FAKE_DIR: "fg" (resumed package), "settings/" (values), "sdcard/" (files).
+# Every call is logged to "log" (its arguments, one line per call).
+cat >"$BIN/adb" <<'FAKE_ADB'
+#!/usr/bin/env bash
+F="$FAKE_DIR"
+echo "$*" >>"$F/log"
+cat_or_null() { if [[ -f "$1" ]]; then cat "$1"; else echo null; fi; }
+case "$1" in
+    get-state) echo device; exit 0 ;;
+    exec-out)
+        case "$2" in
+            screencap*) printf 'PNG' ;;
+            *) echo '<hierarchy rotation="0"></hierarchy>' ;;
+        esac
+        exit 0 ;;
+    pull) cp "$F/sdcard/$(basename "$2")" "$3"; exit $? ;;
+    shell) shift ;;
+    *) exit 0 ;;
+esac
+c="$*"
+case "$c" in
+    "dumpsys activity activities")
+        fg="$(cat "$F/fg" 2>/dev/null || true)"
+        if [[ -n "$fg" ]]; then echo "  topResumedActivity=ActivityRecord{1a2b u0 $fg/.ui.MainActivity t5}"; fi ;;
+    "input keyevent KEYCODE_HOME") echo com.android.launcher >"$F/fg" ;;
+    "input swipe"*) if [[ -f "$F/swipe_fg" ]]; then cp "$F/swipe_fg" "$F/fg"; fi ;;
+    "settings get global animator_duration_scale") cat_or_null "$F/settings/anim" ;;
+    "settings get global low_power") echo 0 ;;
+    "settings get system screen_off_timeout") cat_or_null "$F/settings/timeout" ;;
+    "settings put system screen_off_timeout "*) echo "${c##* }" >"$F/settings/timeout" ;;
+    "settings delete system screen_off_timeout") rm -f "$F/settings/timeout" ;;
+    "settings get secure"*) echo null ;;
+    "wm size") echo "Physical size: 1080x2400" ;;
+    "dumpsys battery") echo "  level: 80" ;;
+    "screenrecord "*)
+        printf 'mp4' >"$F/sdcard/prosto_rec.mp4"
+        echo $$ >"$F/rec.pid"
+        trap 'exit 0' TERM
+        while :; do sleep 0.05; done ;;
+    "pkill -INT screenrecord")
+        if [[ -f "$F/rec.pid" ]]; then kill -TERM "$(cat "$F/rec.pid")" 2>/dev/null || true; fi ;;
+    "rm -f "*) rm -f "$F/sdcard/$(basename "${c#rm -f }")" ;;
+esac
+exit 0
+FAKE_ADB
+
+# The fake ffmpeg writes a PNG for a time inside the video (FAKE_VIDEO_DURATION seconds long). Past the
+# end it exits 0 and writes nothing, as the real one does (PRO-278). FAKE_FFMPEG_EMPTY writes 0 bytes.
+cat >"$BIN/ffmpeg" <<'FAKE_FFMPEG'
+#!/usr/bin/env bash
+echo "$*" >>"$FAKE_DIR/ffmpeg.log"
+at=""
+prev=""
+out=""
+for a in "$@"; do
+    if [[ "$prev" == "-ss" ]]; then at="$a"; fi
+    prev="$a"
+    out="$a"
+done
+if awk -v a="$at" -v d="${FAKE_VIDEO_DURATION:-3.79}" 'BEGIN { exit !(a + 0 < d + 0) }'; then
+    if [[ -n "${FAKE_FFMPEG_EMPTY:-}" ]]; then : >"$out"; else printf 'PNG' >"$out"; fi
+fi
+exit 0
+FAKE_FFMPEG
+chmod +x "$BIN/adb" "$BIN/ffmpeg"
+
+ok() { echo "PASS $1"; }
+bad() { echo "FAIL $1: rc=$RC out=[$OUT] err=[$ERR]"; fails=$((fails + 1)); }
+
+# check <name> <command...>: the command's test is an expression in the variable "cond" (set by the caller).
+check() {
+    local name="$1"
+    if eval "$2"; then ok "$name"; else bad "$name"; fi
+}
+
+# run <device.sh args...>: runs the real script on the fake phone; sets RC, OUT and ERR.
+run() {
+    RC=0
+    OUT="$(env PATH="$BIN:$PATH" FAKE_DIR="$FAKE" PROSTO_STATE_DIR="$T/state" PROSTO_SHOT_DIR="$T/shots" \
+        PROSTO_ALLOW_MAIN_APP="$ALLOW_MAIN" FAKE_VIDEO_DURATION="$VIDEO_S" FAKE_FFMPEG_EMPTY="$FFMPEG_EMPTY" \
+        "$DEVICE" "$@" 2>"$T/err")" || RC=$?
+    ERR="$(cat "$T/err")"
+}
+
+# fresh <foreground package or empty> [timeout ms]: an empty phone with no saved state and no frames.
+fresh() {
+    rm -rf "$FAKE" "$T/state" "$T/shots"
+    mkdir -p "$FAKE/sdcard" "$FAKE/settings" "$T/shots"
+    : >"$FAKE/log"
+    printf '%s\n' "$1" >"$FAKE/fg"
+    if [[ -n "${2:-}" ]]; then printf '%s\n' "$2" >"$FAKE/settings/timeout"; fi
+    ALLOW_MAIN=0
+    VIDEO_S=3.79
+    FFMPEG_EMPTY=""
+}
+
+# logged <regex>: some fake adb call matches the regex.
+logged() { grep -q -E "$1" "$FAKE/log"; }
+# no_input_sent: the blocked command sent no input, dump, screenshot or recording to the phone.
+no_input_sent() { ! grep -q -E 'input |screencap|screenrecord|uiautomator|dumpsys window|dumpsys activity [^a]' "$FAKE/log"; }
+no_files() { [[ -z "$(find "$T/shots" "$@" 2>/dev/null)" ]]; }
+
+# 1. With the user's own install in front, the screen commands exit 5 and send nothing.
+for blocked in "tap 1 2" "taps 1,2" "tapui Home" "type abc" "enter" "swipe 1 2 3 4" "back" "ui" "dock" "shot probe" "record 100 -- back"; do
+    fresh "$MAIN"
+    run $blocked
+    name="blocked: $blocked"
+    check "$name exits 5" '[[ $RC -eq 5 ]]'
+    check "$name says BLOCKED and home" '[[ "$ERR" == BLOCKED:*"device.sh home"* && $(printf "%s\n" "$ERR" | grep -c BLOCKED:) -eq 1 ]]'
+    check "$name sends no input, dump or screenshot" 'no_input_sent'
+    check "$name writes no shot or recording" 'no_files -type f'
+done
+
+# 2. The other commands still run with the user's install in front.
+for allowed in "home" "start" "stop" "top" "wake" "sleep" "open https://example.com/"; do
+    fresh "$MAIN"
+    run $allowed
+    check "allowed in front: $allowed runs (exit 0, no BLOCKED)" '[[ $RC -eq 0 && "$ERR" != *BLOCKED* ]]'
+done
+fresh "$MAIN"
+run top
+check "top names the resumed package" '[[ "$OUT" == "$MAIN" ]]'
+
+# 3. PROSTO_ALLOW_MAIN_APP=1 turns the guard off.
+fresh "$MAIN"
+ALLOW_MAIN=1
+run back
+check "ALLOW_MAIN_APP=1 lets back run" '[[ $RC -eq 0 ]] && logged "KEYCODE_BACK"'
+
+# 4. Other or empty foreground names pass; an empty read does not end the script (pipefail).
+fresh "com.jestk.browser.debug"
+run back
+check "debug package passes the guard" '[[ $RC -eq 0 ]] && logged "KEYCODE_BACK"'
+fresh ""
+run back
+check "empty foreground read passes the guard" '[[ $RC -eq 0 ]] && logged "KEYCODE_BACK"'
+
+# 5. wake prints the animator scale and never changes it.
+fresh ""
+run wake
+check "wake prints 1 (unset) for a null scale" '[[ "$OUT" == *"animator duration scale: 1 (unset)"* ]]'
+check "wake does not write the global settings" '! logged "put global"'
+fresh ""
+printf '0.5\n' >"$FAKE/settings/anim"
+run wake
+check "wake prints the saved scale value" '[[ "$OUT" == *"animator duration scale: 0.5"* ]]'
+check "wake leaves the scale alone and prints no warning about it" '[[ "$(cat "$FAKE/settings/anim")" == 0.5 && "$ERR" != *scale* ]]'
+
+# 6. wake then sleep restores the saved timeout.
+fresh "" 30000
+run wake
+check "wake saves the 30000 ms timeout" '[[ $RC -eq 0 && "$(cat "$T/state/screen_timeout")" == 30000 ]]'
+run sleep
+check "sleep restores 30000 ms" '[[ "$OUT" == *"restored: 30000 ms"* && "$(cat "$FAKE/settings/timeout")" == 30000 ]]'
+
+# 7. wake with nothing saved and the timeout already 1800000: warns, saves nothing, keeps the value.
+fresh "" 1800000
+run wake
+check "wake warns when 1800000 is already set" '[[ $RC -eq 0 && "$ERR" == *"WARN:"*"Settings > Display"* ]]'
+check "wake saves nothing in that case" '[[ ! -e "$T/state/screen_timeout" ]]'
+
+# 8. sleep with nothing saved reads the current value: 1800000 warns, anything else keeps its message.
+run sleep
+check "sleep warns at 1800000 with nothing saved" '[[ $RC -eq 0 && "$ERR" == *"WARN:"*"Settings > Display"* && "$(cat "$FAKE/settings/timeout")" == 1800000 ]]'
+fresh "" 30000
+run sleep
+check "sleep with nothing saved keeps its message at 30000" '[[ $RC -eq 0 && "$OUT" == *"nothing restored"* && -z "$ERR" ]]'
+
+# 9. record counts only frames that exist (PRO-278): a video 0.2 s long has no frames past 0.2 s.
+fresh "com.android.launcher"
+VIDEO_S=0.2
+run record 100 -- back
+frames_out="$(printf '%s\n' "$OUT" | grep -c '\.png$')"
+frames_on_disk="$(find "$T/shots" -name 'frame-*.png' -size +0c | wc -l | tr -d ' ')"
+ffmpeg_calls="$(wc -l <"$FAKE/ffmpeg.log" | tr -d ' ')"
+check "record lists the frames it counted" '[[ $RC -eq 0 && "$frames_out" -gt 0 && "$frames_out" -eq "$frames_on_disk" ]]'
+check "record reports the same count" '[[ "$ERR" == *"record: $frames_on_disk frames extracted"* ]]'
+check "record skipped frames past the end" '[[ "$ffmpeg_calls" -gt "$frames_on_disk" ]]'
+fresh "com.android.launcher"
+VIDEO_S=0.2
+FFMPEG_EMPTY=1
+run record 100 -- back
+check "record counts no empty PNG" '[[ "$ERR" == *"record: 0 frames extracted"* && -z "$(printf "%s" "$OUT" | grep "\.png$")" ]] && no_files -name "frame-*.png"'
+
+# 10. The user's install comes to the front during the action: the recording is stopped and deleted.
+fresh "com.android.launcher"
+printf '%s\n' "$MAIN" >"$FAKE/swipe_fg"
+run record 100 -- swipe 1 2 3 4 10
+check "post-action block exits 5 with one BLOCKED line" '[[ $RC -eq 5 && $(printf "%s\n" "$ERR" | grep -c BLOCKED:) -eq 1 ]]'
+check "post-action block saves no mp4 and no frames" 'no_files -name "*.mp4" -o -name "frame-*.png"'
+check "post-action block leaves no record folder" 'no_files -type d -name "record-*"'
+check "post-action block deletes the file on the phone" '[[ ! -e "$FAKE/sdcard/prosto_rec.mp4" ]]'
+check "post-action block stops screenrecord" 'logged "pkill -INT screenrecord" && ! kill -0 "$(cat "$FAKE/rec.pid")" 2>/dev/null'
+check "post-action block runs no ffmpeg and no pull" '[[ ! -e "$FAKE/ffmpeg.log" ]] && ! logged "^pull "'
+
+if [[ $fails -eq 0 ]]; then
+    echo "==> device_guard: all checks passed"
+else
+    echo "==> device_guard: $fails check(s) failed"
+    exit 1
+fi

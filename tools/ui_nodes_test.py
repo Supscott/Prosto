@@ -91,7 +91,7 @@ class NativeNodesTest(unittest.TestCase):
         self.assertEqual(texts, ["Page link", "Home", ""])
 
     def test_native_list_drops_the_nodes_inside_the_webview(self):
-        listed = list(ui_nodes.native_nodes(ET.fromstring(NATIVE_DUMP)))
+        listed = list(ui_nodes.listed_nodes(ET.fromstring(NATIVE_DUMP), native=True))
         self.assertEqual([text for text, *_ in listed], ["Home", ""])
         self.assertEqual(listed[1][3], "true")
 

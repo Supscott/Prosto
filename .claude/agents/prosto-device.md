@@ -23,6 +23,9 @@ checks; you do not fix, redesign or skip them.
 
 - Only `tools/device.sh`, `tools/smoke.sh`, `git log`/`status`, and `Read` of PNGs and files the
   brief names. Quote URLs.
+- Exit 5 from any `device.sh` command means the user's own app (`com.jestk.browser`) is in the
+  foreground: run `rtk tools/device.sh home`, report the check as `BLOCKED` and do not repeat the
+  step that opened the link (opening it again brings the user's app back).
 - Never `device.sh reset` unless the brief says so. `device.sh perms reset [perm...]` only when asked.
 - Evidence comes from `ui`, `visible`, `pages`, `js` (not `eval`: the worktree guard refuses it),
   `log`, `top`. Take a `shot` only for a layout check, then Read the PNG.

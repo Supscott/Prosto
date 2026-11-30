@@ -2,8 +2,11 @@
 # One-word device commands for checking Prosto on a phone over adb. Output is short text, so a
 # check costs a few lines instead of a screenshot.
 #
-#   tools/device.sh wake            wake the screen, keep it on over USB, fail if the phone is locked
-#   tools/device.sh sleep           restore the normal screen timeout (undoes "wake")
+#   tools/device.sh wake            wake the screen, keep it on over USB, fail if the phone is locked; prints
+#                                   the animator duration scale (1 (unset) when never set); warns when the
+#                                   timeout is already 1800000 with nothing saved (the original is unknown)
+#   tools/device.sh sleep           restore the normal screen timeout (undoes "wake"); warns, and leaves the
+#                                   setting alone, when the saved (or current, when nothing is saved) value is 1800000
 #   tools/device.sh fps [seconds]   frame rate of the debug app over a window (default 10 s): UI frames/s
 #                                   (judge by this one) and the gfxinfo total, which also counts WebView
 #                                   render-thread frames. Check battery saver first (wake warns about it).
@@ -82,15 +85,22 @@
 #                                   before it ends to <ms> after, every ~33 ms, 360px wide, in
 #                                   build/device/record-<stamp>/ (needs ffmpeg: brew install ffmpeg). Keeps
 #                                   build/device/record-<stamp>.mp4. The recording is kept when the
-#                                   subcommand fails (exit status = its status)
+#                                   subcommand fails (exit status = its status). Only frames that exist are listed
+#                                   and counted (PRO-278). When the user's own install is in front after the
+#                                   action, the recording is stopped and deleted: no mp4, no frames, exit 5
 #
-# Exit codes: 3 = phone locked (wake), 4 = BLOCKED, adb sees no device at all (reconnect or re-pair).
+# Exit codes: 2 = PROSTO_PKG is the user's own install, 3 = phone locked (wake), 4 = BLOCKED, adb sees
+# no device at all (reconnect or re-pair), 5 = BLOCKED: the user's own install (com.jestk.browser) is in
+# the foreground, so the commands that read or touch the screen (tap, taps, tapui, type, enter, swipe,
+# back, ui, dock, shot, record) send nothing and read nothing: run device.sh home, then report BLOCKED.
 # PROSTO_PKG picks the package (default com.jestk.browser.debug), ANDROID_SERIAL the device.
-# The user's own install (com.jestk.browser) is refused unless PROSTO_ALLOW_MAIN_APP=1.
+# PROSTO_ALLOW_MAIN_APP=1 turns the foreground guard (exit 5) off. PROSTO_STATE_DIR and PROSTO_SHOT_DIR
+# move the saved state and the screenshot folder (the tests use temporary folders).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG="${PROSTO_PKG:-com.jestk.browser.debug}"
+MAIN_APP="com.jestk.browser"
 ACTIVITY="com.jestk.browser.ui.MainActivity"
 # Not 9222: a desktop Chrome started with --remote-debugging-port holds it, and the page
 # checks would then read the desktop browser (or nothing) instead of the phone.
@@ -98,9 +108,9 @@ CDP_PORT="${PROSTO_CDP_PORT:-9333}"
 SHOT_DIR="${PROSTO_SHOT_DIR:-$ROOT/build/device}"
 # Saved user settings (screen timeout, undo-pill timeout) live in the git common dir, so every worktree
 # sees the same saved value and a wake in one checkout cannot save another checkout's wake value (PRO-186).
-STATE_DIR="$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)/device-state" || STATE_DIR="$SHOT_DIR/state"
+STATE_DIR="${PROSTO_STATE_DIR:-$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)/device-state}" || STATE_DIR="$SHOT_DIR/state"
 
-if [[ "$PKG" == "com.jestk.browser" && "${PROSTO_ALLOW_MAIN_APP:-0}" != "1" ]]; then
+if [[ "$PKG" == "$MAIN_APP" && "${PROSTO_ALLOW_MAIN_APP:-0}" != "1" ]]; then
     echo "Refusing to drive com.jestk.browser (the user's own install). Use the debug build." >&2
     exit 2
 fi
@@ -126,6 +136,31 @@ require_device() {
         exit 4
     fi
     return 0
+}
+
+# Package of the resumed activity (prints nothing when the dump names none).
+foreground_package() {
+    adb shell dumpsys activity activities | grep -m1 -E "(topResumedActivity|ResumedActivity)" | sed -E 's/.* ([a-zA-Z0-9_.]+)\/.*/\1/'
+}
+
+# Exits 5 with one BLOCKED line when the user's own install is in the foreground (PRO-267): a check
+# must not read or drive it. Only the whole name counts: com.jestk.browser.debug passes, and so does
+# any other app or an empty read (Settings and other apps are part of the checks).
+refuse_main_app() {
+    main_app_in_front && {
+        echo "BLOCKED: the user's own app ($MAIN_APP) is in the foreground: run tools/device.sh home first, then report BLOCKED" >&2
+        exit 5
+    }
+    return 0
+}
+
+# True when the user's own install is the resumed activity (the read failing counts as not in front).
+# PROSTO_ALLOW_MAIN_APP=1 turns the check off without reading the phone.
+main_app_in_front() {
+    [[ "${PROSTO_ALLOW_MAIN_APP:-0}" != "1" ]] || return 1
+    local fg
+    fg="$(foreground_package 2>/dev/null)" || fg=""
+    [[ "$fg" == "$MAIN_APP" ]]
 }
 
 # Quotes a value for the device shell, which re-parses the command line: "(", "&", "?" and
@@ -402,6 +437,9 @@ case "$cmd" in
     wake|sleep|install|start|stop|kill|reset|perms|open|caller|back|home|enter|tap|taps|ui|dock|tapui|type|swipe|top|pages|visible|eval|js|serve|secure|log|clearlog|shot|pill-timeout|bounds|fps|record) require_device ;;
 esac
 case "$cmd" in
+    tap|taps|tapui|type|enter|swipe|back|ui|dock|shot|record) refuse_main_app ;;
+esac
+case "$cmd" in
     open|tap|tapui|eval|js|ui|log|visible|pages) install_stamp_check "$ROOT" ;;
 esac
 case "$cmd" in
@@ -418,7 +456,8 @@ case "$cmd" in
         if [[ ! -s "$STATE_DIR/screen_timeout" ]]; then
             saved_now="$(adb shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r[:space:]')" || saved_now=""
             if [[ "$saved_now" == "1800000" ]]; then
-                : # already the wake value: the original is unknown, so nothing is saved
+                # Already the wake value with nothing saved: the original is unknown, so nothing is saved (PRO-279).
+                echo "WARN: the screen timeout is already 1800000 ms (a wake value) and no original is saved, so the original is unknown: set it in Settings > Display after the checks" >&2
             elif [[ "$saved_now" == "null" || "$saved_now" =~ ^[1-9][0-9]*$ ]]; then
                 printf '%s\n' "$saved_now" > "$STATE_DIR/screen_timeout.tmp" && mv "$STATE_DIR/screen_timeout.tmp" "$STATE_DIR/screen_timeout"
             else
@@ -435,6 +474,10 @@ case "$cmd" in
             exit 3
         fi
         echo "awake, unlocked"
+        # Read only (PRO-277): "null" is the unset default, which Android scales as 1.
+        anim_scale="$(adb shell settings get global animator_duration_scale 2>/dev/null | tr -d '\r[:space:]')" || anim_scale=""
+        [[ "$anim_scale" != "null" ]] || anim_scale="1 (unset)"
+        echo "animator duration scale: ${anim_scale:-unknown}"
         # Battery saver freezes or throttles animations, so frame-rate numbers mean nothing (PRO-223).
         if [[ "$(adb shell settings get global low_power 2>/dev/null | tr -d '\r[:space:]')" == "1" ]]; then
             battery_level="$(adb shell dumpsys battery 2>/dev/null | tr -d '\r' | sed -n 's/^ *level: *//p' | head -n 1)"
@@ -475,7 +518,13 @@ case "$cmd" in
                 exit 1
             fi
         else
-            echo "no saved screen timeout: nothing restored (wake did not save one)"
+            # Nothing saved: read the current value, guess nothing (PRO-279).
+            current_ms="$(adb shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r[:space:]')" || current_ms=""
+            if [[ "$current_ms" == "1800000" ]]; then
+                echo "WARN: no saved screen timeout and the current one is 1800000 ms (a wake value), so the original is unknown: left at 1800000 ms; set it in Settings > Display if needed" >&2
+            else
+                echo "no saved screen timeout: nothing restored (wake did not save one)"
+            fi
         fi
         if pill_timeout_saved; then
             pill_timeout_restore
@@ -642,7 +691,7 @@ case "$cmd" in
         adb shell input swipe "$1" "$2" "$3" "$4" "${5:-400}"
         ;;
     top)
-        adb shell dumpsys activity activities | grep -m1 -E "(topResumedActivity|ResumedActivity)" | sed -E 's/.* ([a-zA-Z0-9_.]+)\/.*/\1/'
+        foreground_package
         ;;
     pages)
         pages
@@ -756,6 +805,15 @@ case "$cmd" in
         action_status=0
         "$0" "$@" || action_status=$?
         action_end_ms=$(( $(python3 "$record_helper" now) - record_start ))
+        # The action may have brought the user's own install to the front: then stop the recording and
+        # leave nothing behind, neither the file on the phone nor an mp4 or frames here (PRO-267).
+        if main_app_in_front; then
+            adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+            wait "$record_pid" 2>/dev/null || true
+            adb shell rm -f "$record_remote" >/dev/null 2>&1 || true
+            echo "BLOCKED: the user's own app ($MAIN_APP) came to the foreground during '$*': the recording was stopped and deleted; run tools/device.sh home first, then report BLOCKED" >&2
+            exit 5
+        fi
         sleep "$(awk "BEGIN { print ($record_ms + 200) / 1000 }")"
         adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
         rec_status=0
@@ -776,9 +834,12 @@ case "$cmd" in
                 frame_count=0
                 # -nostdin: ffmpeg must not read the loop's input (the frame plan).
                 while IFS=$'\t' read -r frame_at frame_png; do
-                    if ffmpeg -nostdin -v error -y -ss "$frame_at" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$frame_png" 2>/dev/null; then
+                    # ffmpeg exits 0 without writing a file past the end of the video (PRO-278): count only a non-empty PNG.
+                    if ffmpeg -nostdin -v error -y -ss "$frame_at" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$frame_png" 2>/dev/null && [[ -s "$frame_png" ]]; then
                         echo "$frame_png"
                         frame_count=$((frame_count + 1))
+                    else
+                        rm -f "$frame_png"
                     fi
                 done < <(python3 "$record_helper" frames "$record_ms" "$action_end_ms" "$record_frames")
                 echo "record: $frame_count frames extracted (frames past the end of the recording are skipped)" >&2
