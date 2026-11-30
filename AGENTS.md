@@ -10,7 +10,7 @@
 - **UI tweaks**: find the current value first and offer concrete options ("spacing is 8.dp; 4.dp or 6.dp?").
 
 ## Commands
-- Prefix commands with `rtk` where its filtering helps (git, test runs). Parallel Bash calls are fine. Never add a PreToolUse hook that rewrites Bash input: a rewrite voids auto mode's review of every call in that response (the cause of the old "no verdict" denials); block with a message instead. A `cd` out of the project in one of several parallel calls gets the next `cd` call a "no verdict" too: use absolute paths, or a subshell `(cd dir && …)`.
+- Prefix commands with `rtk` where its filtering helps (git, test runs). Parallel Bash calls are fine. Never add a PreToolUse hook that rewrites Bash input: a rewrite voids auto mode's review of every call in that response (the cause of the old "no verdict" denials); block with a message instead. Parallel calls share one shell: after a `cd` elsewhere in one call, a later call that starts with a `cd` back to the original folder got a "no verdict" too (its review had dropped that `cd`). Do not change the shell's folder: use absolute paths or `git -C`.
 - **Verification** (each run ends with `==> Tests: N/M passed` plus one `FAIL Class.test: message` line per failure; no need to open XML reports):
   - `rtk tools/verify.sh`: invariants + core tests (~20 s). `--ui`: UI previews and dock tests. `--all`: all unit tests, then Lint.
   - `rtk tools/verify.sh --changed`: invariants + test classes changed on the branch, the tests related to changed files, and Lint when a Kotlin file under `app/src` (main or test), a manifest, `res/`, Gradle file or lint config changed. A new test class runs only with `--changed` or `--all`. `--dry-run` prints the selection.

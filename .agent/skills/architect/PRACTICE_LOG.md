@@ -6,6 +6,10 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-11-30: results of PRO-267/268/266/269/272/276/271/263: all Done, none returned, one fix-up (PRO-276:
+  its tests did not check the dock wiring). PRO-267 (5 issues in one Haiku ticket) cost 527k/25 turns; the
+  other two Haiku tickets cost 98k and 122k. PRO-276's check did not name the theme to load GitHub in, and
+  PRO-267 listed the commands to block and missed five (PRO-284) → two step 6 rules.
 - 2026-11-30: Linear's free issue limit stopped issue filing → the file tracker `../tracker`: status in
   the properties, comments in `## Log`, ids from `tracker.py new`. The Linear-formatting rule is gone.
   First real session (16 Todo → 8 Ready, 6 duplicates, 2 canceled; 29 turns/1147k measured before the
@@ -31,16 +35,13 @@ changed. Newest first. Prune entries whose rule is settled or replaced. Keep und
   by default, so the debug retry may have had it off. The release app was in the foreground, so the debug
   app was not opened → step 2 release-install rule. Pixel values from an old screenshot showed that PRO-250's
   icon had loaded, without a new device run. The transcript path in both skills named the old project
-  folder → fixed. A `cd` in one parallel Bash call broke the next call's relative paths: use absolute paths.
+  folder → fixed.
 - 2026-11-28: the orchestrator was launched with the architect's skill edits and the user's
   edits still uncommitted. It stopped to work out what to do with them, then committed them itself
   (989cbc7d) → step 7.2: retrospective and a clean `git status` before any launch.
 - 2026-11-27 — PRO-226/228/229/227/232/233 (951k, 46 turns): PRO-233 fell out of the breakdown
   and was caught only at hand-off → check the breakdown against the taken issues.
   Counting duplicate test code (33 files) turned a vague user answer into a decision.
-- 2026-11-27 — Skill created: design, triage, user questions and ticket slicing moved out of
-  `orchestrate` (the orchestrator was 78% of a session's cost on 2026-11-20 and now runs on Sonnet).
-  The rules below were inherited from the orchestrate log.
 - 2026-11-27 — One Sonnet agent with two unrelated tasks: 62 turns/902k, about two agents' cost
   → never bundle unrelated issues (step 4).
 - 2026-11-27 — PRO-181: one agent continued mock → wiring → 2 fix-ups, 121 turns/2895k; fresh

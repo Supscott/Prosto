@@ -92,10 +92,12 @@ Uncommitted user changes to pass on: <files, or none>
 - **Device checks** are written for `prosto-device`, which runs them literally and judges nothing:
   - `<action> → <expected>` with a state or number it can read (bounds, fps, logs, the active tab, page JS) or one still `shot`; say whether `smoke.sh` is needed (Activity, intent, tab or WebView-attachment changes) and, for time-based behaviour, which `shared_prefs` file and value to age.
   - Read exact UI labels from the string resources. Read the phone settings a check depends on (animator scale, battery saver) from the phone; if it is missing, write what to do for each value. Never have a check tap something that opens an external link: it can open the user's own install (PRO-267). Cover the intent with a unit test, or make it a user check.
+  - A check that needs a certain site icon says which app theme to load the page in (GitHub sends a white icon in the dark theme, PRO-276).
   - Motion and animation, edge gestures (LESSONS #12) and anything only a hand can feel are "user check": the user does them (injected touches never reproduce edge-gesture timing, PRO-212).
   - A harness tool that drives the phone gets one real run as a check (PRO-218 passed its tests but captured nothing).
   - Unknown runtime caller (who calls a WebView callback?): make a probe ticket first: a temporary `Log.d(TAG, "x", Throwable())` on a branch, a device check that reads the log, then the branch is dropped.
 - The heading must be exactly `## Agent notes` (`tracker.py` reports a Ready `app` ticket without it). Use no `##` headings inside it.
+- A guard or block ticket lists what stays allowed and blocks the rest; a list of blocked commands misses some (PRO-267 → PRO-284).
 - Every *Agent notes* fact must be checked in this session (the orchestrator will not re-derive it). Move the ticket to *Ready* last, after its blockers exist, in dependency order. One call moves them all: `tracker.py set PRO-a PRO-b status=Ready`. Then run `tracker.py sync`, which must report no `PROBLEM` for your tickets.
 
 ## 7. Hand off
