@@ -13,11 +13,13 @@ changed_paths() {
 }
 
 # Why --changed runs Android Lint: the first changed path that can change its result (empty: none).
+# Any Kotlin file under app/src (main, test, androidTest) counts: Compose Lint checks run on it.
 changed_lint_reason() {
     local f
     while IFS= read -r f; do
         case "$f" in
             *AndroidManifest.xml) echo "manifest changed"; return 0 ;;
+            app/src/*.kt) echo "Kotlin changed"; return 0 ;;
             app/src/*/res/*) echo "resources changed"; return 0 ;;
             *.gradle.kts|gradle/libs.versions.toml) echo "build files changed"; return 0 ;;
             lint.xml|*/lint.xml|lint-baseline.xml|*/lint-baseline.xml) echo "lint config changed"; return 0 ;;
