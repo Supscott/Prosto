@@ -2,7 +2,9 @@
 """Reads a `uiautomator dump` XML on stdin. Used by `tools/device.sh ui`, `tapui` and `tap <selector>`.
 
     ui_nodes.py list            one line per labelled node: text | content-desc | bounds, plus
-                                " | checked=true|false" for checkable nodes (switches)
+                                " | checked=true|false" for checkable nodes (switches), plus
+                                " | id=<tag>" for a native node with a Compose test tag (PRO-253);
+                                a tagged node is listed even without a label; only the dock sets tags
     ui_nodes.py list --native   the same without the nodes inside a WebView (page content): only
                                 the native views (dock, pills, prompts) stay (PRO-186)
     ui_nodes.py find <label>    centre "x y" of the first node whose text or content-desc
@@ -58,6 +60,36 @@ def _outside_webview(element):
 def native_nodes(root):
     """Labelled nodes outside every WebView: the dock, the pills and the prompts (ui --native, PRO-186)."""
     return _labelled(_outside_webview(root))
+
+
+def _test_tag(node):
+    """The Compose test tag of a node, or "" when it has none (an Android resource ID has ":id/")."""
+    ident = node.get("resource-id", "")
+    return "" if ":id/" in ident else ident
+
+
+def _listed(element, native, outside=True):
+    """(text, desc, bounds, checked, tag) per node `list` prints, in document order.
+
+    `tag` is the node's test tag when it is outside every WebView and is not the WebView itself, else "".
+    A tagged node is listed even without a label. With `native`, the nodes inside a WebView are skipped.
+    """
+    for child in element:
+        if child.tag != "node":
+            continue
+        webview = child.get("class") == "android.webkit.WebView"
+        text, desc = child.get("text", ""), child.get("content-desc", "")
+        checkable = child.get("checkable") == "true"
+        tag = _test_tag(child) if outside and not webview else ""
+        if (outside or not native) and (text or desc or checkable or tag):
+            checked = child.get("checked", "false") if checkable else None
+            yield text, desc, child.get("bounds", ""), checked, tag
+        yield from _listed(child, native, outside and not webview)
+
+
+def listed_nodes(root, native=False):
+    """The lines of `list`: labelled or checkable nodes, plus the tagged native nodes (see _listed)."""
+    return _listed(root, native)
 
 
 def parse_bounds(bounds):
@@ -231,9 +263,9 @@ def main() -> int:
         print(f"ui_nodes: the UI dump is not valid XML ({error})", file=sys.stderr)
         return 2
     if argv in (["list"], ["list", "--native"]):
-        listed = native_nodes(root) if argv[-1] == "--native" else nodes(root)
-        for text, desc, bounds, checked in listed:
+        for text, desc, bounds, checked, tag in listed_nodes(root, native=argv[-1] == "--native"):
             suffix = "" if checked is None else f" | checked={checked}"
+            suffix += f" | id={tag}" if tag else ""
             print(f"{text} | {desc} | {bounds}{suffix}")
         return 0
     if argv == ["dock"]:

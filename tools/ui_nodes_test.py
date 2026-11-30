@@ -155,6 +155,83 @@ class DockTest(unittest.TestCase):
         self.assertEqual((done.returncode, done.stderr.strip()), (1, "dock: the active pill is not on screen"))
 
 
+TAG_DUMP = (
+    '<hierarchy rotation="0">'
+    '<node class="android.widget.FrameLayout" resource-id="" text="" content-desc="" bounds="[0,0][1080,2400]">'
+    '<node class="android.webkit.WebView" resource-id="webview_tagged" text="" content-desc="" bounds="[0,100][1080,2000]">'
+    '<node class="android.view.View" resource-id="page_tagged" text="" content-desc="" bounds="[0,300][500,400]" />'
+    '<node class="android.view.View" resource-id="page_labelled" text="Page link" content-desc="" bounds="[0,500][500,600]" />'
+    '</node>'
+    '<node class="android.view.View" resource-id="dock_add_tab_button" text="" content-desc="" clickable="true"'
+    ' bounds="[0,2100][300,2300]" />'
+    '<node class="android.view.View" resource-id="dock_tab_1" text="Work" content-desc="" checkable="true"'
+    ' checked="true" bounds="[300,2100][600,2300]" />'
+    '<node class="android.view.View" resource-id="com.jestk.browser:id/menu" text="" content-desc=""'
+    ' bounds="[600,2100][700,2300]" />'
+    '<node class="android.view.View" resource-id="" text="Home" content-desc="" bounds="[700,2100][800,2300]" />'
+    '</node>'
+    '</hierarchy>'
+)
+
+
+class TestTagTest(unittest.TestCase):
+    def listed(self, native=False):
+        return list(ui_nodes.listed_nodes(ET.fromstring(TAG_DUMP), native=native))
+
+    def test_unlabelled_tagged_native_node_is_listed_with_its_tag(self):
+        self.assertIn(("", "", "[0,2100][300,2300]", None, "dock_add_tab_button"), self.listed())
+
+    def test_tagged_node_listed_with_and_without_native(self):
+        for native in (False, True):
+            self.assertIn(("", "", "[0,2100][300,2300]", None, "dock_add_tab_button"), self.listed(native))
+
+    def test_checked_node_keeps_checked_before_the_tag(self):
+        self.assertIn(("Work", "", "[300,2100][600,2300]", "true", "dock_tab_1"), self.listed())
+
+    def test_an_untagged_labelled_node_keeps_an_empty_tag(self):
+        self.assertIn(("Home", "", "[700,2100][800,2300]", None, ""), self.listed())
+
+    def test_a_tagged_labelled_node_is_listed_once_with_its_tag(self):
+        self.assertEqual(sum(1 for row in self.listed() if row[4] == "dock_tab_1"), 1)
+
+    def test_nodes_inside_the_webview_never_show_a_tag(self):
+        listed = self.listed()
+        self.assertNotIn(("", "", "[0,300][500,400]", None, "page_tagged"), listed)
+        self.assertIn(("Page link", "", "[0,500][500,600]", None, ""), listed)
+
+    def test_an_unlabelled_tagged_node_inside_the_webview_is_not_listed(self):
+        self.assertFalse(any(bounds == "[0,300][500,400]" for _t, _d, bounds, _c, _g in self.listed()))
+
+    def test_the_webview_node_itself_shows_no_tag(self):
+        self.assertFalse(any(tag == "webview_tagged" for *_rest, tag in self.listed()))
+        self.assertFalse(any(tag == "webview_tagged" for *_rest, tag in self.listed(native=True)))
+
+    def test_android_resource_ids_are_not_tags_and_do_not_add_a_node(self):
+        self.assertFalse(any(bounds == "[600,2100][700,2300]" for _t, _d, bounds, _c, _g in self.listed()))
+
+    def test_cli_list_prints_the_id_after_checked(self):
+        done = subprocess.run(
+            [sys.executable, str(SCRIPT), "list", "--native"], input=TAG_DUMP, capture_output=True, text=True,
+        )
+        self.assertEqual(done.returncode, 0)
+        self.assertEqual(
+            done.stdout.splitlines(),
+            [
+                " |  | [0,2100][300,2300] | id=dock_add_tab_button",
+                "Work |  | [300,2100][600,2300] | checked=true | id=dock_tab_1",
+                "Home |  | [700,2100][800,2300]",
+            ],
+        )
+
+    def test_cli_plain_list_keeps_the_page_labels_without_ids(self):
+        done = subprocess.run(
+            [sys.executable, str(SCRIPT), "list"], input=TAG_DUMP, capture_output=True, text=True,
+        )
+        self.assertEqual(done.returncode, 0)
+        self.assertIn("Page link |  | [0,500][500,600]", done.stdout.splitlines())
+        self.assertNotIn("id=page_tagged", done.stdout)
+
+
 DUMPSYS_SAMPLE = SCRIPT.parent / "testdata" / "dumpsys_activity_component.txt"
 
 

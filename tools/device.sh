@@ -32,7 +32,10 @@
 #   tools/device.sh taps x1,y1 x2,y2 ...   rapid taps at device pixels, sent in ONE adb shell call
 #                                   (no round trip between taps; every pair is validated first)
 #   tools/device.sh ui [--compressed] [--native]  labelled UI nodes on screen: text | content-desc | bounds;
-#                                   checkable nodes (switches) add " | checked=true|false". Plain = full view
+#                                   checkable nodes (switches) add " | checked=true|false"; a native node with a
+#                                   Compose test tag adds " | id=<tag>" (PRO-253) and is listed even without a
+#                                   label. Only the dock's tags are available (the dock is the only view that
+#                                   sets them, e.g. dock_add_tab_button). Plain = full view
 #                                   tree; --compressed = what TalkBack-style services see (accessibility checks);
 #                                   --native drops the nodes inside a WebView (page content), so only the dock,
 #                                   pills and prompts remain (PRO-186)
