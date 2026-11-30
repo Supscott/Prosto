@@ -37,7 +37,8 @@ internal fun FadingSingleLineText(
         softWrap = false,
         overflow = TextOverflow.Clip,
         onTextLayout = { layoutResult ->
-            val overflowThresholdPx = with(density) { 6.dp.toPx() }
+            // Pixel rounding only: any visible clipping must fade.
+            val overflowThresholdPx = with(density) { 1.dp.toPx() }
             overflows = layoutResult.multiParagraph.maxIntrinsicWidth > (layoutResult.size.width + overflowThresholdPx)
         },
         modifier =
