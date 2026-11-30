@@ -199,6 +199,18 @@ class FestiveFadeTest {
     }
 
     @Test
+    fun motionComingBackAfterASwitchReplaysNoFade() {
+        setContent(on.copy(motionAllowed = false))
+        change { input = off.copy(motionAllowed = false) }
+
+        change { input = off }
+        advance(100)
+
+        assertThat(alpha).isEqualTo(0f)
+        assertThat(compositions.map { it.first }.toSet()).containsExactly(false)
+    }
+
+    @Test
     fun motionTurnedOffDuringAFadeEndsIt() {
         setContent(on)
         change { input = off }
