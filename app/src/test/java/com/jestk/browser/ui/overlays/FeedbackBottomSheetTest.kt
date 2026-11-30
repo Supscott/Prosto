@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -41,7 +42,7 @@ class FeedbackBottomSheetTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun testRendering_displaysHeaderAndBothFeedbackChannels() {
+    fun testRendering_displaysHeaderAndAllFeedbackChannels() {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackBottomSheet(
@@ -55,6 +56,8 @@ class FeedbackBottomSheetTest {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithText("Feedback & Community").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Send a message").assertIsDisplayed()
+        composeTestRule.onNodeWithText("No account needed").assertIsDisplayed()
         composeTestRule.onNodeWithText("Telegram Community Chat").assertIsDisplayed()
         composeTestRule.onNodeWithText("Discuss features, ask questions, and share thoughts").assertIsDisplayed()
         composeTestRule.onNodeWithText("GitHub Issue Tracker").assertIsDisplayed()
@@ -81,6 +84,52 @@ class FeedbackBottomSheetTest {
         composeTestRule.waitForIdle()
 
         assertThat(dismissed).isTrue()
+    }
+
+    @Test
+    fun testMessageOption_isAboveTelegram() {
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                FeedbackBottomSheet(
+                    isDark = false,
+                    onDismiss = {},
+                    onFeedbackSubmitted = {},
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+
+        val message = composeTestRule.onNodeWithText("Send a message").getUnclippedBoundsInRoot()
+        val telegram = composeTestRule.onNodeWithText("Telegram Community Chat").getUnclippedBoundsInRoot()
+        assertThat(message.top.value).isLessThan(telegram.top.value)
+    }
+
+    @Test
+    fun testMessageClick_dispatchesIntentAndInvokesCallback() {
+        var feedbackSubmitted = false
+
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                FeedbackBottomSheet(
+                    isDark = false,
+                    onDismiss = {},
+                    onFeedbackSubmitted = { feedbackSubmitted = true },
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Send a message").performClick()
+        composeTestRule.waitForIdle()
+
+        assertThat(feedbackSubmitted).isTrue()
+
+        val startedIntent = shadowOf(composeTestRule.activity).nextStartedActivity
+        assertThat(startedIntent).isNotNull()
+        assertThat(startedIntent.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(startedIntent.data).isEqualTo(Uri.parse("https://prostobrowser.com/feedback"))
     }
 
     @Test
@@ -171,10 +220,16 @@ class FeedbackBottomSheetTest {
 
     @Test
     fun renderFeedbackBottomSheetPreviews() {
+        renderThemes("FeedbackBottomSheetPreviewTest.png", fontScale = null)
+        renderThemes("FeedbackBottomSheetLargeFontPreviewTest.png", fontScale = 1.3f)
+    }
+
+    private fun renderThemes(fileName: String, fontScale: Float?) {
         val outputFile = renderComposePreview(
-            "reports/previews/FeedbackBottomSheetPreviewTest.png",
+            "reports/previews/$fileName",
             width = 440,
             height = 1000,
+            fontScale = fontScale,
             content = {
                 Column(
                     modifier = Modifier

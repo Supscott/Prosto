@@ -132,7 +132,7 @@ class SettingsScreenPreviewTest {
         var capturedEvent: BrowserUiEvent? = null
         show(SettingsCategory.ABOUT) { capturedEvent = it }
 
-        composeRule.onNodeWithText("Telegram chat and GitHub bug reports").assertExists()
+        composeRule.onNodeWithText("Message, Telegram chat and GitHub").assertExists()
         composeRule.onNodeWithText("Feedback & Community").performScrollTo().performClick()
         assertThat(capturedEvent).isEqualTo(BrowserUiEvent.OpenFeedbackSheet)
     }

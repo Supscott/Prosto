@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +50,7 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.DarkOutlineVariant
+import com.jestk.browser.ui.theme.DarkPrimary
 import com.jestk.browser.ui.theme.DarkSurface
 import com.jestk.browser.ui.theme.DarkSurfaceVariant
 import com.jestk.browser.ui.theme.JestkBrowserTheme
@@ -56,8 +59,10 @@ import com.jestk.browser.ui.theme.ProstoBorders
 import com.jestk.browser.ui.theme.ProstoDarkText
 import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.ui.theme.ProstoOutlineVariant
+import com.jestk.browser.ui.theme.ProstoPrimary
 import com.jestk.browser.ui.theme.ProstoShapes
 
+const val FEEDBACK_FORM_URL = "https://prostobrowser.com/feedback"
 const val TELEGRAM_COMMUNITY_URL = "https://t.me/prosto_browser_chat"
 const val GITHUB_ISSUES_URL = "https://github.com/Supscott/Prosto/issues"
 // A plain tip link: Google Play allows it only while the page grants no perks (no memberships or shop).
@@ -98,7 +103,8 @@ fun FeedbackDragHandle(modifier: Modifier = Modifier) {
 
 /**
  * Thumb-reachable bottom sheet overlay adhering strictly to Prosto Canvas design
- * that provides users with two direct feedback channels: Telegram Community Chat and GitHub Issues.
+ * that provides users with three feedback channels, in order: the website message form,
+ * Telegram Community Chat and GitHub Issues.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,6 +116,8 @@ fun FeedbackBottomSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // Half-expanded would hide the last option on short screens.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = ProstoShapes.BottomSheet,
         containerColor = if (isDark) DarkSurface else Color.White,
         tonalElevation = 0.dp,
@@ -180,7 +188,24 @@ fun FeedbackBottomSheetContent(
             }
         }
 
-        // Row 1: Telegram Community Chat
+        // Row 1: Message form on the website (no account needed)
+        FeedbackChannelRow(
+            icon = Icons.Default.Email,
+            iconTint = if (isDark) DarkPrimary else ProstoPrimary,
+            iconBg = if (isDark) DarkSurfaceVariant else ProstoPrimary.copy(alpha = 0.12f),
+            title = stringResource(R.string.feedback_sheet_message_title),
+            description = stringResource(R.string.feedback_sheet_message_desc),
+            isDark = isDark,
+            onClick = {
+                launchFeedbackUrl(context, FEEDBACK_FORM_URL)
+                onFeedbackSubmitted()
+            },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+
+        FeedbackChannelDivider(isDark)
+
+        // Row 2: Telegram Community Chat
         FeedbackChannelRow(
             icon = Icons.AutoMirrored.Filled.Send,
             iconTint = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
@@ -195,13 +220,9 @@ fun FeedbackBottomSheetContent(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
 
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
-            color = if (isDark) DarkOutlineVariant.copy(alpha = 0.5f) else ProstoOutlineVariant.copy(alpha = 0.5f),
-            thickness = 1.dp,
-        )
+        FeedbackChannelDivider(isDark)
 
-        // Row 2: GitHub Issues
+        // Row 3: GitHub Issues
         FeedbackChannelRow(
             icon = Icons.Default.BugReport,
             iconTint = if (isDark) DarkOnSurface else Color(0xFF24292F),
@@ -216,6 +237,15 @@ fun FeedbackBottomSheetContent(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
+}
+
+@Composable
+private fun FeedbackChannelDivider(isDark: Boolean) {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+        color = if (isDark) DarkOutlineVariant.copy(alpha = 0.5f) else ProstoOutlineVariant.copy(alpha = 0.5f),
+        thickness = 1.dp,
+    )
 }
 
 @Composable
