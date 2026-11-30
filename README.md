@@ -1,6 +1,8 @@
 <div align="center">
 
-  <img src="assets/banner.png" alt="Prosto, a browser for Android: your tabs always in sight. One-handed, fast, private." width="800" />
+  ❄️ **The New Year theme is here.** Through January 31, snow falls on the home page and behind the dock, a garland hangs under the active tab, and your other tabs become ornaments. Tap the snowflake on the home page to turn it on or off.
+
+  <img src="assets/banner-new-year.png" alt="Prosto, a browser for Android, with the New Year theme: your tabs always in sight. One-handed, fast, private." width="800" />
 
   [![Download APK](https://img.shields.io/badge/Download-prosto.apk-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk)
   [![Buy me a coffee: support indie dev](https://img.shields.io/badge/Buy_me_a_coffee-Support_indie_dev-087E78?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/jestk)
@@ -37,7 +39,7 @@
       Tap a tab to switch. Drag to reorder with spring physics, or drag a tab up off the dock to close it. The dock hides while you scroll down and returns on a slight upward flick.
     </td>
     <td align="center" width="260">
-      <a href="assets/switch-tabs.gif"><img src="assets/switch-tabs.gif" alt="Switching tabs in the dock" width="240" /></a><br/><sub>Tabs always on the dock</sub>
+      <a href="assets/switch-tabs-new-year.gif"><img src="assets/switch-tabs-new-year.gif" alt="Switching tabs in the dock" width="240" /></a><br/><sub>Tabs always on the dock</sub>
     </td>
   </tr>
   <tr>
