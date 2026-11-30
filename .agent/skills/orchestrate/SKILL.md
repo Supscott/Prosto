@@ -60,7 +60,7 @@ Comment with the question and the evidence (diff lines, agent report, device res
 - Every finding (agents' "Findings", your own) → its own issue in *Todo* (not *Backlog*) with labels `agent` + `Bug`/`Improvement` (+ `harness`), duplicate search first. Never move an existing issue into *Todo* (except a `needs-spec` return) or any issue into *Ready* yourself.
 
 ## 8. Measure and improve
-- `python3 tools/agent_cost.py <transcript>` for each agent and for your own transcript (newest `~/.claude/projects/-Users-ilya-CODING-browser/*.jsonl`).
+- `python3 tools/agent_cost.py <transcript>` for each agent and for your own transcript (newest `~/.claude/projects/-Users-ilya-CODING-prosto-browser-browser/*.jsonl`).
 - Log per ticket: cost, turns, fix-ups, returned or not. A ticket that blew its size or needed fix-ups is evidence for the architect's log too.
 - Finish with the retrospective from `AGENTS.md`; harness fixes become *Todo* issues with `harness`.
 - When done, tell the user to `/clear` before an unrelated task.

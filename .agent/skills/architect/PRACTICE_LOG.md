@@ -6,6 +6,12 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-11-30: PRO-250/261/260/246/253 (804k, 22 turns, measured before handoff; 12 issues became 5 tickets).
+  PRO-265 showed only in the release install. Its media code matched v0.15.0 and the setting it needs is off
+  by default, so the debug retry may have had it off. The release app was in the foreground, so the debug
+  app was not opened → step 2 release-install rule. Pixel values from an old screenshot showed that PRO-250's
+  icon had loaded, without a new device run. The transcript path in both skills named the old project
+  folder → fixed. A `cd` in one parallel Bash call broke the next call's relative paths: use absolute paths.
 - 2026-11-28: the orchestrator was launched with the architect's skill edits and the user's
   edits still uncommitted. It stopped to work out what to do with them, then committed them itself
   (989cbc7d) → step 7.2: retrospective and a clean `git status` before any launch.

@@ -29,6 +29,9 @@ Living skill: when a session finds a better practice, change the rule here, log 
 ## 2. Explore the code
 - Map large files with `python3 tools/outline.py <file>`; read by offset/limit. Find entry points, the functions to change, APIs to reuse, the closest existing component, existing tests and previews.
 - **Check platform API contracts** (WebView/Android lifecycle) against their reference before deciding: Context7, the `duckduckgo-reference` skill, AOSP docs. An agent copies a wrong premise faithfully (PRO-75: `deleteProfile` refuses a loaded profile).
+- A bug seen only in the user's release install: compare the code with the release tag
+  (`git diff <tag>..HEAD -- <paths>`) and the defaults of the settings it needs. Run `device.sh top` before
+  any device probe: opening the debug app can lose the state that shows the bug, so ask first (PRO-265).
 - Accessibility work: name the consumer's fetch flags (TalkBack sees not-important views, PRO-127).
 - Respect `AGENTS.md` invariants and `LESSONS.md`; a design that breaks one is wrong even if it works.
 
@@ -102,6 +105,6 @@ Uncommitted user changes to pass on: <files, or none>
 Read the orchestrator's comment and evidence, decide with the user (step 3), update the ticket's notes (new base commit) and the document, remove `needs-spec`, move it to *Ready*. If the premise was wrong, add the lesson to step 2 or 4 here.
 
 ## 9. Measure and improve
-- Your cost: `python3 tools/agent_cost.py <your transcript>` (newest `~/.claude/projects/-Users-ilya-CODING-browser/*.jsonl`).
+- Your cost: `python3 tools/agent_cost.py <your transcript>` (newest `~/.claude/projects/-Users-ilya-CODING-prosto-browser-browser/*.jsonl`).
 - Spec quality is measured downstream: fix-ups per ticket, `needs-spec` returns, tickets that blew their size. Read the orchestrator's log entries for your tickets and log the cause here.
 - The retrospective from `AGENTS.md` runs before the handoff (step 7.2), not after it.
