@@ -59,7 +59,7 @@ One call, with the question and the evidence (diff lines, agent report, device r
 - Use `tracker.py set PRO-a PRO-b … --by orchestrator --log "…"`: one call changes the status and adds the log entry, for several tickets when the text is the same.
 - Start: dispatched tickets to *In Progress* (`status="In Progress"`).
 - After merge: a log entry with commits, what changed, remaining device checks.
-- After a device PASS (and the user's check for motion): *Done*. A parent issue goes *Done* with its last child. Waiting on the user (permission, hand test, motion check): *In Review*, with what you need from them in the log (the user's *My turn* view shows it).
+- After a device PASS (and the user's check for motion): *Done*. A parent issue goes *Done* with its last child (`tracker.py list --parent PRO-NN` shows them all). Waiting on the user (permission, hand test, motion check): *In Review*, with what you need from them in the log (the user's *My turn* view shows it).
 - Subagents never write to the tracker: you file every finding (agents' "Findings", your own) as its own issue. Search first, closed issues included: `tracker.py list --search <text>`. Then `tracker.py new --project app --type Bug|Improvement --labels agent[,harness] --title … --body - <<'EOF'` (*Todo* by default, never *Backlog*); the body gives the evidence and the source ticket. Never move an existing issue into *Todo* (except a `needs-spec` return) or any issue into *Ready* yourself.
 - At the end run `tracker.py sync`; fix the `PROBLEM` lines for your tickets and list the others in the final report.
 

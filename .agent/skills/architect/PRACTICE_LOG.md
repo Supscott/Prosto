@@ -8,7 +8,12 @@ changed. Newest first. Prune entries whose rule is settled or replaced. Keep und
 ## Entries
 - 2026-11-30: Linear's free issue limit stopped issue filing → the file tracker `../tracker`: status in
   the properties, comments in `## Log`, ids from `tracker.py new`. The Linear-formatting rule is gone.
-  Not yet run on real tickets: log the turns spent on tracker work in the first session.
+  First real session (16 Todo → 8 Ready, 6 duplicates, 2 canceled; 29 turns/1147k measured before the
+  handoff, most of it reading code and PNGs): tracker commands ran in 4 steps before the edge-case tests
+  and 2 after the breakdown. Tests on a copy (`TRACKER_DIR`) found 6 gaps, all fixed with tests: silent `sync`,
+  no `list --parent`, a section after `## Log`, `related:` without `[]`, phrase-only search, inbox notes
+  without all properties. Not fixed: `new` has no `--due`. `cd ../tracker` in a parallel call cost two
+  refused calls → `AGENTS.md` Commands.
 - 2026-11-30: agents had no effort of their own and the orchestrator runs at medium. In the 10 tickets of
   2026-11-27/28, 3 needed fix-ups; 2 were subtle and found in review (PRO-226 late request, PRO-244 per-draw
   allocations). The user asked for effort by difficulty → step 4 *Effort*, the ticket template field,
@@ -30,8 +35,6 @@ changed. Newest first. Prune entries whose rule is settled or replaced. Keep und
 - 2026-11-28: the orchestrator was launched with the architect's skill edits and the user's
   edits still uncommitted. It stopped to work out what to do with them, then committed them itself
   (989cbc7d) → step 7.2: retrospective and a clean `git status` before any launch.
-- 2026-11-28: PRO-241 turned out to be Claude Code's own Bash permission check, not a repo script, so it
-  was fixed with one prompt line and no ticket.
 - 2026-11-27 — PRO-226/228/229/227/232/233 (951k, 46 turns): PRO-233 fell out of the breakdown
   and was caught only at hand-off → check the breakdown against the taken issues.
   Counting duplicate test code (33 files) turned a vague user answer into a decision.
