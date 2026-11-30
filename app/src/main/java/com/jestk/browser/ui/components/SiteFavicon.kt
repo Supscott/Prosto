@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.components
 
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -16,10 +17,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.jestk.browser.engine.FaviconManager
+
+internal const val LIGHT_ICON_BACKDROP_TAG = "light_icon_backdrop"
 
 /**
  * Favicon slot with a caller supplied placeholder (site initial, lock glyph, ...).
@@ -48,7 +52,13 @@ fun SiteFavicon(
     val isCachedLocalFile = remember(faviconUrl) { FaviconManager.isLocalFaviconPath(faviconUrl) }
     var isLoaded by remember(faviconUrl) { mutableStateOf(false) }
     var hasFailed by remember(faviconUrl) { mutableStateOf(false) }
-    var isAlmostWhite by remember(faviconUrl) { mutableStateOf(false) }
+    var loadedIcon by remember(faviconUrl) { mutableStateOf<Drawable?>(null) }
+    // Derived from the kept drawable: the backdrop can be asked for after the icon loaded, with no new
+    // request. Pixels are read only while it is wanted.
+    val wantsBackdrop = lightIconBackdrop != null
+    val isAlmostWhite = remember(loadedIcon, wantsBackdrop) {
+        wantsBackdrop && loadedIcon?.isAlmostWhiteIcon() == true
+    }
 
     val showPlaceholder = when {
         imageModel == null -> true
@@ -75,7 +85,7 @@ fun SiteFavicon(
                     // The colour filter applies to the image only, not to this background.
                     .then(
                         if (lightIconBackdrop != null && isAlmostWhite) {
-                            Modifier.background(lightIconBackdrop)
+                            Modifier.background(lightIconBackdrop).testTag(LIGHT_ICON_BACKDROP_TAG)
                         } else {
                             Modifier
                         }
@@ -84,9 +94,7 @@ fun SiteFavicon(
                 colorFilter = colorFilter,
                 onSuccess = { state ->
                     isLoaded = true
-                    if (lightIconBackdrop != null) {
-                        isAlmostWhite = state.result.drawable.isAlmostWhiteIcon()
-                    }
+                    loadedIcon = state.result.drawable
                 },
                 onError = { hasFailed = true }
             )
