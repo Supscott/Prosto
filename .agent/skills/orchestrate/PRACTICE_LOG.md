@@ -8,6 +8,12 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-11-30 (second run) — 8 tickets, none returned: PRO-267 Haiku 527k/25 turns; PRO-268 Haiku
+  98k/9; PRO-266 179k/10; PRO-269 125k/10; PRO-272 295k/21; PRO-276 364k/15 + review 95k (fix-up:
+  preview tests asserted nothing about the dock wiring); PRO-271 Haiku 122k/11; PRO-263 148k/10;
+  device 158k (6 checks), 142k (7), 87k (2-check retry); orchestrator 655k/30. All first reports
+  merged but one. For the architect: a device check that depends on a site's favicon must say which
+  theme to load the page in (GitHub sends a white icon when loaded in dark).
 - 2026-11-30 — 5 tickets, none returned: PRO-250 Sonnet 281k/18 turns (fix-up: white check ran only
   in `onSuccess`) + review 114k; PRO-260 155k/13; PRO-246 105k/8; PRO-253 Haiku 143k/13; PRO-261
   755k/24 at effort high (user's request; fix-up for 2 weak tests, a second agent 74k for a Lint
