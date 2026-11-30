@@ -38,8 +38,10 @@ import com.jestk.browser.ui.app.NavigationCommandEffect
 import com.jestk.browser.ui.app.WebViewPoolBindingEffects
 import com.jestk.browser.ui.app.rememberSystemBarsEffects
 import com.jestk.browser.ui.festive.LocalFestiveClock
+import com.jestk.browser.ui.festive.LocalFestiveFade
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.rememberFestiveClock
+import com.jestk.browser.ui.festive.rememberFestiveFade
 import com.jestk.browser.ui.festive.rememberFestiveState
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.overlays.FullscreenVideoLayer
@@ -102,7 +104,8 @@ fun JestkApp(
         }
 
         val showHomeScreen = uiState.isHomeContentVisible
-        val festiveState = rememberFestiveState(uiState.settings.isFestiveThemeEnabled, uiState.settings.isLoaded)
+        val (festiveState, festiveFade) =
+            rememberFestiveFade(rememberFestiveState(uiState.settings.isFestiveThemeEnabled, uiState.settings.isLoaded), uiState.settings.isLoaded)
         // The one festive clock of the app: dock snow, home snow and the garland all read it; it idles under Settings and Downloads.
         val festiveClock = rememberFestiveClock(festiveState, visible = !uiState.isSettingsVisible && !uiState.isDownloadsVisible)
         val homeLayer = rememberGraphicsLayer()
@@ -178,7 +181,7 @@ fun JestkApp(
                 }
 
                 if (showHomeScreen) {
-                    CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock) {
+                    CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
                         HomeScreen(
                             uiState = uiState,
                             onEvent = handleUiEvent,
@@ -241,6 +244,7 @@ fun JestkApp(
                     LocalIsDarkTheme provides (isDark || uiState.activeTab?.isIncognito == true),
                     LocalFestiveState provides festiveState,
                     LocalFestiveClock provides festiveClock,
+                    LocalFestiveFade provides festiveFade,
                 ) {
                     UnifiedBottomBar(
                         uiState = uiState,

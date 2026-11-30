@@ -184,15 +184,15 @@ internal fun TabStripDragOverlays(
                 lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == elevatedTab.id }?.index
                     ?: dragState.currentTabs.indexOfFirst { it.id == elevatedTab.id }.coerceAtLeast(0)
             // An opaque floating chip would hide the ornament ball, which is the floating look itself.
-            val festiveActive = LocalFestiveState.current.active
+            val festiveVisible = LocalFestiveState.current.visible
             val inactiveBtnBgActual =
-                if (isDraggingThis && !festiveActive) {
+                if (isDraggingThis && !festiveVisible) {
                     if (isDark) DarkSurface else Color.White
                 } else {
                     circleBtnBg
                 }
             val inactiveBtnBorderActual =
-                if (isDraggingThis && !festiveActive) {
+                if (isDraggingThis && !festiveVisible) {
                     ProstoBorders.floatingBorder(isDark)
                 } else {
                     null

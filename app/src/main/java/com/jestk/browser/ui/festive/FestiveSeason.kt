@@ -9,15 +9,20 @@ import java.time.LocalDate
 
 /**
  * State of the temporary New Year theme (PRO-181): [inSeason] is the date window, [enabled] the
- * user's switch. Decorations draw only while [active]; the home-page toggle shows while [inSeason].
+ * user's switch. The theme is on while [active]; decorations draw while [visible], which also covers
+ * the fade-out. The home-page toggle shows while [inSeason].
  */
 data class FestiveState(
     val inSeason: Boolean,
     val enabled: Boolean,
     /** False while the animator scale is 0 or battery saver is on: decorations hold a static frame. */
     val motionAllowed: Boolean = false,
+    /** True from the moment the theme is switched off until its fade ends; see [rememberFestiveFade]. */
+    val fadingOut: Boolean = false,
 ) {
     val active: Boolean get() = inSeason && enabled
+
+    val visible: Boolean get() = active || fadingOut
 
     companion object {
         val Off = FestiveState(inSeason = false, enabled = false)

@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.festive
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -8,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +41,12 @@ fun FestiveThemeToggle(onEvent: (BrowserUiEvent) -> Unit, modifier: Modifier = M
     val isDark = LocalIsDarkTheme.current
     val label = stringResource(if (state.enabled) R.string.festive_theme_on else R.string.festive_theme_off)
     val muted = if (isDark) Color(0xFF7A8886) else Color(0xFF8C9896)
+    // Not LocalFestiveFade: its default of 1 would show a switched-off snowflake bright.
+    val tint by animateColorAsState(
+        targetValue = if (state.enabled) SnowflakeOn else muted,
+        animationSpec = if (state.motionAllowed) tween(FESTIVE_FADE_MILLIS) else snap(),
+        label = "SnowflakeTint",
+    )
     Box(
         modifier =
             modifier
@@ -55,7 +65,7 @@ fun FestiveThemeToggle(onEvent: (BrowserUiEvent) -> Unit, modifier: Modifier = M
             Icon(
                 imageVector = Icons.Outlined.AcUnit,
                 contentDescription = null,
-                tint = if (state.enabled) SnowflakeOn else muted,
+                tint = tint,
                 modifier = Modifier.size(22.dp),
             )
         }

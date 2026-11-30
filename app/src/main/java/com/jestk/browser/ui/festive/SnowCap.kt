@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.festive
 
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
@@ -30,6 +31,7 @@ fun Modifier.snowCap(
     cornerRadius: Dp = 0.dp,
     capHeight: Dp = 6.dp,
     seed: Int = 0,
+    fade: State<Float> = FullFade,
 ): Modifier =
     drawWithCache {
         val unit = density
@@ -42,8 +44,7 @@ fun Modifier.snowCap(
         val outline = FestiveColors.capOutline(isDark)
         val outlineStroke = Stroke(width = 0.9f * unit)
         val shadowShift = 1.4f * unit
-        onDrawWithContent {
-            drawContent()
+        onDrawFadedOver(fade) {
             // The shadow is the same drift pushed down: it reads on a white card or a light page.
             translate(top = shadowShift) {
                 drawPath(path, shadow)

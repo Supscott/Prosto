@@ -85,8 +85,8 @@ internal val LocalFestiveUptime = staticCompositionLocalOf<() -> Long> { SystemC
  * invalidates drawing and never recomposes, and two layers never tick on unsynchronised loops.
  * Nothing else in the theme may run a clock: this is the only caller of [runFestiveClock].
  *
- * It stays at 0, a static frame, while the theme is inactive or motion is off, and the loop runs
- * only while the host lifecycle is STARTED (it sleeps instead of waiting for a frame, so it would
+ * It stays at 0, a static frame, while the theme is not visible or motion is off (a fade-out keeps
+ * it running), and the loop runs only while the host lifecycle is STARTED (it sleeps instead of waiting for a frame, so it would
  * keep ticking with the window stopped: home, screen off). It also pauses (keeping its time) while
  * [visible] is false or no festive layer is in composition (see [RegisterFestiveClockReader]).
  */
@@ -96,7 +96,7 @@ internal fun rememberFestiveClock(state: FestiveState, visible: Boolean = true):
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val uptime = LocalFestiveUptime.current
     val shown by rememberUpdatedState(visible)
-    if (state.active && state.motionAllowed) {
+    if (state.visible && state.motionAllowed) {
         LaunchedEffect(lifecycle, uptime) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // Read in snapshotFlow, not in composition: a layer appearing must not recompose the app root.

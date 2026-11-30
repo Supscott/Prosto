@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.lerp
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 
 /**
- * Hangs a garland on the active pill while the New Year theme is active: the wire is clipped to the
+ * Hangs a garland on the active pill while the New Year theme is visible: the wire is clipped to the
  * pill's lower-left and lower-right corners and sags in a few swags, with bulbs hanging from them.
  * The bulbs twinkle on the app-wide [LocalFestiveClock]; with motion off they all stay lit. The
  * garland is drawn over the pill's lower corners and below it: the dock leaves ~5.dp under the pill,
@@ -26,14 +26,19 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
 @Composable
 fun Modifier.festiveGarland(): Modifier {
     val festive = LocalFestiveState.current
-    if (!festive.active) return this
+    if (!festive.visible) return this
     val clock = LocalFestiveClock.current
     RegisterFestiveClockReader(clock)
-    return hungGarland(LocalIsDarkTheme.current, clock, twinkle = festive.motionAllowed)
+    return hungGarland(LocalIsDarkTheme.current, clock, twinkle = festive.motionAllowed, fade = LocalFestiveFade.current)
 }
 
-/** The garland drawn over this element's content; [clock] is read in the draw pass only. */
-internal fun Modifier.hungGarland(isDark: Boolean, clock: State<Long>, twinkle: Boolean): Modifier =
+/** The garland drawn over this element's content; [clock] and [fade] are read in the draw pass only. */
+internal fun Modifier.hungGarland(
+    isDark: Boolean,
+    clock: State<Long>,
+    twinkle: Boolean,
+    fade: State<Float> = FullFade,
+): Modifier =
     drawWithCache {
         val unit = density
         val geometry = GarlandGeometry(size.width, size.height, unit)
@@ -51,8 +56,7 @@ internal fun Modifier.hungGarland(isDark: Boolean, clock: State<Long>, twinkle: 
         val bulbDrop = socketHeight + 1.3f * unit
         val glowAlpha = if (isDark) 0.4f else 0.3f
         val unlit = Color(0xFF26302E)
-        onDrawWithContent {
-            drawContent()
+        onDrawFadedOver(fade) {
             drawPath(geometry.wire, wireColor, style = wireStroke)
             val last = geometry.swags
             for (i in 0..last) {

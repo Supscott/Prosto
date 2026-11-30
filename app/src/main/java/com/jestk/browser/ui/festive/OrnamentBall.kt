@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,18 +53,19 @@ fun OrnamentBall(
 }
 
 /**
- * Draws an ornament behind the element when the New Year theme is active, nothing otherwise. Apply
+ * Draws an ornament behind the element while the New Year theme is visible, nothing otherwise. Apply
  * to the chip's modifier chain; the chip's own background must be transparent. The shape and the
  * cap's tilt are fixed per [tabId], so a tab keeps both while the dock reorders and across restarts.
  */
 @Composable
 fun Modifier.festiveOrnament(colorIndex: Int, tabId: String): Modifier =
-    if (LocalFestiveState.current.active) {
+    if (LocalFestiveState.current.visible) {
         ornamentDecoration(
             colorIndex,
             LocalIsDarkTheme.current,
             remember(tabId) { ornamentCapAngle(tabId.hashCode()) },
             remember(tabId) { ornamentShapeFor(tabId.hashCode()) },
+            LocalFestiveFade.current,
         )
     } else {
         this
@@ -99,10 +101,11 @@ internal fun Modifier.ornamentDecoration(
     isDark: Boolean,
     capAngle: Float,
     shape: OrnamentShape = OrnamentShape.BALL,
+    fade: State<Float> = FullFade,
 ): Modifier =
     drawWithCache {
         if (shape != OrnamentShape.BALL) {
-            return@drawWithCache onDrawBehind(ornamentShapeDrawing(this.size, shape, colorIndex, isDark, capAngle))
+            return@drawWithCache onDrawFadedBehind(fade, ornamentShapeDrawing(this.size, shape, colorIndex, isDark, capAngle))
         }
         val base = FestiveColors.ornamentColor(colorIndex, isDark)
         val unit = this.size.minDimension / 38f // one dp at the default 38.dp chip
@@ -131,7 +134,7 @@ internal fun Modifier.ornamentDecoration(
         val highlightCenter = Offset(center.x - radius * 0.5f, center.y - radius * 0.6f)
         val rimStroke = Stroke(width = 1.2f * unit)
         val capCorner = CornerRadius(1.5f * unit)
-        onDrawBehind {
+        onDrawFadedBehind(fade) {
             // Cap and hook swing around the ball's centre; the ball, its highlight and the disc stay put.
             rotate(capAngle, pivot = center) {
                 drawCircle(OrnamentHookColor, radius = hookRadius, center = hookCenter, style = hookStroke)

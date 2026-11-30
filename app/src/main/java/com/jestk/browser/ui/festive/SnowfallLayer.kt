@@ -52,7 +52,8 @@ data class SnowfallConfig(
  * animator scale at 0 or battery saver on the app clock holds at 0, a static scatter of flakes.
  *
  * It draws into its own `graphicsLayer`, so a tick re-records only the flakes: the parent (the dock
- * or the home page) keeps its display list. Only flakes are drawn, no background.
+ * or the home page) keeps its display list. The layer's alpha follows [LocalFestiveFade]. Only
+ * flakes are drawn, no background.
  */
 @Composable
 fun SnowfallLayer(
@@ -69,7 +70,8 @@ fun SnowfallLayer(
     val flakes = remember(seed, config.flakeCount) { FlakeField(config.flakeCount, seed) }
     val color = FestiveColors.flake(isDark)
     val rim = FestiveColors.flakeRim(isDark)
-    Canvas(modifier.fillMaxSize().graphicsLayer()) {
+    val fadeAlpha = LocalFestiveFade.current
+    Canvas(modifier.fillMaxSize().graphicsLayer { alpha = fadeAlpha.value }) {
         val width = size.width
         val height = size.height
         if (width <= 0f || height <= 0f) return@Canvas

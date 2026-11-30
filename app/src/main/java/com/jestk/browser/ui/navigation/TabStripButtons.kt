@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
@@ -42,6 +44,7 @@ import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.festive.FestiveDiscTint
+import com.jestk.browser.ui.festive.LocalFestiveFade
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.OrnamentDiscDiameter
 import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
@@ -80,15 +83,16 @@ fun InactiveTabButton(
     val typography = LocalProstoTypography.current
     val isGray = grayUnloadedTabs && !isLoaded
     val contentAlpha = if (isGray) 0.60f else 1.0f
-    val isOrnament = LocalFestiveState.current.active
-    val normalTint = if (isOrnament) {
-        // The ornament's inner disc is light in both themes: use the dark slate on it.
-        if (isGray) FestiveDiscTint.copy(alpha = 0.6f) else FestiveDiscTint
-    } else if (isDark) {
-        if (isGray) DarkOnSurfaceVariant.copy(alpha = 0.6f) else DarkOnSurfaceVariant
-    } else {
-        if (isGray) ProstoMutedSlate.copy(alpha = 0.6f) else ProstoMutedSlate
-    }
+    val isOrnament = LocalFestiveState.current.visible
+    // Read in composition: it changes only during the 400 ms of a theme switch.
+    val fade = if (isOrnament) LocalFestiveFade.current.value else 0f
+    val plainTint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
+    // The ornament's inner disc is light in both themes: use the dark slate on it.
+    val baseTint = lerp(plainTint, FestiveDiscTint, fade)
+    val normalTint = if (isGray) baseTint.copy(alpha = 0.6f) else baseTint
+    // On an ornament the icon is a circle covering the white disc.
+    val iconSize = lerp(18.dp, OrnamentDiscDiameter, fade)
+    val iconShape = RoundedCornerShape(lerp(4.dp, iconSize / 2, fade))
     val grayscaleFilter = remember(isGray) {
         if (isGray) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null
     }
@@ -149,12 +153,11 @@ fun InactiveTabButton(
                     } else {
                         SiteFavicon(
                             faviconUrl = tab.faviconUrl,
-                            // On an ornament the icon is a circle covering the white disc.
-                            imageSize = if (isOrnament) OrnamentDiscDiameter else 18.dp,
-                            shape = if (isOrnament) CircleShape else RoundedCornerShape(4.dp),
+                            imageSize = iconSize,
+                            shape = iconShape,
                             colorFilter = grayscaleFilter,
                             contentScale = if (isOrnament) ContentScale.Crop else ContentScale.Fit,
-                            lightIconBackdrop = FestiveDiscTint.takeIf { isOrnament },
+                            lightIconBackdrop = FestiveDiscTint.copy(alpha = FestiveDiscTint.alpha * fade).takeIf { isOrnament },
                             placeholder = {
                                 val initial =
                                     tab.title
