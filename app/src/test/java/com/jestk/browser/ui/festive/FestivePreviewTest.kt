@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
-import com.jestk.browser.ui.theme.DarkDockSurface
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.theme.prostoSkyBackground
@@ -45,7 +42,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** PRO-181 mock stage: renders the New Year components alone and around stand-ins for the dock and home page. */
+/** PRO-181 mock stage: renders the New Year components alone and around a stand-in for the home page. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -62,12 +59,11 @@ class FestivePreviewTest {
         isDark: Boolean,
         fileName: String,
         scale: Float = 1f,
-        fontScale: Float = 1f,
         content: @Composable () -> Unit,
     ) {
         composeRule.setContent {
             val base = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(base.density * scale, fontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(base.density * scale, 1f)) {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
                         Box(Modifier.size(widthDp.dp, heightDp.dp).prostoSkyBackground(isDark = isDark)) { content() }
@@ -91,47 +87,6 @@ class FestivePreviewTest {
     }
 
     private val faviconColors = listOf(Color(0xFF4285F4), Color(0xFF24292E), Color(0xFFFF4500), Color(0xFF111111))
-
-    @Composable
-    private fun StandInDock(isDark: Boolean) {
-        val capsule = RoundedCornerShape(32.dp)
-        val dockBg = if (isDark) DarkDockSurface.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.8f)
-        val pillBg = if (isDark) DarkDockSurface else Color.White
-        val pillWidth = 128.dp
-        val clock = remember { mutableLongStateOf(garlandTime) }
-        // Snow band behind the whole dock, as in the app: it starts above the dock and runs below it.
-        Box(Modifier.offset(x = (-20).dp, y = (-10).dp).width(380.dp).height(70.dp)) {
-            SnowfallLayer(config = SnowfallConfig.Dock, isDark = isDark, frozenTimeMillis = snowTime)
-        }
-        Box(Modifier.width(340.dp).height(50.dp).shadow(6.dp, capsule).clip(capsule).background(dockBg))
-        Row(
-            Modifier.width(340.dp).height(50.dp).padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.width(pillWidth).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Row(
-                    Modifier
-                        .offset(y = (-2).dp)
-                        .fillMaxWidth()
-                        .height(42.dp)
-                        .hungGarland(isDark, clock, twinkle = true)
-                        .shadow(2.dp, RoundedCornerShape(21.dp))
-                        .clip(RoundedCornerShape(21.dp))
-                        .background(pillBg)
-                        .padding(start = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Favicon("E", faviconColors[0])
-                    Text("example.com", fontSize = 13.sp, maxLines = 1, softWrap = false,color = if (isDark) Color(0xFF3FD0C6) else Color(0xFF077670))
-                }
-            }
-            for (i in 0 until 4) {
-                OrnamentBall(i + 1, isDark = isDark, capAngle = ornamentCapAngle("tab-$i".hashCode())) { Favicon("ABCD"[i].toString(), faviconColors[i]) }
-            }
-        }
-    }
 
     @Composable
     private fun StandInHome(isDark: Boolean) {
@@ -218,21 +173,6 @@ class FestivePreviewTest {
                 }
             }
         }
-    }
-
-    @Test
-    fun dockLight() = capture(380, 90, false, "festive_dock_light.png") {
-        Box(Modifier.padding(start = 20.dp, top = 22.dp)) { StandInDock(false) }
-    }
-
-    @Test
-    fun dockDark() = capture(380, 90, true, "festive_dock_dark.png") {
-        Box(Modifier.padding(start = 20.dp, top = 22.dp)) { StandInDock(true) }
-    }
-
-    @Test
-    fun dockDarkLargeFont() = capture(380, 90, true, "festive_dock_dark_font13.png", fontScale = 1.3f) {
-        Box(Modifier.padding(start = 20.dp, top = 22.dp)) { StandInDock(true) }
     }
 
     @Test
