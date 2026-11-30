@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.components.SiteFavicon
+import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
 import com.jestk.browser.ui.theme.DarkTextHighContrast
 import com.jestk.browser.ui.theme.IncognitoAccent
@@ -220,6 +221,7 @@ fun ActiveTabPill(
                     SiteFavicon(
                         faviconUrl = faviconUrl,
                         imageSize = 18.dp,
+                        darkIconBackdrop = DarkOnSurface.takeIf { isDark },
                         placeholder = {
                             val initial = title.trim().firstOrNull()?.uppercaseChar()
                             if (isIncognito) {
@@ -347,6 +349,7 @@ fun ActiveTabPill(
                                 SiteFavicon(
                                     faviconUrl = faviconUrl,
                                     imageSize = 18.dp,
+                                    darkIconBackdrop = DarkOnSurface.takeIf { isDark },
                                     placeholder = {
                                         Icon(
                                             imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Language,

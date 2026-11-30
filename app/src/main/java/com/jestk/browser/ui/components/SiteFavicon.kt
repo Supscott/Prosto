@@ -24,6 +24,7 @@ import coil.compose.AsyncImage
 import com.jestk.browser.engine.FaviconManager
 
 internal const val LIGHT_ICON_BACKDROP_TAG = "light_icon_backdrop"
+internal const val DARK_ICON_BACKDROP_TAG = "dark_icon_backdrop"
 
 /**
  * Favicon slot with a caller supplied placeholder (site initial, lock glyph, ...).
@@ -46,6 +47,8 @@ fun SiteFavicon(
     contentScale: ContentScale = ContentScale.Fit,
     // Drawn behind an almost white icon only, so it stays visible on a light surface.
     lightIconBackdrop: Color? = null,
+    // Drawn behind an almost black icon only, so it stays visible on a dark surface.
+    darkIconBackdrop: Color? = null,
     placeholder: @Composable () -> Unit,
 ) {
     val imageModel = remember(faviconUrl) { FaviconManager.toImageModel(faviconUrl) }
@@ -53,11 +56,23 @@ fun SiteFavicon(
     var isLoaded by remember(faviconUrl) { mutableStateOf(false) }
     var hasFailed by remember(faviconUrl) { mutableStateOf(false) }
     var loadedIcon by remember(faviconUrl) { mutableStateOf<Drawable?>(null) }
-    // Derived from the kept drawable: the backdrop can be asked for after the icon loaded, with no new
-    // request. Pixels are read only while it is wanted.
-    val wantsBackdrop = lightIconBackdrop != null
-    val isAlmostWhite = remember(loadedIcon, wantsBackdrop) {
-        wantsBackdrop && loadedIcon?.isAlmostWhiteIcon() == true
+    // Derived from the kept drawable: a backdrop can be asked for after the icon loaded, with no new
+    // request. Pixels are read only while one is wanted.
+    val wantsLightBackdrop = lightIconBackdrop != null
+    val isAlmostWhite = remember(loadedIcon, wantsLightBackdrop) {
+        wantsLightBackdrop && loadedIcon?.isAlmostWhiteIcon() == true
+    }
+    val wantsDarkBackdrop = darkIconBackdrop != null
+    val isAlmostBlack = remember(loadedIcon, wantsDarkBackdrop) {
+        wantsDarkBackdrop && loadedIcon?.isAlmostBlackIcon() == true
+    }
+    // An icon is never both almost white and almost black, so at most one applies.
+    val backdrop = when {
+        lightIconBackdrop != null && isAlmostWhite ->
+            Modifier.background(lightIconBackdrop).testTag(LIGHT_ICON_BACKDROP_TAG)
+        darkIconBackdrop != null && isAlmostBlack ->
+            Modifier.background(darkIconBackdrop).testTag(DARK_ICON_BACKDROP_TAG)
+        else -> Modifier
     }
 
     val showPlaceholder = when {
@@ -83,13 +98,7 @@ fun SiteFavicon(
                     .size(imageSize)
                     .clip(shape)
                     // The colour filter applies to the image only, not to this background.
-                    .then(
-                        if (lightIconBackdrop != null && isAlmostWhite) {
-                            Modifier.background(lightIconBackdrop).testTag(LIGHT_ICON_BACKDROP_TAG)
-                        } else {
-                            Modifier
-                        }
-                    ),
+                    .then(backdrop),
                 contentScale = contentScale,
                 colorFilter = colorFilter,
                 onSuccess = { state ->

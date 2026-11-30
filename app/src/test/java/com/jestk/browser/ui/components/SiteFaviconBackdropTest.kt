@@ -19,7 +19,10 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import android.graphics.Color as AndroidColor
 
-/** PRO-250: the festive theme can turn on after the icon has loaded, without a new image request. */
+/**
+ * PRO-250, PRO-276: a backdrop can be switched on after the icon has loaded, without a new image
+ * request (a theme switch).
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SiteFaviconBackdropTest {
@@ -29,35 +32,55 @@ class SiteFaviconBackdropTest {
     @After
     fun tearDown() = CoilIdleTracker.uninstall()
 
-    private fun backdropsAfterSwitchingOn(iconColor: Int): Int {
+    /** Loads an icon of one colour with no backdrop, then switches one or both backdrops on. */
+    private fun switchBackdropsOnAfterLoading(iconColor: Int, light: Boolean = false, dark: Boolean = false) {
         val bitmap = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888).apply { eraseColor(iconColor) }
         val file = File(composeRule.activity.cacheDir, "icon.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val coil = CoilIdleTracker.install(composeRule.activity)
-        var backdrop by mutableStateOf<Color?>(null)
+        var switchedOn by mutableStateOf(false)
         composeRule.setContent {
-            SiteFavicon(faviconUrl = file.absolutePath, lightIconBackdrop = backdrop) {}
+            SiteFavicon(
+                faviconUrl = file.absolutePath,
+                lightIconBackdrop = Color.DarkGray.takeIf { light && switchedOn },
+                darkIconBackdrop = Color.LightGray.takeIf { dark && switchedOn },
+            ) {}
         }
         composeRule.waitForIdle()
         coil.awaitIdle()
-        assertThat(backdropCount()).isEqualTo(0)
+        assertThat(count(LIGHT_ICON_BACKDROP_TAG) + count(DARK_ICON_BACKDROP_TAG)).isEqualTo(0)
 
-        backdrop = Color.DarkGray
+        switchedOn = true
         composeRule.waitForIdle()
         coil.awaitIdle()
-        return backdropCount()
     }
 
-    private fun backdropCount(): Int =
-        composeRule.onAllNodesWithTag(LIGHT_ICON_BACKDROP_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun count(tag: String): Int =
+        composeRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test
     fun whiteIcon_getsTheBackdropWhenSwitchedOnAfterLoading() {
-        assertThat(backdropsAfterSwitchingOn(AndroidColor.WHITE)).isEqualTo(1)
+        switchBackdropsOnAfterLoading(AndroidColor.WHITE, light = true)
+        assertThat(count(LIGHT_ICON_BACKDROP_TAG)).isEqualTo(1)
     }
 
     @Test
     fun colouredIcon_getsNoBackdrop() {
-        assertThat(backdropsAfterSwitchingOn(AndroidColor.BLUE)).isEqualTo(0)
+        switchBackdropsOnAfterLoading(AndroidColor.BLUE, light = true, dark = true)
+        assertThat(count(LIGHT_ICON_BACKDROP_TAG)).isEqualTo(0)
+        assertThat(count(DARK_ICON_BACKDROP_TAG)).isEqualTo(0)
+    }
+
+    @Test
+    fun blackIcon_getsTheDarkIconBackdropWhenSwitchedOnAfterLoading() {
+        switchBackdropsOnAfterLoading(AndroidColor.BLACK, light = true, dark = true)
+        assertThat(count(DARK_ICON_BACKDROP_TAG)).isEqualTo(1)
+        assertThat(count(LIGHT_ICON_BACKDROP_TAG)).isEqualTo(0)
+    }
+
+    @Test
+    fun whiteIcon_getsNoDarkIconBackdrop() {
+        switchBackdropsOnAfterLoading(AndroidColor.WHITE, dark = true)
+        assertThat(count(DARK_ICON_BACKDROP_TAG)).isEqualTo(0)
     }
 }

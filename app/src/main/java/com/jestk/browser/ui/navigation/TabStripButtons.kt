@@ -47,6 +47,7 @@ import com.jestk.browser.ui.festive.FestiveDiscTint
 import com.jestk.browser.ui.festive.LocalFestiveFade
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.OrnamentDiscDiameter
+import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.ProstoMutedSlate
@@ -158,6 +159,8 @@ fun InactiveTabButton(
                             colorFilter = grayscaleFilter,
                             contentScale = if (isOrnament) ContentScale.Crop else ContentScale.Fit,
                             lightIconBackdrop = FestiveDiscTint.copy(alpha = FestiveDiscTint.alpha * fade).takeIf { isOrnament },
+                            // The ornament has a white disc already, so this fades out as it fades in.
+                            darkIconBackdrop = DarkOnSurface.copy(alpha = 1f - fade).takeIf { isDark && fade < 1f },
                             placeholder = {
                                 val initial =
                                     tab.title
