@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -100,7 +101,8 @@ class FestiveFadePreviewTest {
         capture(380, 270, isDark, fileName, fontScale) {
             Column {
                 listOf(1f, 0.5f, 0f).forEach { value ->
-                    CompositionLocalProvider(LocalFestiveFade provides mutableFloatStateOf(value)) {
+                    val fade = remember { mutableFloatStateOf(value) }
+                    CompositionLocalProvider(LocalFestiveFade provides fade) {
                         Box(Modifier.width(380.dp).height(90.dp), contentAlignment = Alignment.BottomCenter) {
                             UnifiedBottomBar(uiState = BrowserUiState(tabs = tabs, activeTabId = "t1"), onEvent = {})
                         }
@@ -121,7 +123,8 @@ class FestiveFadePreviewTest {
                             FavoriteItem(2, "GitHub", "https://github.com"),
                         ),
                 )
-            CompositionLocalProvider(LocalFestiveFade provides mutableFloatStateOf(0.5f)) {
+            val fade = remember { mutableFloatStateOf(0.5f) }
+            CompositionLocalProvider(LocalFestiveFade provides fade) {
                 HomeScreen(uiState = state, onEvent = {}, isPreview = true)
             }
         }

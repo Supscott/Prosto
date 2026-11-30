@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -59,7 +60,7 @@ class FestiveFadeDrawTest {
     fun aDecorationIsDrawnAtTheFadeOpacity() {
         val (hidden, half, full) =
             brightestAtEachFade { fade ->
-                val state = mutableFloatStateOf(fade)
+                val state = remember { mutableFloatStateOf(fade) }
                 Box(Modifier.size(100.dp).drawWithCache { onDrawFadedOver(state) { drawRect(Color.White) } })
             }
 
@@ -72,7 +73,8 @@ class FestiveFadeDrawTest {
     fun theSnowIsDrawnAtTheFadeOpacity() {
         val (hidden, half, full) =
             brightestAtEachFade { fade ->
-                CompositionLocalProvider(LocalFestiveFade provides mutableFloatStateOf(fade)) {
+                val state = remember { mutableFloatStateOf(fade) }
+                CompositionLocalProvider(LocalFestiveFade provides state) {
                     SnowfallLayer(isDark = true, frozenTimeMillis = 0L)
                 }
             }
