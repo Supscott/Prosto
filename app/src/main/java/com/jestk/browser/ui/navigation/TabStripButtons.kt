@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -78,7 +79,7 @@ fun InactiveTabButton(
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
     val isGray = grayUnloadedTabs && !isLoaded
-    val contentAlpha = if (isGray) 0.45f else 1.0f
+    val contentAlpha = if (isGray) 0.60f else 1.0f
     val isOrnament = LocalFestiveState.current.active
     val normalTint = if (isOrnament) {
         // The ornament's inner disc is light in both themes: use the dark slate on it.
@@ -152,6 +153,8 @@ fun InactiveTabButton(
                             imageSize = if (isOrnament) OrnamentDiscDiameter else 18.dp,
                             shape = if (isOrnament) CircleShape else RoundedCornerShape(4.dp),
                             colorFilter = grayscaleFilter,
+                            contentScale = if (isOrnament) ContentScale.Crop else ContentScale.Fit,
+                            lightIconBackdrop = FestiveDiscTint.takeIf { isOrnament },
                             placeholder = {
                                 val initial =
                                     tab.title

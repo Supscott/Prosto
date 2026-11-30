@@ -1,5 +1,11 @@
 package com.jestk.browser.ui.festive
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +47,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * PRO-181: the New Year theme on the real dock and the real home screen. [FestiveState.motionAllowed]
@@ -50,6 +57,10 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FestiveWiredPreviewTest {
+    private companion object {
+        const val UNLOADED = "unloaded"
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -127,6 +138,11 @@ class FestiveWiredPreviewTest {
         val chips =
             ids.mapIndexed { i, id -> Tab(id = id, title = "Site", url = "https://s$i.com", faviconUrl = "https://s$i.com/favicon.ico") } +
                 Tab(id = "plain", title = "News", url = "https://news.example")
+        captureChips(chips, 300, isDark, fileName, fontScale)
+    }
+
+    /** Tabs whose id starts with [UNLOADED] are drawn as unloaded. */
+    private fun captureChips(chips: List<Tab>, widthDp: Int, isDark: Boolean, fileName: String, fontScale: Float) {
         val coil = CoilIdleTracker.install(composeRule.activity)
         try {
             composeRule.setContent {
@@ -135,7 +151,7 @@ class FestiveWiredPreviewTest {
                     JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                         CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
                             Row(
-                                Modifier.width(300.dp).height(60.dp).prostoSkyBackground(isDark = isDark),
+                                Modifier.width(widthDp.dp).height(60.dp).prostoSkyBackground(isDark = isDark),
                                 horizontalArrangement = Arrangement.SpaceEvenly,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -143,6 +159,7 @@ class FestiveWiredPreviewTest {
                                     InactiveTabButton(
                                         tab = tab,
                                         isDark = isDark,
+                                        isLoaded = !tab.id.startsWith(UNLOADED),
                                         onClick = {},
                                         onClose = {},
                                         modifier = Modifier.festiveOrnament(i, tab.id),
@@ -156,7 +173,7 @@ class FestiveWiredPreviewTest {
             composeRule.waitForIdle()
             coil.awaitIdle()
             val px = composeRule.activity.resources.displayMetrics.density
-            composeRule.capturePreview(fileName, cropWidthPx = (300 * px).toInt(), cropHeightPx = (60 * px).toInt())
+            composeRule.capturePreview(fileName, cropWidthPx = (widthDp * px).toInt(), cropHeightPx = (60 * px).toInt())
         } finally {
             CoilIdleTracker.uninstall()
         }
@@ -170,6 +187,53 @@ class FestiveWiredPreviewTest {
 
     @Test
     fun chipShapesDarkLargeFont() = captureChipShapes(true, "festive_chip_shapes_dark_font13.png", fontScale = 1.3f)
+
+    private fun iconFile(name: String, width: Int, height: Int, draw: Canvas.() -> Unit): String {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).draw()
+        val file = File(composeRule.activity.cacheDir, "$name.png")
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return file.absolutePath
+    }
+
+    /**
+     * PRO-250: white, wide, dark and opaque-white-with-a-logo icons, then the white and wide ones
+     * unloaded. Only the first and the fifth get the slate backdrop.
+     */
+    private fun captureIconKinds(isDark: Boolean, fileName: String, fontScale: Float = 1f) {
+        fun paint(argb: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb }
+        val white =
+            iconFile("white", 64, 64) {
+                drawCircle(32f, 32f, 32f, paint(Color.WHITE))
+                val hole = paint(Color.TRANSPARENT).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
+                drawCircle(32f, 28f, 16f, hole)
+                drawRect(24f, 36f, 40f, 64f, hole)
+            }
+        val wide =
+            iconFile("wide", 96, 48) {
+                drawColor(0xFF1E88E5.toInt())
+                drawCircle(48f, 24f, 16f, paint(Color.YELLOW))
+            }
+        val dark = iconFile("dark", 64, 64) { drawCircle(32f, 32f, 28f, paint(0xFF202020.toInt())) }
+        val logoOnWhite =
+            iconFile("logo_on_white", 64, 64) {
+                drawColor(Color.WHITE)
+                drawRect(16f, 16f, 48f, 48f, paint(0xFF202020.toInt()))
+            }
+        val icons = listOf("a" to white, "b" to wide, "c" to dark, "d" to logoOnWhite, "$UNLOADED-a" to white, "$UNLOADED-b" to wide)
+        val chips = icons.map { (id, path) -> Tab(id = id, title = "Site", url = "https://$id.example", faviconUrl = path) }
+        captureChips(chips, 300, isDark, fileName, fontScale)
+    }
+
+    @Test
+    fun iconKindsLight() = captureIconKinds(false, "festive_icon_kinds_light.png")
+
+    @Test
+    fun iconKindsDark() = captureIconKinds(true, "festive_icon_kinds_dark.png")
+
+    @Test
+    fun iconKindsDarkLargeFont() = captureIconKinds(true, "festive_icon_kinds_dark_font13.png", fontScale = 1.3f)
+
 
     private val home =
         BrowserUiState(
