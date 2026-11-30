@@ -8,6 +8,14 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-11-30 — 5 tickets, none returned: PRO-250 Sonnet 281k/18 turns (fix-up: white check ran only
+  in `onSuccess`) + review 114k; PRO-260 155k/13; PRO-246 105k/8; PRO-253 Haiku 143k/13; PRO-261
+  755k/24 at effort high (user's request; fix-up for 2 weak tests, a second agent 74k for a Lint
+  error `--changed` missed, PRO-268) + review 205k at effort high; device 213k (8 checks), 43k
+  (blocked: animator scale 0.5, ticket required 1), 103k (5 checks); orchestrator 850k/37.
+  A check that opens an external link reached the user's own install (PRO-267). Linear's free issue
+  limit stopped issue filing. For the architect: preconditions on user phone settings and exact UI
+  labels ("New tab" vs "New Tab") need to be read from the phone or code.
 - 2026-11-28 — 4 tickets, none returned: PRO-240 Sonnet 189k/15 turns; PRO-244 Sonnet 526k/21 (1 fix-up:
   review found per-draw allocations, user asked for a round icon); PRO-242 Haiku 104k/11; PRO-245
   Sonnet 284k/15; reviewer 62k; orchestrator 503k/22. A mock the user judges gates its wiring ticket:
