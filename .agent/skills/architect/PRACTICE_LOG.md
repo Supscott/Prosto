@@ -6,6 +6,18 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-11-30: agents had no effort of their own and the orchestrator runs at medium. In the 10 tickets of
+  2026-11-27/28, 3 needed fix-ups; 2 were subtle and found in review (PRO-226 late request, PRO-244 per-draw
+  allocations). The user asked for effort by difficulty → step 4 *Effort*, the ticket template field,
+  orchestrate step 2, and `effort: high` for `prosto-reviewer`. First ticket at high: PRO-261, 755k/24 turns,
+  still a fix-up (2 weak tests) and a Lint fix by a second agent; its review at high cost 205k (PRO-250's
+  review: 114k, effort not logged). Different tickets, so this does not compare the levels: keep logging
+  cost and fix-ups per effort.
+- 2026-11-30: results of PRO-250/261/260/246/253: none returned, fix-ups on PRO-250 and PRO-261. PRO-250's
+  notes put the white-icon check only in `onSuccess`, which missed the theme being turned on after the icon
+  had loaded. Three device checks were wrong: animator scale 1 (the phone has 0.5; run blocked), "New tab"
+  (the label is "New Tab"), and an external link that reached the user's own install (PRO-267) → step 6
+  device-check rule.
 - 2026-11-30: PRO-250/261/260/246/253 (804k, 22 turns, measured before handoff; 12 issues became 5 tickets).
   PRO-265 showed only in the release install. Its media code matched v0.15.0 and the setting it needs is off
   by default, so the debug retry may have had it off. The release app was in the foreground, so the debug

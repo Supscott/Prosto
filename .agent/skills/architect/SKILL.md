@@ -48,8 +48,9 @@ A ticket is the unit the orchestrator gives to **one fresh agent**. Rules:
 - **Wide refactors**: expand → migrate in batches (each blocked by the expand) → contract (blocked by every batch). Move-only splits go to `refactor-mover` with a written plan.
 - **Dependencies** are native Linear relations (`blockedBy`), never prose only. A ticket built on another's new API names that API.
 - **Agent and model** per ticket: `prosto-coder` Sonnet for Kotlin/Compose, `prosto-coder` Haiku for shell/Python harness, `refactor-mover` for moves.
+- **Effort** per ticket: `high` when the hard part is state over time (interruptible animations, races, cancellation) or the WebView/Activity lifecycle; `medium` for everything else. File count alone is not a reason for `high`.
 
-Present the breakdown as a numbered list: title, blocked by, what it delivers, agent/model, rough size. Check that every issue taken in step 1 appears in it (PRO-233 was dropped once). Ask whether granularity and edges are right; iterate until the user approves.
+Present the breakdown as a numbered list: title, blocked by, what it delivers, agent/model/effort, rough size. Check that every issue taken in step 1 appears in it (PRO-233 was dropped once). Ask whether granularity and edges are right; iterate until the user approves.
 
 ## 5. Write the spec (Linear Document)
 Scale to the work: a single bug or harness fix needs no document, only the ticket. A feature or a group of linked tickets gets one document: `save_document(title, issue=<parent>)`, or `team="PRO"` without a parent. Template:
@@ -76,7 +77,7 @@ Spec: <document link, if any>
 ## Device checks       — `<action> → <expected>`; "user check" for motion; "none" if not UI
 
 +++ Agent notes
-Base commit: <hash> (<subject>)   Agent: prosto-coder, model sonnet|haiku   Mock first: yes|no
+Base commit: <hash> (<subject>)   Agent: prosto-coder, model sonnet|haiku, effort medium|high   Mock first: yes|no
 Where to look: <files, functions, line ranges, APIs to reuse, closest component to compare with>
 Design: <decisions>. Host files that take only a call line: <...>. The real trigger of each event: <...>
 UI: <edge-case layout, what the dim covers, colours in both themes>
@@ -88,6 +89,7 @@ Uncommitted user changes to pass on: <files, or none>
 ```
 - **Device checks** are written for `prosto-device`, which runs them literally and judges nothing:
   - `<action> → <expected>` with a state or number it can read (bounds, fps, logs, the active tab, page JS) or one still `shot`; say whether `smoke.sh` is needed (Activity, intent, tab or WebView-attachment changes) and, for time-based behaviour, which `shared_prefs` file and value to age.
+  - Read exact UI labels from the string resources. Read the phone settings a check depends on (animator scale, battery saver) from the phone; if it is missing, write what to do for each value. Never have a check tap something that opens an external link: it can open the user's own install (PRO-267). Cover the intent with a unit test, or make it a user check.
   - Motion and animation, edge gestures (LESSONS #12) and anything only a hand can feel are "user check": the user does them (injected touches never reproduce edge-gesture timing, PRO-212).
   - A harness tool that drives the phone gets one real run as a check (PRO-218 passed its tests but captured nothing).
   - Unknown runtime caller (who calls a WebView callback?): make a probe ticket first: a temporary `Log.d(TAG, "x", Throwable())` on a branch, a device check that reads the log, then the branch is dropped.

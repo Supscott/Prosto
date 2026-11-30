@@ -19,13 +19,13 @@ Living skill: when a session finds a better practice (measured with `tools/agent
 - `git status`: uncommitted changes not named in a ticket → ask the user before starting. Run `adb devices`; if the phone is missing, say so now.
 
 ## 2. Dispatch
-- Agent type and model come from the notes. **At most 2 Gradle agents** at a time (builds queue on the Gradle lock); a harness agent without Gradle can be a third.
+- Agent type, model and effort come from the notes: always pass `effort` to the Agent tool for a coding agent (`prosto-coder`, `refactor-mover`), `medium` when the notes name none. A fresh fix-up agent gets the ticket's effort. `prosto-reviewer` sets its own (`high`): pass none. **At most 2 Gradle agents** at a time (builds queue on the Gradle lock); a harness agent without Gradle can be a third.
 - **One shared test run**: coding agents run only their own new/edited tests (`GRADLE_TIMEOUT=600`), previews and invariants, then `verify.sh --changed`, then commit. You run `verify.sh --all` once after the last merge. An agent build idling at 0% CPU while others wait: kill its test JVM.
 - **Fresh agent per ticket**; SendMessage only for a short fix-up of the agent's own work. A mock ticket stops at the PNGs; its wiring ticket is a new agent.
 - When a ticket merges, its dependents become startable: dispatch them from the new `main`.
 - A mechanical step over many files: the notes may allow one reviewed script (per-file Edits cost PRO-121 308 calls).
 
-## 3. Brief (`isolation: "worktree"`, `run_in_background: true`; `subagent_type` and `model` from the notes)
+## 3. Brief (`isolation: "worktree"`, `run_in_background: true`; `subagent_type`, `model` and `effort` from the notes)
 Standing rules live in `.claude/agents/<agent>.md`; the brief carries only the ticket.
 ```
 Implement Linear PRO-NN. Base commit after `git merge --ff-only main`: <hash> (<subject>).

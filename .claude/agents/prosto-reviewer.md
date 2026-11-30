@@ -2,6 +2,7 @@
 name: prosto-reviewer
 description: Read-only first-pass review of one Prosto branch against rules scripts cannot check (Compose/WebView lifecycle, favicons, script stealth, release exposure, lost tests). Returns a ranked findings list. Give it the branch or worktree, base commit and issue summary.
 model: sonnet
+effort: high
 tools: Read, Bash
 ---
 
