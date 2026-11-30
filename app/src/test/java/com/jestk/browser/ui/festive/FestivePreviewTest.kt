@@ -26,6 +26,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -81,8 +84,19 @@ class FestivePreviewTest {
 
     @Composable
     private fun Favicon(letter: String, color: Color) {
+        val fontSize = with(LocalDensity.current) { 11.dp.toSp() }
         Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(color), contentAlignment = Alignment.Center) {
-            Text(letter, color = Color.White, fontSize = with(LocalDensity.current) { 11.dp.toSp() }, maxLines = 1)
+            Text(
+                letter,
+                color = Color.White,
+                fontSize = fontSize,
+                lineHeight = fontSize,
+                maxLines = 1,
+                style = TextStyle(
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+                ),
+            )
         }
     }
 
@@ -145,9 +159,13 @@ class FestivePreviewTest {
     private fun ComponentsSheet(isDark: Boolean) {
         val card = if (isDark) Color(0xFF171D1C) else Color.White
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (i in 0 until 7) {
-                    OrnamentBall(i, isDark = isDark) { Favicon("ABCDEFG"[i].toString(), faviconColors[i % 4]) }
+            Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                (0 until 7).chunked(4).forEach { rowIndices ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (i in rowIndices) {
+                            OrnamentBall(i, isDark = isDark) { Favicon("ABCDEFG"[i].toString(), faviconColors[i % 4]) }
+                        }
+                    }
                 }
             }
             val clock = remember { mutableLongStateOf(garlandTime) }
@@ -182,8 +200,8 @@ class FestivePreviewTest {
     fun homeDark() = capture(360, 480, true, "festive_home_dark.png") { StandInHome(true) }
 
     @Test
-    fun componentsLight() = capture(190, 290, false, "festive_components_light.png", scale = 2f) { ComponentsSheet(false) }
+    fun componentsLight() = capture(190, 330, false, "festive_components_light.png", scale = 2f) { ComponentsSheet(false) }
 
     @Test
-    fun componentsDark() = capture(190, 290, true, "festive_components_dark.png", scale = 2f) { ComponentsSheet(true) }
+    fun componentsDark() = capture(190, 330, true, "festive_components_dark.png", scale = 2f) { ComponentsSheet(true) }
 }
