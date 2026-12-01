@@ -8,6 +8,9 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-01 — PRO-295/296/297, Haiku coders in parallel: 134k/11, 103k/8, 229k/20 turns (one 1-line
+  fix-up in 297: arguments shifted away before `gradle_lock`). Device agent 148k, orchestrator
+  Sonnet ~290k/15 turns at the report. All merged; PRO-295 waits on a phone recheck (locked).
 - 2026-12-01 — the architect now launches without asking and cannot open a second orchestrator → step 8
   takes newly startable tickets before the report. Not yet tried.
 - 2026-12-01 — 7 tickets, no fix-ups, none returned: orchestrator Sonnet 501k/27 turns (at report
