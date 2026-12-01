@@ -12,7 +12,9 @@ changed. Newest first. Prune entries whose rule is settled or replaced. Keep und
   Robolectric probe for exact dp, then the user canceled it: no phone to reproduce it on → step 1 rule on
   unproven findings. `sync` did not say why it left fresh inbox notes, so it ran 3 extra times → its message
   now gives the reason. zsh does not split `$VAR` into words, so a command kept in a variable failed 10
-  times with nothing changed: use a shell function.
+  times with nothing changed: use a shell function. The user rejected "user check" for PRO-287's still
+  look: the agent checks still screens, the user checks motion → step 6 device-check rule; PRO-291 and
+  PRO-293 changed the same way.
 - 2026-11-30: results of PRO-267/268/266/269/272/276/271/263: all Done, none returned, one fix-up (PRO-276:
   its tests did not check the dock wiring). PRO-267 (5 issues in one Haiku ticket) cost 527k/25 turns; the
   other two Haiku tickets cost 98k and 122k. PRO-276's check did not name the theme to load GitHub in, and
@@ -54,8 +56,6 @@ changed. Newest first. Prune entries whose rule is settled or replaced. Keep und
   comparable single features 356–814k → split over ~25 files even after a mock. Two items of
   PRO-177 were already on main; the agent found out only after reading the code → `git log -S`
   before writing a ticket.
-- 2026-11-20 — PRO-83 (new prompt card, 519k): three visual fixes after the agent → mock first for
-  new visual components; edge-case layout in the notes.
 - 2026-11-19 — PRO-75 incognito (35 files, one agent): 79 turns/2008k; the design assumed
   `ProfileStore.deleteProfile` worked on a loaded profile, which it refuses → check platform API
   contracts before deciding; split over ~25 files.
