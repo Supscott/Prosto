@@ -5,6 +5,7 @@
   <img src="assets/banner-new-year.png" alt="Prosto, a browser for Android, with the New Year theme: your tabs always in sight. One-handed, fast, private." width="800" />
 
 [![Download APK](https://img.shields.io/badge/Download-prosto.apk-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk)
+[![Add to Obtainium](https://img.shields.io/badge/Add_to-Obtainium-6438B5?style=for-the-badge&logo=obtainium&logoColor=white)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Supscott/Prosto)
 [![Buy me a coffee: support indie dev](https://img.shields.io/badge/Buy_me_a_coffee-Support_indie_dev-087E78?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/jestk)
 
 [![Release](https://img.shields.io/github/v/release/Supscott/Prosto?style=flat-square&color=2563EB&label=Release)](https://github.com/Supscott/Prosto/releases)
@@ -87,6 +88,7 @@
 | Source         | Link                                                                                 | Notes                                                                                                                       |
 | -------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | GitHub release | [prosto.apk](https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk) | Android 8.0+ (API 26+). All versions and checksums are on the [Releases page](https://github.com/Supscott/Prosto/releases). |
+| Obtainium      | [Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Supscott/Prosto) | Installs Prosto and its updates from GitHub Releases.                                                                       |
 | Google Play    | Closed test, [sign up below](#join-the-closed-test)                                  | Not public yet.                                                                                                             |
 | Source         | [Build from source](#build-from-source)                                              | No Rust needed.                                                                                                             |
 
