@@ -163,10 +163,20 @@ else
     echo "==> node not found: skipping the scriptlet bundle check"
 fi
 
-# Gradle output is long; the summary below lists totals and failures, so keep only its tail.
+# Runs "$@" with stdout and stderr captured. Prints nothing when it passes; when it fails, prints the
+# last 40 lines of its output. Returns the command's own exit code (PRO-288).
+quiet_unless_failed() {
+    local out="" rc=0
+    out=$("$@" 2>&1) || rc=$?
+    if (( rc != 0 )); then
+        printf '%s\n' "$out" | tail -40
+    fi
+    return "$rc"
+}
+
+# Gradle output stays quiet on a pass; test_summary.py prints the totals and failures from the XML.
 started=$(date +%s)
 status=0
-# pipefail makes the function return the Gradle status, not tail's.
 # shellcheck source=tools/gradle_lock.sh
 source "$ROOT/tools/gradle_lock.sh"
 gradle_lock "$@"
@@ -176,7 +186,7 @@ LOW_MEM_ARGS=()
 if [[ "${LOW_MEM:-}" == "1" ]]; then
   LOW_MEM_ARGS=(-Pkotlin.compiler.execution.strategy=in-process -Pkotlin.daemon.jvmargs=-Xmx3g --max-workers=2)
 fi
-run_tests() { run_with_timeout ./gradlew -q testDebugUnitTest ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"} "$@" 2>&1 | tail -40; }
+run_tests() { quiet_unless_failed run_with_timeout ./gradlew -q testDebugUnitTest ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"} "$@"; }
 
 test_args=()
 case "${1:-}" in
@@ -239,7 +249,7 @@ case "${1:-}" in
     --changed) lint_why="$(changed_lint_reason)" ;;
 esac
 if [[ -n "$lint_why" ]]; then
-    run_lint() { run_with_timeout ./gradlew -q :app:lintDebug ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"} 2>&1 | tail -40; }
+    run_lint() { quiet_unless_failed run_with_timeout ./gradlew -q :app:lintDebug ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"}; }
     echo "==> Running Android Lint ($lint_why)..."
     lint_status=0
     run_lint || lint_status=$?
