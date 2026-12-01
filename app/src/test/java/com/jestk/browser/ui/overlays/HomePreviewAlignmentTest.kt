@@ -1,10 +1,16 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -19,6 +25,7 @@ import androidx.compose.ui.unit.height
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.festive.FestiveState
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.theme.JestkBrowserTheme
@@ -83,6 +90,52 @@ class HomePreviewAlignmentTest {
         val textHeight = layouts.single().multiParagraph.height
         assertThat(textHeight).isGreaterThan(0f)
         assertThat(title.size.height.toFloat()).isAtLeast(textHeight)
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h480dp")
+    fun wideScreen_fillsASlotTallerThanTheScaledScreen() {
+        rule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                Box(Modifier.size(120.dp, 175.dp).testTag("slot")) {
+                    HomePreview(uiState = BrowserUiState(), workspaceId = BrowserUiState().activeWorkspaceId)
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        // Pixels, not dp: the page node lives under the miniature's scaled density.
+        val slot = rule.onNodeWithTag("slot").fetchSemanticsNode().boundsInRoot
+        val page = rule.onNodeWithTag("home_preview_page", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val oneDp = rule.activity.resources.displayMetrics.density
+        assertThat(page.bottom).isWithin(oneDp).of(slot.bottom)
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h480dp-xhdpi")
+    fun wideScreen_rendersTallSlotPreview() {
+        val state = BrowserUiState(
+            blockedAdsCount = 14L,
+            blockedTrackersCount = 1200L,
+            favorites = listOf(FavoriteItem(1, "Google", "https://google.com")),
+        )
+        renderComposePreview("home_preview_tall_slot.png", width = 816, height = 382) {
+            Row(
+                modifier = Modifier.fillMaxSize().background(Color.Magenta).padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(ThemeMode.LIGHT to 1f, ThemeMode.DARK to 1f, ThemeMode.LIGHT to 1.3f).forEach { (theme, font) ->
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(density.density, font)) {
+                        JestkBrowserTheme(themeMode = theme) {
+                            Box(Modifier.size(120.dp, 175.dp)) {
+                                HomePreview(uiState = state, workspaceId = state.activeWorkspaceId)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Test

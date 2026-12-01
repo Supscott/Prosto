@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.views.HomeScreen
 
@@ -79,12 +80,19 @@ fun HomePreview(
         CompositionLocalProvider(
             LocalDensity provides Density(baseDensity.density * fitScale, baseDensity.fontScale),
         ) {
+            // On wide screens the scaled screen is shorter than the slot, so the page grows to fill it.
+            val slotHeightDp = if (constraints.hasBoundedHeight) {
+                with(LocalDensity.current) { constraints.maxHeight.toDp() }
+            } else {
+                screenHeightDp
+            }
             // Top-aligned: on screens taller than the slot the bottom is cropped, never the top.
             // A bare requiredSize larger than the slot would be centred and cut off the header.
             Box(
                 modifier = Modifier
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .size(screenWidthDp, screenHeightDp),
+                    .size(screenWidthDp, maxOf(screenHeightDp, slotHeightDp))
+                    .testTag("home_preview_page"),
             ) {
                 HomeScreen(
                     uiState = previewState,
