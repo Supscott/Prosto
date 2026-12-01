@@ -21,7 +21,6 @@
     <string name="open_in_new_tab">Открыть в новой вкладке</string>
     <string name="open_in_background">Открыть в фоне</string>
     <string name="copy_link_url">Скопировать URL</string>
-    <string name="tab_opened_in_background">Вкладка открыта в фоне</string>
     <string name="url_copied">URL скопирован в буфер обмена</string>
     <string name="tab_closed">Вкладка закрыта</string>
     <string name="last_tab_pill">Последняя вкладка: %1$s</string>

@@ -2,9 +2,7 @@ package com.jestk.browser.ui.overlays
 
 import android.content.Context
 import android.net.Uri
-import android.widget.Toast
 import com.jestk.browser.util.ClipboardHelper
-import com.jestk.browser.util.UrlSecurityUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,7 +97,6 @@ fun LinkContextMenuContent(
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
 
-    val tabOpenedInBackgroundMessage = stringResource(R.string.tab_opened_in_background)
     val urlCopiedMessage = stringResource(R.string.url_copied)
 
     val textColor = if (isDark) DarkOnSurface else ProstoDarkText
@@ -206,13 +203,6 @@ fun LinkContextMenuContent(
             onClick = {
                 onEvent(BrowserUiEvent.DismissLinkContextMenu)
                 onEvent(BrowserUiEvent.OpenTabInBackground(url))
-                if (!UrlSecurityUtils.isHttpUrl(url)) {
-                    Toast.makeText(
-                        context,
-                        tabOpenedInBackgroundMessage,
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
             },
         )
 
