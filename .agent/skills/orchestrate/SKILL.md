@@ -35,7 +35,7 @@ Implement PRO-NN. Base commit after `git merge --ff-only main`: <hash> (<subject
 <"Files changed since the notes' base commit by blockers: <commits>", if any>
 Report in ≤ 15 lines: commits, tests run, platform assumptions, findings.
 ```
-Do not paraphrase or extend the design; paste it.
+Do not paraphrase or extend the design; paste it, except the notes' `Base commit:` line (the header names the base).
 
 ## 4. Review and merge each branch as it finishes
 1. Kotlin branch over ~100 changed lines: run `prosto-reviewer` (worktree, base commit, ticket summary); confirm each finding against the diff before acting.

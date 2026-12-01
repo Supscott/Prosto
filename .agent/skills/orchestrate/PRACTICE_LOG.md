@@ -8,6 +8,11 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-01 — 7 tickets, no fix-ups, none returned: orchestrator Sonnet 501k/27 turns (at report
+  time); PRO-291 95k/9; PRO-283 222k/19; PRO-287 251k/12 + review 103k (no bugs); PRO-286 126k/12;
+  Haiku PRO-293 88k/7, PRO-282 154k/16, PRO-288 156k/16; device 7 checks 71k, 3 checks 103k. Two
+  Haiku agents reported a base mismatch (pasted notes kept an older `Base commit:`) → step 3.
+  Post-merge `verify.sh --changed` on main ran only core tests (PRO-297).
 - 2026-11-30 (second run) — 8 tickets, none returned: PRO-267 Haiku 527k/25 turns; PRO-268 Haiku
   98k/9; PRO-266 179k/10; PRO-269 125k/10; PRO-272 295k/21; PRO-276 364k/15 + review 95k (fix-up:
   preview tests asserted nothing about the dock wiring); PRO-271 Haiku 122k/11; PRO-263 148k/10;
