@@ -8,6 +8,8 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-01 — the architect now launches without asking and cannot open a second orchestrator → step 8
+  takes newly startable tickets before the report. Not yet tried.
 - 2026-12-01 — 7 tickets, no fix-ups, none returned: orchestrator Sonnet 501k/27 turns (at report
   time); PRO-291 95k/9; PRO-283 222k/19; PRO-287 251k/12 + review 103k (no bugs); PRO-286 126k/12;
   Haiku PRO-293 88k/7, PRO-282 154k/16, PRO-288 156k/16; device 7 checks 71k, 3 checks 103k. Two

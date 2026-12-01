@@ -64,6 +64,7 @@ One call, with the question and the evidence (diff lines, agent report, device r
 - At the end run `tracker.py sync`; fix the `PROBLEM` lines for your tickets and list the others in the final report.
 
 ## 8. Measure and improve
+- First run `tracker.py list --project app --startable`: the architect cannot open a second orchestrator, so take any ticket that became *Ready* meanwhile (from step 1) before your report.
 - `python3 tools/agent_cost.py <transcript>` for each agent and for your own transcript (newest `~/.claude/projects/-Users-ilya-CODING-prosto-browser-browser/*.jsonl`).
 - Log per ticket: cost, turns, fix-ups, returned or not. A ticket that blew its size or needed fix-ups is evidence for the architect's log too.
 - Finish with the retrospective from `AGENTS.md`; harness fixes become *Todo* issues with `harness`.

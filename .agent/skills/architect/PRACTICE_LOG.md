@@ -6,6 +6,10 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-01: the user wants the architect fully automatic: no questions in the session, no approval of the
+  list, breakdown or launch → questions go into the issue with three options and a free answer (label
+  `user`); the launch is immediate; everything is committed first (the user: a file left uncommitted would
+  stop the orchestrator), their changes as `wip:`. Not yet tried in a real session.
 - 2026-12-01: PRO-291/283/287/286/282/288/293 (810k, 17 turns, measured before handoff; 10 Todo + 2 inbox
   notes → 7 Ready, 1 duplicate, 1 canceled, 3 left in Todo). PRO-284's main claim was false: `device.sh`
   reaches only the debug app's WebView socket (one read-only adb call showed it). PRO-285 got a throwaway
