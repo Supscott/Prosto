@@ -27,6 +27,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 
 ## 1. Read the input
 - Run `tracker.py sync` first: it numbers the notes the user wrote in `inbox/` and reports problems.
+- Skip an issue that must wait: a `due` date that starts the work later, a release first, or a public action (a PR to another project, a push) the user has not approved. Name it in the report.
 - The user's issue ids if given. Otherwise take every `tracker.py list --project app --status Todo`: answered `user` issues first, then `needs-spec`, then priority, then `verif` before unverified.
 - A `user` issue is answered when a box is ticked, text follows «Свой вариант:», or the user wrote the answer elsewhere in it. Answered: move the decision into the description, add a log entry, delete `## Вопрос`, `labels-=user`. Unanswered: skip it.
 - Read each taken issue's file whole (several Reads in one message). The orchestrator's question is in `## Log`.

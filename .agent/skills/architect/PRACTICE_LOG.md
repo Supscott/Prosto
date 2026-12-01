@@ -6,6 +6,11 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-01 (second run): the first fully automatic session: 8 Todo, 22 turns/357k. 3 harness tickets
+  Ready (PRO-298 merged into PRO-295, same files), 1 question in PRO-294, 3 skipped because they must
+  wait (PRO-281 due 2027-01-11, PRO-290 the release on 2026-12-04, PRO-292 a public PR after it). Step 1
+  said "take every Todo" → added the rule to skip issues that must wait. PRO-295's "suspected race" was
+  traced to its real cause by reading `device_record.py` (frame times follow the wall clock).
 - 2026-12-01: the user wants the architect fully automatic: no questions in the session, no approval of the
   list, breakdown or launch → questions go into the issue with three options and a free answer (label
   `user`); the launch is immediate; everything is committed first (the user: a file left uncommitted would
