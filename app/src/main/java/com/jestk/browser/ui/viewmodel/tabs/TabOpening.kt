@@ -2,6 +2,7 @@ package com.jestk.browser.ui.viewmodel.tabs
 
 import android.util.Log
 import com.jestk.browser.domain.model.OverlayType
+import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.IncognitoProfile
@@ -143,6 +144,7 @@ internal class TabOpening(
                 isMenuExpanded = false,
                 isSearchEngineSwitcherEditExpanded = false,
                 externalAppPrompt = null,
+                activeScreen = ScreenType.NONE,
                 activeOverlay = if (isHome) OverlayType.HOME else OverlayType.NONE,
                 linkContextMenuUrl = null,
                 selectedImageUrl = null,

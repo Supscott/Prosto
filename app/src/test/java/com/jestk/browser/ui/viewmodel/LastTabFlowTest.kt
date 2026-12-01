@@ -9,6 +9,7 @@ import com.jestk.browser.data.repository.FavoriteRepositoryImpl
 import com.jestk.browser.data.repository.HistoryRepositoryImpl
 import com.jestk.browser.data.repository.SettingsRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
+import com.jestk.browser.domain.model.ScreenType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -81,6 +82,20 @@ class LastTabFlowTest {
         assertThat(prompt?.previousTabId).isEqualTo(siteId)
         assertThat(state.activeTabId).isEqualTo(prompt?.newTabId)
         assertThat(state.activeTab?.isHomeTab).isTrue()
+    }
+
+    @Test
+    fun longAbsence_closesSettings() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        openSite()
+        viewModel.onEvent(BrowserUiEvent.OpenSettings)
+        advanceUntilIdle()
+        assertThat(state.activeScreen).isEqualTo(ScreenType.SETTINGS)
+
+        returnAfterLongAbsence()
+
+        assertThat(state.activeTab?.isHomeTab).isTrue()
+        assertThat(state.activeScreen).isEqualTo(ScreenType.NONE)
     }
 
     @Test

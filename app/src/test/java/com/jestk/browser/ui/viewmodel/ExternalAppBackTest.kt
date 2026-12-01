@@ -9,6 +9,7 @@ import com.jestk.browser.data.repository.FavoriteRepositoryImpl
 import com.jestk.browser.data.repository.HistoryRepositoryImpl
 import com.jestk.browser.data.repository.SettingsRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
+import com.jestk.browser.domain.model.ScreenType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -85,6 +86,41 @@ class ExternalAppBackTest {
         assertThat(state.tabs.map { it.id }).doesNotContain(externalTabId)
         assertThat(state.tabs).hasSize(tabCountBefore - 1)
         assertThat(state.externalAppTabIds).doesNotContain(externalTabId)
+    }
+
+    @Test
+    fun externalLink_closesSettingsAndDownloads() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        listOf(BrowserUiEvent.OpenSettings, BrowserUiEvent.OpenDownloads).forEach { openScreen ->
+            viewModel.onEvent(openScreen)
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.value.activeScreen).isNotEqualTo(ScreenType.NONE)
+            val previousTabId = viewModel.uiState.value.activeTabId
+            val url = "https://${previousTabId}.example.com"
+
+            viewModel.onEvent(BrowserUiEvent.OpenNewTab(url, openedByExternalApp = true))
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertThat(state.activeTabId).isNotEqualTo(previousTabId)
+            assertThat(state.activeTab?.url).isEqualTo(url)
+            assertThat(state.activeScreen).isEqualTo(ScreenType.NONE)
+        }
+    }
+
+    @Test
+    fun backgroundTab_keepsSettingsOpen() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        viewModel.onEvent(BrowserUiEvent.OpenSettings)
+        advanceUntilIdle()
+        val tabCountBefore = viewModel.uiState.value.tabs.size
+
+        viewModel.onEvent(BrowserUiEvent.OpenTabInBackground("https://link.example.com"))
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.tabs).hasSize(tabCountBefore + 1)
+        assertThat(state.activeScreen).isEqualTo(ScreenType.SETTINGS)
     }
 
     @Test
