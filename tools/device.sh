@@ -77,7 +77,8 @@
 #                                   by default and persists across restarts); turn it back on with "on"
 #   tools/device.sh log [-i] <regex> [n]  last n (default 20) logcat lines matching regex (-i: ignore case)
 #   tools/device.sh clearlog        clear logcat
-#   tools/device.sh shot [name]     screenshot, downscaled to 540px wide; prints the PNG path
+#   tools/device.sh shot [name]     screenshot, downscaled to 540px wide; prints the PNG path. name: letters,
+#                                   digits, . _ - only, not starting with - or . (PRO-298); default "shot"
 #   tools/device.sh record <ms> -- <subcommand> [args]
 #                                   screen recording (screenrecord, 540px wide) while the subcommand runs, for
 #                                   animations of 200-300 ms that shot is too slow for. Frames are taken around
@@ -767,8 +768,13 @@ case "$cmd" in
         adb logcat -c
         ;;
     shot)
+        shot_name="${1-shot}"
+        # A plain file name only (PRO-298): no option-like, path or hidden names.
+        if [[ ! "$shot_name" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]]; then
+            die "usage: device.sh shot [name]: name is letters, digits, . _ - (not starting with - or .), got '$shot_name'"
+        fi
         mkdir -p "$SHOT_DIR"
-        out="$SHOT_DIR/${1:-shot}.png"
+        out="$SHOT_DIR/$shot_name.png"
         adb exec-out screencap -p >"$out"
         sips --resampleWidth 540 "$out" >/dev/null 2>&1 || true
         echo "$out"

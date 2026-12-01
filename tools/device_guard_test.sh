@@ -48,6 +48,8 @@ case "$c" in
         fg="$(cat "$F/fg" 2>/dev/null || true)"
         if [[ -n "$fg" ]]; then echo "  topResumedActivity=ActivityRecord{1a2b u0 $fg/.ui.MainActivity t5}"; fi ;;
     "input keyevent KEYCODE_HOME") echo com.android.launcher >"$F/fg" ;;
+    "input keyevent KEYCODE_BACK")
+        if [[ -f "$F/back_delay" ]]; then sleep "$(cat "$F/back_delay")"; fi ;;
     "input swipe"*) if [[ -f "$F/swipe_fg" ]]; then cp "$F/swipe_fg" "$F/fg"; fi ;;
     "settings get global animator_duration_scale") cat_or_null "$F/settings/anim" ;;
     "settings get global low_power") echo 0 ;;
@@ -71,6 +73,8 @@ FAKE_ADB
 
 # The fake ffmpeg writes a PNG for a time inside the video (FAKE_VIDEO_DURATION seconds long). Past the
 # end it exits 0 and writes nothing, as the real one does (PRO-278). FAKE_FFMPEG_EMPTY writes 0 bytes.
+# FAKE_VIDEO_DURATION=short: the video ends 0.1 s after the first -ss it is asked for (the first frame),
+# so the result does not depend on how long the action took (PRO-295).
 cat >"$BIN/ffmpeg" <<'FAKE_FFMPEG'
 #!/usr/bin/env bash
 echo "$*" >>"$FAKE_DIR/ffmpeg.log"
@@ -82,7 +86,12 @@ for a in "$@"; do
     prev="$a"
     out="$a"
 done
-if awk -v a="$at" -v d="${FAKE_VIDEO_DURATION:-3.79}" 'BEGIN { exit !(a + 0 < d + 0) }'; then
+duration="${FAKE_VIDEO_DURATION:-3.79}"
+if [[ "$duration" == short ]]; then
+    if [[ ! -f "$FAKE_DIR/ffmpeg_first_ss" ]]; then echo "$at" >"$FAKE_DIR/ffmpeg_first_ss"; fi
+    duration="$(awk -v f="$(cat "$FAKE_DIR/ffmpeg_first_ss")" 'BEGIN { print f + 0.1 }')"
+fi
+if awk -v a="$at" -v d="$duration" 'BEGIN { exit !(a + 0 < d + 0) }'; then
     if [[ -n "${FAKE_FFMPEG_EMPTY:-}" ]]; then : >"$out"; else printf 'PNG' >"$out"; fi
 fi
 exit 0
@@ -191,16 +200,25 @@ fresh "" 30000
 run sleep
 check "sleep with nothing saved keeps its message at 30000" '[[ $RC -eq 0 && "$OUT" == *"nothing restored"* && -z "$ERR" ]]'
 
-# 9. record counts only frames that exist (PRO-278): a video 0.2 s long has no frames past 0.2 s.
+# 9. record counts only frames that exist (PRO-278): the fake video ends 0.1 s after its first frame, so
+# the result does not depend on the wall clock (PRO-295). The slow case has a 1 s action (KEYCODE_BACK).
+record_frame_checks() {
+    frames_out="$(printf '%s\n' "$OUT" | grep -c '\.png$')"
+    frames_on_disk="$(find "$T/shots" -name 'frame-*.png' -size +0c | wc -l | tr -d ' ')"
+    ffmpeg_calls="$(wc -l <"$FAKE/ffmpeg.log" | tr -d ' ')"
+    check "$1 lists the frames it counted" '[[ $RC -eq 0 && "$frames_out" -gt 0 && "$frames_out" -eq "$frames_on_disk" ]]'
+    check "$1 reports the same count" '[[ "$ERR" == *"record: $frames_on_disk frames extracted"* ]]'
+    check "$1 skipped frames past the end" '[[ "$ffmpeg_calls" -gt "$frames_on_disk" ]]'
+}
 fresh "com.android.launcher"
-VIDEO_S=0.2
+VIDEO_S=short
 run record 100 -- back
-frames_out="$(printf '%s\n' "$OUT" | grep -c '\.png$')"
-frames_on_disk="$(find "$T/shots" -name 'frame-*.png' -size +0c | wc -l | tr -d ' ')"
-ffmpeg_calls="$(wc -l <"$FAKE/ffmpeg.log" | tr -d ' ')"
-check "record lists the frames it counted" '[[ $RC -eq 0 && "$frames_out" -gt 0 && "$frames_out" -eq "$frames_on_disk" ]]'
-check "record reports the same count" '[[ "$ERR" == *"record: $frames_on_disk frames extracted"* ]]'
-check "record skipped frames past the end" '[[ "$ffmpeg_calls" -gt "$frames_on_disk" ]]'
+record_frame_checks "record"
+fresh "com.android.launcher"
+VIDEO_S=short
+printf '1\n' >"$FAKE/back_delay"
+run record 100 -- back
+record_frame_checks "record with a slow action"
 fresh "com.android.launcher"
 VIDEO_S=0.2
 FFMPEG_EMPTY=1
@@ -217,6 +235,20 @@ check "post-action block leaves no record folder" 'no_files -type d -name "recor
 check "post-action block deletes the file on the phone" '[[ ! -e "$FAKE/sdcard/prosto_rec.mp4" ]]'
 check "post-action block stops screenrecord" 'logged "pkill -INT screenrecord" && ! kill -0 "$(cat "$FAKE/rec.pid")" 2>/dev/null'
 check "post-action block runs no ffmpeg and no pull" '[[ ! -e "$FAKE/ffmpeg.log" ]] && ! logged "^pull "'
+
+# 14. shot takes only a plain file name (PRO-298): option-like or path names exit 1, write nothing.
+for bad_name in "--help" "-x" "a/b" "../x" "" ".hidden"; do
+    fresh ""
+    run shot "$bad_name"
+    check "shot rejects '$bad_name' with exit 1 and a usage line" '[[ $RC -eq 1 && "$ERR" == *"usage: device.sh shot"* ]]'
+    check "shot rejects '$bad_name' and writes no file" 'no_files -type f'
+done
+fresh ""
+run shot probe
+check "shot probe prints and writes the PNG" '[[ $RC -eq 0 && "$OUT" == *"/probe.png" && -s "$T/shots/probe.png" ]]'
+fresh ""
+run shot
+check "shot with no name writes shot.png" '[[ $RC -eq 0 && "$OUT" == *"/shot.png" && -s "$T/shots/shot.png" ]]'
 
 # 11. caller opens Settings on its main page: clear-task drops a left-open search screen (PRO-282).
 fresh ""
