@@ -20,7 +20,7 @@
 #   tools/device.sh perms reset [perm...]  revoke runtime permissions and clear their "don't ask again"
 #                                   flags (default CAMERA RECORD_AUDIO; names without android.permission.)
 #   tools/device.sh open <url>      open a link the way another app does (ACTION_VIEW)
-#   tools/device.sh caller          open Settings: a stand-in for "the app the link came from"
+#   tools/device.sh caller          open Settings on its main page: a stand-in for "the app the link came from"
 #   tools/device.sh back | home     press Back | Home
 #   tools/device.sh enter           press Enter (KEYCODE_ENTER), e.g. to submit a typed search
 #   tools/device.sh tap <x> <y>     tap at device pixels
@@ -140,7 +140,7 @@ require_device() {
 
 # Package of the resumed activity (prints nothing when the dump names none).
 foreground_package() {
-    adb shell dumpsys activity activities | grep -m1 -E "(topResumedActivity|ResumedActivity)" | sed -E 's/.* ([a-zA-Z0-9_.]+)\/.*/\1/'
+    adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity[=:] *ActivityRecord" | sed -E 's/.* ([a-zA-Z0-9_.]+)\/.*/\1/'
 }
 
 # Exits 5 with one BLOCKED line when the user's own install is in the foreground (PRO-267): a check
@@ -603,7 +603,8 @@ case "$cmd" in
         adb shell "am start -a android.intent.action.VIEW -d $(device_quote "$1") $PKG" >/dev/null
         ;;
     caller)
-        adb shell am start -a android.settings.SETTINGS >/dev/null
+        # --activity-clear-task drops a left-open Settings search screen (PRO-282).
+        adb shell am start --activity-clear-task -a android.settings.SETTINGS >/dev/null
         ;;
     back)
         adb shell input keyevent KEYCODE_BACK

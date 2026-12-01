@@ -44,6 +44,7 @@ esac
 c="$*"
 case "$c" in
     "dumpsys activity activities")
+        if [[ -f "$F/dump" ]]; then cat "$F/dump"; exit 0; fi
         fg="$(cat "$F/fg" 2>/dev/null || true)"
         if [[ -n "$fg" ]]; then echo "  topResumedActivity=ActivityRecord{1a2b u0 $fg/.ui.MainActivity t5}"; fi ;;
     "input keyevent KEYCODE_HOME") echo com.android.launcher >"$F/fg" ;;
@@ -216,6 +217,28 @@ check "post-action block leaves no record folder" 'no_files -type d -name "recor
 check "post-action block deletes the file on the phone" '[[ ! -e "$FAKE/sdcard/prosto_rec.mp4" ]]'
 check "post-action block stops screenrecord" 'logged "pkill -INT screenrecord" && ! kill -0 "$(cat "$FAKE/rec.pid")" 2>/dev/null'
 check "post-action block runs no ffmpeg and no pull" '[[ ! -e "$FAKE/ffmpeg.log" ]] && ! logged "^pull "'
+
+# 11. caller opens Settings on its main page: clear-task drops a left-open search screen (PRO-282).
+fresh ""
+run caller
+check "caller starts Settings with --activity-clear-task" '[[ $RC -eq 0 ]] && logged "am start --activity-clear-task -a android.settings.SETTINGS"'
+
+# 12. The foreground check skips a null line and reads the next one that names an activity (PRO-282).
+fresh ""
+printf '%s\n' "  mResumedActivity: null" "  mFocusedApp=ActivityRecord{9f u0 $MAIN/.ui.MainActivity t5}" \
+    "  ResumedActivity: ActivityRecord{1a2b u0 $MAIN/.ui.MainActivity t5}" >"$FAKE/dump"
+run top
+check "top skips a null line and prints the user's install" '[[ $RC -eq 0 && "$OUT" == "$MAIN" ]]'
+run back
+check "back exits 5 when the user's install is named after a null line" '[[ $RC -eq 5 ]] && no_input_sent'
+
+# 13. A dump that names no activity: the guard lets the command run, as before.
+fresh ""
+printf '%s\n' "  mResumedActivity: null" "  mFocusedApp: null" >"$FAKE/dump"
+run top
+check "top prints nothing and is not blocked when no line names an activity" '[[ $RC -ne 5 && "$ERR" != *BLOCKED* && -z "$OUT" ]]'
+run back
+check "back runs when no line names an activity" '[[ $RC -eq 0 ]] && logged "KEYCODE_BACK"'
 
 if [[ $fails -eq 0 ]]; then
     echo "==> device_guard: all checks passed"
