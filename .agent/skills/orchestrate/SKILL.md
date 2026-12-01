@@ -42,7 +42,7 @@ Do not paraphrase or extend the design; paste it, except the notes' `Base commit
 2. `git diff --stat main...<branch>`, then key files. Check against the ticket's acceptance criteria. Look for release exposure (debug code in `src/main`, BROWSABLE filters), missing failure paths, admitted leftovers, deleted tests (`git show <base>:<file> | grep -A1 @Test`).
 3. A finding inside the ticket's design → fix-up (SendMessage to the same agent if small, else a fresh agent with the finding). A finding that needs a design change → return the ticket (step 6).
 4. `git -C <worktree> rebase main`; resolve doc conflicts keeping both edits. Uncommitted user work in the same files: `git stash push -m <tag> -- <files>`, drop by tag after the merge.
-5. `git merge --ff-only <branch>`, then `rtk tools/verify.sh --changed` (rebases can break the 500-line cap or tests).
+5. `git merge --ff-only <branch>`, then `rtk tools/verify.sh --changed --base ORIG_HEAD` (rebases can break the 500-line cap or tests).
 6. After the last merge, with no agent running: `tools/worktrees.sh prune-merged --yes`, then `rtk tools/verify.sh --all` once.
 Your own edits: merge-conflict resolution only. Code fixes go to agents.
 Never `cd` into an agent's worktree: it becomes your primary directory, and pruning then skips it. Use `git -C <worktree>`.

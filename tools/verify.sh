@@ -5,10 +5,34 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-# Test classes added or edited on this branch (vs main) or in the working tree.
+# Arguments: one mode (--all, --changed, --ui; default: core set), with --changed optionally
+# --base <rev> and --dry-run. BASE is empty unless --base was given (PRO-297).
+ORIG_ARGS=("$@")
+MODE=""
+BASE=""
+DRY_RUN=0
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --all|--changed|--ui) MODE="$1" ;;
+        --dry-run) DRY_RUN=1 ;;
+        --base)
+            if [[ -z "${2:-}" ]]; then echo "verify.sh: --base needs a revision" >&2; exit 1; fi
+            BASE="$2"
+            shift
+            ;;
+    esac
+    shift
+done
+if [[ -n "$BASE" ]] && ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
+    echo "verify.sh: unknown revision for --base: $BASE" >&2
+    exit 1
+fi
+
+# Test classes added or edited since the base (--base, else the merge base with main) or in the
+# working tree.
 changed_paths() {
-    local base
-    base="$(git merge-base HEAD main 2>/dev/null || echo HEAD)"
+    local base="$BASE"
+    if [[ -z "$base" ]]; then base="$(git merge-base HEAD main 2>/dev/null || echo HEAD)"; fi
     { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u
 }
 
@@ -96,8 +120,18 @@ CORE_TESTS=(
     --tests "com.jestk.browser.engine.JestkWebChromeClientTest"
 )
 
+# On main after a merge, HEAD is the merge base, so --changed without --base sees no changes.
+# Only a warning: the run goes on as before (PRO-297).
+warn_if_main_without_base() {
+    [[ -z "$BASE" ]] || return 0
+    [[ "$(git merge-base HEAD main 2>/dev/null || echo HEAD)" == "$(git rev-parse HEAD)" ]] || return 0
+    [[ -z "$(git status --porcelain)" ]] || return 0
+    echo "warning: HEAD is the merge base with main and the tree is clean, so --changed sees no branch changes; after git merge --ff-only run --changed --base ORIG_HEAD" >&2
+}
+if [[ "$MODE" == --changed ]]; then warn_if_main_without_base; fi
+
 # Prints the --tests filter that --changed would run, and exits without running anything.
-if [[ "${1:-}" == --changed && "${2:-}" == --dry-run ]]; then
+if [[ "$MODE" == --changed && $DRY_RUN -eq 1 ]]; then
     dry_list="$(changed_test_args | paste - - | sed 's/\t/ /')"
     if [[ -z "$dry_list" ]]; then
         echo "(no changed test classes: --changed would run the core set)"
@@ -179,7 +213,7 @@ started=$(date +%s)
 status=0
 # shellcheck source=tools/gradle_lock.sh
 source "$ROOT/tools/gradle_lock.sh"
-gradle_lock "$@"
+gradle_lock ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
 
 # LOW_MEM=1 compiles in-process when the Kotlin daemon runs out of memory (parallel worktrees).
 LOW_MEM_ARGS=()
@@ -189,7 +223,7 @@ fi
 run_tests() { quiet_unless_failed run_with_timeout ./gradlew -q testDebugUnitTest ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"} "$@"; }
 
 test_args=()
-case "${1:-}" in
+case "$MODE" in
     --all)
         echo "==> Running full test suite (testDebugUnitTest)..."
         ;;
@@ -244,7 +278,7 @@ fi
 # Android Lint, the same task the pre-push hook runs. --all always lints; --changed lints when a
 # changed path can change its result. Runs only after the tests passed.
 lint_why=""
-case "${1:-}" in
+case "$MODE" in
     --all) lint_why="full run" ;;
     --changed) lint_why="$(changed_lint_reason)" ;;
 esac

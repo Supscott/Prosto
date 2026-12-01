@@ -10,7 +10,9 @@ out of verify.sh and run in bash with a stub `changed_paths`, so the cases do no
 files changed in the working tree and need no Gradle.
 """
 import pathlib
+import shutil
 import subprocess
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -102,6 +104,86 @@ class VerifyChangedLintReasonTest(unittest.TestCase):
             lint_reason(["app/src/main/assets/scripts/x.js", "app/src/main/java/A.kt"]),
             "Kotlin changed",
         )
+
+
+GIT = ["git", "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+
+
+def git(repo, *args):
+    return subprocess.run(GIT + list(args), cwd=repo, capture_output=True, text=True, check=True)
+
+
+def commit_file(repo, path, text, message):
+    target = repo / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", message)
+
+
+def verify(repo, *args):
+    return subprocess.run(
+        ["bash", str(repo / "tools/verify.sh"), *args],
+        cwd=repo, capture_output=True, text=True,
+    )
+
+
+class VerifyChangedBaseTest(unittest.TestCase):
+    """--base selection in a temporary repo: main has two commits, the second adds a test and a
+    Kotlin source file, so HEAD~1 selects both and HEAD selects nothing."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        repo = pathlib.Path(self.tmp.name)
+        self.repo = repo
+        git(repo, "init", "-q")
+        git(repo, "symbolic-ref", "HEAD", "refs/heads/main")
+        (repo / "tools").mkdir()
+        for name in ("verify.sh", "related_tests.py"):
+            shutil.copy(ROOT / "tools" / name, repo / "tools" / name)
+        commit_file(repo, "app/src/test/java/com/jestk/browser/OldTest.kt", "class OldTest\n", "old")
+        commit_file(repo, "app/src/main/java/com/jestk/browser/Foo.kt", "class Foo\n", "source")
+        commit_file(repo, "app/src/test/java/com/jestk/browser/NewTest.kt", "class NewTest\n", "new test")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_base_selects_the_commits_after_it(self):
+        result = verify(self.repo, "--changed", "--dry-run", "--base", "HEAD~2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertIn("--tests com.jestk.browser.NewTest", lines)
+        self.assertIn("lint: would run (Kotlin changed)", lines)
+
+    def test_base_after_the_flags_works_too(self):
+        result = verify(self.repo, "--changed", "--base", "HEAD~1", "--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--tests com.jestk.browser.NewTest", result.stdout.splitlines())
+
+    def test_base_head_selects_nothing(self):
+        result = verify(self.repo, "--changed", "--dry-run", "--base", "HEAD")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("(no changed test classes", result.stdout)
+        self.assertIn("lint: skipped", result.stdout)
+
+    def test_unknown_base_exits_1_before_any_test(self):
+        result = verify(self.repo, "--changed", "--dry-run", "--base", "nosuchrev")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("nosuchrev", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_clean_main_without_base_warns(self):
+        result = verify(self.repo, "--changed", "--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--base ORIG_HEAD", result.stderr)
+
+    def test_branch_without_base_does_not_warn(self):
+        git(self.repo, "checkout", "-q", "-b", "feature")
+        commit_file(self.repo, "app/src/test/java/com/jestk/browser/BranchTest.kt", "class BranchTest\n", "branch")
+        result = verify(self.repo, "--changed", "--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("--base ORIG_HEAD", result.stderr)
+        self.assertIn("--tests com.jestk.browser.BranchTest", result.stdout.splitlines())
 
 
 if __name__ == "__main__":
