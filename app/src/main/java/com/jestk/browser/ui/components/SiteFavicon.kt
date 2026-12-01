@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.ui.theme.DarkOnSurface
+import com.jestk.browser.ui.theme.LocalIsDarkTheme
 
 internal const val LIGHT_ICON_BACKDROP_TAG = "light_icon_backdrop"
 internal const val DARK_ICON_BACKDROP_TAG = "dark_icon_backdrop"
@@ -47,8 +49,9 @@ fun SiteFavicon(
     contentScale: ContentScale = ContentScale.Fit,
     // Drawn behind an almost white icon only, so it stays visible on a light surface.
     lightIconBackdrop: Color? = null,
-    // Drawn behind an almost black icon only, so it stays visible on a dark surface.
-    darkIconBackdrop: Color? = null,
+    // Drawn behind an almost black icon only, so it stays visible on a dark surface. On by default in
+    // the dark theme; pass null for no backdrop.
+    darkIconBackdrop: Color? = DarkOnSurface.takeIf { LocalIsDarkTheme.current },
     placeholder: @Composable () -> Unit,
 ) {
     val imageModel = remember(faviconUrl) { FaviconManager.toImageModel(faviconUrl) }

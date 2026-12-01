@@ -17,25 +17,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.R
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.components.SiteLetterTile
 import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.DarkSurface
@@ -145,25 +140,13 @@ internal fun SearchFavoriteSquircleCard(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                var isImageSuccess by remember(faviconUrl) { mutableStateOf(false) }
-
-                if (!isImageSuccess) {
+                SiteFavicon(
+                    faviconUrl = faviconUrl,
+                    imageSize = 20.dp,
+                    containerSize = 24.dp,
+                    darkIconBackdrop = DarkOnSurface.takeIf { isDark }
+                ) {
                     SiteLetterTile(site = item.url, size = 24.dp)
-                }
-
-                val imageModel = remember(faviconUrl) {
-                    FaviconManager.toImageModel(faviconUrl)
-                }
-
-                if (imageModel != null) {
-                    AsyncImage(
-                        model = imageModel,
-                        contentDescription = item.title,
-                        contentScale = ContentScale.Fit,
-                        onSuccess = { isImageSuccess = true },
-                        onError = { isImageSuccess = false },
-                        modifier = Modifier.size(20.dp)
-                    )
                 }
             }
         }

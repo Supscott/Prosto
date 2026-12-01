@@ -27,7 +27,6 @@ import com.jestk.browser.ui.festive.festiveSnowCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboard
@@ -37,9 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.jestk.browser.domain.model.Workspace
-import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.components.SiteLetterTile
 import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.DarkSurfaceVariant
@@ -110,25 +108,13 @@ internal fun FavoriteSquircleCard(
                             ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    var isFaviconSuccess by remember(item.iconUrl) { mutableStateOf(false) }
-                    val imageModel =
-                        remember(item.iconUrl) {
-                            FaviconManager.toImageModel(item.iconUrl)
-                        }
-
-                    if (!isFaviconSuccess) {
+                    SiteFavicon(
+                        faviconUrl = item.iconUrl,
+                        imageSize = 20.dp,
+                        containerSize = 24.dp,
+                        darkIconBackdrop = DarkOnSurface.takeIf { isDark },
+                    ) {
                         SiteLetterTile(site = item.url, size = 24.dp)
-                    }
-
-                    if (imageModel != null) {
-                        AsyncImage(
-                            model = imageModel,
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Fit,
-                            onSuccess = { isFaviconSuccess = true },
-                            onError = { isFaviconSuccess = false },
-                            modifier = Modifier.size(20.dp),
-                        )
                     }
                 }
             }
