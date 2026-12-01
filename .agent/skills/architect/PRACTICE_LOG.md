@@ -6,6 +6,13 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-01: PRO-291/283/287/286/282/288/293 (810k, 17 turns, measured before handoff; 10 Todo + 2 inbox
+  notes → 7 Ready, 1 duplicate, 1 canceled, 3 left in Todo). PRO-284's main claim was false: `device.sh`
+  reaches only the debug app's WebView socket (one read-only adb call showed it). PRO-285 got a throwaway
+  Robolectric probe for exact dp, then the user canceled it: no phone to reproduce it on → step 1 rule on
+  unproven findings. `sync` did not say why it left fresh inbox notes, so it ran 3 extra times → its message
+  now gives the reason. zsh does not split `$VAR` into words, so a command kept in a variable failed 10
+  times with nothing changed: use a shell function.
 - 2026-11-30: results of PRO-267/268/266/269/272/276/271/263: all Done, none returned, one fix-up (PRO-276:
   its tests did not check the dock wiring). PRO-267 (5 issues in one Haiku ticket) cost 527k/25 turns; the
   other two Haiku tickets cost 98k and 122k. PRO-276's check did not name the theme to load GitHub in, and
@@ -36,9 +43,6 @@ changed. Newest first. Prune entries whose rule is settled or replaced. Keep und
   app was not opened → step 2 release-install rule. Pixel values from an old screenshot showed that PRO-250's
   icon had loaded, without a new device run. The transcript path in both skills named the old project
   folder → fixed.
-- 2026-11-28: the orchestrator was launched with the architect's skill edits and the user's
-  edits still uncommitted. It stopped to work out what to do with them, then committed them itself
-  (989cbc7d) → step 7.2: retrospective and a clean `git status` before any launch.
 - 2026-11-27 — PRO-226/228/229/227/232/233 (951k, 46 turns): PRO-233 fell out of the breakdown
   and was caught only at hand-off → check the breakdown against the taken issues.
   Counting duplicate test code (33 files) turned a vague user answer into a decision.
@@ -52,10 +56,6 @@ changed. Newest first. Prune entries whose rule is settled or replaced. Keep und
   before writing a ticket.
 - 2026-11-20 — PRO-83 (new prompt card, 519k): three visual fixes after the agent → mock first for
   new visual components; edge-case layout in the notes.
-- 2026-11-20 — PRO-77…80 with pre-located files in the brief: cheaper runs → *Agent notes* carry
-  files, functions, line ranges and APIs to reuse.
 - 2026-11-19 — PRO-75 incognito (35 files, one agent): 79 turns/2008k; the design assumed
   `ProfileStore.deleteProfile` worked on a loaded profile, which it refuses → check platform API
   contracts before deciding; split over ~25 files.
-- 2026-11-18 — PRO-51…60: the token-discipline block in briefs cut Sonnet runs to 328k from
-  462–773k (now in `AGENTS.md`).

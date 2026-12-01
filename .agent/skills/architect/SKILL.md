@@ -27,6 +27,9 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - The user's issue ids if given. Otherwise `tracker.py list --project app --status Todo`; `needs-spec` issues first, then priority, then `verif` before unverified. Agree with the user which issues this session takes.
 - Read each taken issue's file whole (several Reads in one message). The orchestrator's question is in `## Log`.
 - Still open in code? `git log --oneline -S'<api or file>'` for each named fix (two items of PRO-177 were already on main).
+- A finding "from reading the code" or "not tried" is a guess: check its premise before you ask or slice
+  (PRO-284 was wrong). If it shows only on screens or devices the user does not have, ask whether to
+  cancel it before you measure anything (PRO-285).
 - `git status`: uncommitted user changes may belong to an issue; ask, and if so the ticket names them as a patch to pass on.
 
 ## 2. Explore the code
