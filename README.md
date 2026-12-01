@@ -1,26 +1,26 @@
 <div align="center">
 
-  ❄️ **The New Year theme is here.** Through January 31, snow falls on the home page and behind the dock, a garland hangs under the active tab, and your other tabs become ornaments. Tap the snowflake on the home page to turn it on or off.
+❄️ **The New Year theme is here.** Snow falls on the home page and behind the dock, a garland hangs under the active tab, and your other tabs become ornaments. Tap the snowflake on the home page to turn it on or off.
 
   <img src="assets/banner-new-year.png" alt="Prosto, a browser for Android, with the New Year theme: your tabs always in sight. One-handed, fast, private." width="800" />
 
-  [![Download APK](https://img.shields.io/badge/Download-prosto.apk-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk)
-  [![Buy me a coffee: support indie dev](https://img.shields.io/badge/Buy_me_a_coffee-Support_indie_dev-087E78?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/jestk)
+[![Download APK](https://img.shields.io/badge/Download-prosto.apk-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk)
+[![Buy me a coffee: support indie dev](https://img.shields.io/badge/Buy_me_a_coffee-Support_indie_dev-087E78?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/jestk)
 
-  [![Release](https://img.shields.io/github/v/release/Supscott/Prosto?style=flat-square&color=2563EB&label=Release)](https://github.com/Supscott/Prosto/releases)
-  [![License: GPL v3](https://img.shields.io/badge/License-GPL_v3-3B82F6.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0)
-  [![Android Min SDK](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-34D399.svg?style=flat-square)](https://developer.android.com/about/versions/oreo)
-  [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7C3AED.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-  [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.12-4285F4.svg?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-  [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
+[![Release](https://img.shields.io/github/v/release/Supscott/Prosto?style=flat-square&color=2563EB&label=Release)](https://github.com/Supscott/Prosto/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL_v3-3B82F6.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0)
+[![Android Min SDK](<https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-34D399.svg?style=flat-square>)](https://developer.android.com/about/versions/oreo)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7C3AED.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.12-4285F4.svg?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
 
-  <sub>Android 8.0+ · free · GPL-3.0 · no telemetry</sub>
+<sub>Android 8.0+ · free · GPL-3.0 · no telemetry</sub>
 
-  <sub>If Prosto is useful to you, a ⭐ helps others find it.</sub>
+<sub>If Prosto is useful to you, a ⭐ helps others find it.</sub>
 
-  **[prostobrowser.com](https://prostobrowser.com)**
+**[prostobrowser.com](https://prostobrowser.com)**
 
-  [Features](#features) · [Install](#install) · [Privacy](#privacy) · [Known limitations](#known-limitations) · [Build](#build-from-source) · [Contributing](#contributing)
+[Features](#features) · [Install](#install) · [Privacy](#privacy) · [Known limitations](#known-limitations) · [Build](#build-from-source) · [Contributing](#contributing)
 
 </div>
 
@@ -84,11 +84,11 @@
 
 ## Install
 
-| Source | Link | Notes |
-| --- | --- | --- |
+| Source         | Link                                                                                 | Notes                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | GitHub release | [prosto.apk](https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk) | Android 8.0+ (API 26+). All versions and checksums are on the [Releases page](https://github.com/Supscott/Prosto/releases). |
-| Google Play | Closed test, [sign up below](#join-the-closed-test) | Not public yet. |
-| Source | [Build from source](#build-from-source) | No Rust needed. |
+| Google Play    | Closed test, [sign up below](#join-the-closed-test)                                  | Not public yet.                                                                                                             |
+| Source         | [Build from source](#build-from-source)                                              | No Rust needed.                                                                                                             |
 
 ### Join the closed test
 
@@ -100,11 +100,11 @@ Prosto is coming to Google Play, and Google requires 12 testers for 14 days firs
 
 Prosto has no analytics and no telemetry. Your tabs, history, favorites and settings stay on your phone. These are the network requests Prosto makes besides loading the pages you open:
 
-| What | Goes to | When |
-| --- | --- | --- |
-| Update check | `api.github.com` and `github.com` (Prosto releases) | Automatically, while **Check for updates** in Settings is on (it is on by default). You can also check by hand. |
-| Filter lists | The list publishers: `easylist.to`, `ublockorigin.github.io`, `filters.adtidy.org` (AdGuard), `secure.fanboy.co.nz`, `easylist-downloads.adblockplus.org` | About once a day on an unmetered connection, or when you tap "Update filter lists now". The lists also ship inside the APK. |
-| Site icons | The site itself (`/apple-touch-icon.png`, then `/favicon.ico`) | When a page gives no icon of its own, for example on a favorite you have not opened lately. The request carries no cookies. Google is not contacted: the default search engines use icons bundled in the app, and a site with no icon gets a letter tile. Local addresses (`localhost`, `192.168.x.x` and similar) are skipped. |
+| What         | Goes to                                                                                                                                                   | When                                                                                                                                                                                                                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Update check | `api.github.com` and `github.com` (Prosto releases)                                                                                                       | Automatically, while **Check for updates** in Settings is on (it is on by default). You can also check by hand.                                                                                                                                                                                                                 |
+| Filter lists | The list publishers: `easylist.to`, `ublockorigin.github.io`, `filters.adtidy.org` (AdGuard), `secure.fanboy.co.nz`, `easylist-downloads.adblockplus.org` | About once a day on an unmetered connection, or when you tap "Update filter lists now". The lists also ship inside the APK.                                                                                                                                                                                                     |
+| Site icons   | The site itself (`/apple-touch-icon.png`, then `/favicon.ico`)                                                                                            | When a page gives no icon of its own, for example on a favorite you have not opened lately. The request carries no cookies. Google is not contacted: the default search engines use icons bundled in the app, and a site with no icon gets a letter tile. Local addresses (`localhost`, `192.168.x.x` and similar) are skipped. |
 
 Also good to know:
 
@@ -154,21 +154,21 @@ python3 tools/check_invariants.py
 
 Prosto follows Clean Architecture principles with Jetpack Compose.
 
-| Layer | Choice |
-| --- | --- |
-| UI | Jetpack Compose with Material 3 (BOM `2025.12.00`) |
-| Engine | Android WebView (AndroidX WebKit) with a warm WebView pool, separate profiles per workspace and for incognito, and nested scroll integration |
-| Content blocking | [adblock-rust](https://crates.io/crates/adblock) `0.13.5` through a JNI bridge (`native/adblock-jni`) |
-| Database | AndroidX Room 2.6 |
-| Networking | OkHttp 4.12 and Coil 2.7 |
-| Concurrency | Kotlin Coroutines and `StateFlow` |
-| Domain | The `domain/` layer is pure Kotlin with zero Android framework dependencies |
+| Layer            | Choice                                                                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI               | Jetpack Compose with Material 3 (BOM `2025.12.00`)                                                                                           |
+| Engine           | Android WebView (AndroidX WebKit) with a warm WebView pool, separate profiles per workspace and for incognito, and nested scroll integration |
+| Content blocking | [adblock-rust](https://crates.io/crates/adblock) `0.13.5` through a JNI bridge (`native/adblock-jni`)                                        |
+| Database         | AndroidX Room 2.6                                                                                                                            |
+| Networking       | OkHttp 4.12 and Coil 2.7                                                                                                                     |
+| Concurrency      | Kotlin Coroutines and `StateFlow`                                                                                                            |
+| Domain           | The `domain/` layer is pure Kotlin with zero Android framework dependencies                                                                  |
 
 ---
 
 ## Planned
 
-- [ ] **Smart tab auto-grouping** *(partly done)*: Prosto already suggests a folder for tabs of one site; automatic grouping by topic is next.
+- [ ] **Smart tab auto-grouping** _(partly done)_: Prosto already suggests a folder for tabs of one site; automatic grouping by topic is next.
 - [ ] **Cross-device sync:** secure cloud synchronization for open tabs, favorites and settings.
 - [ ] **Plugins and mods:** user-scriptable extensions and community add-ons.
 
