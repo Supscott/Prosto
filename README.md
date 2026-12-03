@@ -1,6 +1,6 @@
 <div align="center">
 
-❄️ **The New Year theme is here.** Snow falls on the home page and behind the dock, a garland hangs under the active tab, and your other tabs become ornaments. Tap the snowflake on the home page to turn it on or off.
+❄️ **The New Year theme is here.** Snow falls on the home page and behind the dock, a garland hangs under the active tab, and your other tabs become ornaments. It is on by default through 10 January; tap the snowflake on the home page to turn it off or back on.
 
   <img src="assets/banner-new-year.png" alt="Prosto, a browser for Android, with the New Year theme: your tabs always in sight. One-handed, fast, private." width="800" />
 
