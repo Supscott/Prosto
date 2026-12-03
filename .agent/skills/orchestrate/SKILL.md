@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: "Run specified tickets from the file tracker (`../tracker`, project app, status Ready, written by the architect skill) to merged, verified work: dispatch subagents in parallel worktrees, review, merge, verify on the phone and update the tracker. Does not design or plan: tickets without Agent notes or with an open design question go back to the architect. Use when asked to implement or run tracker tickets, work the Ready queue, or after the architect's handoff."
+description: "Run specified tickets from the file tracker (`../tracker`, project app or landing, status Ready, written by the architect skill) to merged, verified work: dispatch subagents in parallel worktrees, review, merge, verify on the phone (the site for landing) and update the tracker. Does not design or plan: tickets without Agent notes or with an open design question go back to the architect. Use when asked to implement or run tracker tickets, work the Ready queue, or after the architect's handoff."
 model: claude-sonnet-5-5
 effort: medium
 ---
@@ -14,14 +14,15 @@ Living skill: when a session finds a better practice (measured with `tools/agent
 A ticket is `../tracker/issues/PRO-NN.md`: properties, the description, then `## Log` (comments, oldest first). `tracker.py` below is `python3 ../tracker/tools/tracker.py`, run from the main checkout.
 
 ## 1. Read the tickets
-- The ids from the arguments (`/orchestrate PRO-301 PRO-302`); without ids, `tracker.py list --project app --status Ready` (it shows what each ticket waits for). Refuse a ticket whose status is not *Ready* or whose `project` is not `app`, and tell the user.
-- Read each ticket's file whole (several Reads in one message). Startable = every `blocked_by` issue is Done (`tracker.py list --project app --startable`) or merged in this session. Order: the arguments' order, else priority.
+- The ids from the arguments (`/orchestrate PRO-301 PRO-302`); without ids, `tracker.py list --status Ready` (it shows what each ticket waits for). Refuse a ticket whose status is not *Ready* or whose `project` is `content` (the user's), and tell the user.
+- **A `landing` ticket** (the site, `../prosto-landing`): read [`LANDING.md`](LANDING.md) now; it replaces steps 3–5 and the phone for that ticket. Steps 1, 2, 6, 7 and 8 apply as written.
+- Read each ticket's file whole (several Reads in one message). Startable = every `blocked_by` issue is Done (`tracker.py list --startable`) or merged in this session; a landing blocker is Done at its merge. Order: the arguments' order, else priority.
 - No `## Agent notes` section, or notes that leave a decision open → return it (step 6).
 - Staleness: `git log --oneline <base commit>..main -- <files from the notes>`. Commits from the ticket's own blockers are expected. Other commits touching the named functions → return it.
 - `git status`: uncommitted changes not named in a ticket → ask the user before starting. Run `adb devices`; if the phone is missing, say so now.
 
 ## 2. Dispatch
-- Agent type, model and effort come from the notes: always pass `effort` to the Agent tool for a coding agent (`prosto-coder`, `refactor-mover`), `medium` when the notes name none. A fresh fix-up agent gets the ticket's effort. `prosto-reviewer` sets its own (`high`): pass none. **At most 2 Gradle agents** at a time (builds queue on the Gradle lock); a harness agent without Gradle can be a third.
+- Agent type, model and effort come from the notes: always pass `effort` to the Agent tool for a coding agent (`prosto-coder`, `refactor-mover`), `medium` when the notes name none. A fresh fix-up agent gets the ticket's effort. `prosto-reviewer` sets its own (`high`): pass none. **At most 2 Gradle agents** at a time (builds queue on the Gradle lock); a harness or landing agent (no Gradle) can be a third.
 - **One shared test run**: coding agents run only their own new/edited tests (`GRADLE_TIMEOUT=600`), previews and invariants, then `verify.sh --changed`, then commit. You run `verify.sh --all` once after the last merge. An agent build idling at 0% CPU while others wait: kill its test JVM.
 - **Fresh agent per ticket**; SendMessage only for a short fix-up of the agent's own work. A mock ticket stops at the PNGs; its wiring ticket is a new agent.
 - When a ticket merges, its dependents become startable: dispatch them from the new `main`.
@@ -60,11 +61,11 @@ One call, with the question and the evidence (diff lines, agent report, device r
 - Start: dispatched tickets to *In Progress* (`status="In Progress"`).
 - After merge: a log entry with commits, what changed, remaining device checks.
 - After a device PASS (and the user's check for motion): *Done*. A parent issue goes *Done* with its last child (`tracker.py list --parent PRO-NN` shows them all). Waiting on the user (permission, hand test, motion check): *In Review*, with what you need from them in the log (the user's *My turn* view shows it).
-- Subagents never write to the tracker: you file every finding (agents' "Findings", your own) as its own issue. Search first, closed issues included: `tracker.py list --search <text>`. Then `tracker.py new --project app --type Bug|Improvement --labels agent[,harness] --title … --body - <<'EOF'` (*Todo* by default, never *Backlog*); the body gives the evidence and the source ticket. Never move an existing issue into *Todo* (except a `needs-spec` return) or any issue into *Ready* yourself.
+- Subagents never write to the tracker: you file every finding (agents' "Findings", your own) as its own issue. Search first, closed issues included: `tracker.py list --search <text>`. Then `tracker.py new --project app|landing --type Bug|Improvement|Feature --labels agent[,harness] --title … --body - <<'EOF'` (*Todo* by default, never *Backlog*); the body gives the evidence and the source ticket. Never move an existing issue into *Todo* (except a `needs-spec` return) or any issue into *Ready* yourself.
 - At the end run `tracker.py sync`; fix the `PROBLEM` lines for your tickets and list the others in the final report.
 
 ## 8. Measure and improve
-- First run `tracker.py list --project app --startable`: the architect cannot open a second orchestrator, so take any ticket that became *Ready* meanwhile (from step 1) before your report.
+- First run `tracker.py list --startable`: the architect cannot open a second orchestrator, so take any ticket that became *Ready* meanwhile (from step 1) before your report.
 - `python3 tools/agent_cost.py <transcript>` for each agent and for your own transcript (newest `~/.claude/projects/-Users-ilya-CODING-prosto-browser-browser/*.jsonl`).
 - Log per ticket: cost, turns, fix-ups, returned or not. A ticket that blew its size or needed fix-ups is evidence for the architect's log too.
 - Finish with the retrospective from `AGENTS.md`; harness fixes become *Todo* issues with `harness`.

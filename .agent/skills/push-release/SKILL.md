@@ -60,6 +60,12 @@ If there are uncommitted changes:
   - "Stash changes"
   - "Abort release"
 
+Then check for landing work that is merged but not deployed (landing tickets are Done at merge; the user deploys the site by hand):
+```bash
+git -C ../prosto-landing fetch -q origin && git -C ../prosto-landing log --oneline origin/main..main
+```
+If it lists commits, name them (their `PRO-NN`) and ask with `AskUserQuestion` whether the release needs them live first (for example, an app link to a new site page): "Deploy the site first, then release" / "Release now".
+
 ### 2. Determine Changes & Versions
 Find the latest release tag:
 ```bash

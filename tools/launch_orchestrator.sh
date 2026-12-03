@@ -5,7 +5,8 @@
 #   tools/launch_orchestrator.sh PRO-301 PRO-302      open the window
 #   tools/launch_orchestrator.sh --dry-run PRO-301    print the command, open nothing
 #
-# The new session runs Sonnet at medium effort (the orchestrator's model) in the main checkout.
+# The new session runs Sonnet at medium effort (the orchestrator's model) in the main checkout, with
+# the landing repo (../prosto-landing, for landing tickets) and the tracker as extra directories.
 # Every CLAUDE* variable of the calling session is removed: `open` passes the caller's
 # environment on, and an inherited CLAUDE_CODE_CHILD_SESSION turns transcript saving off
 # (tools/agent_cost.py needs the transcript). Refuses when an orchestrator already runs: two
@@ -32,6 +33,10 @@ repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" worktree list --porcelain | awk 
 claude_bin="$(command -v claude || echo "$HOME/.local/bin/claude")"
 model="${ORCHESTRATOR_MODEL:-claude-sonnet-5-5}"
 effort="${ORCHESTRATOR_EFFORT:-medium}"
+dir_args=()
+for extra in "$repo/../prosto-landing" "$repo/../tracker"; do
+    [[ -d "$extra" ]] && dir_args+=(--add-dir "$(cd "$extra" && pwd)")
+done
 
 unset_args=()
 while IFS= read -r name; do
@@ -39,7 +44,7 @@ while IFS= read -r name; do
 done < <(env | grep -o '^CLAUDE[A-Za-z0-9_]*' | sort -u)
 
 cmd=(/usr/bin/env "${unset_args[@]}" CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1
-    "$claude_bin" --model "$model" --effort "$effort" "/orchestrate $*")
+    "$claude_bin" --model "$model" --effort "$effort" ${dir_args[@]+"${dir_args[@]}"} "/orchestrate $*")
 
 if [[ $dry_run -eq 1 ]]; then
     printf '%q ' open -na Ghostty.app --args --working-directory="$repo" -e "${cmd[@]}"

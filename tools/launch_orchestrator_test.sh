@@ -20,6 +20,10 @@ rc=$?
     || fail "forces transcript saving" "$out"
 [[ "$out" == *"--model claude-sonnet-5-5 --effort medium"* ]] && pass "Sonnet at medium effort" \
     || fail "Sonnet at medium effort" "$out"
+landing="$(cd "$HERE/../.." && pwd)/prosto-landing"
+if [[ -d "$landing" ]]; then
+    [[ "$out" == *"--add-dir $landing"* ]] && pass "adds the landing repo" || fail "adds the landing repo" "$out"
+fi
 [[ "$out" == *'/orchestrate\ PRO-1\ PRO-22'* ]] && pass "passes the tickets to /orchestrate" \
     || fail "passes the tickets to /orchestrate" "$out"
 

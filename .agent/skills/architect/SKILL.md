@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "Turn the Todo issues of the file tracker (`../tracker`, project app: the user decided to build them) into specified, agent-ready work: read the issues, explore the code, decide the technical questions, write the ones only the user can answer into the issue (label `user`), group dependent issues into tracer-bullet tickets, write a spec (a note in `../tracker/specs`) and tickets with located files, move them to Ready, then launch the orchestrator in a fresh session without asking. Use when asked to plan, specify, groom or prepare tracker tasks, or to take tasks back that the orchestrator returned with `needs-spec`."
+description: "Turn the Todo issues of the file tracker (`../tracker`, projects app and landing: the user decided to build them) into specified, agent-ready work: read the issues, explore the code, decide the technical questions, write the ones only the user can answer into the issue (label `user`), group dependent issues into tracer-bullet tickets, write a spec (a note in `../tracker/specs`) and tickets with located files, move them to Ready, then launch the orchestrator in a fresh session without asking. Use when asked to plan, specify, groom or prepare tracker tasks, or to take tasks back that the orchestrator returned with `needs-spec`."
 model: claude-opus-5-5
 effort: high
 ---
@@ -14,7 +14,7 @@ You own the design. The orchestrator (`/orchestrate`, Sonnet) only runs agents, 
 Living skill: when a session finds a better practice, change the rule here, log the date and evidence in `PRACTICE_LOG.md` (same folder), and delete what it replaces. Keep this file under 150 lines.
 
 ## Tracker contract
-An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `## Log` (comments, oldest first; always the last section). `tracker.py` below is `python3 ../tracker/tools/tracker.py`, run from the main checkout. Edit descriptions directly; change properties and add log entries with `tracker.py set`, several issues per call. Take only `project: app`: `landing` and `content` issues do not go through this pipeline. When the user names one anyway, specify it like the others; the orchestrator refuses it, so a few-line change you make yourself on a branch in a new worktree of that repo (its main checkout may hold the user's uncommitted work; `npm ci` there, a symlinked `node_modules` breaks the Next build), verify locally, commit, set *In Review*; the push is the user's (PRO-306).
+An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `## Log` (comments, oldest first; always the last section). `tracker.py` below is `python3 ../tracker/tools/tracker.py`, run from the main checkout. Edit descriptions directly; change properties and add log entries with `tracker.py set`, several issues per call. Take `app` (the browser) and `landing` (the site, `../prosto-landing`); `content` is the user's and never yours. Labels and types are listed in `../tracker/AGENTS.md`; the type lives in `type`, never in a label.
 
 | State / label | Meaning | Who sets it |
 |---|---|---|
@@ -28,7 +28,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 ## 1. Read the input
 - Run `tracker.py sync` first: it numbers the notes the user wrote in `inbox/` and reports problems.
 - Skip an issue that must wait: a `due` date that starts the work later, a release first, or a public action (a PR to another project, a push) the user has not approved. Name it in the report.
-- The user's issue ids if given. Otherwise take every `tracker.py list --project app --status Todo`: answered `user` issues first, then `needs-spec`, then priority, then `verif` before unverified.
+- The user's issue ids if given. Otherwise take every `tracker.py list --status Todo` of `app` and `landing`: answered `user` issues first, then `needs-spec`, then priority, then `verif` before unverified.
 - A `user` issue is answered when a box is ticked, text follows «Свой вариант:», or the user wrote the answer elsewhere in it. Answered: move the decision into the description, add a log entry, delete `## Вопрос`, `labels-=user labels+=agent`. Unanswered: skip it.
 - Read each taken issue's file whole (several Reads in one message). The orchestrator's question is in `## Log`.
 - Still open in code? `git log --oneline -S'<api or file>'` for each named fix (two items of PRO-177 were already on main).
@@ -45,6 +45,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
   any device probe: opening the debug app can lose the state that shows the bug. If it would, do not probe;
   put it in the issue's question (PRO-265).
 - Accessibility work: name the consumer's fetch flags (TalkBack sees not-important views, PRO-127).
+- Landing: read `../prosto-landing/AGENTS.md` (copy matches the app README; its Next.js differs from training data, docs in its `node_modules/next/dist/docs/`).
 - Respect `AGENTS.md` invariants and `LESSONS.md`; a design that breaks one is wrong even if it works.
 
 ## 3. Decide, or put the question in the issue
@@ -70,7 +71,8 @@ A ticket is the unit the orchestrator gives to **one fresh agent**. Rules:
 - **Size**: about one fresh context. Split features over ~25 files (data+engine first, then UI with the first ticket's API named). A new visual component goes **mock first**: a mock ticket (component + one preview, report PNG paths) and a wiring ticket blocked by it.
 - **Wide refactors**: expand → migrate in batches (each blocked by the expand) → contract (blocked by every batch). Move-only splits go to `refactor-mover` with a written plan.
 - **Dependencies** go in the `blocked_by` property, never prose only. A ticket built on another's new API names that API.
-- **Agent and model** per ticket: `prosto-coder` Sonnet for Kotlin/Compose, `prosto-coder` Haiku for shell/Python harness, `refactor-mover` for moves.
+- **Agent and model** per ticket: `prosto-coder` Sonnet for Kotlin/Compose, `prosto-coder` Haiku for shell/Python harness, `refactor-mover` for moves, `landing-coder` Sonnet for the site.
+- **App and site together**: an app change that adds or changes a claim of the app's `README.md`, or links to a site page, gets a paired `landing` ticket (the site's copy must match the README). An app link to a new page is `blocked_by` the landing ticket; the release then waits for the user's deploy (`/push-release` checks).
 - **Effort** per ticket: `high` when the hard part is state over time (interruptible animations, races, cancellation) or the WebView/Activity lifecycle; `medium` for everything else. File count alone is not a reason for `high`.
 
 Before writing, list the breakdown: title, blocked by, what it delivers, agent/model/effort, rough size. Check that every issue taken in step 1 is in it or waits with `user` (PRO-233 was dropped once). Do not ask for approval.
@@ -91,8 +93,8 @@ No file paths or code in the document (they go stale); a prototype snippet that 
 
 ## 6. Write the tickets
 - Reuse the source issue when it maps to exactly one ticket: rewrite its description. When one issue splits, or several merge, the source becomes the **parent** (`parent=PRO-NN` on the tickets), moves to *In Progress* with its `spec` property set (so neither skill picks it up as work), and the orchestrator closes it with its last child. Merged duplicates: `tracker.py set PRO-a status=Duplicate duplicate_of=PRO-b`.
-- A new ticket: `tracker.py new --project app --title … --type … --labels agent --parent PRO-NN --blocked-by PRO-x,PRO-y --spec <slug> --body - <<'EOF'` with the description below; it starts in *Todo* and prints its id. Rewriting an existing issue: replace its description and keep its `## Log`.
-- `type` is `Bug`, `Improvement` or `Feature`. Labels: `agent` (+ `harness`); `verif` only with evidence in the issue.
+- A new ticket: `tracker.py new --project app|landing --title … --type … --labels agent --parent PRO-NN --blocked-by PRO-x,PRO-y --spec <slug> --body - <<'EOF'` with the description below; it starts in *Todo* and prints its id. Rewriting an existing issue: replace its description and keep its `## Log`.
+- `type` is `Bug`, `Improvement` or `Feature`. Labels: `agent` (+ `harness`); `verif` only on a `Bug` with evidence in the issue.
 - Description template (human part first, agent part last):
 ```
 ## What to build      — end-to-end behaviour, user's view
@@ -100,7 +102,7 @@ No file paths or code in the document (they go stale); a prototype snippet that 
 ## Device checks       — `<action> → <expected>`; still screens: agent; "user check" only for motion and gestures; "none" if not UI
 
 ## Agent notes
-Base commit: <hash> (<subject>)   Agent: prosto-coder, model sonnet|haiku, effort medium|high   Mock first: yes|no
+Base commit: <hash> (<subject>; landing: the landing repo's main)   Agent: prosto-coder|landing-coder, model sonnet|haiku, effort medium|high   Mock first: yes|no
 Where to look: <files, functions, line ranges, APIs to reuse, closest component to compare with>
 Design: <decisions>. Host files that take only a call line: <...>. The real trigger of each event: <...>
 UI: <edge-case layout, what the dim covers, colours in both themes>
@@ -109,6 +111,7 @@ Commit: "<type>(<scope>): <summary> (PRO-NN)"
 Platform assumptions to list: <what the device check depends on>
 Left uncommitted on purpose: <files from step 7.2, or none>
 ```
+- **Landing tickets**: the *Device checks* section holds site checks against a local build: shell commands with `$URL` that `tools/landing_check.sh <worktree> -- '<command>'` runs, each with its expected output, and screenshots (dark and light theme, mobile width) with what they must show. Never the production site: the user deploys by hand, and the ticket is *Done* at its merge.
 - **Device checks** are written for `prosto-device`, which runs them literally and judges nothing:
   - `<action> → <expected>` with a state or number it can read (bounds, fps, logs, the active tab, page JS) or one still `shot`; say whether `smoke.sh` is needed (Activity, intent, tab or WebView-attachment changes) and, for time-based behaviour, which `shared_prefs` file and value to age.
   - Read exact UI labels from the string resources. Read the phone settings a check depends on (animator scale, battery saver) from the phone; if it is missing, write what to do for each value. Never have a check tap something that opens an external link: it can open the user's own install (PRO-267). Cover the intent with a unit test, or check the link without the phone (`curl`).
@@ -119,16 +122,17 @@ Left uncommitted on purpose: <files from step 7.2, or none>
   - Motion and animation, edge gestures (LESSONS #12) and anything only a hand can feel are "user check": the user does them (injected touches never reproduce edge-gesture timing, PRO-212).
   - A harness tool that drives the phone gets one real run as a check (PRO-218 passed its tests but captured nothing).
   - Unknown runtime caller (who calls a WebView callback?): make a probe ticket first: a temporary `Log.d(TAG, "x", Throwable())` on a branch, a device check that reads the log, then the branch is dropped.
-- The heading must be exactly `## Agent notes` (`tracker.py` reports a Ready `app` ticket without it). Use no `##` headings inside it.
+- The heading must be exactly `## Agent notes` (`tracker.py` reports a Ready `app` or `landing` ticket without it). Use no `##` headings inside it.
 - A guard or block ticket lists what stays allowed and blocks the rest; a list of blocked commands misses some (PRO-267 → PRO-284).
 - Every *Agent notes* fact must be checked in this session (the orchestrator will not re-derive it). Move the ticket to *Ready* last, after its blockers exist, in dependency order. One call moves them all: `tracker.py set PRO-a PRO-b status=Ready`. Then run `tracker.py sync`, which must report no `PROBLEM` for your tickets.
 
 ## 7. Hand off
 1. Do the retrospective (step 9).
 2. Commit **everything** on `main` until `git status` is clean, without asking: your changes in their own commit, every other change in a separate `wip: <what>` commit. If a `wip:` commit touches code, run `rtk tools/verify.sh --all` and file a failure as an issue. Never commit secrets or local settings (`.env`, keys, `settings.local.json`): name one that is not ignored in the tickets' *Left uncommitted on purpose*. Never push. The tracker is a separate repository that `tracker.py` commits itself.
+   - This repo only: uncommitted work in `../prosto-landing` is the user's; never commit it (base landing tickets on its `main`).
    - Exception: an orchestrator is mid-run (`pgrep -fl '/orchestrate'` finds one, and a ticket other than a parent is *In Progress* or a merge or rebase is under way): commit only your own files, by path.
 3. A later commit touched files a ticket names: update that ticket's base commit.
-4. *Ready* `app` tickets (`tracker.py list --project app --status Ready`): launch at once, `tools/launch_orchestrator.sh PRO-a PRO-b …` in dependency order. Answers to `user` questions never hold back more than 3 Ready tickets; with 3 or fewer and a `user` question open, wait for the answer (no launch; give the command in the report), otherwise launch (fresh Sonnet session, medium effort, transcript kept). It refuses if an orchestrator process exists; that one takes new startable tickets before its report. No *Ready* ticket: launch nothing.
+4. *Ready* tickets (`tracker.py list --status Ready`): launch at once, `tools/launch_orchestrator.sh PRO-a PRO-b …` in dependency order. Answers to `user` questions never hold back more than 3 Ready tickets; with 3 or fewer and a `user` question open, wait for the answer (no launch; give the command in the report), otherwise launch (fresh Sonnet session, medium effort, transcript kept). It refuses if an orchestrator process exists; that one takes new startable tickets before its report. No *Ready* ticket: launch nothing.
 5. Final report: spec path; tickets in dependency order with blockers; what was committed, `wip:` commits named; issues waiting on the user (id and question in one line); whether the launch happened, and if not, why and the command to run.
 6. Your session ends here; any further design question comes back as `needs-spec`.
 

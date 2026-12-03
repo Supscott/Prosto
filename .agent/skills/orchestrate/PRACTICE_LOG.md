@@ -80,3 +80,6 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 - 2026-11-19 — Device checks found 3 bugs that 1572 green tests missed → no UI ticket Done before
   the phone check. A concurrent Gradle run caused 188 failures → foreground Gradle, LOW_MEM=1
   rerun instead of chasing.
+
+## 2026-12-03: landing tickets join the pipeline
+The user's decision: the architect and the orchestrator take `app` and `landing`; `content` stays the user's. A landing ticket is Done at its merge into the landing's local `main` (the user deploys 1–2 times a week without agents, so Done-at-deploy would leave them moving tickets by hand). One orchestrator, not a second skill: dispatch, review, tracker and linked app+site tickets stay in one run; the landing specifics are in `LANDING.md`, read only for landing tickets. New: agent `landing-coder`, `tools/landing_worktree.sh` (the Agent tool's worktree isolation covers this repo only; `npm ci`, because a symlinked `node_modules` breaks the Next build), `tools/landing_check.sh` (typecheck, tests, build, smoke on a free port, plus the ticket's `$URL` site checks; one real run on PRO-306: all ok and the 302 seen, and a type error reported as FAILED). `launch_orchestrator.sh` adds the landing repo and the tracker with `--add-dir`.
