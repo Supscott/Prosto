@@ -202,7 +202,13 @@ internal class TabOpening(
                 } else null
                 val activeWorkspaceId = getCurrentState().activeWorkspaceId
                 val incognito = getCurrentState().activeTab?.isIncognito == true
-                val created = tabRepository.createTab(url = url, title = title, isIncognito = incognito, workspaceId = activeWorkspaceId)
+                val created = tabRepository.createTab(
+                    url = url,
+                    title = title,
+                    isIncognito = incognito,
+                    workspaceId = activeWorkspaceId,
+                    reuseExisting = false,
+                )
                 Log.d(TAG, "Created background tab ${created.id} for $url")
                 if (cachedFavicon != null) {
                     tabRepository.updateFavicon(created.id, cachedFavicon)

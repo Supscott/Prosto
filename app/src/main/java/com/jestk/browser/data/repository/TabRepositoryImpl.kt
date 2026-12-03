@@ -48,10 +48,11 @@ class TabRepositoryImpl(
         isIncognito: Boolean,
         id: String,
         workspaceId: String,
+        reuseExisting: Boolean,
     ): Tab =
         withContext(ioDispatcher) {
             repositoryMutex.withLock {
-                val existing = tabDao.getTabByUrl(url, isIncognito)
+                val existing = if (reuseExisting) tabDao.getTabByUrl(url, isIncognito) else null
                 if (existing != null && existing.workspaceId == workspaceId) {
                     return@withLock existing.toDomain()
                 }

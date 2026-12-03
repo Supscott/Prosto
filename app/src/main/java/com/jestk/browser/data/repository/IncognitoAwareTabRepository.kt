@@ -52,8 +52,9 @@ class IncognitoAwareTabRepository(
         isIncognito: Boolean,
         id: String,
         workspaceId: String,
+        reuseExisting: Boolean,
     ): Tab {
-        if (!isIncognito) return delegate.createTab(url, title, false, id, workspaceId)
+        if (!isIncognito) return delegate.createTab(url, title, false, id, workspaceId, reuseExisting)
         val tab =
             Tab(
                 id = id,

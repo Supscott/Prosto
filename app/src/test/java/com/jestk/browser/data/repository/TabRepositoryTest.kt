@@ -60,6 +60,18 @@ class TabRepositoryTest {
         }
 
     @Test
+    fun createTab_withSameUrlAndNoReuse_addsSecondTab() =
+        runTest(testDispatcher) {
+            val first = repository.createTab(url = "https://jestk.com", title = "Jestk")
+            val second = repository.createTab(url = "https://jestk.com", reuseExisting = false)
+
+            assertThat(second.id).isNotEqualTo(first.id)
+            assertThat(second.position).isEqualTo(first.position + 1)
+            assertThat(second.isActive).isFalse()
+            assertThat(repository.getAllTabs().first()).hasSize(2)
+        }
+
+    @Test
     fun setActiveTab_updatesActiveStatus() =
         runTest(testDispatcher) {
             val tab1 = repository.createTab(url = "https://site1.com", title = "Site 1")

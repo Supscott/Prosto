@@ -825,6 +825,41 @@ class TabCoordinatorTest {
         }
 
     @Test
+    fun openTabInBackground_forUrlOfActiveTab_addsSecondInactiveTab() =
+        testScope.runTest {
+            val url = "https://same.example"
+            coordinator.opening.openNewTab(url)
+            advanceUntilIdle()
+            val tabAId = uiState.activeTabId!!
+
+            coordinator.opening.openTabInBackground(url)
+            advanceUntilIdle()
+
+            assertThat(uiState.tabs).hasSize(2)
+            assertThat(uiState.activeTabId).isEqualTo(tabAId)
+            assertThat(uiState.tabs.first().id).isEqualTo(tabAId)
+            assertThat(uiState.tabs.first().isActive).isTrue()
+            assertThat(uiState.tabs.last().id).isNotEqualTo(tabAId)
+            assertThat(uiState.tabs.last().isActive).isFalse()
+            assertThat(uiState.tabs.last().url).isEqualTo(url)
+        }
+
+    @Test
+    fun openNewTab_forUrlOfExistingTab_addsNoTab() =
+        testScope.runTest {
+            val url = "https://same.example"
+            coordinator.opening.openNewTab(url)
+            advanceUntilIdle()
+            val tabAId = uiState.activeTabId!!
+
+            coordinator.opening.openNewTab(url)
+            advanceUntilIdle()
+
+            assertThat(uiState.tabs.map { it.id }).containsExactly(tabAId)
+            assertThat(uiState.activeTabId).isEqualTo(tabAId)
+        }
+
+    @Test
     fun handleExternalAppOffered_forBackgroundTab_isShownWhenTabBecomesActive() =
         testScope.runTest {
             coordinator.sessionSync.restoreSession(BrowserSettings(), SearchEngine.DEFAULT_ENGINES)

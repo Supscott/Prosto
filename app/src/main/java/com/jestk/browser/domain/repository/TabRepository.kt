@@ -9,12 +9,17 @@ interface TabRepository {
     suspend fun getInitialTabs(): List<Tab>
     suspend fun getTabById(id: String): Tab?
     fun getTabByIdFlow(id: String): Flow<Tab?>
+    /**
+     * Returns the tab of [workspaceId] already on [url] when [reuseExisting] is true and there is
+     * one; otherwise adds an inactive tab at the end.
+     */
     suspend fun createTab(
         url: String = "",
         title: String = "",
         isIncognito: Boolean = false,
         id: String = java.util.UUID.randomUUID().toString(),
         workspaceId: String = Workspace.DEFAULT_PERSONAL_ID,
+        reuseExisting: Boolean = true,
     ): Tab
     suspend fun updateTab(tab: Tab)
     suspend fun updateTabDetails(id: String, url: String, title: String, canGoBack: Boolean, canGoForward: Boolean)
