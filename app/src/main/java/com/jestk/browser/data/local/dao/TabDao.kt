@@ -20,10 +20,14 @@ interface TabDao {
     @Query("SELECT * FROM tabs WHERE id = :id LIMIT 1")
     suspend fun getTabById(id: String): TabEntity?
 
-    @Query("SELECT * FROM tabs WHERE url = :url AND isIncognito = :isIncognito AND url != '' AND url != 'about:blank' LIMIT 1")
+    @Query(
+        "SELECT * FROM tabs WHERE url = :url AND isIncognito = :isIncognito AND workspaceId = :workspaceId " +
+            "AND url != '' AND url != 'about:blank' ORDER BY position ASC, id ASC LIMIT 1",
+    )
     suspend fun getTabByUrl(
         url: String,
         isIncognito: Boolean,
+        workspaceId: String,
     ): TabEntity?
 
     @Query("SELECT * FROM tabs WHERE id = :id LIMIT 1")

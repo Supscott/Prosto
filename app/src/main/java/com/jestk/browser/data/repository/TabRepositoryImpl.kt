@@ -52,8 +52,8 @@ class TabRepositoryImpl(
     ): Tab =
         withContext(ioDispatcher) {
             repositoryMutex.withLock {
-                val existing = if (reuseExisting) tabDao.getTabByUrl(url, isIncognito) else null
-                if (existing != null && existing.workspaceId == workspaceId) {
+                val existing = if (reuseExisting) tabDao.getTabByUrl(url, isIncognito, workspaceId) else null
+                if (existing != null) {
                     return@withLock existing.toDomain()
                 }
                 val maxPos = tabDao.getMaxPosition() ?: -1

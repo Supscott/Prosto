@@ -72,6 +72,44 @@ class TabRepositoryTest {
         }
 
     @Test
+    fun createTab_sameUrlInBothWorkspaces_reusesTargetWorkspaceTab() =
+        runTest(testDispatcher) {
+            repository.createTab(url = "https://jestk.com", workspaceId = "b")
+            val inA = repository.createTab(url = "https://jestk.com", workspaceId = "a")
+
+            val reopened = repository.createTab(url = "https://jestk.com", workspaceId = "a")
+
+            assertThat(reopened.id).isEqualTo(inA.id)
+            assertThat(repository.getAllTabs().first()).hasSize(2)
+        }
+
+    @Test
+    fun createTab_sameUrlOnlyInOtherWorkspace_addsTabInTargetWorkspace() =
+        runTest(testDispatcher) {
+            val inB = repository.createTab(url = "https://jestk.com", workspaceId = "b")
+
+            val inA = repository.createTab(url = "https://jestk.com", workspaceId = "a")
+
+            assertThat(inA.id).isNotEqualTo(inB.id)
+            assertThat(inA.workspaceId).isEqualTo("a")
+            assertThat(repository.getTabById(inB.id)).isEqualTo(inB)
+            assertThat(repository.getAllTabs().first()).hasSize(2)
+        }
+
+    @Test
+    fun createTab_severalSameUrlTabs_reusesFirstInStripOrder() =
+        runTest(testDispatcher) {
+            val first = repository.createTab(url = "https://jestk.com")
+            val second = repository.createTab(url = "https://jestk.com", reuseExisting = false)
+            db.tabDao().updatePosition(first.id, 1)
+            db.tabDao().updatePosition(second.id, 0)
+
+            val reopened = repository.createTab(url = "https://jestk.com")
+
+            assertThat(reopened.id).isEqualTo(second.id)
+        }
+
+    @Test
     fun setActiveTab_updatesActiveStatus() =
         runTest(testDispatcher) {
             val tab1 = repository.createTab(url = "https://site1.com", title = "Site 1")
