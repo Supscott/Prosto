@@ -63,7 +63,9 @@ while IFS= read -r name; do
 done < <(env | grep -o '^CLAUDE[A-Za-z0-9_]*' | sort -u)
 
 cmd=(/usr/bin/env "${unset_args[@]}" CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1
-    "$claude_bin" --model "$model" --effort "$effort" ${dir_args[@]+"${dir_args[@]}"} "/orchestrate $*${architect:+ --architect $architect}")
+    "$claude_bin" --model "$model" --effort "$effort" ${dir_args[@]+"${dir_args[@]}"}
+    # --add-dir takes several values: without "--" the prompt became one of them.
+    -- "/orchestrate $*${architect:+ --architect $architect}")
 
 if [[ $dry_run -eq 1 ]]; then
     printf '%q ' open -na Ghostty.app --args --working-directory="$repo" -e "${cmd[@]}"

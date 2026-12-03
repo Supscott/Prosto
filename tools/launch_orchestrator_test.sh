@@ -24,7 +24,7 @@ landing="$(cd "$HERE/../.." && pwd)/prosto-landing"
 if [[ -d "$landing" ]]; then
     [[ "$out" == *"--add-dir $landing"* ]] && pass "adds the landing repo" || fail "adds the landing repo" "$out"
 fi
-[[ "$out" == *'/orchestrate\ PRO-1\ PRO-22'* ]] && pass "passes the tickets to /orchestrate" \
+[[ "$out" == *' -- /orchestrate\ PRO-1\ PRO-22'* ]] && pass "passes the tickets to /orchestrate" \
     || fail "passes the tickets to /orchestrate" "$out"
 
 out="$("$script" --dry-run --architect browser-e6 PRO-3 2>&1)"
