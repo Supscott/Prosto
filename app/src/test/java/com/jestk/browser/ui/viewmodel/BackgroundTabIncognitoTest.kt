@@ -85,19 +85,23 @@ class BackgroundTabIncognitoTest {
             val anchor = tabRepo.createTab(url = "https://secret.example", title = "S", isIncognito = true)
             val last = tabRepo.createTab(url = "https://other.example", title = "O", isIncognito = true)
             tabRepo.setActiveTab(anchor.id)
-            uiState = uiState.copy(tabs = tabRepo.getAllTabs().first(), activeTabId = anchor.id)
+            // The anchor sits between the regular tabs: an order that counted incognito tabs would move the second one.
+            val shown = tabRepo.getAllTabs().first().associateBy { it.id }
+            val shownOrder = listOf(first.id, anchor.id, second.id, last.id)
+            uiState = uiState.copy(tabs = shownOrder.map { shown.getValue(it) }, activeTabId = anchor.id)
             val positionsBefore = storedPositions()
 
             coordinator.opening.openTabInBackground("https://new.example")
             advanceUntilIdle()
 
             val newId = uiState.backgroundOpenedTabId!!
-            val order = listOf(first.id, second.id, anchor.id, newId, last.id)
             assertThat(uiState.activeTabId).isEqualTo(anchor.id)
-            assertThat(uiState.tabs.map { it.id }).containsExactlyElementsIn(order).inOrder()
+            assertThat(uiState.tabs.map { it.id }).containsExactly(first.id, anchor.id, newId, second.id, last.id).inOrder()
             assertThat(uiState.tabs.single { it.id == newId }.isIncognito).isTrue()
-            // The repository's own list keeps that order too, so the next emission does not move the tab.
-            assertThat(tabRepo.getAllTabs().first().map { it.id }).containsExactlyElementsIn(order).inOrder()
+            // The repository lists incognito tabs last and keeps the new one after its anchor.
+            assertThat(tabRepo.getAllTabs().first().map { it.id })
+                .containsExactly(first.id, second.id, anchor.id, newId, last.id)
+                .inOrder()
             assertThat(storedPositions().keys).containsExactly(first.id, second.id)
             assertThat(storedPositions()).isEqualTo(positionsBefore)
         }

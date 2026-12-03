@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.DarkDockSurface
@@ -191,9 +192,14 @@ class TabStripBackgroundTabRevealTest {
 
     private val newTab = Tab(id = "new", url = "https://new.example", title = "")
 
-    /** Drags the strip from the active tab2 to its end, then opens a tab in the background right after tab2. */
-    private fun openInBackgroundWithTheStripDraggedToItsEnd(stripWidth: Dp = 360.dp) {
-        uiState.value = uiState.value.copy(tabs = manyTabs, activeTabId = "tab2")
+    /** Drags the strip from the active tab2 to its end, then opens a tab in the background at [newTabAt]. */
+    private fun openInBackgroundWithTheStripDraggedToItsEnd(
+        stripWidth: Dp = 360.dp,
+        tabs: List<Tab> = manyTabs,
+        folders: List<TabFolder> = emptyList(),
+        newTabAt: Int = 2,
+    ) {
+        uiState.value = uiState.value.copy(tabs = tabs, folders = folders, activeTabId = "tab2")
         render(stripWidth = stripWidth)
         repeat(12) {
             if (!listState.canScrollForward) return@repeat
@@ -202,13 +208,35 @@ class TabStripBackgroundTabRevealTest {
         }
         assertThat(listState.canScrollForward).isFalse()
         // Nothing before the new pill's place is laid out.
-        assertThat(listState.layoutInfo.visibleItemsInfo.first().index).isGreaterThan(2)
+        // A folder adds its header before the new pill.
+        assertThat(listState.layoutInfo.visibleItemsInfo.first().index).isGreaterThan(newTabAt + folders.size)
 
         uiState.value = uiState.value.copy(
-            tabs = manyTabs.take(2) + newTab + manyTabs.drop(2),
+            tabs = tabs.take(newTabAt) + newTab + tabs.drop(newTabAt),
             backgroundOpenedTabId = "new",
         )
         composeRule.waitForIdle()
+    }
+
+    @Test
+    fun aBackgroundTabPastTheActiveTabsFolder_bringsTheActivePillBackToo() {
+        val members = setOf("tab2", "tab3", "tab4")
+        openInBackgroundWithTheStripDraggedToItsEnd(
+            tabs = manyTabs.map { if (it.id in members) it.copy(folderId = "f1") else it },
+            folders = listOf(TabFolder(id = "f1", title = "Work", color = 0xFF2196F3.toInt(), isCollapsed = false)),
+            // After the whole folder, as an open in the background puts it.
+            newTabAt = 4,
+        )
+
+        val strip = node("dock_tab_strip").boundsInRoot
+        val pill = node("tab_new")
+        assertThat(pill.positionInRoot.x + pill.size.width).isAtMost(node("dock_add_tab_button").boundsInRoot.left)
+        val active = node("tab_tab2")
+        assertThat(active.positionInRoot.x).isAtLeast(strip.left)
+        assertThat(active.positionInRoot.x + active.size.width).isAtMost(pill.positionInRoot.x)
+        // The folder header is item 1: the active pill after it is the first thing in the strip.
+        assertThat(listState.firstVisibleItemIndex).isEqualTo(2)
+        assertThat(listState.firstVisibleItemScrollOffset).isEqualTo(0)
     }
 
     @Test

@@ -49,7 +49,7 @@ internal fun pillSpanBefore(
 
 /**
  * Scrolls the strip just enough to show the tab that was opened in the background, keeping the active pill
- * in view (see [folderRevealScrollDelta]) and bringing back one right before the new pill when both fit.
+ * in view (see [folderRevealScrollDelta]) and bringing back one before the new pill when both fit.
  * Each tab is revealed once. [scrollMutex] is shared with the other programmatic scrolls of the strip.
  */
 @Composable
@@ -126,6 +126,21 @@ private fun LazyListLayoutInfo.estimatedPillSpan(
     return pillSpanBefore(next.offset.toFloat(), next.index - index - 1, pillWidthPx, spacingPx)
 }
 
+/**
+ * Start of the active pill at [index], which is not laid out, counted back from the first laid out item after
+ * it, with inactive pills in between; null when no item after it is laid out (it is then past the viewport).
+ */
+private fun LazyListLayoutInfo.estimatedStartBefore(
+    index: Int,
+    activeWidthPx: Float,
+    pillWidthPx: Float,
+    spacingPx: Float,
+): Float? {
+    val next = visibleItemsInfo.firstOrNull { it.index > index } ?: return null
+    val end = pillSpanBefore(next.offset.toFloat(), next.index - index - 1, pillWidthPx, spacingPx).second
+    return end - activeWidthPx
+}
+
 private fun LazyListLayoutInfo.backgroundTabRevealDelta(
     items: List<DockItem>,
     tabId: String,
@@ -147,10 +162,15 @@ private fun LazyListLayoutInfo.backgroundTabRevealDelta(
     // The usable area excludes the content padding; the end padding lies under the new tab button.
     val viewportStartPx = (viewportStartOffset + beforeContentPadding).toFloat()
     val viewportEndPx = (viewportEndOffset - afterContentPadding).toFloat()
-    // An active pill right before the new one is brought back with it when both fit.
-    if (index > 0 && items[index - 1].key == activeTabId) {
-        val activeStartPx = active?.offset?.toFloat() ?: (span.first - spacingPx - activeWidthPx)
-        if (activeStartPx < viewportStartPx && span.second - activeStartPx <= viewportEndPx - viewportStartPx) {
+    // An active pill before the new one is brought back with it when both fit.
+    val activeIndex = items.indexOfFirst { it.key == activeTabId }
+    if (activeIndex in 0 until index) {
+        val activeStartPx =
+            active?.offset?.toFloat() ?: estimatedStartBefore(activeIndex, activeWidthPx, pillWidthPx, spacingPx)
+        if (activeStartPx != null &&
+            activeStartPx < viewportStartPx &&
+            span.second - activeStartPx <= viewportEndPx - viewportStartPx
+        ) {
             return activeStartPx - viewportStartPx
         }
     }
