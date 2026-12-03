@@ -6,6 +6,9 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-03 — PRO-294/299, 21 turns/290k. PRO-299's open cause settled by one `ffprobe` on the kept
+  mp4s (one frame at pts 0.0), no phone run. A check hiding ffmpeg with `PATH=/usr/bin:/bin` would have
+  hidden adb too; `which adb` caught it → confirms the 2026-12-01 rule (read what a check touches).
 - 2026-12-01 — three ticket checks could not pass as written: PRO-295 `record 300 -- back` on a still
   home screen (0 frames), PRO-296 expected PNGs from a test class that captures none, PRO-297 expected
   test classes from a harness-only commit → run or read what a check observes before writing it.
