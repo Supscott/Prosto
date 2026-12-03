@@ -6,6 +6,7 @@ set so tools/device_record_test.py can check it without a phone.
 
 Subcommands (device.sh calls them):
   size                             the --size value; reads "adb shell wm size" output on stdin
+  limit                            the screenrecord --time-limit in seconds (RECORD_LIMIT_S, the only copy)
   now                              wall clock in ms (device.sh takes the action's start and end with it)
   frames <ms> <action-end-ms> <out-dir> [--last-frame <seconds>]
                                    one line per frame: "<seconds into the video>\t<png path>\t<seek|last>"
@@ -94,6 +95,7 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("size")
+    sub.add_parser("limit")
     sub.add_parser("now")
     frames = sub.add_parser("frames")
     frames.add_argument("ms", type=int)
@@ -103,6 +105,8 @@ def main(argv):
     args = parser.parse_args(argv)
     if args.command == "size":
         print(screenrecord_size(sys.stdin.read()))
+    elif args.command == "limit":
+        print(RECORD_LIMIT_S)
     elif args.command == "now":
         print(int(time.time() * 1000))
     else:

@@ -3,6 +3,8 @@
 
 No phone needed. Run: python3 tools/device_record_test.py
 """
+import contextlib
+import io
 import unittest
 
 from device_record import (
@@ -16,6 +18,7 @@ from device_record import (
     frame_plan,
     frame_times,
     frame_window,
+    main,
     screenrecord_size,
 )
 
@@ -127,6 +130,15 @@ class FrameKindTest(unittest.TestCase):
 
     def test_no_last_frame_seeks(self):
         self.assertEqual(frame_kind(1.0), SEEK)
+
+
+class LimitCommandTest(unittest.TestCase):
+    # device.sh reads the cap from here instead of its own copy (PRO-301).
+    def test_limit_prints_the_record_limit(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main(["limit"]), 0)
+        self.assertEqual(out.getvalue(), f"{RECORD_LIMIT_S}\n")
 
 
 if __name__ == "__main__":

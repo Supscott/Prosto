@@ -88,7 +88,7 @@
 #                                   build/device/record-<stamp>.mp4. The recording is kept when the
 #                                   subcommand fails (exit status = its status). Only non-empty frames are listed
 #                                   and counted (PRO-278). screenrecord writes a frame only when the screen
-#                                   changes, so a planned frame after the last video frame (and within 30 s)
+#                                   changes, so a planned frame after the last video frame (and within the cap)
 #                                   repeats that last frame (PRO-299); the summary says how many. When the user's
 #                                   own install is in front after the action, the recording is stopped and
 #                                   deleted: no mp4, no frames, exit 5. No frame at all (no ffmpeg, or no
@@ -98,7 +98,8 @@
 # no device at all (reconnect or re-pair), 5 = BLOCKED: the user's own install (com.jestk.browser) is in
 # the foreground, so the commands that read or touch the screen (tap, taps, tapui, type, enter, swipe,
 # back, ui, dock, shot, record) send nothing and read nothing: run device.sh home, then report BLOCKED.
-# 6 = record produced no frames (no ffmpeg, or no decodable frame in the video; the mp4 is kept); a failing
+# 6 = record produced no frames (no ffmpeg, no decodable frame, or an ffmpeg/ffprobe error whose last lines
+# are printed; the mp4 is kept); a failing
 # recorded subcommand exits with its own status instead.
 # PROSTO_PKG picks the package (default com.jestk.browser.debug), ANDROID_SERIAL the device.
 # PROSTO_ALLOW_MAIN_APP=1 turns the foreground guard (exit 5) off. PROSTO_STATE_DIR and PROSTO_SHOT_DIR
@@ -128,7 +129,58 @@ die() { echo "$*" >&2; exit 1; }
 # shellcheck source=lib/install_stamp.sh
 source "$ROOT/tools/lib/install_stamp.sh"
 
-is_locked() { adb shell dumpsys window | grep -q "isKeyguardShowing=true"; }
+# Captured first: under pipefail a "grep -q" that exits early makes adb fail (SIGPIPE) and reads as unlocked.
+is_locked() {
+    local window
+    window="$(adb shell dumpsys window 2>/dev/null || true)"
+    [[ "$window" == *"isKeyguardShowing=true"* ]]
+}
+
+# Prints off (mWakefulness is not Awake), locked (the keyguard shows) or on (PRO-302).
+screen_state() {
+    local power
+    power="$(adb shell dumpsys power 2>/dev/null || true)"
+    if [[ "$power" != *"mWakefulness=Awake"* ]]; then
+        echo off
+    elif is_locked; then
+        echo locked
+    else
+        echo on
+    fi
+}
+
+# The reason a recording could not start or finish: the screen is blamed only when it is off or locked.
+screen_hint() {
+    case "$(screen_state)" in
+        off) echo "the screen must be on and unlocked: the screen is off, run device.sh wake" ;;
+        locked) echo "the screen must be on and unlocked: the screen is locked, run device.sh wake" ;;
+        *) echo "the screen was on and unlocked: rerun the record" ;;
+    esac
+}
+
+# Waits up to 3 s for a previous screenrecord to end (PRO-302); then starts anyway and says so.
+record_wait_for_recorder() {
+    local deadline busy
+    deadline=$(( $(python3 "$ROOT/tools/device_record.py" now) + 3000 ))
+    while true; do
+        busy="$(adb shell pidof screenrecord 2>/dev/null || true)"
+        [[ -n "${busy//[[:space:]]/}" ]] || return 0
+        if [[ $(python3 "$ROOT/tools/device_record.py" now) -ge $deadline ]]; then
+            echo "record: a previous screenrecord (pid $busy) is still running after 3 s; starting anyway" >&2
+            return 0
+        fi
+        sleep 0.2
+    done
+}
+
+# Starts screenrecord into the local log; true when it is still alive 0.3 s later. Sets record_start and record_pid.
+record_start_screenrecord() {
+    record_start="$(python3 "$ROOT/tools/device_record.py" now)"
+    adb shell screenrecord --time-limit "$record_limit" --size "$record_size" "$record_remote" >"$record_srlog" 2>&1 &
+    record_pid=$!
+    sleep 0.3
+    kill -0 "$record_pid" 2>/dev/null
+}
 
 # Exits 4 with one BLOCKED line when adb sees no device at all (unplugged, or wireless debugging
 # dropped), so "gone" is not mistaken for "locked" (exit 3). Other adb errors (more than one device,
@@ -801,19 +853,35 @@ case "$cmd" in
         record_wm="$(adb shell wm size 2>/dev/null || true)"
         record_size="$(printf '%s' "$record_wm" | python3 "$record_helper" size)"
         mkdir -p "$SHOT_DIR"
+        # The cap comes from device_record.py (RECORD_LIMIT_S); the recording is stopped with SIGINT (which
+        # finalizes the mp4) after the action, so the cap is only a backstop.
+        record_limit="$(python3 "$record_helper" limit)"
         record_stamp="$(date +%Y%m%d-%H%M%S)"
-        record_remote="/sdcard/prosto_rec.mp4"
+        # One file on the phone per run, so a run never reads or deletes another run's recording (PRO-302).
+        record_remote="/sdcard/prosto_rec-$record_stamp.mp4"
         record_mp4="$SHOT_DIR/record-$record_stamp.mp4"
         record_frames="$SHOT_DIR/record-$record_stamp"
-        record_start="$(python3 "$record_helper" now)"
-        # The limit is only a cap: the recording is stopped with SIGINT (which finalizes the mp4) after the action.
-        adb shell screenrecord --time-limit 30 --size "$record_size" "$record_remote" &
-        record_pid=$!
-        sleep 0.3
-        if ! kill -0 "$record_pid" 2>/dev/null; then
+        record_ff_log="$record_frames/ffmpeg.log"
+        # screenrecord's own output (its errors name the cause); kept local, its last line goes in the messages.
+        record_srlog="$(mktemp)"
+        # An early exit (screenrecord died before the action) has not run the action yet: one retry.
+        record_started=0
+        for record_attempt in 1 2; do
+            if [[ $record_attempt -eq 2 ]]; then
+                echo "record: screenrecord exited before the action; retrying once" >&2
+            fi
+            record_wait_for_recorder
+            if record_start_screenrecord; then
+                record_started=1
+                break
+            fi
             wait "$record_pid" || true
             adb shell rm -f "$record_remote" >/dev/null 2>&1 || true
-            die "record: screenrecord exited before the action (the screen must be on and unlocked: device.sh wake); '$*' was not run"
+        done
+        if [[ $record_started -ne 1 ]]; then
+            rec_last="$(tail -n 1 "$record_srlog" 2>/dev/null || true)"
+            rm -f "$record_srlog"
+            die "record: screenrecord exited before the action ($(screen_hint)${rec_last:+; screenrecord: $rec_last}); '$*' was not run"
         fi
         action_status=0
         "$0" "$@" || action_status=$?
@@ -824,6 +892,7 @@ case "$cmd" in
             adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
             wait "$record_pid" 2>/dev/null || true
             adb shell rm -f "$record_remote" >/dev/null 2>&1 || true
+            rm -f "$record_srlog"
             echo "BLOCKED: the user's own app ($MAIN_APP) came to the foreground during '$*': the recording was stopped and deleted; run tools/device.sh home first, then report BLOCKED" >&2
             exit 5
         fi
@@ -838,20 +907,22 @@ case "$cmd" in
             echo "$record_mp4"
         else
             rm -f "$record_mp4"
-            echo "record: no recording from $record_remote (screenrecord exit $rec_status; the screen must be on and unlocked)" >&2
+            rec_last="$(tail -n 1 "$record_srlog" 2>/dev/null || true)"
+            echo "record: no recording from $record_remote (screenrecord exit $rec_status; $(screen_hint)${rec_last:+; screenrecord: $rec_last})" >&2
         fi
         adb shell rm -f "$record_remote" >/dev/null 2>&1 || true
+        rm -f "$record_srlog"
         record_no_frames=""
         if [[ $record_pulled -eq 1 ]]; then
             if command -v ffmpeg >/dev/null 2>&1; then
                 mkdir -p "$record_frames"
                 # The pts of the last video frame (last line; empty when ffprobe fails or prints nothing).
-                record_last_pts="$(ffprobe -v error -select_streams v -show_entries frame=pts_time -of csv=p=0 "$record_mp4" 2>/dev/null | tail -n 1 || true)"
+                record_last_pts="$(ffprobe -v error -select_streams v -show_entries frame=pts_time -of csv=p=0 "$record_mp4" 2>>"$record_ff_log" | tail -n 1 || true)"
                 [[ "$record_last_pts" =~ ^[0-9]+(\.[0-9]+)?$ ]] || record_last_pts=""
                 # One extraction of that frame: the planned frames after it are copies of it (PRO-299).
                 record_last_png="$record_frames/last-frame.png"
                 if [[ -n "$record_last_pts" ]]; then
-                    ffmpeg -nostdin -v error -y -ss "$record_last_pts" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$record_last_png" 2>/dev/null || true
+                    ffmpeg -nostdin -v error -y -ss "$record_last_pts" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$record_last_png" 2>>"$record_ff_log" || true
                 fi
                 frame_count=0
                 repeat_count=0
@@ -866,7 +937,7 @@ case "$cmd" in
                             rm -f "$frame_png"
                         fi
                     # ffmpeg exits 0 without writing a file past the end of the video (PRO-278): count only a non-empty PNG.
-                    elif ffmpeg -nostdin -v error -y -ss "$frame_at" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$frame_png" 2>/dev/null && [[ -s "$frame_png" ]]; then
+                    elif ffmpeg -nostdin -v error -y -ss "$frame_at" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$frame_png" 2>>"$record_ff_log" && [[ -s "$frame_png" ]]; then
                         echo "$frame_png"
                         frame_count=$((frame_count + 1))
                     else
@@ -881,7 +952,12 @@ case "$cmd" in
                     echo "record: $frame_count frames extracted (frames past the end of the recording are skipped)" >&2
                 fi
                 if [[ $frame_count -eq 0 ]]; then
-                    record_no_frames="the video has no decodable frame"
+                    # An ffmpeg/ffprobe error line is a failure of its own, not a video without a decodable frame.
+                    if [[ -s "$record_ff_log" ]]; then
+                        record_no_frames="ffmpeg or ffprobe failed (their last lines follow)"
+                    else
+                        record_no_frames="the video has no decodable frame"
+                    fi
                 fi
             else
                 record_no_frames="ffmpeg is not on PATH (brew install ffmpeg)"
@@ -896,6 +972,9 @@ case "$cmd" in
         fi
         if [[ -n "$record_no_frames" ]]; then
             echo "record: no frames: $record_no_frames; the mp4 above is kept" >&2
+            if [[ -s "$record_ff_log" ]]; then
+                tail -n 3 "$record_ff_log" | sed 's/^/record:   /' >&2
+            fi
             exit 6
         fi
         ;;

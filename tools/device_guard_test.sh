@@ -20,6 +20,7 @@ ERR=""
 ALLOW_MAIN=0
 VIDEO_S=3.79
 FFMPEG_EMPTY=""
+FFMPEG_ERR=""
 LAST_PTS=""
 mkdir -p "$BIN"
 
@@ -61,12 +62,28 @@ case "$c" in
     "wm size") echo "Physical size: 1080x2400" ;;
     "dumpsys battery") echo "  level: 80" ;;
     "screenrecord "*)
-        printf 'mp4' >"$F/sdcard/prosto_rec.mp4"
+        # sr_die: the next N screenrecord starts die at once (exit 235, its message on stdout).
+        if [[ -f "$F/sr_die" ]] && (( $(cat "$F/sr_die") > 0 )); then
+            echo $(( $(cat "$F/sr_die") - 1 )) >"$F/sr_die"
+            echo "ERROR: screenrecord failed (exit 235)"
+            exit 235
+        fi
+        printf 'mp4' >"$F/sdcard/$(basename "${c##* }")"
         echo $$ >"$F/rec.pid"
         trap 'exit 0' TERM
         while :; do sleep 0.05; done ;;
     "pkill -INT screenrecord")
         if [[ -f "$F/rec.pid" ]]; then kill -TERM "$(cat "$F/rec.pid")" 2>/dev/null || true; fi ;;
+    # busy: the next N "pidof screenrecord" calls find a process (pid 4321); then none runs (exit 1, no output).
+    "pidof screenrecord")
+        if [[ -f "$F/busy" ]] && (( $(cat "$F/busy") > 0 )); then
+            echo $(( $(cat "$F/busy") - 1 )) >"$F/busy"
+            echo 4321
+        else
+            exit 1
+        fi ;;
+    "dumpsys power") if [[ -f "$F/power" ]]; then cat "$F/power"; else echo "  mWakefulness=Awake"; fi ;;
+    "dumpsys window") if [[ -f "$F/locked" ]]; then echo "  isKeyguardShowing=true"; fi ;;
     "rm -f "*) rm -f "$F/sdcard/$(basename "${c#rm -f }")" ;;
 esac
 exit 0
@@ -79,6 +96,7 @@ FAKE_ADB
 cat >"$BIN/ffmpeg" <<'FAKE_FFMPEG'
 #!/usr/bin/env bash
 echo "$*" >>"$FAKE_DIR/ffmpeg.log"
+if [[ -n "${FAKE_FFMPEG_ERR:-}" ]]; then echo "$FAKE_FFMPEG_ERR" >&2; fi
 at=""
 prev=""
 out=""
@@ -120,7 +138,7 @@ check() {
 run() {
     RC=0
     OUT="$(env PATH="$BIN:$PATH" FAKE_DIR="$FAKE" PROSTO_STATE_DIR="$T/state" PROSTO_SHOT_DIR="$T/shots" \
-        PROSTO_ALLOW_MAIN_APP="$ALLOW_MAIN" FAKE_VIDEO_DURATION="$VIDEO_S" FAKE_FFMPEG_EMPTY="$FFMPEG_EMPTY" FAKE_LAST_PTS="$LAST_PTS" \
+        PROSTO_ALLOW_MAIN_APP="$ALLOW_MAIN" FAKE_VIDEO_DURATION="$VIDEO_S" FAKE_FFMPEG_EMPTY="$FFMPEG_EMPTY" FAKE_FFMPEG_ERR="$FFMPEG_ERR" FAKE_LAST_PTS="$LAST_PTS" \
         "$DEVICE" "$@" 2>"$T/err")" || RC=$?
     ERR="$(cat "$T/err")"
 }
@@ -135,6 +153,7 @@ fresh() {
     ALLOW_MAIN=0
     VIDEO_S=3.79
     FFMPEG_EMPTY=""
+    FFMPEG_ERR=""
 }
 
 # logged <regex>: some fake adb call matches the regex.
@@ -264,7 +283,7 @@ run record 100 -- swipe 1 2 3 4 10
 check "post-action block exits 5 with one BLOCKED line" '[[ $RC -eq 5 && $(printf "%s\n" "$ERR" | grep -c BLOCKED:) -eq 1 ]]'
 check "post-action block saves no mp4 and no frames" 'no_files -name "*.mp4" -o -name "frame-*.png"'
 check "post-action block leaves no record folder" 'no_files -type d -name "record-*"'
-check "post-action block deletes the file on the phone" '[[ ! -e "$FAKE/sdcard/prosto_rec.mp4" ]]'
+check "post-action block deletes the file on the phone" '[[ -z "$(ls -A "$FAKE/sdcard")" ]]'
 check "post-action block stops screenrecord" 'logged "pkill -INT screenrecord" && ! kill -0 "$(cat "$FAKE/rec.pid")" 2>/dev/null'
 check "post-action block runs no ffmpeg and no pull" '[[ ! -e "$FAKE/ffmpeg.log" ]] && ! logged "^pull "'
 
@@ -303,6 +322,60 @@ run top
 check "top prints nothing and is not blocked when no line names an activity" '[[ $RC -ne 5 && "$ERR" != *BLOCKED* && -z "$OUT" ]]'
 run back
 check "back runs when no line names an activity" '[[ $RC -eq 0 ]] && logged "KEYCODE_BACK"'
+
+# 15. record (PRO-301, PRO-302): one stamped file per run, one time cap from device_record.py, one retry for an
+# early exit, the screen blamed only when it is off or locked, a busy screenrecord waited for.
+fresh "com.android.launcher"
+run record 100 -- back
+rec_call="$(grep -o -E 'screenrecord --time-limit [0-9]+ --size [0-9]+x[0-9]+ /sdcard/prosto_rec-[0-9]{8}-[0-9]{6}\.mp4' "$FAKE/log" | head -n 1)"
+rec_remote="${rec_call##* }"
+mp4_name="$(basename "$(printf '%s\n' "$OUT" | grep '\.mp4$')")"
+check "record names its file on the phone with the run's stamp" '[[ $RC -eq 0 && -n "$rec_remote" && "$(basename "$rec_remote")" == "prosto_rec-${mp4_name#record-}" ]]'
+check "record pulls and removes that same remote file" 'logged "^pull $rec_remote " && logged "^shell rm -f $rec_remote$"'
+check "record starts screenrecord once with the cap from device_record.py" '[[ "$(grep -c "screenrecord --time-limit" "$FAKE/log")" -eq 1 && "$rec_call" == "screenrecord --time-limit $(python3 "$HERE/device_record.py" limit) "* ]]'
+check "device.sh has no literal 30 s cap" '! grep -q -- "--time-limit 30" "$DEVICE"'
+
+fresh "com.android.launcher"
+FFMPEG_EMPTY=1
+FFMPEG_ERR="ffmpeg: Invalid data found when processing input"
+run record 100 -- back
+check "exit 6 with an ffmpeg error prints its reason and the last lines" '[[ $RC -eq 6 && "$ERR" == *"record: no frames: ffmpeg or ffprobe failed"* && "$ERR" == *"record:   ffmpeg: Invalid data found"* ]]'
+check "exit 6 with an ffmpeg error prints at most 3 lines and never says no decodable frame" '[[ $(printf "%s\n" "$ERR" | grep -c "^record:   ") -eq 3 && "$ERR" != *"no decodable frame"* ]]'
+fresh "com.android.launcher"
+FFMPEG_EMPTY=1
+run record 100 -- back
+check "exit 6 with an empty ffmpeg log keeps the no decodable frame message" '[[ $RC -eq 6 && "$ERR" == *"record: no frames: the video has no decodable frame; the mp4 above is kept"* && -z "$(printf "%s\n" "$ERR" | grep "^record:   ")" ]]'
+
+fresh "com.android.launcher"
+printf '2\n' >"$FAKE/sr_die"
+run record 100 -- back
+check "two early exits with the screen on: exit 1, action not run, screen not blamed" '[[ $RC -eq 1 && "$ERR" == *"the screen was on and unlocked: rerun the record"* && "$ERR" != *"must be on"* && "$ERR" == *"screenrecord: ERROR: screenrecord failed (exit 235)"* ]] && ! logged "KEYCODE_BACK"'
+fresh "com.android.launcher"
+printf '2\n' >"$FAKE/sr_die"
+printf '  mWakefulness=Dozing\n' >"$FAKE/power"
+run record 100 -- back
+check "screen off: the hint says it is off and to wake" '[[ $RC -eq 1 && "$ERR" == *"the screen must be on and unlocked: the screen is off, run device.sh wake"* ]]'
+fresh "com.android.launcher"
+printf '2\n' >"$FAKE/sr_die"
+touch "$FAKE/locked"
+run record 100 -- back
+check "screen locked: the hint says it is locked and to wake" '[[ $RC -eq 1 && "$ERR" == *"the screen is locked, run device.sh wake"* ]]'
+
+fresh "com.android.launcher"
+VIDEO_S=short
+printf '1\n' >"$FAKE/sr_die"
+run record 100 -- back
+record_frame_checks "record after one early exit"
+check "one early exit is retried once and says so" '[[ "$ERR" == *"screenrecord exited before the action; retrying once"* && "$(grep -c "screenrecord --time-limit" "$FAKE/log")" -eq 2 ]]'
+
+fresh "com.android.launcher"
+printf '2\n' >"$FAKE/busy"
+run record 100 -- back
+check "a busy screenrecord is waited for, then the run starts quietly" '[[ $RC -eq 0 && "$ERR" != *"still running"* && "$(grep -c "pidof screenrecord" "$FAKE/log")" -ge 3 ]]'
+fresh "com.android.launcher"
+printf '1000000\n' >"$FAKE/busy"
+run record 100 -- back
+check "a screenrecord still running after 3 s is named and the run goes on" '[[ $RC -eq 0 && "$ERR" == *"still running after 3 s; starting anyway"* ]]'
 
 if [[ $fails -eq 0 ]]; then
     echo "==> device_guard: all checks passed"
