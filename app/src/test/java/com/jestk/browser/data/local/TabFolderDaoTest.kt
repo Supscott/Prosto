@@ -8,8 +8,14 @@ import com.jestk.browser.data.local.dao.TabDao
 import com.jestk.browser.data.local.dao.TabFolderDao
 import com.jestk.browser.data.local.entity.TabEntity
 import com.jestk.browser.data.local.entity.TabFolderEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -114,6 +120,30 @@ class TabFolderDaoTest {
 
         val reordered = tabFolderDao.getAllFoldersSync()
         assertThat(reordered.map { it.id }).containsExactly("f-2", "f-1").inOrder()
+    }
+
+    // InstantTaskExecutorRule makes Room re-query the Flow synchronously after every commit,
+    // so any intermediate commit is observed.
+    @Test
+    fun updateFolderPositions_flowNeverEmitsHalfReorderedList() = runBlocking {
+        val oldOrder = listOf("f-a", "f-b", "f-c")
+        val newOrder = listOf("f-c", "f-a", "f-b")
+        oldOrder.forEachIndexed { index, id ->
+            tabFolderDao.insertFolder(TabFolderEntity(id = id, color = index, position = index))
+        }
+        val emissions = Channel<List<String>>(Channel.UNLIMITED)
+        val collector = launch(Dispatchers.Unconfined) {
+            tabFolderDao.getAllFolders().collect { folders -> emissions.send(folders.map { it.id }) }
+        }
+        val seen = mutableListOf(withTimeout(5_000) { emissions.receive() })
+
+        tabFolderDao.updateFolderPositions(newOrder.map { TabFolderEntity(id = it, color = 0) })
+        withTimeout(5_000) {
+            while (seen.last() != newOrder) seen.add(emissions.receive())
+        }
+        collector.cancelAndJoin()
+
+        assertThat(seen.distinct()).containsExactly(oldOrder, newOrder).inOrder()
     }
 
     @Test

@@ -4,9 +4,9 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Update
 import com.jestk.browser.data.local.entity.TabFolderEntity
+import com.jestk.browser.data.local.entity.TabFolderPosition
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -32,10 +32,12 @@ interface TabFolderDao {
     @Query("UPDATE tab_folders SET position = :position WHERE id = :id")
     suspend fun updateFolderPosition(id: String, position: Int)
 
-    @Transaction
+    // Room writes the whole list in one transaction, so observers never see a half-reordered list.
+    // Not a suspending @Transaction: its context reaches Flow re-queries run by a direct executor (PRO-309).
+    @Update(entity = TabFolderEntity::class)
+    suspend fun updatePositions(positions: List<TabFolderPosition>)
+
     suspend fun updateFolderPositions(folders: List<TabFolderEntity>) {
-        folders.forEachIndexed { index, folder ->
-            updateFolderPosition(folder.id, index)
-        }
+        updatePositions(folders.mapIndexed { index, folder -> TabFolderPosition(folder.id, index) })
     }
 }
