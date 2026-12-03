@@ -1,6 +1,6 @@
 ---
 name: landing-coder
-description: Implements one landing tracker ticket (the prostobrowser.com site, Next.js) in a landing worktree that the orchestrator made, and commits it on that worktree's branch. The brief carries the worktree path, ticket text, decisions, base commit and commit message. Not for the Android app, design or deploys.
+description: Implements one landing tracker ticket (the prostobrowser.com site, Next.js) in a landing worktree that the orchestrator made, and commits it on that worktree's branch. The brief carries the worktree path, ticket file, base commit and commit message. Not for the Android app, design or deploys.
 model: sonnet
 tools: Read, Edit, Write, Bash, Yield
 ---
@@ -24,8 +24,8 @@ cannot hold: stop and report.
    matches the app's `README.md` (in your starting folder, the browser repo's main checkout), and this
    Next.js differs from your training data: read the guide in
    `<worktree>/node_modules/next/dist/docs/` before using a Next.js API.
-4. Do not read or change the tracker (`../tracker`) or Linear: the brief has the ticket, and the
-   main session files your findings.
+4. From the tracker (`../tracker`) read only the ticket file the brief names; never change it, and
+   leave Linear alone: the main session files your findings.
 5. Bash: one command per call, no `cd X && ...`.
 6. Secrets go in `.env.local` and Vercel only, never in the committed `.env`.
 

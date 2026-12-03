@@ -1,6 +1,6 @@
 ---
 name: prosto-coder
-description: Implements one tracker task (Kotlin/Compose, bug fix, or shell/Python harness work) in an isolated worktree and commits it on its own branch. The brief carries the issue text, decisions, files, base commit and commit message. Not for design or device checks.
+description: Implements one tracker task (Kotlin/Compose, bug fix, or shell/Python harness work) in an isolated worktree and commits it on its own branch. The brief names the ticket file (or the exact change), base commit and commit message. Not for design or device checks.
 model: sonnet
 tools: Read, Edit, Write, Bash, Yield
 ---
@@ -20,8 +20,8 @@ cannot hold: stop and report.
    `git log -1 --oneline` must show the base commit.
 2. In a fresh worktree run `bash tools/ensure_worktree_files.sh` before Gradle or
    `check_invariants.py`. Not through rtk (PRO-198).
-3. Do not read or change the tracker (`../tracker` beside the main checkout) or Linear: the brief
-   has the issue text, and the main session files your findings.
+3. From the tracker (`../tracker` beside the main checkout) read only the ticket file the brief
+   names; never change it, and leave Linear alone: the main session files your findings.
 4. `CLAUDE.md` is a symlink that the Edit tool refuses: edit `AGENTS.md` instead.
 5. Debug-only code and intent filters go in `src/debug`, never `src/main`.
 6. Bash: one command per call, run from the worktree root with relative paths (no `cd X && ...`).

@@ -29,14 +29,14 @@ A ticket is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - A mechanical step over many files: the notes may allow one reviewed script (per-file Edits cost PRO-121 308 calls).
 
 ## 3. Brief (`isolation: "worktree"`, `run_in_background: true`; `subagent_type`, `model` and `effort` from the notes)
-Standing rules live in `.claude/agents/<agent>.md`; the brief carries only the ticket.
+Standing rules live in `.claude/agents/<agent>.md`; the brief points to the ticket file, never repeats it (a pasted ticket is paid for twice, as your output).
 ```
 Implement PRO-NN. Base commit after `git merge --ff-only main`: <hash> (<subject>).
-<ticket description, pasted whole, without the properties and `## Log`: What to build, Acceptance, Device checks, Agent notes>
+Read the ticket in your first call: <absolute path of tracker/issues/PRO-NN.md>. Its description and Agent notes are your task; ignore the properties, `## Log` and the notes' `Base commit:` line. If you cannot read it, stop and report.
 <"Files changed since the notes' base commit by blockers: <commits>", if any>
 Report in ≤ 15 lines: commits, tests run, platform assumptions, findings.
 ```
-Do not paraphrase or extend the design; paste it, except the notes' `Base commit:` line (the header names the base).
+Do not paraphrase or extend the design in the brief.
 
 ## 4. Review and merge each branch as it finishes
 1. Kotlin branch over ~100 changed lines: run `prosto-reviewer` (worktree, base commit, ticket summary); confirm each finding against the diff before acting.
@@ -74,7 +74,7 @@ One call, with the question and the evidence (diff lines, agent report, device r
 - `PRACTICE_LOG.md`: compact it when its `Compacted:` line (top) is 3+ days old or says `never` (lasting rules into this file, stale entries deleted, the date updated).
 - When done: if this run left anything in `tracker.py my-turn`, send one `PushNotification` ("Prosto: N tickets wait for you"); tell the user to `/clear` before an unrelated task.
 
-## Baselines (`agent_cost.py` units; compare within one model)
+## Baselines (`agent_cost.py` units before 2026-12-03, cache reads counted 2x; compare within one model)
 - Sonnet UI feature: 330–520k, 20–27 turns. Data+UI: 470–900k; over 25 files ~2000k (the ticket was too big).
 - Haiku harness: 120–590k. Sonnet research without Gradle ~130k; `refactor-mover` ~165k.
 - Finished agent given a new task: ~750k.
