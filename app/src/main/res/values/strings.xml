@@ -114,7 +114,7 @@
     <string name="vibration_setting_summary">Vibrate on gestures and long press</string>
     <string name="gray_unloaded_tabs_title">Gray unloaded tabs</string>
     <string name="gray_unloaded_tabs_summary">Show inactive tabs not loaded in RAM in gray</string>
-    <string name="update_setting_title">Check for updates</string>
+    <string name="update_setting_title">Automatic update checks</string>
     <string name="update_setting_summary">Automatically check for new releases on GitHub</string>
     <string name="update_card_title">Update available</string>
     <string name="update_card_body">Prosto %1$s is available</string>
