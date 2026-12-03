@@ -7,8 +7,10 @@ set so tools/device_record_test.py can check it without a phone.
 Subcommands (device.sh calls them):
   size                             the --size value; reads "adb shell wm size" output on stdin
   now                              wall clock in ms (device.sh takes the action's start and end with it)
-  frames <ms> <action-end-ms> <out-dir>
-                                   one line per frame: "<seconds into the video>\t<png path>"
+  frames <ms> <action-end-ms> <out-dir> [--last-frame <seconds>]
+                                   one line per frame: "<seconds into the video>\t<png path>\t<seek|last>"
+                                   last: the planned time is after the last video frame (screenrecord writes
+                                   a frame only when the screen changes), so the frame is a copy of that one
 
 The action's END is what counts: tap and taps deliver the touch at the end of the subcommand (after
 their uiautomator read), so frames run from LEAD_MS before the end to <ms> after it. Times are video
@@ -64,11 +66,26 @@ def frame_times(ms, action_end_ms, max_frames=MAX_FRAMES):
     return [start + i * step for i in range(max_frames) if i * step <= span]
 
 
-def frame_plan(ms, action_end_ms, out_dir):
-    """(seconds, png path) for each frame, numbered frame-001.png onwards."""
+SEEK = "seek"  # the frame is taken from the video at its time
+LAST = "last"  # the video has no frame that late: copy its last frame
+
+
+def frame_kind(seconds_in, last_frame=None, limit_s=RECORD_LIMIT_S):
+    """LAST when the planned time is after the last video frame but still inside the recording's cap.
+
+    Past limit_s the recording really ended, so those frames are not filled. last_frame None (no
+    ffprobe answer) means every frame is a SEEK.
+    """
+    if last_frame is not None and last_frame < seconds_in <= limit_s:
+        return LAST
+    return SEEK
+
+
+def frame_plan(ms, action_end_ms, out_dir, last_frame=None):
+    """(seconds, png path, SEEK|LAST) for each frame, numbered frame-001.png onwards."""
     out = pathlib.Path(out_dir)
     return [
-        (t / 1000, str(out / f"frame-{number:03d}.png"))
+        (t / 1000, str(out / f"frame-{number:03d}.png"), frame_kind(t / 1000, last_frame))
         for number, t in enumerate(frame_times(ms, action_end_ms), start=1)
     ]
 
@@ -82,14 +99,16 @@ def main(argv):
     frames.add_argument("ms", type=int)
     frames.add_argument("action_end_ms", type=int)
     frames.add_argument("out_dir")
+    frames.add_argument("--last-frame", type=float, default=None)
     args = parser.parse_args(argv)
     if args.command == "size":
         print(screenrecord_size(sys.stdin.read()))
     elif args.command == "now":
         print(int(time.time() * 1000))
     else:
-        for seconds_in, path in frame_plan(args.ms, args.action_end_ms, args.out_dir):
-            print(f"{seconds_in:.3f}\t{path}")
+        plan = frame_plan(args.ms, args.action_end_ms, args.out_dir, args.last_frame)
+        for seconds_in, path, kind in plan:
+            print(f"{seconds_in:.3f}\t{path}\t{kind}")
     return 0
 
 

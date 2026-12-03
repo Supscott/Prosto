@@ -86,14 +86,20 @@
 #                                   before it ends to <ms> after, every ~33 ms, 360px wide, in
 #                                   build/device/record-<stamp>/ (needs ffmpeg: brew install ffmpeg). Keeps
 #                                   build/device/record-<stamp>.mp4. The recording is kept when the
-#                                   subcommand fails (exit status = its status). Only frames that exist are listed
-#                                   and counted (PRO-278). When the user's own install is in front after the
-#                                   action, the recording is stopped and deleted: no mp4, no frames, exit 5
+#                                   subcommand fails (exit status = its status). Only non-empty frames are listed
+#                                   and counted (PRO-278). screenrecord writes a frame only when the screen
+#                                   changes, so a planned frame after the last video frame (and within 30 s)
+#                                   repeats that last frame (PRO-299); the summary says how many. When the user's
+#                                   own install is in front after the action, the recording is stopped and
+#                                   deleted: no mp4, no frames, exit 5. No frame at all (no ffmpeg, or no
+#                                   decodable frame): the mp4 is kept and it exits 6
 #
 # Exit codes: 2 = PROSTO_PKG is the user's own install, 3 = phone locked (wake), 4 = BLOCKED, adb sees
 # no device at all (reconnect or re-pair), 5 = BLOCKED: the user's own install (com.jestk.browser) is in
 # the foreground, so the commands that read or touch the screen (tap, taps, tapui, type, enter, swipe,
 # back, ui, dock, shot, record) send nothing and read nothing: run device.sh home, then report BLOCKED.
+# 6 = record produced no frames (no ffmpeg, or no decodable frame in the video; the mp4 is kept); a failing
+# recorded subcommand exits with its own status instead.
 # PROSTO_PKG picks the package (default com.jestk.browser.debug), ANDROID_SERIAL the device.
 # PROSTO_ALLOW_MAIN_APP=1 turns the foreground guard (exit 5) off. PROSTO_STATE_DIR and PROSTO_SHOT_DIR
 # move the saved state and the screenshot folder (the tests use temporary folders).
@@ -835,23 +841,50 @@ case "$cmd" in
             echo "record: no recording from $record_remote (screenrecord exit $rec_status; the screen must be on and unlocked)" >&2
         fi
         adb shell rm -f "$record_remote" >/dev/null 2>&1 || true
+        record_no_frames=""
         if [[ $record_pulled -eq 1 ]]; then
             if command -v ffmpeg >/dev/null 2>&1; then
                 mkdir -p "$record_frames"
+                # The pts of the last video frame (last line; empty when ffprobe fails or prints nothing).
+                record_last_pts="$(ffprobe -v error -select_streams v -show_entries frame=pts_time -of csv=p=0 "$record_mp4" 2>/dev/null | tail -n 1 || true)"
+                [[ "$record_last_pts" =~ ^[0-9]+(\.[0-9]+)?$ ]] || record_last_pts=""
+                # One extraction of that frame: the planned frames after it are copies of it (PRO-299).
+                record_last_png="$record_frames/last-frame.png"
+                if [[ -n "$record_last_pts" ]]; then
+                    ffmpeg -nostdin -v error -y -ss "$record_last_pts" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$record_last_png" 2>/dev/null || true
+                fi
                 frame_count=0
+                repeat_count=0
                 # -nostdin: ffmpeg must not read the loop's input (the frame plan).
-                while IFS=$'\t' read -r frame_at frame_png; do
+                while IFS=$'\t' read -r frame_at frame_png frame_kind; do
+                    if [[ "$frame_kind" == last ]]; then
+                        if [[ -s "$record_last_png" ]] && cp "$record_last_png" "$frame_png" && [[ -s "$frame_png" ]]; then
+                            echo "$frame_png"
+                            frame_count=$((frame_count + 1))
+                            repeat_count=$((repeat_count + 1))
+                        else
+                            rm -f "$frame_png"
+                        fi
                     # ffmpeg exits 0 without writing a file past the end of the video (PRO-278): count only a non-empty PNG.
-                    if ffmpeg -nostdin -v error -y -ss "$frame_at" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$frame_png" 2>/dev/null && [[ -s "$frame_png" ]]; then
+                    elif ffmpeg -nostdin -v error -y -ss "$frame_at" -i "$record_mp4" -frames:v 1 -vf "scale=360:-2" "$frame_png" 2>/dev/null && [[ -s "$frame_png" ]]; then
                         echo "$frame_png"
                         frame_count=$((frame_count + 1))
                     else
                         rm -f "$frame_png"
                     fi
-                done < <(python3 "$record_helper" frames "$record_ms" "$action_end_ms" "$record_frames")
-                echo "record: $frame_count frames extracted (frames past the end of the recording are skipped)" >&2
+                done < <(python3 "$record_helper" frames "$record_ms" "$action_end_ms" "$record_frames" ${record_last_pts:+--last-frame "$record_last_pts"})
+                rm -f "$record_last_png"
+                if [[ $repeat_count -gt 0 ]]; then
+                    last_label="$(printf '%.3f' "$record_last_pts")"
+                    echo "record: $frame_count frames extracted ($repeat_count repeat the last video frame at $last_label s: screenrecord writes a frame only when the screen changes)" >&2
+                else
+                    echo "record: $frame_count frames extracted (frames past the end of the recording are skipped)" >&2
+                fi
+                if [[ $frame_count -eq 0 ]]; then
+                    record_no_frames="the video has no decodable frame"
+                fi
             else
-                echo "record: ffmpeg is not on PATH, so no frames were extracted (brew install ffmpeg); the mp4 above is kept" >&2
+                record_no_frames="ffmpeg is not on PATH (brew install ffmpeg)"
             fi
         fi
         if [[ $action_status -ne 0 ]]; then
@@ -860,6 +893,10 @@ case "$cmd" in
         fi
         if [[ $record_pulled -ne 1 ]]; then
             exit 1
+        fi
+        if [[ -n "$record_no_frames" ]]; then
+            echo "record: no frames: $record_no_frames; the mp4 above is kept" >&2
+            exit 6
         fi
         ;;
     *)

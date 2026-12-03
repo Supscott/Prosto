@@ -20,6 +20,7 @@ ERR=""
 ALLOW_MAIN=0
 VIDEO_S=3.79
 FFMPEG_EMPTY=""
+LAST_PTS=""
 mkdir -p "$BIN"
 
 # The fake adb answers from $FAKE_DIR: "fg" (resumed package), "settings/" (values), "sdcard/" (files).
@@ -96,7 +97,15 @@ if awk -v a="$at" -v d="$duration" 'BEGIN { exit !(a + 0 < d + 0) }'; then
 fi
 exit 0
 FAKE_FFMPEG
-chmod +x "$BIN/adb" "$BIN/ffmpeg"
+# The fake ffprobe prints FAKE_LAST_PTS (the last video frame's pts) when set, else fails as a video
+# with no decodable frame would (PRO-299).
+cat >"$BIN/ffprobe" <<'FAKE_FFPROBE'
+#!/usr/bin/env bash
+echo "$*" >>"$FAKE_DIR/ffprobe.log"
+if [[ -n "${FAKE_LAST_PTS:-}" ]]; then echo "$FAKE_LAST_PTS"; exit 0; fi
+exit 1
+FAKE_FFPROBE
+chmod +x "$BIN/adb" "$BIN/ffmpeg" "$BIN/ffprobe"
 
 ok() { echo "PASS $1"; }
 bad() { echo "FAIL $1: rc=$RC out=[$OUT] err=[$ERR]"; fails=$((fails + 1)); }
@@ -111,7 +120,7 @@ check() {
 run() {
     RC=0
     OUT="$(env PATH="$BIN:$PATH" FAKE_DIR="$FAKE" PROSTO_STATE_DIR="$T/state" PROSTO_SHOT_DIR="$T/shots" \
-        PROSTO_ALLOW_MAIN_APP="$ALLOW_MAIN" FAKE_VIDEO_DURATION="$VIDEO_S" FAKE_FFMPEG_EMPTY="$FFMPEG_EMPTY" \
+        PROSTO_ALLOW_MAIN_APP="$ALLOW_MAIN" FAKE_VIDEO_DURATION="$VIDEO_S" FAKE_FFMPEG_EMPTY="$FFMPEG_EMPTY" FAKE_LAST_PTS="$LAST_PTS" \
         "$DEVICE" "$@" 2>"$T/err")" || RC=$?
     ERR="$(cat "$T/err")"
 }
@@ -224,6 +233,29 @@ VIDEO_S=0.2
 FFMPEG_EMPTY=1
 run record 100 -- back
 check "record counts no empty PNG" '[[ "$ERR" == *"record: 0 frames extracted"* && -z "$(printf "%s" "$OUT" | grep "\.png$")" ]] && no_files -name "frame-*.png"'
+check "record with no frames exits 6 and keeps the mp4" '[[ $RC -eq 6 && "$ERR" == *"record: no frames: the video has no decodable frame"* && "$OUT" == *".mp4" ]]'
+FFMPEG_EMPTY=""
+# A still screen: the video has one frame at 0.000 s, so every planned frame is a copy of it (PRO-299).
+fresh "com.android.launcher"
+LAST_PTS=0.000000
+run record 100 -- back
+frames_out="$(printf '%s\n' "$OUT" | grep -c '\.png$')"
+frames_on_disk="$(find "$T/shots" -name 'frame-*.png' -size +0c | wc -l | tr -d ' ')"
+check "still screen lists every frame, all copies of the last one" '[[ $RC -eq 0 && "$frames_out" -gt 0 && "$frames_out" -eq "$frames_on_disk" ]]'
+# The first planned frame is at 0.000 s (the window is clamped to 0): it is a real seek, the rest repeat it.
+check "still screen says they repeat the last frame" '[[ "$ERR" == *"record: $frames_on_disk frames extracted ("*" repeat the last video frame at 0.000 s: screenrecord writes"* ]]'
+check "still screen extracts the last frame once and deletes the helper" '[[ $(grep -c -- "-ss 0.000000" "$FAKE/ffmpeg.log") -eq 1 ]] && no_files -name "last-frame.png"'
+fresh "com.android.launcher"
+LAST_PTS=0.000000
+FFMPEG_EMPTY=1
+run record 100 -- back
+check "still screen with an empty last frame exits 6" '[[ $RC -eq 6 ]]'
+fresh "com.android.launcher"
+FFMPEG_EMPTY=1
+run record 100 -- nosuchsubcommand
+check "a failing subcommand wins over exit 6" '[[ $RC -eq 1 ]]'
+LAST_PTS=""
+FFMPEG_EMPTY=""
 
 # 10. The user's install comes to the front during the action: the recording is stopped and deleted.
 fresh "com.android.launcher"

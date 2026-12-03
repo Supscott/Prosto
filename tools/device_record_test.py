@@ -7,8 +7,12 @@ import unittest
 
 from device_record import (
     FALLBACK_SIZE,
+    LAST,
     LEAD_MS,
     MAX_FRAMES,
+    RECORD_LIMIT_S,
+    SEEK,
+    frame_kind,
     frame_plan,
     frame_times,
     frame_window,
@@ -82,7 +86,7 @@ class FrameTimesTest(unittest.TestCase):
 class FramePlanTest(unittest.TestCase):
     def test_names_and_seconds_are_relative_to_recording_start(self):
         plan = frame_plan(200, 1000, "/out/record-x")
-        self.assertEqual(plan[0], (0.6, "/out/record-x/frame-001.png"))
+        self.assertEqual(plan[0], (0.6, "/out/record-x/frame-001.png", SEEK))
         self.assertEqual(plan[1][1], "/out/record-x/frame-002.png")
         self.assertAlmostEqual(plan[1][0], 0.633)
         self.assertEqual(len(plan), 19)
@@ -90,6 +94,39 @@ class FramePlanTest(unittest.TestCase):
     def test_clamped_start_gives_a_frame_at_zero(self):
         plan = frame_plan(200, 50, "/out/record-y")
         self.assertEqual(plan[0][0], 0.0)
+
+    def test_still_screen_every_frame_is_last(self):
+        # The video has one frame at 0.000 s: every planned time (0.6 s on) is after it.
+        plan = frame_plan(200, 1000, "/out/record-x", last_frame=0.0)
+        self.assertEqual({kind for _, _, kind in plan}, {LAST})
+
+    def test_moving_screen_seeks_up_to_the_last_frame_then_repeats_it(self):
+        plan = frame_plan(200, 1000, "/out/record-x", last_frame=0.7)
+        kinds = [kind for seconds, _, kind in plan if seconds <= 0.7]
+        self.assertTrue(kinds and set(kinds) == {SEEK})
+        after = [kind for seconds, _, kind in plan if seconds > 0.7]
+        self.assertTrue(after and set(after) == {LAST})
+
+    def test_no_last_frame_means_every_frame_seeks(self):
+        plan = frame_plan(200, 1000, "/out/record-x")
+        self.assertEqual({kind for _, _, kind in plan}, {SEEK})
+
+
+class FrameKindTest(unittest.TestCase):
+    def test_after_the_last_frame_and_within_the_cap_is_last(self):
+        self.assertEqual(frame_kind(1.0, last_frame=0.5), LAST)
+
+    def test_at_or_before_the_last_frame_seeks(self):
+        self.assertEqual(frame_kind(0.5, last_frame=0.5), SEEK)
+        self.assertEqual(frame_kind(0.2, last_frame=0.5), SEEK)
+
+    def test_past_the_recording_cap_seeks(self):
+        # screenrecord stops at RECORD_LIMIT_S: planned frames past it are not filled.
+        self.assertEqual(frame_kind(RECORD_LIMIT_S + 0.5, last_frame=1.0), SEEK)
+        self.assertEqual(frame_kind(RECORD_LIMIT_S, last_frame=1.0), LAST)
+
+    def test_no_last_frame_seeks(self):
+        self.assertEqual(frame_kind(1.0), SEEK)
 
 
 if __name__ == "__main__":
