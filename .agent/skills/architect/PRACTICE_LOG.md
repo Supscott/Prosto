@@ -77,3 +77,6 @@ changed. Newest first. Prune entries whose rule is settled or replaced. Keep und
 
 ## 2026-12-03: a question for the user swaps `agent` for `user`
 The user's rule: an issue that waits for their answer keeps only `user`, so the two labels never mean "agent can work on it" and "blocked on me" at once. Steps 1, 3 and 8 swap the labels; `tracker.py sync` now reports an issue that carries both.
+
+## 2026-12-03: run PRO-300..307
+Six Todo: PRO-300, PRO-301 (+ PRO-302 merged as Duplicate) and PRO-307 to Ready; PRO-303 and PRO-304 wait with `user`. Near miss: the first PRO-304 question said "nothing named Jev in the code"; a grep found `tools/test_with_jev.py` and PRO-24. A negative claim in a question gets a grep first, like any premise (step 1).
