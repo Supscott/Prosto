@@ -49,8 +49,8 @@ internal fun pillSpanBefore(
 
 /**
  * Scrolls the strip just enough to show the tab that was opened in the background, keeping the active pill
- * in view (see [folderRevealScrollDelta]). Each tab is revealed once. [scrollMutex] is shared with the other
- * programmatic scrolls of the strip.
+ * in view (see [folderRevealScrollDelta]) and bringing back one right before the new pill when both fit.
+ * Each tab is revealed once. [scrollMutex] is shared with the other programmatic scrolls of the strip.
  */
 @Composable
 internal fun TabStripBackgroundTabReveal(
@@ -58,6 +58,7 @@ internal fun TabStripBackgroundTabReveal(
     dockItemsState: State<List<DockItem>>,
     lazyListState: LazyListState,
     scrollMutex: Mutex,
+    activeTabWidthPx: Float,
     inactiveTabWidthPx: Float,
     tabSpacingPx: Float,
 ) {
@@ -92,6 +93,7 @@ internal fun TabStripBackgroundTabReveal(
                         items = dockItemsState.value,
                         tabId = tabId,
                         activeTabId = activeTabId,
+                        activeWidthPx = activeTabWidthPx,
                         pillWidthPx = inactiveTabWidthPx,
                         spacingPx = tabSpacingPx,
                     )
@@ -128,6 +130,7 @@ private fun LazyListLayoutInfo.backgroundTabRevealDelta(
     items: List<DockItem>,
     tabId: String,
     activeTabId: String?,
+    activeWidthPx: Float,
     pillWidthPx: Float,
     spacingPx: Float,
 ): Float {
@@ -141,13 +144,22 @@ private fun LazyListLayoutInfo.backgroundTabRevealDelta(
             estimatedPillSpan(index, pillWidthPx, spacingPx) ?: return 0f
         }
     val active = visibleItemsInfo.firstOrNull { it.key == activeTabId }
+    // The usable area excludes the content padding; the end padding lies under the new tab button.
+    val viewportStartPx = (viewportStartOffset + beforeContentPadding).toFloat()
+    val viewportEndPx = (viewportEndOffset - afterContentPadding).toFloat()
+    // An active pill right before the new one is brought back with it when both fit.
+    if (index > 0 && items[index - 1].key == activeTabId) {
+        val activeStartPx = active?.offset?.toFloat() ?: (span.first - spacingPx - activeWidthPx)
+        if (activeStartPx < viewportStartPx && span.second - activeStartPx <= viewportEndPx - viewportStartPx) {
+            return activeStartPx - viewportStartPx
+        }
+    }
     return folderRevealScrollDelta(
         folderStartPx = span.first,
         folderEndPx = span.second,
         activeStartPx = active?.offset?.toFloat(),
         activeEndPx = active?.let { (it.offset + it.size).toFloat() },
-        // The usable area excludes the content padding; the end padding lies under the new tab button.
-        viewportStartPx = (viewportStartOffset + beforeContentPadding).toFloat(),
-        viewportEndPx = (viewportEndOffset - afterContentPadding).toFloat(),
+        viewportStartPx = viewportStartPx,
+        viewportEndPx = viewportEndPx,
     )
 }

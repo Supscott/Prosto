@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.OverlayType
@@ -65,22 +66,22 @@ class TabStripBackgroundTabRevealTest {
     )
 
     @Composable
-    private fun Strip(themeMode: ThemeMode = ThemeMode.LIGHT, fontScale: Float = 1f) {
+    private fun Strip(themeMode: ThemeMode = ThemeMode.LIGHT, fontScale: Float = 1f, stripWidth: Dp = 360.dp) {
         JestkBrowserTheme(themeMode = themeMode) {
             CompositionLocalProvider(
                 LocalVibrationFeedback provides vibration,
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
             ) {
                 val background = if (themeMode == ThemeMode.DARK) DarkDockSurface else Color.White
-                Box(Modifier.width(360.dp).height(50.dp).background(background)) {
+                Box(Modifier.width(stripWidth).height(50.dp).background(background)) {
                     TabStripRow(uiState = uiState.value, lazyListState = listState, onEvent = {})
                 }
             }
         }
     }
 
-    private fun render(themeMode: ThemeMode = ThemeMode.LIGHT, fontScale: Float = 1f) {
-        composeRule.setContent { Strip(themeMode, fontScale) }
+    private fun render(themeMode: ThemeMode = ThemeMode.LIGHT, fontScale: Float = 1f, stripWidth: Dp = 360.dp) {
+        composeRule.setContent { Strip(themeMode, fontScale, stripWidth) }
         composeRule.waitForIdle()
     }
 
@@ -190,11 +191,12 @@ class TabStripBackgroundTabRevealTest {
 
     private val newTab = Tab(id = "new", url = "https://new.example", title = "")
 
-    @Test
-    fun aBackgroundTabBeforeTheViewport_isScrolledBackIntoView() {
+    /** Drags the strip from the active tab2 to its end, then opens a tab in the background right after tab2. */
+    private fun openInBackgroundWithTheStripDraggedToItsEnd(stripWidth: Dp = 360.dp) {
         uiState.value = uiState.value.copy(tabs = manyTabs, activeTabId = "tab2")
-        render()
-        repeat(4) {
+        render(stripWidth = stripWidth)
+        repeat(12) {
+            if (!listState.canScrollForward) return@repeat
             composeRule.onNodeWithTag("dock_tab_strip").performTouchInput { swipeLeft() }
             composeRule.waitForIdle()
         }
@@ -207,11 +209,34 @@ class TabStripBackgroundTabRevealTest {
             backgroundOpenedTabId = "new",
         )
         composeRule.waitForIdle()
+    }
+
+    @Test
+    fun aBackgroundTabBeforeTheViewport_isScrolledBackIntoViewWithTheActivePill() {
+        openInBackgroundWithTheStripDraggedToItsEnd()
+
+        val strip = node("dock_tab_strip").boundsInRoot
+        val pill = node("tab_new")
+        assertThat(pill.positionInRoot.x + pill.size.width).isAtMost(node("dock_add_tab_button").boundsInRoot.left)
+        val active = node("tab_tab2")
+        assertThat(active.positionInRoot.x).isAtLeast(strip.left)
+        assertThat(active.positionInRoot.x + active.size.width).isAtMost(pill.positionInRoot.x)
+        // Only as far back as needed: the active pill is the first thing in the strip.
+        assertThat(listState.firstVisibleItemIndex).isEqualTo(1)
+        assertThat(listState.firstVisibleItemScrollOffset).isEqualTo(0)
+    }
+
+    @Test
+    fun aBackgroundTabBeforeTheViewport_isShownAlone_whenTheActivePillDoesNotFitBesideIt() {
+        openInBackgroundWithTheStripDraggedToItsEnd(stripWidth = 140.dp)
 
         val strip = node("dock_tab_strip").boundsInRoot
         val pill = node("tab_new")
         assertThat(pill.positionInRoot.x).isAtLeast(strip.left)
         assertThat(pill.positionInRoot.x + pill.size.width).isAtMost(node("dock_add_tab_button").boundsInRoot.left)
+        // The new pill is the first thing in the strip, the active one stays before it.
+        assertThat(listState.firstVisibleItemIndex).isEqualTo(2)
+        assertThat(listState.firstVisibleItemScrollOffset).isEqualTo(0)
     }
 
     private fun scrollStripToTheStart() {

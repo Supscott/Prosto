@@ -300,7 +300,7 @@ fun TabStripRow(
             scrollMutex = scrollMutex,
         )
         TabStripFolderReveal(folderToRevealIdState, currentDockItemsState, uiState.activeTabId, lazyListState, scrollMutex, inactiveTabWidthPx, tabSpacingPx)
-        TabStripBackgroundTabReveal(uiState, currentDockItemsState, lazyListState, scrollMutex, inactiveTabWidthPx, tabSpacingPx)
+        TabStripBackgroundTabReveal(uiState, currentDockItemsState, lazyListState, scrollMutex, activeTabWidthPx, inactiveTabWidthPx, tabSpacingPx)
 
         LazyRow(
             state = lazyListState,
