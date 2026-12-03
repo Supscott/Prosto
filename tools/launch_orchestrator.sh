@@ -5,7 +5,7 @@
 #   tools/launch_orchestrator.sh PRO-301 PRO-302      open the window
 #   tools/launch_orchestrator.sh --dry-run PRO-301    print the command, open nothing
 #
-# The new session runs Sonnet at medium effort (the orchestrator's model) in the main checkout, with
+# The new session runs Sonnet at high effort (the orchestrator's model) in the main checkout, with
 # the landing repo (../prosto-landing, for landing tickets) and the tracker as extra directories.
 # Every CLAUDE* variable of the calling session is removed: `open` passes the caller's
 # environment on, and an inherited CLAUDE_CODE_CHILD_SESSION turns transcript saving off
@@ -32,7 +32,7 @@ done
 repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" worktree list --porcelain | awk '/^worktree/{print $2; exit}')"
 claude_bin="$(command -v claude || echo "$HOME/.local/bin/claude")"
 model="${ORCHESTRATOR_MODEL:-claude-sonnet-5-5}"
-effort="${ORCHESTRATOR_EFFORT:-medium}"
+effort="${ORCHESTRATOR_EFFORT:-high}"
 dir_args=()
 for extra in "$repo/../prosto-landing" "$repo/../tracker"; do
     [[ -d "$extra" ]] && dir_args+=(--add-dir "$(cd "$extra" && pwd)")

@@ -18,8 +18,8 @@ rc=$?
 [[ "$out" == *"-u CLAUDE_EFFORT"* ]] && pass "unsets the inherited effort" || fail "unsets the inherited effort" "$out"
 [[ "$out" == *"CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1"* ]] && pass "forces transcript saving" \
     || fail "forces transcript saving" "$out"
-[[ "$out" == *"--model claude-sonnet-5-5 --effort medium"* ]] && pass "Sonnet at medium effort" \
-    || fail "Sonnet at medium effort" "$out"
+[[ "$out" == *"--model claude-sonnet-5-5 --effort high"* ]] && pass "Sonnet at high effort" \
+    || fail "Sonnet at high effort" "$out"
 landing="$(cd "$HERE/../.." && pwd)/prosto-landing"
 if [[ -d "$landing" ]]; then
     [[ "$out" == *"--add-dir $landing"* ]] && pass "adds the landing repo" || fail "adds the landing repo" "$out"

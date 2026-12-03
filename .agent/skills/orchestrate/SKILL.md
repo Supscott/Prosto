@@ -2,7 +2,7 @@
 name: orchestrate
 description: "Run specified tickets from the file tracker (`../tracker`, project app or landing, status Ready, written by the architect skill) to merged, verified work: dispatch subagents in parallel worktrees, review, merge, verify on the phone (the site for landing) and update the tracker. Does not design or plan: tickets without Agent notes or with an open design question go back to the architect. Use when asked to implement or run tracker tickets, work the Ready queue, or after the architect's handoff."
 model: claude-sonnet-5-5
-effort: medium
+effort: high
 ---
 
 # Orchestrate: specified tickets → merged, verified work
