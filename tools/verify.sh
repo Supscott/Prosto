@@ -197,16 +197,8 @@ else
     echo "==> node not found: skipping the scriptlet bundle check"
 fi
 
-# Runs "$@" with stdout and stderr captured. Prints nothing when it passes; when it fails, prints the
-# last 40 lines of its output. Returns the command's own exit code (PRO-288).
-quiet_unless_failed() {
-    local out="" rc=0
-    out=$("$@" 2>&1) || rc=$?
-    if (( rc != 0 )); then
-        printf '%s\n' "$out" | tail -40
-    fi
-    return "$rc"
-}
+# shellcheck source=tools/quiet_unless_failed.sh
+source "$ROOT/tools/quiet_unless_failed.sh"
 
 # Gradle output stays quiet on a pass; test_summary.py prints the totals and failures from the XML.
 started=$(date +%s)

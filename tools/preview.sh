@@ -51,6 +51,8 @@ ensure_worktree_files "$ROOT"
 # shellcheck source=tools/gradle_lock.sh
 source "$ROOT/tools/gradle_lock.sh"
 gradle_lock "$@"
+# shellcheck source=tools/quiet_unless_failed.sh
+source "$ROOT/tools/quiet_unless_failed.sh"
 
 TEST_ARGS=()
 for filter in "${FILTERS[@]}"; do
@@ -68,8 +70,12 @@ echo "==> Rendering previews for: ${FILTERS[*]}"
 MARKER="$ROOT/build/preview-run-start"
 mkdir -p "$ROOT/build"
 touch "$MARKER"
-run_with_timeout ./gradlew testDebugUnitTest ${TEST_ARGS[@]+"${TEST_ARGS[@]}"} --rerun ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"}
+# Gradle output stays quiet on a pass; test_summary.py prints the totals and failures from the XML.
+started=$(date +%s)
+status=0
+quiet_unless_failed run_with_timeout ./gradlew -q testDebugUnitTest ${TEST_ARGS[@]+"${TEST_ARGS[@]}"} --rerun ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"} || status=$?
 
+python3 tools/test_summary.py "$started"
 new_pngs="$(bash "$ROOT/tools/list_new_pngs.sh" "$ROOT/app/build" "$MARKER")"
 if [[ -n "$new_pngs" ]]; then
   echo "==> Rendered preview images written by this run:"
@@ -77,3 +83,4 @@ if [[ -n "$new_pngs" ]]; then
 else
   echo "==> No preview PNG was written by this run (none is newer than the start; check the Gradle output above)"
 fi
+exit "$status"

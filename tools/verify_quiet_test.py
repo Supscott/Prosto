@@ -11,14 +11,15 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 VERIFY = ROOT / "tools/verify.sh"
+HELPER = ROOT / "tools/quiet_unless_failed.sh"
 
 
 def function_text():
     body = subprocess.run(
-        ["sed", "-n", "/^quiet_unless_failed()/,/^}/p", str(VERIFY)],
+        ["sed", "-n", "/^quiet_unless_failed()/,/^}/p", str(HELPER)],
         capture_output=True, text=True, check=True,
     ).stdout
-    assert body.strip(), "quiet_unless_failed not found in verify.sh"
+    assert body.strip(), "quiet_unless_failed not found in tools/quiet_unless_failed.sh"
     return body
 
 
