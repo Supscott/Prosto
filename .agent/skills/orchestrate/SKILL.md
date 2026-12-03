@@ -14,7 +14,7 @@ Living skill: when a session finds a better practice (measured with `tools/agent
 A ticket is `../tracker/issues/PRO-NN.md`: properties, the description, then `## Log` (comments, oldest first). `tracker.py` below is `python3 ../tracker/tools/tracker.py`, run from the main checkout.
 
 ## 1. Read the tickets
-- The ids from the arguments (`/orchestrate PRO-301 PRO-302`); without ids, `tracker.py list --status Ready` (it shows what each ticket waits for). Refuse a ticket whose status is not *Ready* or whose `project` is `content` (the user's), and tell the user.
+- The ids from the arguments (`/orchestrate PRO-301 PRO-302 [--architect <session>]`; the architect's session name, if given, is where step 6 sends returns); without ids, `tracker.py list --status Ready` (it shows what each ticket waits for). Refuse a ticket whose status is not *Ready* or whose `project` is `content` (the user's), and tell the user.
 - **A `landing` ticket** (the site, `../prosto-landing`): read [`LANDING.md`](LANDING.md) now; it replaces steps 3–5 and the phone for that ticket. Steps 1, 2, 6, 7 and 8 apply as written.
 - Read each ticket's file whole (several Reads in one message). Startable = every `blocked_by` issue is Done (`tracker.py list --startable`) or merged in this session; a landing blocker is Done at its merge. Order: the arguments' order, else priority.
 - No `## Agent notes` section, or notes that leave a decision open → return it (step 6).
@@ -54,7 +54,9 @@ Never `cd` into an agent's worktree: it becomes your primary directory, and prun
 - PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user. No UI ticket is Done without a PASS from the phone or the user.
 
 ## 6. Return a ticket to the architect
-One call, with the question and the evidence (diff lines, agent report, device result) in the log: `tracker.py set PRO-NN status=Todo labels+=needs-spec --by orchestrator --log - <<'EOF'`. Tickets blocked by it wait. Continue with the rest; list returned tickets in the final report so the user can run `/architect` on them.
+One call, with the question and the evidence (diff lines, agent report, device result) in the log: `tracker.py set PRO-NN status=Todo labels+=needs-spec --by orchestrator --log - <<'EOF'`. Tickets blocked by it wait. Continue with the rest.
+- With an architect session (step 1) that `ListAgents` still lists: `SendMessage` to it, first line `PRO-NN returned with needs-spec: <the question in one line>`, then the evidence. Its answer comes as a `<cross-session-message>` when the ticket is *Ready* again: reread the ticket (new notes, new base) and dispatch it like any startable ticket.
+- No architect session: list returned tickets in the final report so the user can run `/architect` on them.
 
 ## 7. Tracker
 - Use `tracker.py set PRO-a PRO-b … --by orchestrator --log "…"`: one call changes the status and adds the log entry, for several tickets when the text is the same.
@@ -65,7 +67,7 @@ One call, with the question and the evidence (diff lines, agent report, device r
 - At the end run `tracker.py sync`; fix the `PROBLEM` lines for your tickets and list the others in the final report.
 
 ## 8. Measure and improve
-- First run `tracker.py list --startable`: the architect cannot open a second orchestrator, so take any ticket that became *Ready* meanwhile (from step 1) before your report.
+- First run `tracker.py list --startable`: the architect cannot open a second orchestrator, so take any ticket that became *Ready* meanwhile (from step 1) before your report. A ticket you sent to a live architect session and that is still unanswered: `Yield` until its message arrives (call it again when it wakes you without one), at most 30 minutes in total, then report it as waiting.
 - `python3 tools/agent_cost.py <transcript>` for each agent and for your own transcript (newest `~/.claude/projects/-Users-ilya-CODING-prosto-browser-browser/*.jsonl`).
 - Log per ticket: cost, turns, fix-ups, returned or not. A ticket that blew its size or needed fix-ups is evidence for the architect's log too.
 - Finish with the retrospective from `AGENTS.md`; harness fixes become *Todo* issues with `harness`.

@@ -4,6 +4,9 @@
 #
 #   tools/launch_orchestrator.sh PRO-301 PRO-302      open the window
 #   tools/launch_orchestrator.sh --dry-run PRO-301    print the command, open nothing
+#   tools/launch_orchestrator.sh --architect browser-e6 PRO-301
+#                    name the architect's session: the orchestrator messages it a ticket it returns
+#                    with needs-spec (SendMessage) and waits for the answer before its report
 #
 # The new session runs Sonnet at high effort (the orchestrator's model) in the main checkout, with
 # the landing repo (../prosto-landing, for landing tickets) and the tracker as extra directories.
@@ -18,8 +21,17 @@ if [[ "${1:-}" == "--dry-run" ]]; then
     dry_run=1
     shift
 fi
+architect=""
+if [[ "${1:-}" == "--architect" ]]; then
+    architect="${2:-}"
+    if [[ ! "$architect" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        echo "not a session name: '$architect' (expected the name ListAgents shows, like browser-e6)" >&2
+        exit 2
+    fi
+    shift 2
+fi
 if [[ $# -eq 0 ]]; then
-    echo "usage: tools/launch_orchestrator.sh [--dry-run] PRO-NN [PRO-NN ...]" >&2
+    echo "usage: tools/launch_orchestrator.sh [--dry-run] [--architect NAME] PRO-NN [PRO-NN ...]" >&2
     exit 2
 fi
 for id in "$@"; do
@@ -44,7 +56,7 @@ while IFS= read -r name; do
 done < <(env | grep -o '^CLAUDE[A-Za-z0-9_]*' | sort -u)
 
 cmd=(/usr/bin/env "${unset_args[@]}" CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1
-    "$claude_bin" --model "$model" --effort "$effort" ${dir_args[@]+"${dir_args[@]}"} "/orchestrate $*")
+    "$claude_bin" --model "$model" --effort "$effort" ${dir_args[@]+"${dir_args[@]}"} "/orchestrate $*${architect:+ --architect $architect}")
 
 if [[ $dry_run -eq 1 ]]; then
     printf '%q ' open -na Ghostty.app --args --working-directory="$repo" -e "${cmd[@]}"

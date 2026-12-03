@@ -27,6 +27,11 @@ fi
 [[ "$out" == *'/orchestrate\ PRO-1\ PRO-22'* ]] && pass "passes the tickets to /orchestrate" \
     || fail "passes the tickets to /orchestrate" "$out"
 
+out="$("$script" --dry-run --architect browser-e6 PRO-3 2>&1)"
+[[ "$out" == *'/orchestrate\ PRO-3\ --architect\ browser-e6'* ]] && pass "passes the architect's session" \
+    || fail "passes the architect's session" "$out"
+"$script" --dry-run --architect 'x; rm' PRO-3 >/dev/null 2>&1
+[[ $? -eq 2 ]] && pass "rejects a malformed session name" || fail "rejects a malformed session name" "accepted"
 "$script" --dry-run >/dev/null 2>&1
 [[ $? -eq 2 ]] && pass "no tickets: usage error" || fail "no tickets: usage error" "rc=$?"
 "$script" --dry-run PRO-1 'PRO-2; rm -rf x' >/dev/null 2>&1
