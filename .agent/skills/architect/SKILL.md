@@ -40,7 +40,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 ## 2. Explore the code
 - Map large files with `python3 tools/outline.py <file>`; read by offset/limit. Find entry points, the functions to change, APIs to reuse, the closest existing component, existing tests and previews.
 - **Check platform API contracts** (WebView/Android lifecycle) against their reference before deciding: Context7, the `duckduckgo-reference` skill, AOSP docs. An agent copies a wrong premise faithfully (PRO-75: `deleteProfile` refuses a loaded profile).
-- **Prove an untested premise** before a ticket rests on it (an API's behaviour in our setup, a Room/Compose/WebView detail): a Haiku `prosto-coder` probe (worktree, the minimal code and one test, report pass/fail and the error; its branch is dropped). PRO-309's `@Transaction` failed 18 tests and cost a whole coder run.
+- **Prove an untested premise** before a ticket rests on it (an API's behaviour in our setup, a Room/Compose/WebView detail): first the cheapest proof you can run yourself (reference docs, the generated code, one grep); a Haiku `prosto-coder` probe (worktree, the minimal code and one test, pass/fail and the error, branch dropped) only when it takes a build or a test run. PRO-309's `@Transaction` failed 18 tests and cost a whole coder run.
 - A bug seen only in the user's release install: compare the code with the release tag
   (`git diff <tag>..HEAD -- <paths>`) and the defaults of the settings it needs. Run `device.sh top` before
   any device probe: opening the debug app can lose the state that shows the bug. If it would, do not probe;
@@ -75,7 +75,7 @@ A ticket is the unit the orchestrator gives to **one fresh agent**. Rules:
 - **Agent and model** per ticket: `prosto-coder` Sonnet for Kotlin/Compose, `prosto-coder` Haiku for shell/Python harness, `refactor-mover` for moves, `landing-coder` Sonnet for the site.
 - **App and site together**: an app change that adds or changes a claim of the app's `README.md`, or links to a site page, gets a paired `landing` ticket (the site's copy must match the README). An app link to a new page is `blocked_by` the landing ticket; the release then waits for the user's deploy (`/push-release` checks).
 - **Effort** per ticket: `high` when the hard part is state over time (interruptible animations, races, cancellation) or the WebView/Activity lifecycle; `medium` for everything else. File count alone is not a reason for `high`.
-- **Fast lane**: a change of about 10 lines, no question for the user, *Device checks* none → no orchestrator. Brief a Haiku `prosto-coder` with the exact change, review its diff, merge it yourself (`rebase main`, `merge --ff-only`, `verify.sh --changed --base ORIG_HEAD`), set *Done* with the commit. A wrong or weak Haiku result: do it yourself.
+- **Fast lane**: a change of about 10 lines, no question for the user, *Device checks* none → no orchestrator. A change you can write in a few Edits (a word, a value, a known line): do it yourself on a branch. A Haiku `prosto-coder` with the exact change only when it needs a build loop or reading beyond your context. Then review the diff, merge it yourself (`rebase main`, `merge --ff-only`, `verify.sh --changed --base ORIG_HEAD`), set *Done* with the commit. A wrong or weak Haiku result: do it yourself.
 
 Before writing, list the breakdown: title, blocked by, what it delivers, agent/model/effort, rough size. Check that every issue taken in step 1 is in it or waits with `user` (PRO-233 was dropped once). Do not ask for approval.
 
