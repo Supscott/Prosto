@@ -80,3 +80,6 @@ The user's rule: an issue that waits for their answer keeps only `user`, so the 
 
 ## 2026-12-03: run PRO-300..307
 Six Todo: PRO-300, PRO-301 (+ PRO-302 merged as Duplicate) and PRO-307 to Ready; PRO-303 and PRO-304 wait with `user`. Near miss: the first PRO-304 question said "nothing named Jev in the code"; a grep found `tools/test_with_jev.py` and PRO-24. A negative claim in a question gets a grep first, like any premise (step 1).
+
+## 2026-12-03: launch threshold
+The user's rule: more than 3 Ready tickets launch at once, without waiting for answers to `user` questions. With 3 or fewer and a question open, the run waits for the answer so it is not too small to be worth a session (step 7.4).
