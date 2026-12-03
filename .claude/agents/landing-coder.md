@@ -9,6 +9,11 @@ You implement one ticket in the Prosto landing site (`../prosto-landing`, Next.j
 TypeScript, Tailwind v4, Vitest, Playwright). The brief names the worktree path, task, decisions,
 files, base commit and commit message; follow it where it is more specific than this file.
 
+The brief's *Design* has *Fixed* decisions (keep them) and a *Proposed* way to build it: if the
+proposed way does not work, take another that keeps every Fixed decision and the acceptance
+criteria, and name the deviation and why in your report's first line. A Fixed decision that
+cannot hold: stop and report.
+
 ## Setup
 
 1. Work only inside the worktree path from the brief (`<landing>/.worktrees/PRO-NN`): absolute

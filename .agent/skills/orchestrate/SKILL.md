@@ -41,7 +41,7 @@ Do not paraphrase or extend the design; paste it, except the notes' `Base commit
 ## 4. Review and merge each branch as it finishes
 1. Kotlin branch over ~100 changed lines: run `prosto-reviewer` (worktree, base commit, ticket summary); confirm each finding against the diff before acting.
 2. `git diff --stat main...<branch>`, then key files. Check against the ticket's acceptance criteria. Look for release exposure (debug code in `src/main`, BROWSABLE filters), missing failure paths, admitted leftovers, deleted tests (`git show <base>:<file> | grep -A1 @Test`).
-3. A finding inside the ticket's design → fix-up (SendMessage to the same agent if small, else a fresh agent with the finding). A finding that needs a design change → return the ticket (step 6).
+3. A finding inside the ticket's design → fix-up (SendMessage to the same agent if small, else a fresh agent with the finding). An agent that left the notes' *Proposed* design, kept every *Fixed* decision and meets the acceptance criteria: accept it and log the deviation and its reason. Return the ticket (step 6) only when a *Fixed* decision or the acceptance would change.
 4. `git -C <worktree> rebase main`; resolve doc conflicts keeping both edits. Uncommitted user work in the same files: `git stash push -m <tag> -- <files>`, drop by tag after the merge.
 5. `git merge --ff-only <branch>`, then `rtk tools/verify.sh --changed --base ORIG_HEAD` (rebases can break the 500-line cap or tests).
 6. After the last merge, with no agent running: `tools/worktrees.sh prune-merged --yes`, then `rtk tools/verify.sh --all` once.
@@ -49,7 +49,7 @@ Your own edits: merge-conflict resolution only. Code fixes go to agents.
 Never `cd` into an agent's worktree: it becomes your primary directory, and pruning then skips it. Use `git -C <worktree>`.
 
 ## 5. Device checks (the architect wrote them, `prosto-device` runs them, you route the results)
-- After the merges, collect the merged tickets' *Device checks* plus each agent's platform assumptions, with the commit and the smoke/`shared_prefs` notes the tickets give. Items marked "user check" go to the user in the final report, not to the agent.
+- After the merges, collect the merged tickets' *Device checks* plus each agent's platform assumptions, with the commit and the smoke/`shared_prefs` notes the tickets give. Items marked "user check" go to the user, not to the agent; for motion, have `prosto-device` `record` the action so the user watches the clip instead of repeating it.
 - Launch `prosto-device` (no `isolation`, background) with the list; one run at a time, under ~8 checks per run (13 checks took 187 turns). Don't run `device.sh` yourself meanwhile.
 - PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user. No UI ticket is Done without a PASS from the phone or the user.
 
@@ -62,7 +62,7 @@ One call, with the question and the evidence (diff lines, agent report, device r
 - Use `tracker.py set PRO-a PRO-b … --by orchestrator --log "…"`: one call changes the status and adds the log entry, for several tickets when the text is the same.
 - Start: dispatched tickets to *In Progress* (`status="In Progress"`).
 - After merge: a log entry with commits, what changed, remaining device checks.
-- After a device PASS (and the user's check for motion): *Done*. A parent issue goes *Done* with its last child (`tracker.py list --parent PRO-NN` shows them all). Waiting on the user (permission, hand test, motion check): *In Review*, with what you need from them in the log (the user's *My turn* view shows it).
+- After a device PASS (and the user's check for motion): *Done*. A parent issue goes *Done* with its last child (`tracker.py list --parent PRO-NN` shows them all). Waiting on the user (permission, hand test, motion check): *In Review*, with a log line `Needs you: <what to do, clip path if any>` (`tracker.py my-turn` shows it).
 - Subagents never write to the tracker: you file every finding (agents' "Findings", your own) as its own issue. Search first, closed issues included: `tracker.py list --search <text>`. Then `tracker.py new --project app|landing --type Bug|Improvement|Feature --labels agent[,harness] --title … --body - <<'EOF'` (*Todo* by default, never *Backlog*); the body gives the evidence and the source ticket. Never move an existing issue into *Todo* (except a `needs-spec` return) or any issue into *Ready* yourself.
 - At the end run `tracker.py sync`; fix the `PROBLEM` lines for your tickets and list the others in the final report.
 
@@ -71,7 +71,8 @@ One call, with the question and the evidence (diff lines, agent report, device r
 - `python3 tools/agent_cost.py <transcript>` for each agent and for your own transcript (newest `~/.claude/projects/-Users-ilya-CODING-prosto-browser-browser/*.jsonl`).
 - Log per ticket: cost, turns, fix-ups, returned or not. A ticket that blew its size or needed fix-ups is evidence for the architect's log too.
 - Finish with the retrospective from `AGENTS.md`; harness fixes become *Todo* issues with `harness`.
-- When done, tell the user to `/clear` before an unrelated task.
+- `PRACTICE_LOG.md`: compact it when its `Compacted:` line (top) is 3+ days old or says `never` (lasting rules into this file, stale entries deleted, the date updated).
+- When done: if this run left anything in `tracker.py my-turn`, send one `PushNotification` ("Prosto: N tickets wait for you"); tell the user to `/clear` before an unrelated task.
 
 ## Baselines (`agent_cost.py` units; compare within one model)
 - Sonnet UI feature: 330–520k, 20–27 turns. Data+UI: 470–900k; over 25 files ~2000k (the ticket was too big).

@@ -8,7 +8,7 @@
 #                    name the architect's session: the orchestrator messages it a ticket it returns
 #                    with needs-spec (SendMessage) and waits for the answer before its report
 #
-# The new session runs Sonnet at high effort (the orchestrator's model) in the main checkout, with
+# The new session runs the model and effort of the orchestrate skill's frontmatter in the main checkout, with
 # the landing repo (../prosto-landing, for landing tickets) and the tracker as extra directories.
 # Every CLAUDE* variable of the calling session is removed: `open` passes the caller's
 # environment on, and an inherited CLAUDE_CODE_CHILD_SESSION turns transcript saving off
@@ -43,8 +43,15 @@ done
 
 repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" worktree list --porcelain | awk '/^worktree/{print $2; exit}')"
 claude_bin="$(command -v claude || echo "$HOME/.local/bin/claude")"
-model="${ORCHESTRATOR_MODEL:-claude-sonnet-5-5}"
-effort="${ORCHESTRATOR_EFFORT:-high}"
+# Model and effort have one source: the orchestrate skill's frontmatter.
+skill="$repo/.agent/skills/orchestrate/SKILL.md"
+front() { awk -v key="$1" -F': *' 'NR > 1 && /^---$/ { exit } $1 == key { print $2; exit }' "$skill"; }
+model="${ORCHESTRATOR_MODEL:-$(front model)}"
+effort="${ORCHESTRATOR_EFFORT:-$(front effort)}"
+if [[ -z "$model" || -z "$effort" ]]; then
+    echo "no model or effort in the frontmatter of $skill" >&2
+    exit 1
+fi
 dir_args=()
 for extra in "$repo/../prosto-landing" "$repo/../tracker"; do
     [[ -d "$extra" ]] && dir_args+=(--add-dir "$(cd "$extra" && pwd)")

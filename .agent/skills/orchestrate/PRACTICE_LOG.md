@@ -1,4 +1,5 @@
 # Orchestrate: practice log
+Compacted: never
 
 The evidence behind the rules in `SKILL.md`. Not loaded with the skill: read it when you change a
 rule, and add an entry when you do. One entry per finding: the date, what was measured or what
@@ -86,3 +87,6 @@ The user's decision: the architect and the orchestrator take `app` and `landing`
 
 ## 2026-12-03: needs-spec returns go to the architect's session directly
 The user relayed PRO-309 by hand between the two sessions. Local Claude sessions can message each other (`ListAgents`, `SendMessage`); a hook cannot (it runs inside its own session). Now `launch_orchestrator.sh --architect <name>` passes the architect's session, step 6 messages each return to it, the architect answers when the ticket is Ready again, and step 8 waits up to 30 minutes for open answers before the report. Caveat: a session in a different permission mode holds cross-session messages for its user's approval.
+
+## 2026-12-03: the user's turn and the live site
+`tracker.py my-turn` lists what waits for the user with each issue's `Needs you:` line; the orchestrator writes that line on every *In Review*, records motion checks with `prosto-device record` for the user to watch, and sends one `PushNotification` when anything waits. `tracker.py new`/`set` commit only their own issues (an orchestrator's `set` had committed the architect's uncommitted tool changes). `/push-release` runs `landing_check.sh --prod`: smoke from `origin/main` (the working tree's smoke.mjs already tested the user's undeployed theme toggle and failed on the live site) plus the site checks of landing tickets closed since the last tag; a site check must exit non-zero on a wrong answer (a `grep` of the status line passed a 404).

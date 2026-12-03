@@ -1,4 +1,5 @@
 # Architect: practice log
+Compacted: never
 
 The evidence behind the rules in `SKILL.md`. Not loaded with the skill: read it when you change a
 rule, and add an entry when you do. One entry per finding: the date, what was measured or what
@@ -94,3 +95,6 @@ The user's decision: `app` and `landing` go through both skills, `content` is th
 - PRO-309: the spec's `@Transaction` on two suspending DAO default methods failed 18 tests ("Cannot access database on a different coroutine context inherited from a suspending transaction": with `InstantTaskExecutorRule` the observed Flow re-queries inside the transaction). The coder's batch `@Update(entity = …)` over a partial-row class is one transaction in Room's generated code (list `@Update` = `beginTransaction` + `handleMultiple`) and was accepted. For an atomic batch write in Room, prefer a list `@Update`/`@Insert` to a suspending `@Transaction` method; read the generated `*_Impl` to confirm.
 - Also: while writing the return, the notes first claimed `TabDao.updatePosition` had other callers; a grep showed the hits were other DAOs. A caller claim gets a grep scoped to the class.
 - The user's rule: the orchestrator runs at high effort (`launch_orchestrator.sh` default, the skill's frontmatter, step 7.4).
+
+## 2026-12-03: fewer returns, fast lane, one source for settings
+The user agreed to: *Fixed*/*Proposed* design in the notes (an agent may leave the proposed way and say why; the orchestrator accepts it when the acceptance holds); a Haiku probe for an untested premise (PRO-309); a fast lane for ~10-line changes with no device checks (Haiku coder, the architect merges, no orchestrator); no base-commit refresh (the orchestrator's staleness check covers it); model and effort only in each skill's frontmatter (`launch_orchestrator.sh` reads them); log compaction every 3 days.

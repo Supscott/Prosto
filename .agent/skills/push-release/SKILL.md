@@ -65,6 +65,11 @@ Then check for landing work that is merged but not deployed (landing tickets are
 git -C ../prosto-landing fetch -q origin && git -C ../prosto-landing log --oneline origin/main..main
 ```
 If it lists commits, name them (their `PRO-NN`) and ask with `AskUserQuestion` whether the release needs them live first (for example, an app link to a new site page): "Deploy the site first, then release" / "Release now".
+Then check the live site: the smoke test plus the site checks (the `$URL` commands in *Device checks*) of every `landing` ticket closed since the previous release tag (`closed:` in `../tracker/issues/PRO-NN.md` on or after the tag's date), joined with `&&`:
+```bash
+tools/landing_check.sh --prod https://prostobrowser.com ../prosto-landing -- '<check 1> && <check 2>'
+```
+A failure of a ticket whose commit is still undeployed is expected: say so. Any other failure: show it and ask "Fix the site first" / "Release anyway".
 
 ### 2. Determine Changes & Versions
 Find the latest release tag:

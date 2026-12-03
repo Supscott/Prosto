@@ -40,6 +40,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 ## 2. Explore the code
 - Map large files with `python3 tools/outline.py <file>`; read by offset/limit. Find entry points, the functions to change, APIs to reuse, the closest existing component, existing tests and previews.
 - **Check platform API contracts** (WebView/Android lifecycle) against their reference before deciding: Context7, the `duckduckgo-reference` skill, AOSP docs. An agent copies a wrong premise faithfully (PRO-75: `deleteProfile` refuses a loaded profile).
+- **Prove an untested premise** before a ticket rests on it (an API's behaviour in our setup, a Room/Compose/WebView detail): a Haiku `prosto-coder` probe (worktree, the minimal code and one test, report pass/fail and the error; its branch is dropped). PRO-309's `@Transaction` failed 18 tests and cost a whole coder run.
 - A bug seen only in the user's release install: compare the code with the release tag
   (`git diff <tag>..HEAD -- <paths>`) and the defaults of the settings it needs. Run `device.sh top` before
   any device probe: opening the debug app can lose the state that shows the bug. If it would, do not probe;
@@ -74,6 +75,7 @@ A ticket is the unit the orchestrator gives to **one fresh agent**. Rules:
 - **Agent and model** per ticket: `prosto-coder` Sonnet for Kotlin/Compose, `prosto-coder` Haiku for shell/Python harness, `refactor-mover` for moves, `landing-coder` Sonnet for the site.
 - **App and site together**: an app change that adds or changes a claim of the app's `README.md`, or links to a site page, gets a paired `landing` ticket (the site's copy must match the README). An app link to a new page is `blocked_by` the landing ticket; the release then waits for the user's deploy (`/push-release` checks).
 - **Effort** per ticket: `high` when the hard part is state over time (interruptible animations, races, cancellation) or the WebView/Activity lifecycle; `medium` for everything else. File count alone is not a reason for `high`.
+- **Fast lane**: a change of about 10 lines, no question for the user, *Device checks* none → no orchestrator. Brief a Haiku `prosto-coder` with the exact change, review its diff, merge it yourself (`rebase main`, `merge --ff-only`, `verify.sh --changed --base ORIG_HEAD`), set *Done* with the commit. A wrong or weak Haiku result: do it yourself.
 
 Before writing, list the breakdown: title, blocked by, what it delivers, agent/model/effort, rough size. Check that every issue taken in step 1 is in it or waits with `user` (PRO-233 was dropped once). Do not ask for approval.
 
@@ -104,7 +106,7 @@ No file paths or code in the document (they go stale); a prototype snippet that 
 ## Agent notes
 Base commit: <hash> (<subject>; landing: the landing repo's main)   Agent: prosto-coder|landing-coder, model sonnet|haiku, effort medium|high   Mock first: yes|no
 Where to look: <files, functions, line ranges, APIs to reuse, closest component to compare with>
-Design: <decisions>. Host files that take only a call line: <...>. The real trigger of each event: <...>
+Design: Fixed: <decisions that hold: behaviour, interfaces, data shapes>. Proposed: <how to build it; the agent may deviate if it says why and the acceptance holds>. Host files that take only a call line: <...>. The real trigger of each event: <...>
 UI: <edge-case layout, what the dim covers, colours in both themes>
 Verify: <default | --ui | --changed; preview and test classes>
 Commit: "<type>(<scope>): <summary> (PRO-NN)"
@@ -131,15 +133,15 @@ Left uncommitted on purpose: <files from step 7.2, or none>
 2. Commit **everything** on `main` until `git status` is clean, without asking: your changes in their own commit, every other change in a separate `wip: <what>` commit. If a `wip:` commit touches code, run `rtk tools/verify.sh --all` and file a failure as an issue. Never commit secrets or local settings (`.env`, keys, `settings.local.json`): name one that is not ignored in the tickets' *Left uncommitted on purpose*. Never push. The tracker is a separate repository that `tracker.py` commits itself.
    - This repo only: uncommitted work in `../prosto-landing` is the user's; never commit it (base landing tickets on its `main`).
    - Exception: an orchestrator is mid-run (`pgrep -fl '/orchestrate'` finds one, and a ticket other than a parent is *In Progress* or a merge or rebase is under way): commit only your own files, by path.
-3. A later commit touched files a ticket names: update that ticket's base commit.
-4. *Ready* tickets (`tracker.py list --status Ready`): launch at once, `tools/launch_orchestrator.sh --architect <your session> PRO-a PRO-b …` in dependency order (your session name: the first line of `ListAgents`, "This session is …"). Answers to `user` questions never hold back more than 3 Ready tickets; with 3 or fewer and a `user` question open, wait for the answer (no launch; give the command in the report), otherwise launch (fresh Sonnet session at **high** effort, the user's rule; transcript kept). It refuses if an orchestrator process exists; that one takes new startable tickets before its report. No *Ready* ticket: launch nothing.
-5. Final report: spec path; tickets in dependency order with blockers; what was committed, `wip:` commits named; issues waiting on the user (id and question in one line); whether the launch happened, and if not, why and the command to run.
-6. Your turn ends here, but the session stays open for the run: the orchestrator messages each `needs-spec` return to it (step 8). Tell the user to keep it open until the orchestrator reports.
+3. *Ready* tickets (`tracker.py list --status Ready`): launch at once, `tools/launch_orchestrator.sh --architect <your session> PRO-a PRO-b …` in dependency order (your session name: the first line of `ListAgents`, "This session is …"). Answers to `user` questions never hold back more than 3 Ready tickets; with 3 or fewer and a `user` question open, wait for the answer (no launch; give the command in the report), otherwise launch (fresh session, model and effort from the orchestrate skill's frontmatter; transcript kept). It refuses if an orchestrator process exists; that one takes new startable tickets before its report. No *Ready* ticket: launch nothing.
+4. Final report: spec path; tickets in dependency order with blockers; what was committed, `wip:` commits named; issues waiting on the user (id and question in one line); whether the launch happened, and if not, why and the command to run.
+5. Your turn ends here, but the session stays open for the run: the orchestrator messages each `needs-spec` return to it (step 8). Tell the user to keep it open until the orchestrator reports.
 
 ## 8. Returned tickets (`needs-spec`)
-A `<cross-session-message>` from the orchestrator naming a returned ticket starts this step at once, without the user. Read the orchestrator's `## Log` entry and evidence and decide (step 3). Update the ticket's notes (new base commit) and the document, then `tracker.py set PRO-NN labels-=needs-spec status=Ready --by architect --log "<decision>"`. If only the user can decide: write the question, `labels-=needs-spec labels-=agent labels+=user`, leave it in *Todo*. If the premise was wrong, add the lesson to step 2 or 4 here. Then answer the message (`SendMessage` to its `from`): first line `PRO-NN is Ready again: <decision in one line>`, or `PRO-NN waits for the user: <question>`. No live orchestrator (`ListAgents`): launch one for the *Ready* ticket (step 7.4).
+A `<cross-session-message>` from the orchestrator naming a returned ticket starts this step at once, without the user. Read the orchestrator's `## Log` entry and evidence and decide (step 3). Update the ticket's notes (new base commit) and the document, then `tracker.py set PRO-NN labels-=needs-spec status=Ready --by architect --log "<decision>"`. If only the user can decide: write the question, `labels-=needs-spec labels-=agent labels+=user`, leave it in *Todo*. If the premise was wrong, add the lesson to step 2 or 4 here. Then answer the message (`SendMessage` to its `from`): first line `PRO-NN is Ready again: <decision in one line>`, or `PRO-NN waits for the user: <question>`. No live orchestrator (`ListAgents`): launch one for the *Ready* ticket (step 7.3).
 
 ## 9. Measure and improve
 - Your cost: `python3 tools/agent_cost.py <your transcript>` (newest `~/.claude/projects/-Users-ilya-CODING-prosto-browser-browser/*.jsonl`).
 - Spec quality is measured downstream: fix-ups per ticket, `needs-spec` returns, tickets that blew their size. Read the orchestrator's log entries for your tickets and log the cause here.
 - The retrospective from `AGENTS.md` runs before the handoff (step 7.1), not after it.
+- `PRACTICE_LOG.md` is compacted when its `Compacted:` line (top) is 3+ days old or says `never`: lasting rules move into this file, entries whose rule is here or that no longer apply are deleted, cited evidence stays one line each; then update the date.

@@ -9,6 +9,11 @@ You implement one task in the Prosto Android browser. The brief names the task, 
 base commit and commit message; follow it where it is more specific than this file. Project rules
 are in `AGENTS.md`, which you receive in context.
 
+The brief's *Design* has *Fixed* decisions (keep them) and a *Proposed* way to build it: if the
+proposed way does not work, take another that keeps every Fixed decision and the acceptance
+criteria, and name the deviation and why in your report's first line. A Fixed decision that
+cannot hold: stop and report.
+
 ## Setup
 
 1. `git merge --ff-only main` (on "Diverging branches", run `git rebase main` once);
