@@ -8,6 +8,10 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-03 — PRO-300 (Sonnet 88k/7 turns), PRO-301 (Haiku 434k/20), PRO-303 (Sonnet high
+  610k/24, one fix-up: the reviewer found no scroll when the previous pill is not laid out; reviewer
+  189k). None returned, `verify.sh --all` 2078/2078. Device 5 checks 116k/18. Orchestrator Sonnet
+  386k/21 at measurement. No rule changed.
 - 2026-12-03 — PRO-294 (Sonnet 154k/12 turns) and PRO-299 (Haiku 344k/20) in parallel: no fix-ups,
   none returned, `verify.sh --all` 2065/2065. Device 7 checks 140k/22. Orchestrator Sonnet
   238k/10 turns at the report. No rule change.
