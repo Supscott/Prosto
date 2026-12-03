@@ -74,3 +74,6 @@ changed. Newest first. Prune entries whose rule is settled or replaced. Keep und
 - 2026-11-19 — PRO-75 incognito (35 files, one agent): 79 turns/2008k; the design assumed
   `ProfileStore.deleteProfile` worked on a loaded profile, which it refuses → check platform API
   contracts before deciding; split over ~25 files.
+
+## 2026-12-03: a question for the user swaps `agent` for `user`
+The user's rule: an issue that waits for their answer keeps only `user`, so the two labels never mean "agent can work on it" and "blocked on me" at once. Steps 1, 3 and 8 swap the labels; `tracker.py sync` now reports an issue that carries both.

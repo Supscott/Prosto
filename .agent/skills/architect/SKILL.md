@@ -21,7 +21,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 | *Backlog* | the user is still deciding whether to build it; never touch it | the user |
 | *Todo* | to be built, not specified yet: **your input** | the user; agents file findings here |
 | *Todo* + `needs-spec` | returned by the orchestrator with a question in `## Log` | orchestrator |
-| *Todo* + `user` | waits for the user's answer to its `## Вопрос` section | architect |
+| *Todo* + `user` (no `agent`) | waits for the user's answer to its `## Вопрос` section | architect |
 | *Ready* | specified ticket with *Agent notes*; startable once its `blocked_by` issues are Done | architect only |
 | *In Progress* → *In Review* → *Done* | execution | orchestrator |
 
@@ -29,7 +29,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - Run `tracker.py sync` first: it numbers the notes the user wrote in `inbox/` and reports problems.
 - Skip an issue that must wait: a `due` date that starts the work later, a release first, or a public action (a PR to another project, a push) the user has not approved. Name it in the report.
 - The user's issue ids if given. Otherwise take every `tracker.py list --project app --status Todo`: answered `user` issues first, then `needs-spec`, then priority, then `verif` before unverified.
-- A `user` issue is answered when a box is ticked, text follows «Свой вариант:», or the user wrote the answer elsewhere in it. Answered: move the decision into the description, add a log entry, delete `## Вопрос`, `labels-=user`. Unanswered: skip it.
+- A `user` issue is answered when a box is ticked, text follows «Свой вариант:», or the user wrote the answer elsewhere in it. Answered: move the decision into the description, add a log entry, delete `## Вопрос`, `labels-=user labels+=agent`. Unanswered: skip it.
 - Read each taken issue's file whole (several Reads in one message). The orchestrator's question is in `## Log`.
 - Still open in code? `git log --oneline -S'<api or file>'` for each named fix (two items of PRO-177 were already on main).
 - A finding "from reading the code" or "not tried" is a guess: check its premise before you ask or slice
@@ -60,7 +60,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - [ ] **Оставить 8.dp**: задачу закрыть
 - [ ] Свой вариант:
 ```
-- Then `tracker.py set PRO-NN labels+=user --by architect --log "<why it is open, what you found>"`. It stays *Todo*, and so does everything that depends on the answer; the rest goes on.
+- Then `tracker.py set PRO-NN labels-=agent labels+=user --by architect --log "<why it is open, what you found>"`. `user` replaces `agent` while the question is open (`sync` reports both together). It stays *Todo*, and so does everything that depends on the answer; the rest goes on.
 - Run `adb devices`; name a missing phone in the final report.
 
 ## 4. Group and slice into tickets
@@ -133,7 +133,7 @@ Left uncommitted on purpose: <files from step 7.2, or none>
 6. Your session ends here; any further design question comes back as `needs-spec`.
 
 ## 8. Returned tickets (`needs-spec`)
-Read the orchestrator's `## Log` entry and evidence and decide (step 3). Update the ticket's notes (new base commit) and the document, then `tracker.py set PRO-NN labels-=needs-spec status=Ready --by architect --log "<decision>"`. If only the user can decide: write the question, `labels-=needs-spec labels+=user`, leave it in *Todo*. If the premise was wrong, add the lesson to step 2 or 4 here.
+Read the orchestrator's `## Log` entry and evidence and decide (step 3). Update the ticket's notes (new base commit) and the document, then `tracker.py set PRO-NN labels-=needs-spec status=Ready --by architect --log "<decision>"`. If only the user can decide: write the question, `labels-=needs-spec labels-=agent labels+=user`, leave it in *Todo*. If the premise was wrong, add the lesson to step 2 or 4 here.
 
 ## 9. Measure and improve
 - Your cost: `python3 tools/agent_cost.py <your transcript>` (newest `~/.claude/projects/-Users-ilya-CODING-prosto-browser-browser/*.jsonl`).
