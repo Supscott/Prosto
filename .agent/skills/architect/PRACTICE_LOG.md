@@ -7,6 +7,13 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-03 (second run) — 7 Todo, all closed or Ready in one session, ~61 turns/941k: 6 fast-lane fixes
+  done by the architect (PRO-312..316, 318) plus one new finding (PRO-319), 1 ticket Ready (PRO-317).
+  PRO-314 ("13 opens made 11 tabs", seen once) reproduced in 1 run with logcat: Motorola's
+  PhishingDetectionActivity drops VIEW intents sent while it is open; the app got all it was given →
+  harness fix, not an app ticket → step 2 rule. PRO-317's guessed "focus highlight" was in fact
+  `ModalBottomSheet(modifier = Modifier.border)` (Material3 applies `modifier` outside `draggableAnchors`),
+  found by reading the M3 source. PRO-312's premise proved by running the new test on the old DAO.
 - 2026-12-03 — PRO-294/299, 21 turns/290k. PRO-299's open cause settled by one `ffprobe` on the kept
   mp4s (one frame at pts 0.0), no phone run. A check hiding ffmpeg with `PATH=/usr/bin:/bin` would have
   hidden adb too; `which adb` caught it → confirms the 2026-12-01 rule (read what a check touches).
