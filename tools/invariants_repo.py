@@ -1,5 +1,6 @@
 """Repository-hygiene invariants: no local home paths in tracked files, and executable tracked scripts."""
 
+import os
 import subprocess
 
 from invariants_common import ROOT
@@ -23,16 +24,31 @@ def check_no_local_home_paths():
 
 
 def check_script_modes():
-    """Every git-tracked tools/**/*.sh with a shebang must be mode 100755.
+    """Every tools/**/*.sh with a shebang must be executable.
 
-    Modes come from the index (`git ls-files -s`), so a missing `chmod +x` plus
+    Tracked scripts are checked by their index mode (`git ls-files -s`), so a missing
     `git update-index --chmod=+x` shows up even when the working copy is executable.
+    New scripts not yet staged are checked by their file mode, so the check fails
+    before the commit rather than after it (PRO-318).
     """
     result = subprocess.run(
         ["git", "ls-files", "-s", "--", "tools"],
         cwd=ROOT, capture_output=True, text=True,
     )
     errors = []
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--", "tools"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    for rel in untracked.stdout.splitlines():
+        path = ROOT / rel
+        if not rel.endswith(".sh") or not path.is_file():
+            continue
+        with open(path, "rb") as handle:
+            if not handle.readline().startswith(b"#!"):
+                continue
+        if not os.access(path, os.X_OK):
+            errors.append(f"{rel}: has a shebang but is not executable; run chmod +x before git add")
     for line in result.stdout.splitlines():
         # Format: "<mode> <object> <stage>\t<path>"
         meta, _, rel = line.partition("\t")
