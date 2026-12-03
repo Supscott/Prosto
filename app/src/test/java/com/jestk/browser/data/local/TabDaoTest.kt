@@ -6,8 +6,14 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.data.local.dao.TabDao
 import com.jestk.browser.data.local.entity.TabEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -105,6 +111,37 @@ class TabDaoTest {
         assertThat(reordered.find { it.id == "tab-c" }?.position).isEqualTo(0)
         assertThat(reordered.find { it.id == "tab-a" }?.position).isEqualTo(1)
         assertThat(reordered.find { it.id == "tab-b" }?.position).isEqualTo(2)
+    }
+
+    @Test
+    fun reorderTabs_flowNeverEmitsHalfReorderedList() = assertReorderIsAtomic { dao, ids ->
+        dao.reorderTabs(ids.map { TabEntity(id = it) })
+    }
+
+    @Test
+    fun reorderTabIds_flowNeverEmitsHalfReorderedList() = assertReorderIsAtomic { dao, ids ->
+        dao.reorderTabIds(ids)
+    }
+
+    // InstantTaskExecutorRule makes Room re-query the Flow synchronously after every commit,
+    // so any intermediate commit is observed.
+    private fun assertReorderIsAtomic(reorder: suspend (TabDao, List<String>) -> Unit) = runBlocking {
+        val oldOrder = listOf("tab-a", "tab-b", "tab-c")
+        val newOrder = listOf("tab-c", "tab-a", "tab-b")
+        tabDao.insertTabs(oldOrder.mapIndexed { index, id -> TabEntity(id = id, position = index) })
+        val emissions = Channel<List<String>>(Channel.UNLIMITED)
+        val collector = launch(Dispatchers.Unconfined) {
+            tabDao.getAllTabsFlow().collect { tabs -> emissions.send(tabs.map { it.id }) }
+        }
+        val seen = mutableListOf(withTimeout(5_000) { emissions.receive() })
+
+        reorder(tabDao, newOrder)
+        withTimeout(5_000) {
+            while (seen.last() != newOrder) seen.add(emissions.receive())
+        }
+        collector.cancelAndJoin()
+
+        assertThat(seen.distinct()).containsExactly(oldOrder, newOrder).inOrder()
     }
 
     @Test

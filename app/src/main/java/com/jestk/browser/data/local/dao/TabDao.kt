@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.jestk.browser.data.local.entity.TabEntity
+import com.jestk.browser.data.local.entity.TabPosition
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -108,16 +109,17 @@ interface TabDao {
         setActiveTabAtomic(activeId, System.currentTimeMillis())
     }
 
+    // Room writes the whole list in one transaction, so observers never see a half-reordered list.
+    // Not a suspending @Transaction: its context reaches Flow re-queries run by a direct executor.
+    @Update(entity = TabEntity::class)
+    suspend fun updatePositions(positions: List<TabPosition>)
+
     suspend fun reorderTabs(orderedTabs: List<TabEntity>) {
-        orderedTabs.forEachIndexed { index, tab ->
-            updatePosition(tab.id, index)
-        }
+        reorderTabIds(orderedTabs.map { it.id })
     }
 
     suspend fun reorderTabIds(orderedTabIds: List<String>) {
-        orderedTabIds.forEachIndexed { index, tabId ->
-            updatePosition(tabId, index)
-        }
+        updatePositions(orderedTabIds.mapIndexed { index, tabId -> TabPosition(tabId, index) })
     }
 
     @Query("SELECT * FROM tabs WHERE folderId = :folderId ORDER BY position ASC, id ASC")
