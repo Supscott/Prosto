@@ -58,12 +58,12 @@ class FestiveThemeEventTest {
         )
 
     @Test
-    fun theme_isOffByDefault_andSettingsAreMarkedLoadedAfterTheFirstEmission() =
+    fun theme_hasNoChoiceByDefault_andSettingsAreMarkedLoadedAfterTheFirstEmission() =
         runTest(testDispatcher) {
             val viewModel = createViewModel()
             advanceUntilIdle()
 
-            assertThat(viewModel.uiState.value.settings.isFestiveThemeEnabled).isFalse()
+            assertThat(viewModel.uiState.value.settings.festiveThemeChoice).isNull()
             assertThat(viewModel.uiState.value.settings.isLoaded).isTrue()
         }
 
@@ -76,16 +76,31 @@ class FestiveThemeEventTest {
             viewModel.onEvent(SetFestiveThemeEnabled(true))
             advanceUntilIdle()
 
-            assertThat(viewModel.uiState.value.settings.isFestiveThemeEnabled).isTrue()
-            assertThat(settingsRepo.getCurrentSettings().isFestiveThemeEnabled).isTrue()
+            assertThat(viewModel.uiState.value.settings.festiveThemeChoice).isTrue()
+            assertThat(settingsRepo.getCurrentSettings().festiveThemeChoice).isTrue()
 
             // A restarted ViewModel reads the stored switch back.
             val restored = createViewModel()
             advanceUntilIdle()
-            assertThat(restored.uiState.value.settings.isFestiveThemeEnabled).isTrue()
+            assertThat(restored.uiState.value.settings.festiveThemeChoice).isTrue()
 
             viewModel.onEvent(SetFestiveThemeEnabled(false))
             advanceUntilIdle()
-            assertThat(settingsRepo.getCurrentSettings().isFestiveThemeEnabled).isFalse()
+            assertThat(settingsRepo.getCurrentSettings().festiveThemeChoice).isFalse()
+        }
+
+    @Test
+    fun switchingOffFromTheDefault_isStoredAndSurvivesARestart() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.onEvent(SetFestiveThemeEnabled(false))
+            advanceUntilIdle()
+            assertThat(settingsRepo.getCurrentSettings().festiveThemeChoice).isFalse()
+
+            val restored = createViewModel()
+            advanceUntilIdle()
+            assertThat(restored.uiState.value.settings.festiveThemeChoice).isFalse()
         }
 }

@@ -8,11 +8,11 @@ import java.time.Clock
 import java.time.LocalDate
 
 /**
- * State of the winter theme (PRO-181): [enabled] is the user's switch and alone turns the theme on,
- * all year round. [inSeason] only places the controls: the Settings button sits at the top of
- * Settings and the home snowflake always shows; afterwards the button lives under General → Themes
- * and the snowflake shows only while the theme is on. Decorations draw while [visible], which also
- * covers the fade-out.
+ * State of the winter theme (PRO-181): [enabled] is the resolved switch (the user's choice, else on
+ * during the season) and alone turns the theme on. [inSeason] places the controls: the Settings
+ * button sits at the top of Settings and the home snowflake always shows; afterwards the button lives
+ * under General → Themes and the snowflake shows only while the theme is on. Decorations draw while
+ * [visible], which also covers the fade-out.
  */
 data class FestiveState(
     val inSeason: Boolean,
@@ -31,7 +31,7 @@ data class FestiveState(
     }
 }
 
-/** The 2026/27 winter season: through 10 January the theme's controls are promoted. */
+/** The 2026/27 winter season: through 10 January the theme is on by default and its controls are promoted. */
 object FestiveSeason {
     /** The first day after the season. */
     val END: LocalDate = LocalDate.of(2027, 1, 11)
@@ -39,7 +39,11 @@ object FestiveSeason {
     /** True through 10 January 2027, false from 11 January on. */
     fun isInSeason(today: LocalDate): Boolean = today.isBefore(END)
 
-    fun stateFor(enabled: Boolean, today: LocalDate): FestiveState = FestiveState(isInSeason(today), enabled)
+    /** A stored [choice] holds all year; without one (null) the theme is on only in season. */
+    fun stateFor(choice: Boolean?, today: LocalDate): FestiveState {
+        val inSeason = isInSeason(today)
+        return FestiveState(inSeason, enabled = choice ?: inSeason)
+    }
 }
 
 /** Decorations read this; the default is off, so previews and tests stay plain unless they opt in. */
@@ -49,15 +53,15 @@ val LocalFestiveState = compositionLocalOf { FestiveState.Off }
 val LocalFestiveDateClock = staticCompositionLocalOf<Clock> { Clock.systemDefaultZone() }
 
 /**
- * Resolves the theme state for the user's switch against the local date. Until the stored settings
+ * Resolves the theme state for the user's [choice] against the local date. Until the stored settings
  * were read ([settingsLoaded]) the theme is entirely off, so a user who switched it off sees no flash
  * of snow while the database loads. Call it once: it owns the motion observers.
  */
 @Composable
-fun rememberFestiveState(enabled: Boolean, settingsLoaded: Boolean): FestiveState {
+fun rememberFestiveState(choice: Boolean?, settingsLoaded: Boolean): FestiveState {
     val today = LocalDate.now(LocalFestiveDateClock.current)
     val motionAllowed = rememberFestiveMotionAllowed()
-    return remember(enabled, settingsLoaded, today, motionAllowed) {
-        if (settingsLoaded) FestiveSeason.stateFor(enabled, today).copy(motionAllowed = motionAllowed) else FestiveState.Off
+    return remember(choice, settingsLoaded, today, motionAllowed) {
+        if (settingsLoaded) FestiveSeason.stateFor(choice, today).copy(motionAllowed = motionAllowed) else FestiveState.Off
     }
 }

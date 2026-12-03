@@ -24,8 +24,8 @@ data class BrowserSettings(
     val isTutorialCompleted: Boolean = false,
     val isBackgroundPlaybackEnabled: Boolean = false,
     val isAskBeforeDownloadEnabled: Boolean = true,
-    /** Winter theme switch (PRO-181), off until the user turns it on. */
-    val isFestiveThemeEnabled: Boolean = false,
+    /** The user's winter theme switch (PRO-181); null = never chosen, so the season decides (PRO-308). */
+    val festiveThemeChoice: Boolean? = null,
     /** False for the in-memory default; true once the stored settings were read from the database. */
     val isLoaded: Boolean = false,
 ) {

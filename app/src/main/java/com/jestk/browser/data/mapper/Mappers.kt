@@ -170,7 +170,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
     val isTutorialCompleted = map[SettingKeys.TUTORIAL_COMPLETED]?.toBooleanStrictOrNull() ?: false
     val isBackgroundPlaybackEnabled = map[SettingKeys.BACKGROUND_PLAYBACK_ENABLED]?.toBooleanStrictOrNull() ?: false
     val isAskBeforeDownloadEnabled = map[SettingKeys.ASK_BEFORE_DOWNLOAD_ENABLED]?.toBooleanStrictOrNull() ?: true
-    val isFestiveThemeEnabled = map[SettingKeys.FESTIVE_THEME_ENABLED]?.toBooleanStrictOrNull() ?: false
+    val festiveThemeChoice = map[SettingKeys.FESTIVE_THEME_ENABLED]?.toBooleanStrictOrNull()
 
     val hiddenEngines =
         map[SettingKeys.HIDDEN_SEARCH_PAGE_ENGINES]
@@ -202,7 +202,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         isTutorialCompleted = isTutorialCompleted,
         isBackgroundPlaybackEnabled = isBackgroundPlaybackEnabled,
         isAskBeforeDownloadEnabled = isAskBeforeDownloadEnabled,
-        isFestiveThemeEnabled = isFestiveThemeEnabled,
+        festiveThemeChoice = festiveThemeChoice,
         isLoaded = true,
     )
 }

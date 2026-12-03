@@ -26,13 +26,27 @@ class FestiveSeasonTest {
     }
 
     @Test
-    fun theSwitchAloneTurnsTheThemeOn_alsoAfterTheSeason() {
-        val inSeason = LocalDate.now(clockOn(LocalDate.of(2027, 1, 10)))
-        val later = LocalDate.now(clockOn(LocalDate.of(2027, 7, 1)))
+    fun noChoice_isOnThroughTheTenthOfJanuary() {
+        val today = LocalDate.now(clockOn(LocalDate.of(2027, 1, 10)))
 
-        assertThat(FestiveSeason.stateFor(enabled = true, today = inSeason).active).isTrue()
-        assertThat(FestiveSeason.stateFor(enabled = false, today = inSeason).active).isFalse()
-        assertThat(FestiveSeason.stateFor(enabled = true, today = later).active).isTrue()
+        assertThat(FestiveSeason.stateFor(choice = null, today = today).active).isTrue()
+    }
+
+    @Test
+    fun noChoice_isOffFromTheEleventhOfJanuary() {
+        val today = LocalDate.now(clockOn(LocalDate.of(2027, 1, 11)))
+
+        assertThat(FestiveSeason.stateFor(choice = null, today = today).active).isFalse()
+    }
+
+    @Test
+    fun switchedOff_staysOffInSeason() {
+        assertThat(FestiveSeason.stateFor(choice = false, today = LocalDate.of(2026, 12, 25)).active).isFalse()
+    }
+
+    @Test
+    fun switchedOn_staysOnAfterTheSeason() {
+        assertThat(FestiveSeason.stateFor(choice = true, today = LocalDate.of(2027, 7, 1)).active).isTrue()
     }
 
     @Test
@@ -45,12 +59,12 @@ class FestiveSeasonTest {
 
     @Test
     fun stateDefaultsToNoMotion() {
-        assertThat(FestiveSeason.stateFor(enabled = true, today = LocalDate.of(2027, 1, 1)).motionAllowed).isFalse()
+        assertThat(FestiveSeason.stateFor(choice = true, today = LocalDate.of(2027, 1, 1)).motionAllowed).isFalse()
     }
 
     @Test
     fun toggleStaysAvailableInSeasonEvenWhenSwitchedOff() {
-        val state = FestiveSeason.stateFor(enabled = false, today = LocalDate.of(2027, 1, 10))
+        val state = FestiveSeason.stateFor(choice = false, today = LocalDate.of(2027, 1, 10))
 
         assertThat(state.inSeason).isTrue()
         assertThat(state.active).isFalse()

@@ -70,7 +70,7 @@ internal class SettingsEventHandler(
             }
 
             is SetFestiveThemeEnabled -> {
-                updateUiState { it.copy(settings = it.settings.copy(isFestiveThemeEnabled = event.enabled)) }
+                updateUiState { it.copy(settings = it.settings.copy(festiveThemeChoice = event.enabled)) }
                 scope.launch(ioDispatcher) { settingsRepository.setFestiveThemeEnabled(event.enabled) }
             }
 

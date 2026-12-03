@@ -286,15 +286,15 @@ class SettingsRepositoryTest {
         }
 
     @Test
-    fun festiveTheme_defaultsToDisabledAndPersists() =
+    fun festiveTheme_defaultsToNoChoiceAndPersists() =
         runTest(testDispatcher) {
-            assertThat(repository.getCurrentSettings().isFestiveThemeEnabled).isFalse()
+            assertThat(repository.getCurrentSettings().festiveThemeChoice).isNull()
 
             repository.setFestiveThemeEnabled(true)
-            assertThat(repository.getSettings().first().isFestiveThemeEnabled).isTrue()
+            assertThat(repository.getSettings().first().festiveThemeChoice).isTrue()
 
             repository.setFestiveThemeEnabled(false)
-            assertThat(repository.getCurrentSettings().isFestiveThemeEnabled).isFalse()
+            assertThat(repository.getCurrentSettings().festiveThemeChoice).isFalse()
         }
 
     @Test

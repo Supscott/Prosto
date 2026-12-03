@@ -105,7 +105,7 @@ fun JestkApp(
 
         val showHomeScreen = uiState.isHomeContentVisible
         val (festiveState, festiveFade) =
-            rememberFestiveFade(rememberFestiveState(uiState.settings.isFestiveThemeEnabled, uiState.settings.isLoaded), uiState.settings.isLoaded)
+            rememberFestiveFade(rememberFestiveState(uiState.settings.festiveThemeChoice, uiState.settings.isLoaded), uiState.settings.isLoaded)
         // The one festive clock of the app: dock snow, home snow and the garland all read it; it idles under Settings and Downloads.
         val festiveClock = rememberFestiveClock(festiveState, visible = !uiState.isSettingsVisible && !uiState.isDownloadsVisible)
         val homeLayer = rememberGraphicsLayer()
