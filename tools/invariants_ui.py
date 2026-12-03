@@ -1,6 +1,6 @@
 """Compose and UI-code invariants: no blur, no continuous LaunchedEffect keys, no disk I/O in
 composition, no test-environment branches, synchronous fullscreen attach, pull-only refresh
-spinner and resolved dark theme."""
+spinner, resolved dark theme and no border on a modal sheet's modifier."""
 
 import re
 
@@ -104,6 +104,48 @@ def check_refresh_spinner_only_on_pull():
                     f"{file.relative_to(ROOT)}:{number}: isRefreshing is bound to page loading; "
                     "use JestkSwipeRefreshLayout.syncWithPageLoading"
                 )
+    return errors
+
+
+def _call_arguments(source, open_paren):
+    """Splits the call whose "(" is at `open_paren` into (offset, text) top-level arguments."""
+    depth = 0
+    start = open_paren + 1
+    arguments = []
+    for index in range(open_paren, len(source)):
+        char = source[index]
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+            if depth == 0:
+                arguments.append((start, source[start:index]))
+                break
+        elif char == "," and depth == 1:
+            arguments.append((start, source[start:index]))
+            start = index + 1
+    return arguments
+
+
+def check_no_border_on_modal_sheet_modifier():
+    """A `ModalBottomSheet` border must be drawn inside the sheet, not through `modifier` (PRO-317).
+
+    Material3 applies the caller's modifier before `draggableAnchors`, which moves the sheet down
+    to its anchor, so the border stays at the top of the screen, over the scrim.
+    """
+    errors = []
+    call = re.compile(r"\bModalBottomSheet\(")
+    for file in (MAIN_DIR / "java").rglob("*.kt"):
+        source = re.sub(r"(?<!:)//[^\n]*", "", file.read_text(encoding="utf-8"))
+        for match in call.finditer(source):
+            for offset, argument in _call_arguments(source, match.end() - 1):
+                if re.match(r"\s*modifier\s*=", argument) and ".border(" in argument:
+                    lineno = source.count("\n", 0, offset + argument.index(".border(")) + 1
+                    errors.append(
+                        f"{file.relative_to(ROOT)}:{lineno}: ModalBottomSheet(modifier = ...border(...)) draws "
+                        "over the scrim, because the modifier sits outside draggableAnchors and does not move "
+                        "with the sheet; draw the border inside the content (BorderedSheetColumn)"
+                    )
     return errors
 
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -108,20 +109,21 @@ fun FolderEditBottomSheet(
         containerColor = if (isDark) DarkSurface else Color.White,
         tonalElevation = 0.dp,
         scrimColor = Color.Black.copy(alpha = 0.45f),
-        dragHandle = { FolderDragHandle() },
-        modifier = modifier.border(
-            border = ProstoBorders.cardBorder(isDark),
-            shape = ProstoShapes.BottomSheet,
-        ),
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0) },
+        modifier = modifier,
     ) {
-        FolderEditBottomSheetContent(
-            isDark = isDark,
-            initialTitle = initialTitle,
-            initialColor = initialColor,
-            isEditing = isEditing,
-            onDismiss = onDismiss,
-            onSave = onSave,
-        )
+        BorderedSheetColumn(isDark = isDark) {
+            FolderDragHandle()
+            FolderEditBottomSheetContent(
+                isDark = isDark,
+                initialTitle = initialTitle,
+                initialColor = initialColor,
+                isEditing = isEditing,
+                onDismiss = onDismiss,
+                onSave = onSave,
+            )
+        }
     }
 }
 
