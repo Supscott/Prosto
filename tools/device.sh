@@ -260,8 +260,14 @@ ui_dump_try() {
 
 # Prints the UI dump for command $1 (mode: full, the default, or compressed), or dies with
 # "<command>: <reason>" (see ui_dump_try). Capturing first keeps these failures apart from "label not on screen".
+# Right after a start the window may not be ready: uiautomator says "null root node", so that one is retried (PRO-315).
 ui_dump_or_die() {
-    ui_dump_try "${2:-full}" || die "$1: $UI_DUMP_PROBLEM"
+    local tries=1
+    while ! ui_dump_try "${2:-full}"; do
+        [[ "$UI_DUMP_PROBLEM" == *"null root node"* && $tries -lt 3 ]] || die "$1: $UI_DUMP_PROBLEM"
+        tries=$((tries + 1))
+        sleep 0.5
+    done
     printf '%s\n' "$UI_DUMP"
 }
 
@@ -659,7 +665,14 @@ case "$cmd" in
         ;;
     open)
         [[ $# -ge 1 ]] || die "usage: device.sh open <url>"
-        adb shell "am start -a android.intent.action.VIEW -d $(device_quote "$1") $PKG" >/dev/null
+        # Motorola's phishing check (com.motorola.securityhubext) stands in front of every VIEW start and
+        # drops a link that comes while it is open (PRO-314): -W waits for the launch, then wait until it
+        # has handed the link over and the app is on top (about 1 s).
+        adb shell "am start -W -a android.intent.action.VIEW -d $(device_quote "$1") $PKG" >/dev/null
+        for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+            [[ "$(adb shell dumpsys activity activities | grep ' ResumedActivity:')" == *" $PKG/"* ]] && break
+            sleep 0.25
+        done
         ;;
     caller)
         # --activity-clear-task drops a left-open Settings search screen (PRO-282).
