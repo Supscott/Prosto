@@ -19,7 +19,7 @@ A ticket is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - Read each ticket's file whole (several Reads in one message). Startable = every `blocked_by` issue is Done (`tracker.py list --startable`) or merged in this session; a landing blocker is Done at its merge. Order: the arguments' order, else priority.
 - No `## Agent notes` section, or notes that leave a decision open → return it (step 6).
 - Staleness: `git log --oneline <base commit>..main -- <files from the notes>`. Commits from the ticket's own blockers are expected. Other commits touching the named functions → return it.
-- `git status`: uncommitted changes not named in a ticket → ask the user before starting. Run `adb devices`; if the phone is missing, say so now.
+- `git status`: uncommitted changes not named in a ticket → ask the user before starting. Run `adb devices`; if the phone is missing, say so now. If the tickets have device checks, tell the user at once that they run after the merges and need the phone unlocked then.
 
 ## 2. Dispatch
 - Agent type, model and effort come from the notes: always pass `effort` to the Agent tool for a coding agent (`prosto-coder`, `refactor-mover`), `medium` when the notes name none. A fresh fix-up agent gets the ticket's effort. `prosto-reviewer` sets its own (`high`): pass none. **At most 2 Gradle agents** at a time (builds queue on the Gradle lock); a harness or landing agent (no Gradle) can be a third.
@@ -42,16 +42,16 @@ Do not paraphrase or extend the design; paste it, except the notes' `Base commit
 1. Kotlin branch over ~100 changed lines: run `prosto-reviewer` (worktree, base commit, ticket summary); confirm each finding against the diff before acting.
 2. `git diff --stat main...<branch>`, then key files. Check against the ticket's acceptance criteria. Look for release exposure (debug code in `src/main`, BROWSABLE filters), missing failure paths, admitted leftovers, deleted tests (`git show <base>:<file> | grep -A1 @Test`).
 3. A finding inside the ticket's design → fix-up (SendMessage to the same agent if small, else a fresh agent with the finding). An agent that left the notes' *Proposed* design, kept every *Fixed* decision and meets the acceptance criteria: accept it and log the deviation and its reason. Return the ticket (step 6) only when a *Fixed* decision or the acceptance would change.
-4. `git -C <worktree> rebase main`; resolve doc conflicts keeping both edits. Uncommitted user work in the same files: `git stash push -m <tag> -- <files>`, drop by tag after the merge.
+4. `git -C <worktree> rebase main`; resolve doc conflicts keeping both edits. Uncommitted user work in the same files: `git stash push -m <tag> -- <files>`, drop by tag after the merge. Another live session editing them: wait for a clean file instead.
 5. `git merge --ff-only <branch>`, then `rtk tools/verify.sh --changed --base ORIG_HEAD` (rebases can break the 500-line cap or tests).
 6. After the last merge, with no agent running: `tools/worktrees.sh prune-merged --yes`, then `rtk tools/verify.sh --all` once.
 Your own edits: merge-conflict resolution only. Code fixes go to agents.
 Never `cd` into an agent's worktree: it becomes your primary directory, and pruning then skips it. Use `git -C <worktree>`.
 
 ## 5. Device checks (the architect wrote them, `prosto-device` runs them, you route the results)
-- After the merges, collect the merged tickets' *Device checks* plus each agent's platform assumptions, with the commit and the smoke/`shared_prefs` notes the tickets give. Items marked "user check" go to the user, not to the agent; for motion, have `prosto-device` `record` the action so the user watches the clip instead of repeating it.
+- After the merges, collect the merged tickets' *Device checks* plus each agent's platform assumptions, with the commit (say that harness-only commits on top are fine) and the smoke/`shared_prefs` notes the tickets give. Items marked "user check" go to the user, not to the agent; for motion, have `prosto-device` `record` the action so the user watches the clip instead of repeating it.
 - Launch `prosto-device` (no `isolation`, background) with the list; one run at a time, under ~8 checks per run (13 checks took 187 turns). Don't run `device.sh` yourself meanwhile.
-- PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user. No UI ticket is Done without a PASS from the phone or the user.
+- PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user. No UI ticket is Done without a PASS from the phone or the user, nor a phone-driving harness tool without one real run.
 
 ## 6. Return a ticket to the architect
 One call, with the question and the evidence (diff lines, agent report, device result) in the log: `tracker.py set PRO-NN status=Todo labels+=needs-spec --by orchestrator --log - <<'EOF'`. Tickets blocked by it wait. Continue with the rest.
