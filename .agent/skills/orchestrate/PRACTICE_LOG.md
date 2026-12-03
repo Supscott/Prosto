@@ -11,7 +11,9 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 ## Entries
 - 2026-12-03 — PRO-317 alone: Sonnet 324k/18 turns, no fix-up, review 112k (no bug in the design),
   `verify.sh --all` 2100/2100, orchestrator Sonnet 278k/17 at measurement. Device run BLOCKED on a
-  lock screen (26k), as on 11-27 and 12-01 → step 1 announces the unlocked phone.
+  lock screen (26k), as on 11-27 and 12-01 → step 1 announces the unlocked phone. The rerun passed
+  5/5 but the agent totalled 390k/47 turns, 66 Reads: the brief asked it to show the border moving
+  in clip frames → step 5.
 - 2026-12-03 — PRO-307..311: coders 114–265k, PRO-311 870k/38 turns with two fix-ups (a What-to-build
   line dropped under "no other behaviour change"; a test that could not fail); PRO-309 returned once
   (suspending `@Transaction` broke 18 tests). Orchestrator ~820k+/38. A device brief naming an exact

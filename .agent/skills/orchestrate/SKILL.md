@@ -49,7 +49,7 @@ Your own edits: merge-conflict resolution only. Code fixes go to agents.
 Never `cd` into an agent's worktree: it becomes your primary directory, and pruning then skips it. Use `git -C <worktree>`.
 
 ## 5. Device checks (the architect wrote them, `prosto-device` runs them, you route the results)
-- After the merges, collect the merged tickets' *Device checks* plus each agent's platform assumptions, with the commit (say that harness-only commits on top are fine) and the smoke/`shared_prefs` notes the tickets give. Items marked "user check" go to the user, not to the agent; for motion, have `prosto-device` `record` the action so the user watches the clip instead of repeating it.
+- After the merges, collect the merged tickets' *Device checks* plus each agent's platform assumptions, with the commit (say that harness-only commits on top are fine) and the smoke/`shared_prefs` notes the tickets give. Items marked "user check" go to the user, not to the agent; for motion, have `prosto-device` `record` the action so the user watches the clip instead of repeating it; don't ask the agent to prove motion from its frames.
 - Launch `prosto-device` (no `isolation`, background) with the list; one run at a time, under ~8 checks per run (13 checks took 187 turns). Don't run `device.sh` yourself meanwhile.
 - PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user. No UI ticket is Done without a PASS from the phone or the user, nor a phone-driving harness tool without one real run.
 
