@@ -38,6 +38,8 @@ data class BrowserUiState(
     val homeHoldTabId: String? = null,
     /** Tabs opened by a link from another app; Back at their history start returns to it. */
     val externalAppTabIds: Set<String> = emptySet(),
+    /** The tab "Open in Background" added last; the dock strip scrolls once to show it. Not persisted. */
+    val backgroundOpenedTabId: String? = null,
     /** The "Last tab" pill offered after the app opened a Home tab on return. Not persisted. */
     val lastTabPrompt: LastTabPrompt? = null,
     val recentlyClosedTab: Tab? = null,

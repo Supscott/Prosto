@@ -844,6 +844,73 @@ class TabCoordinatorTest {
             assertThat(uiState.tabs.last().url).isEqualTo(url)
         }
 
+    /** Opens tabs A, B, C and makes B active. Returns their ids. */
+    private fun TestScope.openThreeTabsWithMiddleActive(): List<String> {
+        val ids = listOf("a", "b", "c").map { name ->
+            coordinator.opening.openNewTab("https://$name.example")
+            advanceUntilIdle()
+            uiState.activeTabId!!
+        }
+        coordinator.activation.selectTab(ids[1])
+        advanceUntilIdle()
+        return ids
+    }
+
+    private suspend fun storedTabIds() = tabRepo.getAllTabs().first().map { it.id }
+
+    @Test
+    fun openTabInBackground_putsTheTabRightAfterTheActiveOne_andSavesTheOrder() =
+        testScope.runTest {
+            val (a, b, c) = openThreeTabsWithMiddleActive()
+
+            coordinator.opening.openTabInBackground("https://new.example")
+            advanceUntilIdle()
+
+            val newId = uiState.backgroundOpenedTabId!!
+            assertThat(uiState.activeTabId).isEqualTo(b)
+            assertThat(uiState.tabs.map { it.id }).containsExactly(a, b, newId, c).inOrder()
+            assertThat(storedTabIds()).containsExactly(a, b, newId, c).inOrder()
+        }
+
+    @Test
+    fun openTabInBackground_twice_keepsTheNewestNextToTheActiveTab() =
+        testScope.runTest {
+            val (a, b, c) = openThreeTabsWithMiddleActive()
+
+            coordinator.opening.openTabInBackground("https://first.example")
+            advanceUntilIdle()
+            val first = uiState.backgroundOpenedTabId!!
+            coordinator.opening.openTabInBackground("https://second.example")
+            advanceUntilIdle()
+            val second = uiState.backgroundOpenedTabId!!
+
+            assertThat(uiState.tabs.map { it.id }).containsExactly(a, b, second, first, c).inOrder()
+            assertThat(storedTabIds()).containsExactly(a, b, second, first, c).inOrder()
+        }
+
+    @Test
+    fun openTabInBackground_fromAFolder_followsTheFolderBlock_andJoinsNoFolder() =
+        testScope.runTest {
+            val (a, b, c) = openThreeTabsWithMiddleActive()
+            coordinator.opening.openNewTab("https://d.example")
+            advanceUntilIdle()
+            val d = uiState.activeTabId!!
+            coordinator.activation.selectTab(b)
+            advanceUntilIdle()
+            // B and D share a folder with C between them in the list; the dock draws them together.
+            uiState = uiState.copy(
+                tabs = uiState.tabs.map { if (it.id == b || it.id == d) it.copy(folderId = "f1") else it },
+            )
+
+            coordinator.opening.openTabInBackground("https://new.example")
+            advanceUntilIdle()
+
+            val newId = uiState.backgroundOpenedTabId!!
+            assertThat(uiState.tabs.map { it.id }).containsExactly(a, b, d, newId, c).inOrder()
+            assertThat(uiState.tabs.single { it.id == newId }.folderId).isNull()
+            assertThat(storedTabIds()).containsExactly(a, b, d, newId, c).inOrder()
+        }
+
     @Test
     fun openNewTab_forUrlOfExistingTab_addsNoTab() =
         testScope.runTest {

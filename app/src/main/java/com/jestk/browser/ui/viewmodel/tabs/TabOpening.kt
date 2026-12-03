@@ -193,6 +193,7 @@ internal class TabOpening(
         }
     }
 
+    /** Adds an inactive tab right after the active one (or after its folder) and saves that order. */
     fun openTabInBackground(url: String) {
         scope.launch(ioDispatcher) {
             tabOperationMutex.withLock {
@@ -201,6 +202,7 @@ internal class TabOpening(
                     FaviconManager.getCachedFaviconForUrl(url)
                 } else null
                 val activeWorkspaceId = getCurrentState().activeWorkspaceId
+                val anchorTabId = getCurrentState().activeTabId
                 val incognito = getCurrentState().activeTab?.isIncognito == true
                 val created = tabRepository.createTab(
                     url = url,
@@ -214,9 +216,14 @@ internal class TabOpening(
                     tabRepository.updateFavicon(created.id, cachedFavicon)
                 }
                 val fallbackTabs = loadFallbackTabs(created.id, activeWorkspaceId)
+                val newTab = created.copy(isActive = false, faviconUrl = cachedFavicon)
+                if (anchorTabId != null) {
+                    tabRepository.reorderTabs(getCurrentState().tabsWithBackgroundTab(newTab, anchorTabId, fallbackTabs))
+                }
                 updateUiState {
                     it.copy(
-                        tabs = it.tabsWithNewTab(created.copy(isActive = false, faviconUrl = cachedFavicon), fallbackTabs),
+                        tabs = it.tabsWithBackgroundTab(newTab, anchorTabId, fallbackTabs),
+                        backgroundOpenedTabId = newTab.id,
                         linkContextMenuUrl = null,
                         selectedImageUrl = null,
                     )
@@ -234,4 +241,23 @@ internal fun BrowserUiState.tabsWithNewTab(newTab: Tab, fallbackTabs: List<Tab>)
     val base = (tabs.ifEmpty { fallbackTabs }).filter { it.id != newTab.id }
     val others = if (newTab.isActive) base.map { it.copy(isActive = false) } else base
     return (others + newTab).distinctBy { it.id }
+}
+
+/**
+ * [tabsWithNewTab] for a background open: [newTab] goes right after the tab [anchorTabId], or after the whole
+ * folder that tab is in. The folder's members are first pulled together at its first one, where the dock
+ * already draws them. Without the anchor [newTab] is appended.
+ */
+internal fun BrowserUiState.tabsWithBackgroundTab(
+    newTab: Tab,
+    anchorTabId: String?,
+    fallbackTabs: List<Tab>,
+): List<Tab> {
+    val appended = tabsWithNewTab(newTab, fallbackTabs)
+    val others = appended.filter { it.id != newTab.id }
+    val anchor = others.find { it.id == anchorTabId } ?: return appended
+    val block = anchor.folderId?.let { folderId -> others.filter { it.folderId == folderId } } ?: listOf(anchor)
+    val blockIds = block.mapTo(HashSet()) { it.id }
+    val start = others.indexOfFirst { it.id in blockIds }
+    return others.take(start) + block + newTab + others.drop(start).filter { it.id !in blockIds }
 }
