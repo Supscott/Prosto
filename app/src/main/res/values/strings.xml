@@ -170,12 +170,14 @@
     <string name="feedback_sheet_title">Feedback &amp; Community</string>
     <string name="feedback_sheet_message_title">Send a message</string>
     <string name="feedback_sheet_message_desc">No account needed</string>
+    <string name="feedback_sheet_discord_title">Discord Server</string>
+    <string name="feedback_sheet_discord_desc">Chat with the community in English</string>
     <string name="feedback_sheet_telegram_title">Telegram Community Chat</string>
     <string name="feedback_sheet_telegram_desc">Discuss features, ask questions, and share thoughts</string>
     <string name="feedback_sheet_github_title">GitHub Issue Tracker</string>
     <string name="feedback_sheet_github_desc">Report technical bugs, crashes, and suggest features</string>
     <string name="settings_about_feedback_title">Feedback &amp; Community</string>
-    <string name="settings_about_feedback_summary">Message, Telegram chat and GitHub</string>
+    <string name="settings_about_feedback_summary">Message, Discord, Telegram and GitHub</string>
     <string name="settings_about_support_title">Buy me a coffee</string>
     <string name="settings_about_support_summary">Support an indie developer on Ko-fi</string>
     <string name="error_cannot_open_link">Could not open link</string>

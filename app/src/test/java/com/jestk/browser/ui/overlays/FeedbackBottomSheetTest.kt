@@ -60,6 +60,8 @@ class FeedbackBottomSheetTest {
         composeTestRule.onNodeWithText("Feedback & Community").assertIsDisplayed()
         composeTestRule.onNodeWithText("Send a message").assertIsDisplayed()
         composeTestRule.onNodeWithText("No account needed").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Discord Server").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Chat with the community in English").assertIsDisplayed()
         composeTestRule.onNodeWithText("Telegram Community Chat").assertIsDisplayed()
         composeTestRule.onNodeWithText("Discuss features, ask questions, and share thoughts").assertIsDisplayed()
         composeTestRule.onNodeWithText("GitHub Issue Tracker").assertIsDisplayed()
@@ -107,7 +109,7 @@ class FeedbackBottomSheetTest {
     }
 
     @Test
-    fun testMessageOption_isAboveTelegram() {
+    fun testDiscordOption_isBetweenMessageAndTelegram() {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackBottomSheet(
@@ -121,8 +123,10 @@ class FeedbackBottomSheetTest {
         composeTestRule.waitForIdle()
 
         val message = composeTestRule.onNodeWithText("Send a message").getUnclippedBoundsInRoot()
+        val discord = composeTestRule.onNodeWithText("Discord Server").getUnclippedBoundsInRoot()
         val telegram = composeTestRule.onNodeWithText("Telegram Community Chat").getUnclippedBoundsInRoot()
-        assertThat(message.top.value).isLessThan(telegram.top.value)
+        assertThat(message.top.value).isLessThan(discord.top.value)
+        assertThat(discord.top.value).isLessThan(telegram.top.value)
     }
 
     @Test
@@ -150,6 +154,33 @@ class FeedbackBottomSheetTest {
         assertThat(startedIntent).isNotNull()
         assertThat(startedIntent.action).isEqualTo(Intent.ACTION_VIEW)
         assertThat(startedIntent.data).isEqualTo(Uri.parse("https://prostobrowser.com/feedback"))
+    }
+
+    @Test
+    fun testDiscordClick_dispatchesIntentAndInvokesCallback() {
+        var feedbackSubmitted = false
+
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                FeedbackBottomSheet(
+                    isDark = false,
+                    onDismiss = {},
+                    onFeedbackSubmitted = { feedbackSubmitted = true },
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Discord Server").performClick()
+        composeTestRule.waitForIdle()
+
+        assertThat(feedbackSubmitted).isTrue()
+
+        val startedIntent = shadowOf(composeTestRule.activity).nextStartedActivity
+        assertThat(startedIntent).isNotNull()
+        assertThat(startedIntent.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(startedIntent.data).isEqualTo(Uri.parse("https://prostobrowser.com/discord"))
     }
 
     @Test
@@ -248,7 +279,7 @@ class FeedbackBottomSheetTest {
         val outputFile = renderComposePreview(
             "reports/previews/$fileName",
             width = 440,
-            height = 1000,
+            height = 1200,
             fontScale = fontScale,
             content = {
                 Column(

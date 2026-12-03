@@ -170,12 +170,14 @@
     <string name="feedback_sheet_title">Обратная связь</string>
     <string name="feedback_sheet_message_title">Написать сообщение</string>
     <string name="feedback_sheet_message_desc">Без регистрации</string>
+    <string name="feedback_sheet_discord_title">Сервер в Discord</string>
+    <string name="feedback_sheet_discord_desc">Общение с сообществом на английском</string>
     <string name="feedback_sheet_telegram_title">Чат сообщества в Telegram</string>
     <string name="feedback_sheet_telegram_desc">Обсуждение браузера, вопросы и обратная связь</string>
     <string name="feedback_sheet_github_title">Сообщить о баге на GitHub</string>
     <string name="feedback_sheet_github_desc">Технические отчёты об ошибках и крашах</string>
     <string name="settings_about_feedback_title">Обратная связь и отзывы</string>
-    <string name="settings_about_feedback_summary">Сообщение, чат в Telegram и GitHub</string>
+    <string name="settings_about_feedback_summary">Сообщение, Discord, Telegram и GitHub</string>
     <string name="settings_about_support_title">Угостить кофе</string>
     <string name="settings_about_support_summary">Поддержать независимую разработку на Ko-fi</string>
     <string name="error_cannot_open_link">Не удалось открыть ссылку</string>

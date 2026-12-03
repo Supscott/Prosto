@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -66,6 +67,7 @@ import com.jestk.browser.ui.theme.ProstoPrimary
 import com.jestk.browser.ui.theme.ProstoShapes
 
 const val FEEDBACK_FORM_URL = "https://prostobrowser.com/feedback"
+const val DISCORD_COMMUNITY_URL = "https://prostobrowser.com/discord"
 const val TELEGRAM_COMMUNITY_URL = "https://t.me/prosto_browser_chat"
 const val GITHUB_ISSUES_URL = "https://github.com/Supscott/Prosto/issues"
 // A plain tip link: Google Play allows it only while the page grants no perks (no memberships or shop).
@@ -106,8 +108,8 @@ fun FeedbackDragHandle(modifier: Modifier = Modifier) {
 
 /**
  * Thumb-reachable bottom sheet overlay adhering strictly to Prosto Canvas design
- * that provides users with three feedback channels, in order: the website message form,
- * Telegram Community Chat and GitHub Issues.
+ * that provides users with four feedback channels, in order: the website message form,
+ * the Discord server, Telegram Community Chat and GitHub Issues.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -209,7 +211,24 @@ fun FeedbackBottomSheetContent(
 
         FeedbackChannelDivider(isDark)
 
-        // Row 2: Telegram Community Chat
+        // Row 2: Discord server (a redirect on the website, so the invite can change)
+        FeedbackChannelRow(
+            icon = Icons.Default.Forum,
+            iconTint = if (isDark) Color(0xFF8B93F8) else Color(0xFF5865F2),
+            iconBg = if (isDark) DarkSurfaceVariant else Color(0xFFEEF0FE),
+            title = stringResource(R.string.feedback_sheet_discord_title),
+            description = stringResource(R.string.feedback_sheet_discord_desc),
+            isDark = isDark,
+            onClick = {
+                launchFeedbackUrl(context, DISCORD_COMMUNITY_URL)
+                onFeedbackSubmitted()
+            },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+
+        FeedbackChannelDivider(isDark)
+
+        // Row 3: Telegram Community Chat
         FeedbackChannelRow(
             icon = Icons.AutoMirrored.Filled.Send,
             iconTint = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
@@ -226,7 +245,7 @@ fun FeedbackBottomSheetContent(
 
         FeedbackChannelDivider(isDark)
 
-        // Row 3: GitHub Issues
+        // Row 4: GitHub Issues
         FeedbackChannelRow(
             icon = Icons.Default.BugReport,
             iconTint = if (isDark) DarkOnSurface else Color(0xFF24292F),
