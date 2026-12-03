@@ -14,7 +14,7 @@ You own the design. The orchestrator (`/orchestrate`, Sonnet) only runs agents, 
 Living skill: when a session finds a better practice, change the rule here, log the date and evidence in `PRACTICE_LOG.md` (same folder), and delete what it replaces. Keep this file under 150 lines.
 
 ## Tracker contract
-An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `## Log` (comments, oldest first; always the last section). `tracker.py` below is `python3 ../tracker/tools/tracker.py`, run from the main checkout. Edit descriptions directly; change properties and add log entries with `tracker.py set`, several issues per call. Take only `project: app`: `landing` and `content` issues do not go through this pipeline.
+An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `## Log` (comments, oldest first; always the last section). `tracker.py` below is `python3 ../tracker/tools/tracker.py`, run from the main checkout. Edit descriptions directly; change properties and add log entries with `tracker.py set`, several issues per call. Take only `project: app`: `landing` and `content` issues do not go through this pipeline. When the user names one anyway, specify it like the others; the orchestrator refuses it, so a few-line change you make yourself on a branch in a new worktree of that repo (its main checkout may hold the user's uncommitted work; `npm ci` there, a symlinked `node_modules` breaks the Next build), verify locally, commit, set *In Review*; the push is the user's (PRO-306).
 
 | State / label | Meaning | Who sets it |
 |---|---|---|

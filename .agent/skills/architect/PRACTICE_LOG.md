@@ -83,3 +83,6 @@ Six Todo: PRO-300, PRO-301 (+ PRO-302 merged as Duplicate) and PRO-307 to Ready;
 
 ## 2026-12-03: launch threshold
 The user's rule: more than 3 Ready tickets launch at once, without waiting for answers to `user` questions. With 3 or fewer and a question open, the run waits for the answer so it is not too small to be worth a session (step 7.4).
+
+## 2026-12-03: run PRO-306, 308..311 (a landing issue on request)
+Four app Todo to Ready (PRO-308 P1 first), no `user` questions. The user asked to take landing PRO-306 too; the orchestrator refuses non-app tickets, so the architect made the 10-line `next.config.ts` redirect itself on a landing worktree branch (the landing main checkout held the user's uncommitted winter work), checked it with a local build and curl, and left the push to the user. A symlinked `node_modules` broke the Turbopack build in the worktree; `npm ci` fixed it. Rule added to the tracker contract. Cost: 45 turns, ~758k units.
