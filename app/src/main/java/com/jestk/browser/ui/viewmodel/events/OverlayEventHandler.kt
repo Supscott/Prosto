@@ -5,6 +5,7 @@ import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.OpenHistory
 import com.jestk.browser.ui.viewmodel.OverlayUiEvent
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.TabCoordinator
@@ -35,6 +36,23 @@ internal class OverlayEventHandler(
 
             is BrowserUiEvent.OpenHome -> {
                 updateUiState { it.copy(activeOverlay = OverlayType.HOME) }
+            }
+
+            is OpenHistory -> {
+                updateUiState {
+                    it.copy(
+                        activeScreen = ScreenType.NONE,
+                        activeOverlay = OverlayType.SEARCH,
+                        searchQuery = "",
+                        // The overlay starts empty, so a filtered list from before cannot page.
+                        searchHistorySuggestions = emptyList(),
+                        isSearchHistoryExpanded = true,
+                        isHistoryFromMenu = true,
+                        isLoadingMoreHistory = false,
+                        hasMoreHistory = true,
+                    )
+                }
+                searchCoordinator.updateHistorySuggestions("")
             }
 
             is BrowserUiEvent.OpenSearch -> {

@@ -64,6 +64,8 @@ data class BrowserUiState(
     val searchQuery: String = "",
     val searchHistorySuggestions: List<HistoryItem> = emptyList(),
     val isSearchHistoryExpanded: Boolean = false,
+    /** The expanded history was opened from the menu: Back closes it instead of collapsing. */
+    val isHistoryFromMenu: Boolean = false,
     val isLoadingMoreHistory: Boolean = false,
     val hasMoreHistory: Boolean = true,
     // Favorites & Recents

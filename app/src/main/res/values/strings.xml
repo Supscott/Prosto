@@ -313,6 +313,7 @@
     <string name="workspace_tab_index_counter">Tab %1$d of %2$d</string>
     <string name="workspace_home_tab">Home</string>
     <string name="menu_tabs">Tabs</string>
+    <string name="menu_history">History</string>
     <string name="folder_untitled">Folder</string>
     <string name="toast_no_url_to_copy">No URL to copy</string>
     <string name="toast_no_url_to_share">No URL to share</string>

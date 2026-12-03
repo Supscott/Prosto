@@ -165,10 +165,7 @@ fun SearchOverlay(
         autocompleteMatcher.findMatchingOpenTabs(activeQuery, inactiveTabs)
     }
 
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
-    }
+    OpenKeyboardEffect(uiState.isSearchHistoryExpanded, focusRequester, keyboardController)
 
     Box(
         modifier =

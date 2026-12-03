@@ -20,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
-/** The three-dots menu keeps Home, Tabs, Downloads and Settings; its rows read once to TalkBack (PRO-194, PRO-192). */
+/** The three-dots menu keeps Home, Tabs, History, Downloads and Settings; its rows read once to TalkBack (PRO-194, PRO-192, PRO-323). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ActionPopupMenuItemsTest {
@@ -46,10 +46,10 @@ class ActionPopupMenuItemsTest {
     }
 
     @Test
-    fun keepsOnlyHomeTabsDownloadsAndSettings() {
+    fun keepsOnlyHomeTabsHistoryDownloadsAndSettings() {
         show()
 
-        for (id in listOf(R.string.tab_home_title, R.string.menu_tabs, R.string.downloads_title, R.string.settings)) {
+        for (id in listOf(R.string.tab_home_title, R.string.menu_tabs, R.string.menu_history, R.string.downloads_title, R.string.settings)) {
             composeRule.onNodeWithText(string(id)).assertExists()
         }
         for (id in listOf(R.string.dock_search, R.string.menu_add_to_favorites, R.string.menu_remove_from_favorites, R.string.menu_disable_blocking, R.string.menu_enable_blocking)) {

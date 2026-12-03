@@ -321,6 +321,7 @@
     <string name="workspace_tab_index_counter">Вкладка %1$d из %2$d</string>
     <string name="workspace_home_tab">Главная</string>
     <string name="menu_tabs">Вкладки</string>
+    <string name="menu_history">История</string>
     <string name="folder_untitled">Папка</string>
     <string name="toast_no_url_to_copy">Нет адреса для копирования</string>
     <string name="toast_no_url_to_share">Нет адреса, чтобы поделиться</string>

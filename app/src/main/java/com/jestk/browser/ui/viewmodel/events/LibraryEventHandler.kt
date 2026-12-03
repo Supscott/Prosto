@@ -77,6 +77,7 @@ internal class LibraryEventHandler(
                 updateUiState {
                     it.copy(
                         isSearchHistoryExpanded = target,
+                        isHistoryFromMenu = false,
                         isLoadingMoreHistory = false,
                         hasMoreHistory = true,
                     )
@@ -88,6 +89,7 @@ internal class LibraryEventHandler(
                 updateUiState {
                     it.copy(
                         isSearchHistoryExpanded = event.expanded,
+                        isHistoryFromMenu = false,
                         isLoadingMoreHistory = false,
                         hasMoreHistory = true,
                     )

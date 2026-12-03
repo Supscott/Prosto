@@ -1,0 +1,80 @@
+package com.jestk.browser.ui.overlays
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import com.jestk.browser.domain.model.HistoryItem
+import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.testing.capturePreview
+import com.jestk.browser.ui.navigation.ActionPopupMenu
+import com.jestk.browser.ui.theme.JestkBrowserTheme
+import com.jestk.browser.ui.viewmodel.BrowserUiState
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** History opened from the menu shows the list without taking keyboard focus (PRO-323). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "ru-w412dp-h892dp-xhdpi")
+class HistoryFromMenuPreviewTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val state =
+        BrowserUiState(
+            isSearchHistoryExpanded = true,
+            isHistoryFromMenu = true,
+            searchHistorySuggestions =
+                (1..6).map { HistoryItem(id = it.toLong(), title = "Page $it", url = "https://site$it.com") },
+        )
+
+    @Test
+    fun historyScreen() {
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) { SearchOverlay(uiState = state, onEvent = {}) }
+        }
+
+        composeRule.onNode(hasSetTextAction()).assertIsNotFocused()
+        composeRule.capturePreview("history_from_menu.png")
+    }
+
+    /** The menu opens the screen empty; the first page must land on its newest rows (at the bottom). */
+    @Test
+    fun listThatArrivesAfterOpening_showsTheNewestVisit() {
+        var shown by mutableStateOf(state.copy(searchHistorySuggestions = emptyList()))
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) { SearchOverlay(uiState = shown, onEvent = {}) }
+        }
+        composeRule.waitForIdle()
+
+        shown = state.copy(
+            searchHistorySuggestions =
+                (1..30).map { HistoryItem(id = it.toLong(), title = "Page $it", url = "https://site$it.com") },
+        )
+
+        composeRule.onNodeWithText("Page 1").assertIsDisplayed()
+        composeRule.onNodeWithText("Page 30").assertIsNotDisplayed()
+    }
+
+    @Test
+    fun menuWithHistory() {
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                ActionPopupMenu(expanded = true, uiState = BrowserUiState(), isDark = false, onEvent = {})
+            }
+        }
+
+        composeRule.capturePreview("history_menu.png")
+    }
+}

@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FilterNone
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
@@ -70,6 +71,7 @@ import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.theme.prostoFloatingSurface
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.OpenHistory
 
 /** The three-dots menu is at least this wide, grows to its widest label, and never past the max. */
 internal val ACTION_MENU_MIN_WIDTH = 172.dp
@@ -150,6 +152,20 @@ fun ActionPopupMenu(
                     trailingLabel = uiState.tabs.size.toString(),
                     onClick = {
                         onEvent(BrowserUiEvent.OpenTabGrid)
+                        onEvent(BrowserUiEvent.SetMenuExpanded(false))
+                    },
+                )
+
+                HorizontalDivider(color = dividerColor, thickness = 1.dp)
+
+                // History
+                PopupMenuItem(
+                    icon = Icons.Default.History,
+                    label = stringResource(R.string.menu_history),
+                    isActive = false,
+                    isDark = isDark,
+                    onClick = {
+                        onEvent(OpenHistory)
                         onEvent(BrowserUiEvent.SetMenuExpanded(false))
                     },
                 )

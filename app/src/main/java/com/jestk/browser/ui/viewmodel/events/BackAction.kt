@@ -58,7 +58,7 @@ internal fun resolveBackPress(state: BrowserUiState): BackAction {
         state.linkContextMenuUrl != null -> return BackAction.CloseLinkContextMenu
         state.isFullscreenCustomView -> return BackAction.Dispatch(BrowserUiEvent.ExitFullscreen)
         state.isMenuExpanded -> return BackAction.CollapseMenu
-        state.isSearchHistoryExpanded -> return BackAction.CollapseSearchHistory
+        state.isSearchHistoryExpanded && !state.isHistoryFromMenu -> return BackAction.CollapseSearchHistory
         state.activeOverlay != OverlayType.NONE && state.activeOverlay != OverlayType.HOME ->
             return BackAction.CloseOverlay
         state.canGoBack -> return BackAction.GoBack
