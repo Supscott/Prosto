@@ -22,13 +22,17 @@ import kotlin.math.abs
 
 private const val REVEAL_TIMEOUT_MILLIS = 1000L
 
-/** Where an inactive pill that is not laid out will be (start to end): one gap after the item before it. */
+/**
+ * Where an inactive pill that is not laid out will be (start to end), counted from the last laid out item before
+ * it. Each of the [missingCount] items in between is taken to be one pill width plus a gap.
+ */
 internal fun pillSpanAfter(
     previousEndPx: Float,
+    missingCount: Int,
     pillWidthPx: Float,
     spacingPx: Float,
 ): Pair<Float, Float> {
-    val start = previousEndPx + spacingPx
+    val start = previousEndPx + missingCount * (pillWidthPx + spacingPx) + spacingPx
     return start to start + pillWidthPx
 }
 
@@ -70,15 +74,18 @@ internal fun TabStripBackgroundTabReveal(
         if (laidOut != true) return@LaunchedEffect
         scrollMutex.withLock {
             if (currentState.activeTabId != activeTabId) return@withLock
-            val delta =
-                lazyListState.layoutInfo.backgroundTabRevealDelta(
-                    items = dockItemsState.value,
-                    tabId = tabId,
-                    activeTabId = activeTabId,
-                    pillWidthPx = inactiveTabWidthPx,
-                    spacingPx = tabSpacingPx,
-                )
-            if (abs(delta) >= 1f) lazyListState.animateScrollBy(delta)
+            // A far pill's place is an estimate (the active pill is wider): the second pass has it laid out.
+            repeat(2) {
+                val delta =
+                    lazyListState.layoutInfo.backgroundTabRevealDelta(
+                        items = dockItemsState.value,
+                        tabId = tabId,
+                        activeTabId = activeTabId,
+                        pillWidthPx = inactiveTabWidthPx,
+                        spacingPx = tabSpacingPx,
+                    )
+                if (abs(delta) >= 1f) lazyListState.animateScrollBy(delta)
+            }
         }
     }
 }
@@ -105,8 +112,9 @@ private fun LazyListLayoutInfo.backgroundTabRevealDelta(
         if (pill != null) {
             pill.offset.toFloat() to (pill.offset + pill.size).toFloat()
         } else {
-            val previous = visibleItemsInfo.firstOrNull { it.index == index - 1 } ?: return 0f
-            pillSpanAfter((previous.offset + previous.size).toFloat(), pillWidthPx, spacingPx)
+            val previous = visibleItemsInfo.lastOrNull { it.index < index } ?: return 0f
+            val missing = index - previous.index - 1
+            pillSpanAfter((previous.offset + previous.size).toFloat(), missing, pillWidthPx, spacingPx)
         }
     val active = visibleItemsInfo.firstOrNull { it.key == activeTabId }
     return folderRevealScrollDelta(

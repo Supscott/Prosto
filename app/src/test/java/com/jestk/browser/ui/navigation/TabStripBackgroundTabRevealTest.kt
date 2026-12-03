@@ -154,7 +154,34 @@ class TabStripBackgroundTabRevealTest {
     }
 
     @Test
-    fun aPillThatIsNotLaidOut_sitsOneGapAfterThePreviousItem() {
-        assertThat(pillSpanAfter(previousEndPx = 300f, pillWidthPx = 38f, spacingPx = 3f)).isEqualTo(303f to 341f)
+    fun aBackgroundTabSeveralPillsPastTheViewport_isScrolledIntoView() {
+        val many = (1..20).map { Tab(id = "tab$it", title = "Tab $it", url = "https://example$it.com") }
+        uiState.value = uiState.value.copy(tabs = many, activeTabId = "tab20")
+        render()
+        // The strip is dragged back to its start: neither the active pill nor its neighbours are laid out.
+        composeRule.onNodeWithTag("dock_tab_strip").performScrollToIndex(0)
+        composeRule.waitForIdle()
+
+        uiState.value = uiState.value.copy(
+            tabs = many + Tab(id = "new", url = "https://new.example", title = ""),
+            backgroundOpenedTabId = "new",
+        )
+        composeRule.waitForIdle()
+
+        val strip = node("dock_tab_strip").boundsInRoot
+        val pill = node("tab_new")
+        assertThat(pill.positionInRoot.x).isAtLeast(strip.left)
+        assertThat(pill.positionInRoot.x + pill.size.width).isAtMost(node("dock_add_tab_button").boundsInRoot.left)
+        val active = node("tab_tab20")
+        assertThat(active.positionInRoot.x).isAtLeast(strip.left)
+        assertThat(active.positionInRoot.x + active.size.width).isAtMost(pill.positionInRoot.x)
+    }
+
+    @Test
+    fun aPillThatIsNotLaidOut_sitsAfterThePreviousItemAndTheMissingPills() {
+        assertThat(pillSpanAfter(previousEndPx = 300f, missingCount = 0, pillWidthPx = 38f, spacingPx = 3f))
+            .isEqualTo(303f to 341f)
+        assertThat(pillSpanAfter(previousEndPx = 300f, missingCount = 2, pillWidthPx = 38f, spacingPx = 3f))
+            .isEqualTo(385f to 423f)
     }
 }
