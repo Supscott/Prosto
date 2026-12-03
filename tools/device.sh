@@ -268,6 +268,14 @@ ui_dump_or_die() {
         tries=$((tries + 1))
         sleep 0.5
     done
+    # With the screen off the dump holds only SystemUI and "ui" printed nothing (PRO-319). System dialogs
+    # on a screen that is on stay readable.
+    if [[ "$UI_DUMP" != *"package=\"$PKG\""* ]]; then
+        case "$(screen_state)" in
+            off) die "$1: the screen is off; run device.sh wake" ;;
+            locked) die "$1: the phone is locked; ask the user to unlock it" ;;
+        esac
+    fi
     printf '%s\n' "$UI_DUMP"
 }
 
