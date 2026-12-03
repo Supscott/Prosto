@@ -31,12 +31,21 @@ class HistoryFromMenuPreviewTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
+    private val sameTitled =
+        listOf("com", "org").mapIndexed { index, zone ->
+            HistoryItem(id = 100L + index, title = "Example Domain", url = "https://www.example.$zone/")
+        } + HistoryItem(
+            id = 102,
+            title = "",
+            url = "https://ru.wikipedia.org/wiki/A_very_long_article_name_that_does_not_fit_in_one_row_at_all",
+        )
+
     private val state =
         BrowserUiState(
             isSearchHistoryExpanded = true,
             isHistoryFromMenu = true,
             searchHistorySuggestions =
-                (1..6).map { HistoryItem(id = it.toLong(), title = "Page $it", url = "https://site$it.com") },
+                (1..6).map { HistoryItem(id = it.toLong(), title = "Page $it", url = "https://site$it.com") } + sameTitled,
         )
 
     @Test
@@ -46,6 +55,8 @@ class HistoryFromMenuPreviewTest {
         }
 
         composeRule.onNode(hasSetTextAction()).assertIsNotFocused()
+        composeRule.onNodeWithText("example.com").assertIsDisplayed()
+        composeRule.onNodeWithText("example.org").assertIsDisplayed()
         composeRule.capturePreview("history_from_menu.png")
     }
 

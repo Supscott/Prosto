@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -75,15 +74,6 @@ import kotlinx.coroutines.flow.filter
  * Extracts the `q` parameter from a search-engine history URL.
  * Falls back to the item title (or URL) when the query is missing or the URL cannot be parsed.
  */
-private fun historyItemQuery(item: HistoryItem): String {
-    val fallback = item.title.ifEmpty { item.url }
-    return try {
-        Uri.parse(item.url).getQueryParameter("q") ?: fallback
-    } catch (_: Exception) {
-        fallback
-    }
-}
-
 /**
  * Search & History Overlay - Prosto Canvas design system (NO BLUR).
  * Orchestrator composable assembling:
@@ -332,21 +322,7 @@ fun SearchOverlay(
                             onEvent(BrowserUiEvent.DismissOverlay)
                         },
                         onInsertQuery = { item ->
-                            val queryText =
-                                when {
-                                    item.url.contains("duckduckgo.com/?q=") -> historyItemQuery(item)
-
-                                    item.url.contains("google.com/search?q=") -> historyItemQuery(item)
-
-                                    item.url.contains("bing.com/search?q=") -> historyItemQuery(item)
-
-                                    item.title.isNotEmpty() &&
-                                        !item.title.startsWith(
-                                            "http://",
-                                        ) && !item.title.startsWith("https://") -> item.title
-
-                                    else -> item.url
-                                }
+                            val queryText = historyInsertText(item, uiState.searchEngines)
                             input = InlineAutocompleteInput(
                                 TextFieldValue(text = queryText, selection = TextRange(queryText.length)),
                             )

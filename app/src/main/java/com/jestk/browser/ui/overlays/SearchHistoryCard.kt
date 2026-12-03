@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +67,31 @@ private fun HistoryActionLabel(text: String) {
         maxLines = 1,
         softWrap = false
     )
+}
+
+/** The title with the address under it; a visit without its own title shows the address alone. */
+@Composable
+private fun HistoryRowText(item: HistoryItem, isDark: Boolean, modifier: Modifier = Modifier) {
+    val address = historyAddress(item.url)
+    val hasTitle = item.title.isNotBlank() && item.title != item.url
+    Column(modifier = modifier) {
+        Text(
+            text = if (hasTitle) item.title else address,
+            style = LocalProstoTypography.current.bodyMd,
+            color = if (isDark) DarkOnSurface else ProstoDarkText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (hasTitle) {
+            Text(
+                text = address,
+                style = LocalProstoTypography.current.bodySm.copy(fontSize = 11.sp),
+                color = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @Composable
@@ -197,9 +223,9 @@ internal fun InsetGroupedHistoryCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onItemClick(item) }
-                            .padding(horizontal = 14.dp),
+                            .padding(horizontal = 14.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -210,14 +236,7 @@ internal fun InsetGroupedHistoryCard(
                             modifier = Modifier.size(18.dp)
                         )
 
-                        Text(
-                            text = item.title.ifEmpty { item.url },
-                            style = LocalProstoTypography.current.bodyMd,
-                            color = if (isDark) DarkOnSurface else ProstoDarkText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
+                        HistoryRowText(item = item, isDark = isDark, modifier = Modifier.weight(1f))
 
                         // Insert Arrow (↖) button
                         IconButton(
