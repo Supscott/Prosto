@@ -6,17 +6,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
@@ -58,20 +64,23 @@ class TabStripBackgroundTabRevealTest {
         ),
     )
 
-    private fun render(themeMode: ThemeMode = ThemeMode.LIGHT, fontScale: Float = 1f) {
-        composeRule.setContent {
-            JestkBrowserTheme(themeMode = themeMode) {
-                CompositionLocalProvider(
-                    LocalVibrationFeedback provides vibration,
-                    LocalDensity provides Density(LocalDensity.current.density, fontScale),
-                ) {
-                    val background = if (themeMode == ThemeMode.DARK) DarkDockSurface else Color.White
-                    Box(Modifier.width(360.dp).height(50.dp).background(background)) {
-                        TabStripRow(uiState = uiState.value, lazyListState = listState, onEvent = {})
-                    }
+    @Composable
+    private fun Strip(themeMode: ThemeMode = ThemeMode.LIGHT, fontScale: Float = 1f) {
+        JestkBrowserTheme(themeMode = themeMode) {
+            CompositionLocalProvider(
+                LocalVibrationFeedback provides vibration,
+                LocalDensity provides Density(LocalDensity.current.density, fontScale),
+            ) {
+                val background = if (themeMode == ThemeMode.DARK) DarkDockSurface else Color.White
+                Box(Modifier.width(360.dp).height(50.dp).background(background)) {
+                    TabStripRow(uiState = uiState.value, lazyListState = listState, onEvent = {})
                 }
             }
         }
+    }
+
+    private fun render(themeMode: ThemeMode = ThemeMode.LIGHT, fontScale: Float = 1f) {
+        composeRule.setContent { Strip(themeMode, fontScale) }
         composeRule.waitForIdle()
     }
 
@@ -175,6 +184,112 @@ class TabStripBackgroundTabRevealTest {
         val active = node("tab_tab20")
         assertThat(active.positionInRoot.x).isAtLeast(strip.left)
         assertThat(active.positionInRoot.x + active.size.width).isAtMost(pill.positionInRoot.x)
+    }
+
+    private val manyTabs = (1..20).map { Tab(id = "tab$it", title = "Tab $it", url = "https://example$it.com") }
+
+    private val newTab = Tab(id = "new", url = "https://new.example", title = "")
+
+    @Test
+    fun aBackgroundTabBeforeTheViewport_isScrolledBackIntoView() {
+        uiState.value = uiState.value.copy(tabs = manyTabs, activeTabId = "tab2")
+        render()
+        repeat(4) {
+            composeRule.onNodeWithTag("dock_tab_strip").performTouchInput { swipeLeft() }
+            composeRule.waitForIdle()
+        }
+        assertThat(listState.canScrollForward).isFalse()
+        // Nothing before the new pill's place is laid out.
+        assertThat(listState.layoutInfo.visibleItemsInfo.first().index).isGreaterThan(2)
+
+        uiState.value = uiState.value.copy(
+            tabs = manyTabs.take(2) + newTab + manyTabs.drop(2),
+            backgroundOpenedTabId = "new",
+        )
+        composeRule.waitForIdle()
+
+        val strip = node("dock_tab_strip").boundsInRoot
+        val pill = node("tab_new")
+        assertThat(pill.positionInRoot.x).isAtLeast(strip.left)
+        assertThat(pill.positionInRoot.x + pill.size.width).isAtMost(node("dock_add_tab_button").boundsInRoot.left)
+    }
+
+    private fun scrollStripToTheStart() {
+        composeRule.onNodeWithTag("dock_tab_strip").performScrollToIndex(0)
+        composeRule.waitForIdle()
+    }
+
+    private fun assertStripIsAtTheStart() {
+        assertThat(listState.firstVisibleItemIndex).isEqualTo(0)
+        assertThat(listState.firstVisibleItemScrollOffset).isEqualTo(0)
+    }
+
+    @Test
+    fun aRevealedTab_isNotRevealedAgainByARecomposition() {
+        render()
+        openInBackgroundFromTheLastTab()
+        scrollStripToTheStart()
+
+        val renamed = uiState.value.tabs.map { if (it.id == "tab1") it.copy(title = "Renamed") else it }
+        uiState.value = uiState.value.copy(tabs = renamed)
+        composeRule.waitForIdle()
+
+        assertStripIsAtTheStart()
+    }
+
+    @Test
+    fun aRevealedTab_isNotRevealedAgainByARecreatedStrip() {
+        uiState.value = uiState.value.copy(tabs = manyTabs, activeTabId = "tab10")
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent { Strip() }
+        composeRule.waitForIdle()
+        val centredActiveLeft = node("tab_tab10").positionInRoot.x
+        // Too far to fit beside the active pill: the reveal moves the active pill to the strip's start.
+        uiState.value = uiState.value.copy(tabs = manyTabs + newTab, backgroundOpenedTabId = "new")
+        composeRule.waitForIdle()
+        assertThat(node("tab_tab10").positionInRoot.x).isLessThan(centredActiveLeft)
+        scrollStripToTheStart()
+
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        // The recreated strip centres the active tab and nothing moves it from there.
+        assertThat(node("tab_tab10").positionInRoot.x).isWithin(1f).of(centredActiveLeft)
+    }
+
+    /** With the clock stopped, a state write reaches the recomposer only once its apply notification is sent. */
+    private fun changeStateWithoutFrames(change: (BrowserUiState) -> BrowserUiState) {
+        composeRule.runOnUiThread {
+            uiState.value = change(uiState.value)
+            Snapshot.sendApplyNotifications()
+        }
+    }
+
+    @Test
+    fun aRevealIsGivenUp_whenTheActiveTabChangesBeforeTheStripIsLaidOut() {
+        uiState.value = uiState.value.copy(tabs = manyTabs, activeTabId = "tab20")
+        render()
+        scrollStripToTheStart()
+        composeRule.mainClock.autoAdvance = false
+
+        changeStateWithoutFrames { it.copy(tabs = manyTabs + newTab, backgroundOpenedTabId = "new") }
+        // One frame starts the reveal; the strip's own list is not laid out with the new tab yet.
+        composeRule.mainClock.advanceTimeByFrame()
+        assertThat(listState.layoutInfo.totalItemsCount).isEqualTo(manyTabs.size)
+        // Switched from the tab grid: the strip does not centre the tab then, which would hide a reveal's scroll.
+        changeStateWithoutFrames { it.copy(activeTabId = "tab1", activeOverlay = OverlayType.TAB_GRID) }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        assertStripIsAtTheStart()
+    }
+
+    @Test
+    fun aPillThatIsNotLaidOut_sitsBeforeTheNextItemAndTheMissingPills() {
+        assertThat(pillSpanBefore(nextStartPx = 300f, missingCount = 0, pillWidthPx = 38f, spacingPx = 3f))
+            .isEqualTo(259f to 297f)
+        assertThat(pillSpanBefore(nextStartPx = 300f, missingCount = 2, pillWidthPx = 38f, spacingPx = 3f))
+            .isEqualTo(177f to 215f)
     }
 
     @Test

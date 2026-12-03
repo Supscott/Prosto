@@ -36,6 +36,17 @@ internal fun pillSpanAfter(
     return start to start + pillWidthPx
 }
 
+/** [pillSpanAfter] mirrored: counted from the first laid out item after the pill, [nextStartPx] being its start. */
+internal fun pillSpanBefore(
+    nextStartPx: Float,
+    missingCount: Int,
+    pillWidthPx: Float,
+    spacingPx: Float,
+): Pair<Float, Float> {
+    val end = nextStartPx - missingCount * (pillWidthPx + spacingPx) - spacingPx
+    return end - pillWidthPx to end
+}
+
 /**
  * Scrolls the strip just enough to show the tab that was opened in the background, keeping the active pill
  * in view (see [folderRevealScrollDelta]). Each tab is revealed once. [scrollMutex] is shared with the other
@@ -98,6 +109,21 @@ private fun LazyListLayoutInfo.shows(
         totalItemsCount == items.size &&
         visibleItemsInfo.all { items.getOrNull(it.index)?.key == it.key }
 
+/** Span of the pill at [index], which is not laid out; null when no item is laid out at all. */
+private fun LazyListLayoutInfo.estimatedPillSpan(
+    index: Int,
+    pillWidthPx: Float,
+    spacingPx: Float,
+): Pair<Float, Float>? {
+    val previous = visibleItemsInfo.lastOrNull { it.index < index }
+    if (previous != null) {
+        val missing = index - previous.index - 1
+        return pillSpanAfter((previous.offset + previous.size).toFloat(), missing, pillWidthPx, spacingPx)
+    }
+    val next = visibleItemsInfo.firstOrNull { it.index > index } ?: return null
+    return pillSpanBefore(next.offset.toFloat(), next.index - index - 1, pillWidthPx, spacingPx)
+}
+
 private fun LazyListLayoutInfo.backgroundTabRevealDelta(
     items: List<DockItem>,
     tabId: String,
@@ -112,9 +138,7 @@ private fun LazyListLayoutInfo.backgroundTabRevealDelta(
         if (pill != null) {
             pill.offset.toFloat() to (pill.offset + pill.size).toFloat()
         } else {
-            val previous = visibleItemsInfo.lastOrNull { it.index < index } ?: return 0f
-            val missing = index - previous.index - 1
-            pillSpanAfter((previous.offset + previous.size).toFloat(), missing, pillWidthPx, spacingPx)
+            estimatedPillSpan(index, pillWidthPx, spacingPx) ?: return 0f
         }
     val active = visibleItemsInfo.firstOrNull { it.key == activeTabId }
     return folderRevealScrollDelta(
