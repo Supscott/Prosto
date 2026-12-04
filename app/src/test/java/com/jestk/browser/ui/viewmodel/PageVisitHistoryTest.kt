@@ -99,6 +99,37 @@ class PageVisitHistoryTest {
         assertThat(visit(url)?.title).isEqualTo("Example Domain")
     }
 
+    /** The error page reports a title and a finish like any page (PRO-327). */
+    @Test
+    fun failedLoad_leavesNoVisitAndDoesNotRenameAnEarlierOne_untilALoadSucceeds() = runTest(testDispatcher) {
+        coordinator.sessionSync.restoreSession(BrowserSettings(), SearchEngine.DEFAULT_ENGINES)
+        advanceUntilIdle()
+        val tab = uiState.activeTabId!!
+        val url = "https://flaky.example/page"
+        val events = coordinator.pageEvents
+        fun load(title: String) {
+            events.handlePageStarted(tab, url)
+            events.handleTitleReceived(tab, title)
+            events.handlePageFinished(tab, url, title)
+            advanceUntilIdle()
+        }
+
+        events.handleLoadFailure(tab, url)
+        load("Web page not available")
+        assertThat(visit(url)).isNull()
+
+        events.handleLoadFailure(tab, null)
+        load("Flaky page")
+        events.handleLoadFailure(tab, url)
+        load("Web page not available")
+        assertThat(visit(url)?.title).isEqualTo("Flaky page")
+        assertThat(visit(url)?.visitCount).isEqualTo(1)
+
+        events.handleLoadFailure(tab, null)
+        load("Flaky page")
+        assertThat(visit(url)?.visitCount).isEqualTo(2)
+    }
+
     @Test
     fun laterTitle_renamesTheVisitWithoutCountingAnother() = runTest(testDispatcher) {
         coordinator.sessionSync.restoreSession(BrowserSettings(), SearchEngine.DEFAULT_ENGINES)

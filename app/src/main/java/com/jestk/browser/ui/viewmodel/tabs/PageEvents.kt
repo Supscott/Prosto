@@ -33,6 +33,20 @@ internal class PageEvents(
     /** Per tab, the URL whose visit is already in history; see [claimVisit]. */
     private val recordedVisitUrls = mutableMapOf<String, String>()
 
+    /** Per tab, the URL that is showing an error page instead of the page. */
+    private val failedUrls = mutableMapOf<String, String>()
+
+    fun handleLoadFailure(tabId: String, failedUrl: String?) {
+        if (failedUrl == null) failedUrls.remove(tabId) else failedUrls[tabId] = failedUrl
+    }
+
+    /** An error page is not a visit, and coming back from it to the last page counts that again. */
+    private fun isFailedLoad(tabId: String, url: String): Boolean {
+        val isFailed = failedUrls[tabId]?.substringBefore('#') == url.substringBefore('#')
+        if (isFailed) recordedVisitUrls.remove(tabId)
+        return isFailed
+    }
+
     fun navigateToUrl(finalUrl: String, matchedShortcutEngine: SearchEngine? = null) {
         val activeId = getCurrentState().activeTabId ?: run {
             Log.w(TAG, "Navigation to $finalUrl ignored: no active tab")
@@ -216,7 +230,8 @@ internal class PageEvents(
                 state.copy(tabs = updatedTabs)
             }
         }
-        val isNewVisit = !isBlockPage && claimVisit(tabId, url)
+        val isVisit = !isBlockPage && !isFailedLoad(tabId, url)
+        val isNewVisit = isVisit && claimVisit(tabId, url)
         scope.launch(ioDispatcher) {
             val tab = tabRepository.getTabById(tabId)
             tabRepository.updateTabDetails(
@@ -226,7 +241,7 @@ internal class PageEvents(
                 canGoBack = tab?.canGoBack ?: getCurrentState().canGoBack,
                 canGoForward = tab?.canGoForward ?: false,
             )
-            if (!isBlockPage) persistVisit(tab, url, displayTitle, isNewVisit)
+            if (isVisit) persistVisit(tab, url, displayTitle, isNewVisit)
         }
     }
 
@@ -254,7 +269,8 @@ internal class PageEvents(
 
         // A title for a page that has no visit yet (a same-document navigation never reports
         // onPageFinished) records it; later titles for the same page only rename that visit.
-        val isNewVisit = !isBlockPage && claimVisit(tabId, effectiveUrl)
+        val isVisit = !isBlockPage && !isFailedLoad(tabId, effectiveUrl)
+        val isNewVisit = isVisit && claimVisit(tabId, effectiveUrl)
         scope.launch(ioDispatcher) {
             val tab = tabRepository.getTabById(tabId)
             tabRepository.updateTabDetails(
@@ -264,7 +280,7 @@ internal class PageEvents(
                 canGoBack = tab?.canGoBack ?: (if (getCurrentState().activeTabId == tabId) getCurrentState().canGoBack else false),
                 canGoForward = tab?.canGoForward ?: false,
             )
-            if (!isBlockPage) persistVisit(tab, effectiveUrl, trimmedTitle, isNewVisit)
+            if (isVisit) persistVisit(tab, effectiveUrl, trimmedTitle, isNewVisit)
         }
     }
 

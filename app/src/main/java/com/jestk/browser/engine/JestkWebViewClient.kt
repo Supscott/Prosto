@@ -9,7 +9,6 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import com.jestk.browser.domain.model.ExternalAppPrompt
 import com.jestk.browser.domain.repository.SettingsRepository
 import com.jestk.browser.engine.adblock.BlockPageAction
@@ -58,7 +57,7 @@ class JestkWebViewClient(
     private val onFirstVisibleFrame: ((tabId: String) -> Unit)? = null,
     /** Runs the PackageManager lookups for web URLs; they must not block the UI thread. */
     private val externalAppExecutor: Executor = EXTERNAL_APP_EXECUTOR,
-) : WebViewClient() {
+) : LoadFailureWebViewClient() {
 
     @Volatile
     private var lastGestureNavigationAtMs = Long.MIN_VALUE / 2

@@ -8,6 +8,7 @@ import com.jestk.browser.ui.viewmodel.PageUiEvent
 import com.jestk.browser.ui.viewmodel.ReloadTab
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.TabCoordinator
+import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
 import com.jestk.browser.util.YouTubeUrlHelper
 
 private const val TAG = "BrowserViewModel"
@@ -78,6 +79,10 @@ internal class PageEventHandler(
                 if (bypassCleanPlayerVideoId != null && YouTubeUrlHelper.extractVideoId(event.url) == bypassCleanPlayerVideoId) {
                     bypassCleanPlayerVideoId = null
                 }
+            }
+
+            is OnLoadFailureChanged -> {
+                tabCoordinator.pageEvents.handleLoadFailure(event.tabId, event.failedUrl)
             }
 
             is BrowserUiEvent.OnTitleReceived -> {
