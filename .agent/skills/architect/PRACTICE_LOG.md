@@ -7,6 +7,9 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 — PRO-349 returned (needs-spec): the notes saw only the snapshot hold; the same awaiting state
+  carries the Home hold, so ending it on a download blanked Home, and the 204 path rested on a 300 ms progress
+  timing. → step 2: list every path that sets a shared state; drop timing heuristics without a device check.
 - 2026-12-04 — The user said they were using the phone: phone runs only with their consent. No probe ran;
   the three "seen once" phone issues (PRO-344/348/351) wait with a log entry, and PRO-339/345 carry a
   consent line in *Device checks*. Of 16 Todo issues: 3 closed (2 fast lane, 1 already fixed by 6ca5df58),
