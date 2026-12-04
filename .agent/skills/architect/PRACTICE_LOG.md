@@ -7,6 +7,11 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 (2nd run) — 20 Todo issues, 81 turns, 1017k units ($4.07). Five "seen once" phone issues went to
+  one background `prosto-device` checklist (73k subagent tokens, 18 min) while one Explore run (73k)
+  checked six code premises: 2 reproduced (PRO-372 3/3, PRO-344 1/3), 1 premise false (PRO-348 canceled),
+  2 not reproduced (questions). Fast lane: 4 issues merged by me (358, 364, 366, 374), 110/110 after merge.
+  → step 1: batch seen-once probes into one device checklist; outcome → probe ticket / close question / cancel.
 - 2026-12-04 — PRO-347 (orchestrator evidence): "the heading fits the pill like other titles" passed while
   the pill shows only "Connectio"/"Connection", losing "not secure"; the test only checked the node exists.
   → candidate: for new pill or row text, the acceptance states which words must be readable.

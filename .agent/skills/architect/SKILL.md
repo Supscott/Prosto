@@ -34,8 +34,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - Still open in code? `git log --oneline -S'<api or file>'` for each named fix (two items of PRO-177 were already on main).
 - A finding "from reading the code" or "not tried" is a guess: check its premise before you ask or slice
   (PRO-284 was wrong). If it shows only on screens or devices the user does not have, make cancelling it
-  the question, before you measure anything (PRO-285). A phone glitch "seen once": rerun it yourself with
-  logcat before slicing (PRO-314 was the phone's own link check, not the app).
+  the question, before you measure anything (PRO-285). "Seen once" phone glitches: one background `prosto-device` checklist for all (3 repeats, logcat; PRO-314); unknown cause → probe ticket, not reproduced → ask to close, false → cancel (PRO-348).
 - `git status` not clean: commit it now (step 7.2), so ticket base commits include it.
 
 ## 2. Explore the code
