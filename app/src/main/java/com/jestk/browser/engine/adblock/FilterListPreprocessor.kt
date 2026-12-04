@@ -65,7 +65,7 @@ internal class FilterListPreprocessor(
         val negate = trimmed.startsWith("!")
         val flag = trimmed.removePrefix("!")
         // An unknown plain flag is not in TRUE_FLAGS, so it counts as false.
-        require(flag in KNOWN_FLAGS || PLAIN_FLAG.matches(flag)) { "unsupported preprocessor condition: $trimmed" }
+        require(PLAIN_FLAG.matches(flag)) { "unsupported preprocessor condition: $trimmed" }
         return (flag in TRUE_FLAGS) != negate
     }
 
@@ -83,10 +83,6 @@ internal class FilterListPreprocessor(
         private const val ENDIF = "!#endif"
         private const val INCLUDE = "!#include "
         private val TRUE_FLAGS = setOf("env_chromium", "env_mobile", "ext_ublock")
-        private val KNOWN_FLAGS = TRUE_FLAGS + setOf(
-            "env_firefox", "env_safari", "env_mv3", "ext_ubol", "ext_abp", "ext_devbuild", "cap_html_filtering",
-            "cap_ipaddress",
-        )
         private val PLAIN_FLAG = Regex("[a-z0-9_]+")
     }
 }
