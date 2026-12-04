@@ -1,30 +1,81 @@
 package com.jestk.browser.engine
 
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import kotlin.math.hypot
 
 /**
- * Runs [onSettled] once a scroll that followed a touch has been still for [QUIET_MS]: during a drag
- * or a fling every new scroll step puts it off, and an idle page never triggers it. A page that
- * keeps scrolling on its own is answered once per touch.
+ * Runs [onSettled] once the content a touch moved has been still for [QUIET_MS]. During a drag or a
+ * fling every new document scroll step puts it off, also after a pause, for as long as the finger is
+ * down and [FLING_MS] after it. A page that scrolls its own container reports no scroll step, so a
+ * drag without one is answered [QUIET_MS] after the finger lifts, and once more at [INNER_FLING_MS]
+ * for a fling that was still running then. An idle page never triggers it, and neither does a tap.
  */
-internal class ScrollSettle(private val view: View, onSettled: () -> Unit) {
-    private var touched = false
+internal class ScrollSettle(private val view: View, private val onSettled: () -> Unit) {
+    private val touchSlop = ViewConfiguration.get(view.context).scaledTouchSlop
+    private var downX = 0f
+    private var downY = 0f
+    private var isFingerDown = false
+    private var isDragged = false
+    private var hasDocumentScrolled = false
+    private var flingEndsAt = 0L
+    private var isPending = false
+
     private val settled = Runnable {
-        touched = false
+        isPending = false
         onSettled()
     }
+    private val innerFlingEnded = Runnable { onSettled() }
 
-    fun onTouch() {
-        touched = true
+    fun onTouch(event: MotionEvent) {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                isFingerDown = true
+                isDragged = false
+                hasDocumentScrolled = false
+                // Raw coordinates: the view itself can move while the dock collapses.
+                downX = event.rawX
+                downY = event.rawY
+            }
+            MotionEvent.ACTION_MOVE -> noteDrag(event)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                noteDrag(event)
+                release()
+            }
+        }
     }
 
     fun onScroll() {
-        if (!touched) return
+        if (!isFingerDown && !isPending && SystemClock.uptimeMillis() >= flingEndsAt) return
+        hasDocumentScrolled = true
+        view.removeCallbacks(innerFlingEnded)
+        scheduleSettled()
+    }
+
+    private fun noteDrag(event: MotionEvent) {
+        if (hypot(event.rawX - downX, event.rawY - downY) > touchSlop) isDragged = true
+    }
+
+    private fun release() {
+        isFingerDown = false
+        flingEndsAt = SystemClock.uptimeMillis() + FLING_MS
+        if (!isDragged || hasDocumentScrolled) return
+        scheduleSettled()
+        view.removeCallbacks(innerFlingEnded)
+        view.postDelayed(innerFlingEnded, INNER_FLING_MS)
+    }
+
+    private fun scheduleSettled() {
+        isPending = true
         view.removeCallbacks(settled)
         view.postDelayed(settled, QUIET_MS)
     }
 
     companion object {
         const val QUIET_MS = 250L
+        const val INNER_FLING_MS = 1_000L
+        const val FLING_MS = 3_000L
     }
 }

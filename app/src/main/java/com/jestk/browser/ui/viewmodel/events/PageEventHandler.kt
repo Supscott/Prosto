@@ -76,7 +76,10 @@ internal class PageEventHandler(
                 tabCoordinator.pageEvents.handleLoadFailure(event.tabId, event.failedUrl)
             }
 
-            is OnDocumentStarted -> tabCoordinator.pageEvents.certificateErrors.clear(event.tabId)
+            is OnDocumentStarted -> {
+                tabCoordinator.pageEvents.certificateErrors.clear(event.tabId)
+                tabCoordinator.pageAppearance.handleNewDocument(event.tabId)
+            }
 
             is OnCertificateError -> {
                 tabCoordinator.pageEvents.certificateErrors.show(event.tabId, event.failedUrl, event.pageUnderneath, event.failedBackStep)
@@ -107,7 +110,12 @@ internal class PageEventHandler(
             }
 
             is BrowserUiEvent.OnThemeColorsReceived -> {
-                tabCoordinator.pageAppearance.handleSampledColors(event.tabId, event.topColor, event.bottomColor)
+                val appearance = tabCoordinator.pageAppearance
+                if (event.isSampled) {
+                    appearance.handleSampledColors(event.tabId, event.topColor, event.bottomColor)
+                } else {
+                    appearance.handleThemeColors(event.tabId, event.topColor, event.bottomColor)
+                }
             }
         }
     }

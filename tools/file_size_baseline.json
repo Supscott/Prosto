@@ -1,6 +1,6 @@
 {
   "app/src/main/java/com/jestk/browser/engine/ExternalAppResolver.kt": 634,
-  "app/src/main/java/com/jestk/browser/engine/JestkWebViewClient.kt": 523,
+  "app/src/main/java/com/jestk/browser/engine/JestkWebViewClient.kt": 505,
   "app/src/main/java/com/jestk/browser/engine/WebViewPool.kt": 648,
   "app/src/main/java/com/jestk/browser/engine/download/HoriDownloadManager.kt": 551,
   "app/src/main/java/com/jestk/browser/ui/navigation/TabStripDragState.kt": 940,

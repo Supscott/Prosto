@@ -30,7 +30,7 @@ class JestkWebViewClient(
     private val onNavigationStateChanged: (tabId: String, canGoBack: Boolean, canGoForward: Boolean) -> Unit,
     private val onSnapshotReady: (tabId: String, path: String) -> Unit,
     private val onThemeColorDetected: (tabId: String, color: Int?) -> Unit = { _, _ -> },
-    private val onThemeColorsDetected: ((tabId: String, topColor: Int?, bottomColor: Int?) -> Unit)? = null,
+    private val onThemeColorsDetected: (tabId: String, topColor: Int?, bottomColor: Int?, isSampled: Boolean) -> Unit = { _, _, _, _ -> },
     private val isDarkTheme: (() -> Boolean)? = null,
     private val settingsRepository: SettingsRepository? = null,
     private val onBlockedResource: ((url: String, isTracker: Boolean) -> Unit)? = null,
@@ -293,18 +293,6 @@ class JestkWebViewClient(
         }
     }
 
-    private fun notifyThemeColors(
-        tabId: String,
-        topColor: Int?,
-        bottomColor: Int? = null,
-    ) {
-        if (onThemeColorsDetected != null) {
-            onThemeColorsDetected.invoke(tabId, topColor, bottomColor)
-        } else {
-            onThemeColorDetected(tabId, topColor)
-        }
-    }
-
     override fun onPageStarted(
         view: WebView?,
         url: String?,
@@ -335,7 +323,7 @@ class JestkWebViewClient(
             val isDark = isDarkTheme?.invoke() ?: false
             val fixedBar = SiteThemeOverride.barColor(validUrl, isDark)
             if (fixedBar != null) {
-                notifyThemeColors(tabId, fixedBar, fixedBar)
+                onThemeColorsDetected(tabId, fixedBar, fixedBar, false)
             } else {
                 wv.post {
                     extractThemeColor(wv, isPageStarted = true)
@@ -424,7 +412,7 @@ class JestkWebViewClient(
     /** Reports the colours under the page's edges, see [EdgeColorSampler]. Main thread only. */
     internal fun sampleEdgeColors(view: WebView, url: String = view.url.orEmpty()) {
         val colors = EdgeColorSampler.sample(view, url) ?: return
-        notifyThemeColors(tabId, colors.top, colors.bottom)
+        onThemeColorsDetected(tabId, colors.top, colors.bottom, true)
     }
 
     /**
@@ -446,10 +434,7 @@ class JestkWebViewClient(
     ) {
         val js = ThemeColorScript.build(isPageStarted)
         webView.evaluateJavascript(js) { rawResult ->
-            val parsedColor = parseCssColor(rawResult)
-            if (parsedColor != null) {
-                notifyThemeColors(tabId, parsedColor)
-            }
+            parseCssColor(rawResult)?.let { onThemeColorDetected(tabId, it) }
         }
     }
 

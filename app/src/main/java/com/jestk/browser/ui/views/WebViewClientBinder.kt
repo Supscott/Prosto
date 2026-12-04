@@ -66,8 +66,8 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
         },
         onSnapshotReady = { id, path -> onEvent(BrowserUiEvent.OnSnapshotCaptured(id, path)) },
         onThemeColorDetected = { id, color -> onEvent(BrowserUiEvent.OnThemeColorReceived(id, color)) },
-        onThemeColorsDetected = { id, topColor, bottomColor ->
-            onEvent(BrowserUiEvent.OnThemeColorsReceived(id, topColor, bottomColor))
+        onThemeColorsDetected = { id, topColor, bottomColor, isSampled ->
+            onEvent(BrowserUiEvent.OnThemeColorsReceived(id, topColor, bottomColor, isSampled))
         },
         isDarkTheme = deps.isDark,
         onTitleReceived = { id, title -> onEvent(BrowserUiEvent.OnTitleReceived(id, title)) },

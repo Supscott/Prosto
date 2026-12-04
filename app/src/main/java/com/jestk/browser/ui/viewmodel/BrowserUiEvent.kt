@@ -145,15 +145,18 @@ sealed interface BrowserUiEvent {
         val pageUrl: String? = null,
     ) : PageUiEvent
 
+    /** The page's own theme-color answer. */
     data class OnThemeColorReceived(
         val tabId: String,
         val color: Int?,
     ) : PageUiEvent
 
+    /** Bar colours: read from the page's pixels ([isSampled]) or fixed for its site. */
     data class OnThemeColorsReceived(
         val tabId: String,
         val topColor: Int?,
         val bottomColor: Int?,
+        val isSampled: Boolean,
     ) : PageUiEvent
 
     // Favorites & History

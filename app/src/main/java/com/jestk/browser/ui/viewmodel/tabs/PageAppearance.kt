@@ -80,13 +80,23 @@ internal class PageAppearance(
         }
     }
 
+    /** Tabs whose top colour was read from the pixels of the document they show. */
+    private val sampledTopTabIds = mutableSetOf<String>()
+
+    fun handleNewDocument(tabId: String) {
+        sampledTopTabIds.remove(tabId)
+    }
+
+    /** The page's theme-color answer. One that comes after a sample of the same load is late. */
     fun handleThemeColor(tabId: String, color: Int?) {
+        if (tabId in sampledTopTabIds) return
         handleThemeColors(tabId, color, tabBottomThemeColors[tabId])
     }
 
-    /** Colours reported by a page: an edge without one (no majority colour) keeps what it shows. */
+    /** Colours read from the pixels: an edge without one (no majority colour) keeps what it shows. */
     fun handleSampledColors(tabId: String, topColor: Int?, bottomColor: Int?) {
         if (topColor == null && bottomColor == null) return
+        if (topColor != null) sampledTopTabIds.add(tabId)
         handleThemeColors(tabId, topColor ?: tabThemeColors[tabId], bottomColor)
     }
 

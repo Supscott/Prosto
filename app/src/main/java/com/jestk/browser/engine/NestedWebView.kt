@@ -180,7 +180,7 @@ class NestedWebView @JvmOverloads constructor(
         isFocusableInTouchMode = true
     }
 
-    /** The page edge colours follow the content once a scroll comes to rest on the shown tab. */
+    /** The page edge colours follow the content once it comes to rest on the shown tab. */
     private val scrollSettle = ScrollSettle(this) {
         if (isShown) (webViewClient as? JestkWebViewClient)?.sampleEdgeColors(this)
     }
@@ -192,7 +192,7 @@ class NestedWebView @JvmOverloads constructor(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        scrollSettle.onTouch()
+        scrollSettle.onTouch(event)
         val action = event.actionMasked
         val y = event.y.toInt()
 
