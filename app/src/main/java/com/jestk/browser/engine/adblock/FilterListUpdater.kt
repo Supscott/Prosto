@@ -93,7 +93,7 @@ internal class FilterListUpdater(
 
     private fun fetchOne(entry: ListEntry, force: Boolean): Boolean {
         val url = entry.url
-        require(!requireHttps || url.startsWith("https://")) { "${entry.id}: url is not HTTPS" }
+        require(!requireHttps || url.startsWith("https://")) { "url is not HTTPS" }
         val existing = if (file(entry.id).exists() && !force) meta(entry.id) else null
         val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).apply {
             existing?.etag?.let { header("If-None-Match", it) }
@@ -105,11 +105,11 @@ internal class FilterListUpdater(
                 writeMeta(entry.id, existing.copy(fetchedAt = clock()))
                 return false
             }
-            if (!response.isSuccessful) throw IOException("${entry.id}: HTTP ${response.code}")
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val raw = readCapped(response)
-            require(looksLikeFilterList(raw)) { "${entry.id}: response is not a filter list" }
+            require(looksLikeFilterList(raw)) { "response is not a filter list" }
             val text = FilterListPreprocessor(requireHttps) { include -> fetchInclude(include) }.preprocess(raw, url)
-            require(text.toByteArray(Charsets.UTF_8).size <= maxBytes) { "${entry.id}: list too large" }
+            require(text.toByteArray(Charsets.UTF_8).size <= maxBytes) { "list too large" }
             val meta = ListMeta(response.header("ETag"), response.header("Last-Modified"), clock())
             if (file(entry.id).exists() && file(entry.id).readText(Charsets.UTF_8) == text) {
                 writeMeta(entry.id, meta)

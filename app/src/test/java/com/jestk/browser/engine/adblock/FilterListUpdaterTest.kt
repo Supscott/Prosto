@@ -132,7 +132,7 @@ class FilterListUpdaterTest {
 
         val result = updater().update(listOf(entry()), force = true)
 
-        assertThat(result.failures["easylist"]).contains("500")
+        assertThat(result.failures["easylist"]).isEqualTo("HTTP 500") // no "easylist: " prefix, PRO-358
         assertThat(updater().read("easylist")!!.text).isEqualTo(list)
     }
 

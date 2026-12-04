@@ -22,9 +22,9 @@ VERIFY = ROOT / "tools/verify.sh"
 STUB = 'PATHS=("$@")\nchanged_paths() { printf "%s\\n" ${PATHS[@]+"${PATHS[@]}"}; }\n'
 
 
-def dry_run():
+def dry_run(*extra):
     result = subprocess.run(
-        ["bash", str(VERIFY), "--changed", "--dry-run"],
+        ["bash", str(VERIFY), "--changed", "--dry-run", *extra],
         cwd=ROOT, capture_output=True, text=True, check=True,
     )
     return result.stdout.splitlines()
@@ -63,6 +63,17 @@ class VerifyChangedClassListTest(unittest.TestCase):
         lint_lines = [line for line in dry_run() if line.startswith("lint: ")]
         self.assertEqual(len(lint_lines), 1, lint_lines)
         self.assertRegex(lint_lines[0], r"^lint: (skipped|would run \(.+\))$")
+
+    def test_ui_adds_the_ui_classes_in_either_order(self):
+        # PRO-364: "--changed --ui" used to run only the UI set.
+        expected = "ui: BottomBarPreviewTest, DockRefinementsTest, TabContextMenuTest"
+        self.assertIn(expected, dry_run("--ui"))
+        result = subprocess.run(
+            ["bash", str(VERIFY), "--ui", "--changed", "--dry-run"],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        )
+        self.assertIn(expected, result.stdout.splitlines())
+        self.assertNotIn(expected, dry_run())
 
 
 class VerifyChangedLintReasonTest(unittest.TestCase):

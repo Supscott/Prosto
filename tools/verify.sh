@@ -6,14 +6,17 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 # Arguments: one mode (--all, --changed, --ui; default: core set), with --changed optionally
-# --base <rev> and --dry-run. BASE is empty unless --base was given (PRO-297).
+# --base <rev> and --dry-run. BASE is empty unless --base was given (PRO-297). --ui with --changed
+# adds the UI classes to the changed ones (PRO-364); with --all it changes nothing.
 ORIG_ARGS=("$@")
 MODE=""
+UI=0
 BASE=""
 DRY_RUN=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --all|--changed|--ui) MODE="$1" ;;
+        --all|--changed) MODE="$1" ;;
+        --ui) UI=1 ;;
         --dry-run) DRY_RUN=1 ;;
         --base)
             if [[ -z "${2:-}" ]]; then echo "verify.sh: --base needs a revision" >&2; exit 1; fi
@@ -23,6 +26,12 @@ while [[ $# -gt 0 ]]; do
     esac
     shift
 done
+if [[ -z "$MODE" && $UI -eq 1 ]]; then MODE=--ui; fi
+UI_TESTS=(
+    --tests "com.jestk.browser.ui.navigation.BottomBarPreviewTest"
+    --tests "com.jestk.browser.ui.navigation.DockRefinementsTest"
+    --tests "com.jestk.browser.ui.navigation.TabContextMenuTest"
+)
 if [[ -n "$BASE" ]] && ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
     echo "verify.sh: unknown revision for --base: $BASE" >&2
     exit 1
@@ -139,6 +148,7 @@ if [[ "$MODE" == --changed && $DRY_RUN -eq 1 ]]; then
         echo "$dry_list"
         echo "classes ($(printf '%s\n' "$dry_list" | wc -l | tr -d ' ')): $(printf '%s\n' "$dry_list" | tr ' ' '\n' | class_names_from_args)"
     fi
+    if [[ $UI -eq 1 ]]; then echo "ui: $(printf '%s\n' "${UI_TESTS[@]}" | class_names_from_args)"; fi
     lint_why="$(changed_lint_reason)"
     if [[ -n "$lint_why" ]]; then echo "lint: would run ($lint_why)"; else echo "lint: skipped"; fi
     exit 0
@@ -231,14 +241,14 @@ case "$MODE" in
             echo "    classes: $(printf '%s\n' "${changed[@]}" | class_names_from_args)"
             test_args=("${changed[@]}")
         fi
+        if [[ $UI -eq 1 ]]; then
+            echo "    plus the UI & preview tests (--ui)"
+            test_args+=("${UI_TESTS[@]}")
+        fi
         ;;
     --ui)
         echo "==> Running UI & preview tests (BottomBar, Dock, Dialogs)..."
-        test_args=(
-            --tests "com.jestk.browser.ui.navigation.BottomBarPreviewTest"
-            --tests "com.jestk.browser.ui.navigation.DockRefinementsTest"
-            --tests "com.jestk.browser.ui.navigation.TabContextMenuTest"
-        )
+        test_args=("${UI_TESTS[@]}")
         ;;
     *)
         echo "==> Running core coordination & engine unit tests (new test classes: --changed)..."
