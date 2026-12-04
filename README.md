@@ -67,6 +67,8 @@
 
 - **Tab menu:** long-press a tab to copy or share its link, add it to favorites or reload it, turn blocking off for the site, put it in a folder, move it to another workspace or close it.
 - **Camera and microphone:** Prosto asks before a site can use them. Allow once, always or block, and revoke access in Settings.
+- **History:** open it from the three-dots menu. Each workspace keeps its own.
+- **Certificate errors:** a page with an invalid certificate is not opened. Prosto says why and offers a way back.
 - **Incognito tabs:** long-press "+" and pick an incognito tab. It runs in a separate profile, keeps its cookies and storage apart, saves no history, blocks screenshots and is wiped when you close it. A violet dock and a mask badge show you are in one.
 - **Fresh start:** come back after 30 minutes away and a new tab is waiting, with a pill that takes you back to the last one.
 - **Instant loading:** a warm engine and preconnect start pages right away. Tab history is restored, a back/forward cache makes Back instant, and the previous frame stays on screen until the new page paints, so there is no blank flash.
