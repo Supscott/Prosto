@@ -36,11 +36,14 @@ private const val TAG = "TabSwitchTransition"
  */
 internal class TabSwitchExitFrame(val bitmap: Bitmap?, val direction: TabSwitchExitDirection)
 
-/** What the main viewport showed in a composition: a WebView page, Home, or Settings/Downloads. */
+/**
+ * What the main viewport showed in a composition: a WebView page, Home, or a surface that leaves
+ * no card (Settings, Downloads, the certificate error screen).
+ */
 internal enum class TabSwitchPageKind { WebView, Home, Neutral }
 
 internal fun tabSwitchPageKind(uiState: BrowserUiState): TabSwitchPageKind = when {
-    uiState.isSettingsVisible || uiState.isDownloadsVisible -> TabSwitchPageKind.Neutral
+    uiState.isSettingsVisible || uiState.isDownloadsVisible || uiState.shownCertificateError != null -> TabSwitchPageKind.Neutral
     uiState.isHomeContentVisible -> TabSwitchPageKind.Home
     else -> TabSwitchPageKind.WebView
 }

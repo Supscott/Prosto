@@ -172,7 +172,7 @@ internal class Workspaces(
                     dismissedExternalAppDomains.remove(tab.id)
                     pendingExternalAppPrompts.remove(tab.id)
                     timedOutExternalAppDomains.remove(tab.id)
-                    ctx.forgetDocumentAllowances(tab.id)
+                    ctx.forgetTabSafetyState(tab.id)
                     WebViewStateStore.delete(tab.id)
                     tabRepository.deleteTab(tab.id)
                 }

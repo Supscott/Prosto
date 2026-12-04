@@ -7,6 +7,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.CertificateError
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,6 +45,22 @@ class PageCoverageTest {
     fun homeAndCleanPlayerCoverThePage() {
         assertThat(isPageCoveredByOverlay(BrowserUiState())).isTrue()
         assertThat(isPageCoveredByOverlay(pageShown.copy(cleanPlayerVideoId = "abc"))).isTrue()
+    }
+
+    @Test
+    fun certificateErrorScreenCoversThePageAndLeavesNoTabSwitchCard() {
+        val url = "https://wrong.host.example/"
+        val state = BrowserUiState(
+            activeTabId = "a",
+            currentUrl = url,
+            certificateErrorsByTab = mapOf("a" to CertificateError(url, pageUnderneath = null)),
+        )
+        assertThat(isPageCoveredByOverlay(state)).isTrue()
+        assertThat(tabSwitchPageKind(state)).isEqualTo(TabSwitchPageKind.Neutral)
+
+        val otherTab = state.copy(activeTabId = "b")
+        assertThat(isPageCoveredByOverlay(otherTab)).isFalse()
+        assertThat(tabSwitchPageKind(otherTab)).isEqualTo(TabSwitchPageKind.WebView)
     }
 
     @Test

@@ -123,6 +123,8 @@ data class BrowserUiState(
     val allowedAdNavigationUrls: Set<String> = emptySet(),
     /** Hosts allowed through a `$document` block page, per tab id; see [allowsDocument]. */
     val documentAllowedHostsByTab: Map<String, Set<String>> = emptyMap(),
+    /** Tabs whose last main page was refused for its certificate, per tab id. */
+    val certificateErrorsByTab: Map<String, CertificateError> = emptyMap(),
     val popupBlocked: PopupBlockedPrompt? = null,
     val allowedInsecureHosts: Set<String> = emptySet(),
     /** Every persisted per-site blocking switch-off, for all workspaces (CB-14). */
@@ -168,6 +170,10 @@ data class BrowserUiState(
         get() = isHome ||
             (isWorkspacesOverviewVisible && activeTab?.isHomeTab != false) ||
             firstPaintPlaceholder == FirstPaintPlaceholder.HOME
+
+    /** The certificate error screen on show: the active tab has one and Home is not drawn instead. */
+    val shownCertificateError: CertificateError?
+        get() = activeTabId?.let { certificateErrorsByTab[it] }?.takeUnless { isHomeContentVisible }
 
     /**
      * What covers the active tab until its WebView paints the page, or null when the WebView

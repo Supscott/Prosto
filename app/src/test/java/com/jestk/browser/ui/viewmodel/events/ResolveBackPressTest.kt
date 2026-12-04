@@ -4,9 +4,11 @@ import com.google.common.truth.Truth.assertWithMessage
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.CertificateError
 import org.junit.Test
 
 class ResolveBackPressTest {
@@ -23,6 +25,9 @@ class ResolveBackPressTest {
         currentUrl = "https://example.com",
         activeOverlay = OverlayType.NONE,
     )
+
+    private val overPage = mapOf("a" to CertificateError("https://bad.example", PageUnderneath("https://example.com", "")))
+    private val onBlank = mapOf("a" to CertificateError("https://bad.example", pageUnderneath = null))
 
     private val cases = listOf(
         Case(
@@ -129,6 +134,36 @@ class ResolveBackPressTest {
             "no active tab does nothing",
             onWebsite.copy(activeTabId = null, tabs = twoTabs),
             BackAction.Nothing,
+        ),
+        Case(
+            "overlays close before a certificate error screen",
+            onWebsite.copy(certificateErrorsByTab = overPage, isMenuExpanded = true),
+            BackAction.CollapseMenu,
+        ),
+        Case(
+            "certificate error over a page is dismissed, not web history",
+            onWebsite.copy(certificateErrorsByTab = overPage, canGoBack = true, tabs = twoTabs),
+            BackAction.DismissCertificateError("a"),
+        ),
+        Case(
+            "certificate error without a page ignores web history and closes the tab",
+            onWebsite.copy(certificateErrorsByTab = onBlank, canGoBack = true, tabs = twoTabs),
+            BackAction.CloseTab("a"),
+        ),
+        Case(
+            "certificate error without a page in the only tab resets it to Home",
+            onWebsite.copy(certificateErrorsByTab = onBlank),
+            BackAction.ResetToHome("a"),
+        ),
+        Case(
+            "certificate error without a page in an external app tab returns there",
+            onWebsite.copy(certificateErrorsByTab = onBlank, externalAppTabIds = setOf("a")),
+            BackAction.ReturnToCallerApp("a"),
+        ),
+        Case(
+            "another tab's certificate error changes nothing",
+            onWebsite.copy(certificateErrorsByTab = mapOf("b" to overPage.getValue("a")), canGoBack = true),
+            BackAction.GoBack,
         ),
     )
 

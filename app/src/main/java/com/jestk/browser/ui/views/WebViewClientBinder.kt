@@ -14,6 +14,7 @@ import com.jestk.browser.ui.FileChooserHandler
 import com.jestk.browser.ui.viewmodel.AllowBlockedDocument
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
 import com.jestk.browser.ui.viewmodel.GoBackFromBlockedDocument
 import com.jestk.browser.ui.viewmodel.OnSitePermissionCanceled
@@ -97,7 +98,10 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
         isAutoConsentEnabled = { deps.uiState().settings.autoConsentEnabled },
         onRenderProcessGone = { id -> deps.webViewPool.discardCrashedWebView(id) },
         onFirstVisibleFrame = { id -> deps.webViewPool.markFirstPaint(id) },
-    ).apply { onLoadFailureChanged = { url -> onEvent(OnLoadFailureChanged(tabId, url)) } }
+    ).apply {
+        onLoadFailureChanged = { url -> onEvent(OnLoadFailureChanged(tabId, url)) }
+        onCertificateError = { url, page -> onEvent(OnCertificateError(tabId, url, page)) }
+    }
     webView.webChromeClient = JestkWebChromeClient(
         tabId = tabId,
         webView = webView,

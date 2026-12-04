@@ -1,0 +1,246 @@
+package com.jestk.browser.ui.viewmodel
+
+import android.content.Context
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.data.local.AppDatabase
+import com.jestk.browser.data.repository.FavoriteRepositoryImpl
+import com.jestk.browser.data.repository.HistoryRepositoryImpl
+import com.jestk.browser.data.repository.TabRepositoryImpl
+import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
+import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.SearchEngine
+import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.PageUnderneath
+import com.jestk.browser.engine.WebViewPool
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.ConcurrentHashMap
+
+/** The certificate error screen's state: what the tab shows under it and what removes it (PRO-338). */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class CertificateErrorFlowTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val testScope = TestScope(testDispatcher)
+    private lateinit var db: AppDatabase
+    private lateinit var tabRepo: TabRepositoryImpl
+    private lateinit var historyRepo: HistoryRepositoryImpl
+    private lateinit var webViewPool: WebViewPool
+    private lateinit var coordinator: TabCoordinator
+    private var uiState = BrowserUiState()
+
+    private val page = "https://example.com/"
+    private val bad = "https://wrong.host.example/?c=1"
+    private val underneath = PageUnderneath(page, "Example Domain")
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        FaviconManager.init(context)
+        db = AppDatabase.createInMemory(context)
+        tabRepo = TabRepositoryImpl(db.tabDao(), testDispatcher)
+        historyRepo = HistoryRepositoryImpl(db.historyDao(), testDispatcher)
+        webViewPool = WebViewPool(context)
+        coordinator = TabCoordinator(
+            tabRepository = tabRepo,
+            favoriteRepository = FavoriteRepositoryImpl(db.favoriteDao(), testDispatcher),
+            historyRepository = historyRepo,
+            webViewPool = webViewPool,
+            tabOperationMutex = Mutex(),
+            tabThemeColors = ConcurrentHashMap(),
+            getCurrentState = { uiState },
+            updateUiState = { transform -> uiState = transform(uiState) },
+            emitNavigation = {},
+            scope = testScope,
+            ioDispatcher = testDispatcher,
+            workspaceRepository = WorkspaceRepositoryImpl(db.workspaceDao(), testDispatcher),
+        )
+    }
+
+    @After
+    fun teardown() {
+        webViewPool.clearAll()
+        FaviconManager.deleteAllFavicons()
+        Dispatchers.resetMain()
+        db.close()
+    }
+
+    private val events get() = coordinator.pageEvents
+    private val screens get() = coordinator.pageEvents.certificateErrors
+
+    private fun TestScope.openTab(url: String): String {
+        coordinator.opening.openNewTab(url)
+        advanceUntilIdle()
+        return uiState.activeTabId!!
+    }
+
+    /** A tab on [page] whose next navigation, to [bad], was refused. */
+    private fun TestScope.tabWithError(): String {
+        val tab = openTab(page)
+        events.handlePageStarted(tab, page)
+        events.handlePageFinished(tab, page, underneath.title)
+        fail(tab)
+        return tab
+    }
+
+    private fun TestScope.fail(tab: String) {
+        events.handleLoadFailure(tab, bad)
+        screens.show(tab, bad, underneath)
+        advanceUntilIdle()
+    }
+
+    private suspend fun TestScope.start() {
+        coordinator.sessionSync.restoreSession(BrowserSettings(), SearchEngine.DEFAULT_ENGINES)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun tabTakesTheFailedAddressAndGoBackGivesItThePageUnderneathAgain() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+
+        assertThat(uiState.shownCertificateError?.failedUrl).isEqualTo(bad)
+        assertThat(uiState.currentUrl).isEqualTo(bad)
+        assertThat(uiState.activeTab?.url).isEqualTo(bad)
+        assertThat(uiState.isLoading).isFalse()
+
+        screens.dismiss(tab)
+        advanceUntilIdle()
+
+        assertThat(uiState.shownCertificateError).isNull()
+        assertThat(uiState.currentUrl).isEqualTo(page)
+        assertThat(uiState.pageTitle).isEqualTo("Example Domain")
+        assertThat(uiState.activeTab?.url).isEqualTo(page)
+        assertThat(uiState.activeTab?.title).isEqualTo("Example Domain")
+        assertThat(tabRepo.getTabById(tab)?.url).isEqualTo(page)
+    }
+
+    @Test
+    fun lateEventsOfThePageUnderneathDoNotChangeTheAddress() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+
+        events.handleTitleReceived(tab, "Updated underneath")
+        events.handlePageFinished(tab, page, "Updated underneath")
+        advanceUntilIdle()
+        assertThat(uiState.currentUrl).isEqualTo(bad)
+        assertThat(uiState.pageTitle).isEqualTo(bad)
+
+        screens.dismiss(tab)
+        assertThat(uiState.pageTitle).isEqualTo("Updated underneath")
+    }
+
+    /** The refused navigation stored "no history"; Go back reads it from the WebView again. */
+    @Test
+    fun goBackRestoresTheHistoryOfThePageUnderneath() = runTest(testDispatcher) {
+        start()
+        val tab = openTab(page)
+        val webView = webViewPool.getOrCreateWebView(tab, ApplicationProvider.getApplicationContext())
+        shadowOf(webView).pushEntryToHistory("https://first.example/")
+        shadowOf(webView).pushEntryToHistory(page)
+        events.navigateToUrl(bad)
+        advanceUntilIdle()
+        fail(tab)
+
+        screens.dismiss(tab)
+        advanceUntilIdle()
+
+        assertThat(uiState.canGoBack).isTrue()
+        assertThat(tabRepo.getTabById(tab)?.canGoBack).isTrue()
+    }
+
+    @Test
+    fun failureLeavesNoHistoryEntry() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+
+        events.handleTitleReceived(tab, "Anything")
+        events.handlePageFinished(tab, bad, "Anything")
+        advanceUntilIdle()
+
+        assertThat(historyRepo.getAllHistory().first().map { it.url }).containsExactly(page)
+    }
+
+    @Test
+    fun anotherLoadInTheTabRemovesTheScreen() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+        events.navigateToUrl("https://example.net/")
+        assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)
+
+        fail(tab)
+        events.handlePageStarted(tab, "https://example.org/")
+        assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)
+
+        fail(tab)
+        events.navigateToUrl("")
+        assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)
+    }
+
+    @Test
+    fun screenBelongsToItsTabAndActivationKeepsTheFailedAddress() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+        webViewPool.getOrCreateWebView(tab, ApplicationProvider.getApplicationContext()).loadUrl(page)
+        val other = openTab("https://other.example/")
+        assertThat(uiState.shownCertificateError).isNull()
+
+        coordinator.activation.selectTab(tab)
+        advanceUntilIdle()
+
+        assertThat(uiState.shownCertificateError?.failedUrl).isEqualTo(bad)
+        assertThat(uiState.currentUrl).isEqualTo(bad)
+        assertThat(uiState.certificateErrorsByTab).doesNotContainKey(other)
+    }
+
+    @Test
+    fun closingTheTabOrAllTabsForgetsTheError() = runTest(testDispatcher) {
+        start()
+        val first = tabWithError()
+        val second = tabWithError()
+
+        coordinator.closing.closeTab(first)
+        advanceUntilIdle()
+        assertThat(uiState.certificateErrorsByTab.keys).containsExactly(second)
+
+        coordinator.closing.closeAllTabs()
+        advanceUntilIdle()
+        assertThat(uiState.certificateErrorsByTab).isEmpty()
+    }
+
+    @Test
+    fun deletingTheWorkspaceForgetsItsErrors() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+        coordinator.workspaces.createWorkspace("Second", 0)
+        advanceUntilIdle()
+        val workspaceId = tabRepo.getTabById(tab)!!.workspaceId
+        assertThat(uiState.certificateErrorsByTab).containsKey(tab)
+
+        coordinator.workspaces.deleteWorkspace(workspaceId)
+        advanceUntilIdle()
+
+        assertThat(uiState.certificateErrorsByTab).isEmpty()
+    }
+}

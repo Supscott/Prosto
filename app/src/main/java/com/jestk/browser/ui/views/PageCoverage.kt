@@ -8,7 +8,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /**
  * True while a full-screen surface (Home, Settings, Downloads, Tabs Overview, Workspaces overview,
- * Search overlay, clean video player) is drawn over the WebView page. The page is then invisible
+ * Search overlay, clean video player, certificate error screen) is drawn over the WebView page. The page is then invisible
  * to the user, so it must also be invisible to accessibility services.
  *
  * Partial overlays (pills, dock prompt cards, menus, the first-paint snapshot) leave the page
@@ -19,6 +19,7 @@ fun isPageCoveredByOverlay(uiState: BrowserUiState): Boolean =
         uiState.isHomeContentVisible ||
         uiState.isSettingsVisible ||
         uiState.isDownloadsVisible ||
+        uiState.shownCertificateError != null ||
         uiState.cleanPlayerVideoId != null
 
 /**

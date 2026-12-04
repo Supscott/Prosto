@@ -29,6 +29,7 @@ internal class PageEvents(
     private val dismissedExternalAppDomains = ctx.dismissedExternalAppDomains
     private val pendingExternalAppPrompts = ctx.pendingExternalAppPrompts
     private val timedOutExternalAppDomains = ctx.timedOutExternalAppDomains
+    val certificateErrors = CertificateErrors(ctx)
 
     /** Per tab, the URL whose visit is already in history; see [claimVisit]. */
     private val recordedVisitUrls = mutableMapOf<String, String>()
@@ -54,6 +55,7 @@ internal class PageEvents(
         }
         Log.d(TAG, "Navigating tab $activeId to $finalUrl (engine=${matchedShortcutEngine?.id ?: "default"})")
         webViewPool?.onTabActivated(activeId, false)
+        certificateErrors.clear(activeId)
         if (finalUrl.isEmpty()) {
             tabLoadingProgress[activeId] = 100
             updateUiState {
@@ -131,6 +133,7 @@ internal class PageEvents(
     fun handlePageStarted(tabId: String, url: String) {
         if (url.isEmpty() || url == "about:blank") return
         Log.d(TAG, "Page started in tab $tabId: $url")
+        certificateErrors.clear(tabId)
         // A new navigation supersedes any offer queued for a previous page of this tab.
         pendingExternalAppPrompts.remove(tabId)
         tabLoadingProgress[tabId] = 15
@@ -208,7 +211,8 @@ internal class PageEvents(
     }
 
     fun handlePageFinished(tabId: String, url: String, title: String) {
-        if (url.isEmpty() || url == "about:blank") return
+        // Under the certificate error screen only a late finish of the page underneath can arrive.
+        if (url.isEmpty() || url == "about:blank" || certificateErrors.isShown(tabId)) return
         Log.d(TAG, "Page finished in tab $tabId: $url")
         tabLoadingProgress[tabId] = 100
         // A `$document` block page is shown but is not a visit: no history, no recent tab.
@@ -249,6 +253,7 @@ internal class PageEvents(
         val isBlockPage = BlockPage.isBlockPageTitle(title)
         val trimmedTitle = BlockPage.displayTitle(title).trim()
         if (trimmedTitle.isEmpty() || trimmedTitle.equals("about:blank", ignoreCase = true)) return
+        if (certificateErrors.holdTitle(tabId, title)) return
         val currentTab = getCurrentState().tabs.find { it.id == tabId }
         val effectiveUrl = currentTab?.url.orEmpty()
         if (effectiveUrl.isEmpty() || effectiveUrl == "about:blank") return

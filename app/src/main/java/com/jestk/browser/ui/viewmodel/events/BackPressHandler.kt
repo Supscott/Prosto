@@ -65,6 +65,7 @@ internal class BackPressHandler(
                     hasMoreHistory = true,
                 )
             }
+            is BackAction.DismissCertificateError -> tabCoordinator.pageEvents.certificateErrors.dismiss(action.tabId)
             BackAction.GoBack -> emitNavigation(NavigationCommand.GoBack)
             is BackAction.ReturnToCallerApp -> {
                 tabCoordinator.closing.closeTab(action.tabId)
@@ -72,6 +73,7 @@ internal class BackPressHandler(
             }
             is BackAction.CloseTab -> tabCoordinator.closing.closeTab(action.tabId)
             is BackAction.ResetToHome -> {
+                tabCoordinator.pageEvents.certificateErrors.clear(action.tabId)
                 updateUiState {
                     it.copy(
                         currentUrl = "",

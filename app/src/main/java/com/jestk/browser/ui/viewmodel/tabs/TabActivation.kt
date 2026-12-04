@@ -67,8 +67,10 @@ internal class TabActivation(
         webViewPool?.onTabActivated(tabId, getCurrentState().isVideoPlaying)
 
         val liveWebView = webViewPool?.getWebView(tabId)
-        val liveUrl = liveWebView?.url?.takeIf { it.isNotBlank() && it != "about:blank" }
-        val liveTitle = liveWebView?.title?.takeIf { it.isNotBlank() }
+        // Under a certificate error screen the WebView holds the page underneath, not the tab's address.
+        val hasCertificateError = tabId in getCurrentState().certificateErrorsByTab
+        val liveUrl = liveWebView?.url?.takeIf { !hasCertificateError && it.isNotBlank() && it != "about:blank" }
+        val liveTitle = liveWebView?.title?.takeIf { !hasCertificateError && it.isNotBlank() }
 
         val effectiveUrl = liveUrl ?: selected.url
         if (liveWebView == null) ctx.holdUntilFirstPaintIfRecreated(tabId, effectiveUrl)

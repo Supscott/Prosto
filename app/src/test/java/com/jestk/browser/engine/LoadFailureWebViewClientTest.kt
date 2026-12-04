@@ -61,6 +61,7 @@ class LoadFailureWebViewClientTest {
         val certificate = SslCertificate("CN=site", "CN=issuer", Date(0), Date(0))
 
         client.onReceivedSslError(null, handler, SslError(SslError.SSL_EXPIRED, certificate, url))
+        client.onPageFinished(null, url)
 
         assertThat(reports).containsExactly(url)
         assertThat(shadowOf(handler).wasCancelCalled()).isTrue()

@@ -34,6 +34,7 @@ import com.jestk.browser.ui.theme.prostoSkyBackground
 /**
  * Shown instead of a page whose certificate is invalid. It offers only the way back: there is
  * deliberately no "proceed" action. Colours follow [isDark], not the ambient Material scheme.
+ * The background fills [modifier]'s bounds; [contentModifier] insets the text and the button in it.
  */
 @Composable
 fun CertificateErrorScreen(
@@ -41,6 +42,7 @@ fun CertificateErrorScreen(
     onGoBack: () -> Unit,
     isDark: Boolean,
     modifier: Modifier = Modifier,
+    contentModifier: Modifier = Modifier,
 ) {
     val typography = LocalProstoTypography.current
     val colors = if (isDark) DarkColorScheme else LightColorScheme
@@ -49,6 +51,7 @@ fun CertificateErrorScreen(
             modifier
                 .fillMaxSize()
                 .prostoSkyBackground(isDark = isDark)
+                .then(contentModifier)
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -48,7 +48,7 @@ internal class TabClosing(
         if (isLastIncognito) webViewPool?.getWebView(tabId)?.clearCache(true)
         webViewPool?.removeWebView(tabId, keepState = !isIncognito)
         if (isLastIncognito) IncognitoProfile.endSession()
-        ctx.forgetDocumentAllowances(tabId)
+        ctx.forgetTabSafetyState(tabId)
         WebViewStateStore.onTabClosed(tabId)
         if (tabId in getCurrentState().externalAppTabIds) {
             updateUiState { it.copy(externalAppTabIds = it.externalAppTabIds - tabId) }
@@ -259,7 +259,7 @@ internal class TabClosing(
         timedOutExternalAppDomains.clear()
         webViewPool?.clearAll()
         if (hadIncognito) IncognitoProfile.endSession()
-        ctx.forgetDocumentAllowances()
+        ctx.forgetTabSafetyState()
         WebViewStateStore.deleteAll()
         scope.launch(ioDispatcher) {
             SnapshotEngine.deleteAllSnapshots()

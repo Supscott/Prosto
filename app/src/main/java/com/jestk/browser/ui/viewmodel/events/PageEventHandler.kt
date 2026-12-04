@@ -8,6 +8,7 @@ import com.jestk.browser.ui.viewmodel.PageUiEvent
 import com.jestk.browser.ui.viewmodel.ReloadTab
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.TabCoordinator
+import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
 import com.jestk.browser.util.YouTubeUrlHelper
 
@@ -83,6 +84,10 @@ internal class PageEventHandler(
 
             is OnLoadFailureChanged -> {
                 tabCoordinator.pageEvents.handleLoadFailure(event.tabId, event.failedUrl)
+            }
+
+            is OnCertificateError -> {
+                tabCoordinator.pageEvents.certificateErrors.show(event.tabId, event.failedUrl, event.pageUnderneath)
             }
 
             is BrowserUiEvent.OnTitleReceived -> {

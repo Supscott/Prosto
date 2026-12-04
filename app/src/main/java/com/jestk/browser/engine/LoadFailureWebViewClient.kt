@@ -8,15 +8,32 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 
+/** The committed page a WebView still holds after a failed navigation. */
+data class PageUnderneath(val url: String, val title: String)
+
 /**
  * Reports which URL the main frame failed to load, so that its error page is not taken for a visit.
  * The failure ends with the first page start after the failed load has finished; this holds whether
  * onReceivedError comes before or after the failed load's own onPageStarted. Main thread only.
+ *
+ * A rejected certificate comes to onReceivedSslError for subresources too. The main frame's one is
+ * the one whose URL then gets onPageFinished: nothing is committed, and there is no onPageStarted.
  */
 abstract class LoadFailureWebViewClient : WebViewClient() {
     var onLoadFailureChanged: ((failedUrl: String?) -> Unit)? = null
+
+    /** The main frame's certificate was rejected; [PageUnderneath] is null when nothing is committed. */
+    var onCertificateError: ((failedUrl: String, pageUnderneath: PageUnderneath?) -> Unit)? = null
+
     private var failedUrl: String? = null
     private var hasFailedLoadFinished = false
+
+    /** URLs with a rejected certificate since the last page start, without fragments. */
+    private val sslErrorUrls = mutableSetOf<String>()
+    private var certificateFailureUrl: String? = null
+
+    /** Whether the current finish of [url] ends a certificate failure: there is no page to finish. */
+    protected fun isCertificateFailure(url: String): Boolean = url == certificateFailureUrl
 
     override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
         if (request?.isForMainFrame == true) fail(request.url.toString())
@@ -25,11 +42,13 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
     /** A rejected certificate comes here, not to [onReceivedError]. */
     override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
         super.onReceivedSslError(view, handler, error) // the default cancels the load
-        error?.url?.let { fail(it) }
+        error?.url?.let { sslErrorUrls.add(it.substringBefore('#')) }
     }
 
     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
+        sslErrorUrls.clear()
+        certificateFailureUrl = null
         if (hasFailedLoadFinished) {
             hasFailedLoadFinished = false
             report(null)
@@ -38,7 +57,23 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
 
     override fun onPageFinished(view: WebView?, url: String?) {
         super.onPageFinished(view, url)
+        certificateFailureUrl = url?.takeIf { sslErrorUrls.remove(it.substringBefore('#')) }
+        certificateFailureUrl?.let { failCertificate(view, it) }
         if (url != null && url == failedUrl) hasFailedLoadFinished = true
+    }
+
+    private fun failCertificate(view: WebView?, url: String) {
+        fail(url)
+        // view.url does not identify the main frame here; the history's current entry does.
+        val page = view?.copyBackForwardList()?.currentItem
+            ?.takeIf { !it.url.isNullOrBlank() && it.url != "about:blank" }
+            ?.let { PageUnderneath(it.url, it.title.orEmpty()) }
+        (view as? NestedWebView)?.let {
+            // What the WebView holds; the failed URL on a blank one, so it is not loaded again and again.
+            it.loadedUrl = page?.url ?: url
+            it.hasOpenerUserGesture = false
+        }
+        onCertificateError?.invoke(url, page)
     }
 
     private fun fail(url: String) {

@@ -18,6 +18,7 @@ internal fun reloadTab(
     tabId: String,
     tabUrl: String?,
     isActive: Boolean,
+    failedUrl: String? = null,
     createWebView: () -> WebView,
 ) {
     var webView = webViewPool.getWebView(tabId)
@@ -30,7 +31,10 @@ internal fun reloadTab(
         webView = createWebView()
     }
     val loadedUrl = webView.url
-    if (loadedUrl.isNullOrEmpty() || loadedUrl == "about:blank") {
+    if (failedUrl != null) {
+        // The WebView holds the page under the certificate error screen: reload() would load that.
+        webView.loadUrl(failedUrl)
+    } else if (loadedUrl.isNullOrEmpty() || loadedUrl == "about:blank") {
         if (!tabUrl.isNullOrEmpty() && tabUrl != "about:blank") webView.loadUrl(tabUrl)
     } else {
         webView.reload()

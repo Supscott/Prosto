@@ -62,10 +62,19 @@ internal class TabCoordinatorContext(
         pool.markAwaitingFirstPaint(tabId)
     }
 
-    /** A closed tab takes its "Proceed anyway" hosts with it; [tabId] null forgets them all. */
-    fun forgetDocumentAllowances(tabId: String? = null) {
-        if (getCurrentState().documentAllowedHostsByTab.isEmpty()) return
-        updateUiState { it.copy(documentAllowedHostsByTab = if (tabId == null) emptyMap() else it.documentAllowedHostsByTab - tabId) }
+    /**
+     * A closed tab takes its "Proceed anyway" hosts and its certificate error with it; [tabId]
+     * null forgets them all.
+     */
+    fun forgetTabSafetyState(tabId: String? = null) {
+        val current = getCurrentState()
+        if (current.documentAllowedHostsByTab.isEmpty() && current.certificateErrorsByTab.isEmpty()) return
+        updateUiState {
+            it.copy(
+                documentAllowedHostsByTab = if (tabId == null) emptyMap() else it.documentAllowedHostsByTab - tabId,
+                certificateErrorsByTab = if (tabId == null) emptyMap() else it.certificateErrorsByTab - tabId,
+            )
+        }
     }
 
     fun checkAndPruneEmptyFolder(folderId: String, remainingTabs: List<Tab>) {

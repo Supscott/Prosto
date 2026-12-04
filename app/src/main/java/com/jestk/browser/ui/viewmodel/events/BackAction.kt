@@ -21,6 +21,9 @@ internal sealed interface BackAction {
     data object CollapseSearchHistory : BackAction
     data object CloseOverlay : BackAction
 
+    /** A certificate error screen covers a page: drop the screen, the WebView stays where it is. */
+    data class DismissCertificateError(val tabId: String) : BackAction
+
     /** The page has web history: go back in the WebView. */
     data object GoBack : BackAction
 
@@ -41,8 +44,11 @@ internal sealed interface BackAction {
 /**
  * Decides what Back does, innermost layer first: transient UI (sheets, dialogs, menus,
  * overlays), then web history, then the tab itself. Pure: no side effects, no view model.
+ * A certificate error screen stands in for web history: it goes back to the page underneath, and
+ * without one the WebView's history is not used.
  */
 internal fun resolveBackPress(state: BrowserUiState): BackAction {
+    val certificateError = state.shownCertificateError
     when {
         state.cleanPlayerVideoId != null -> return BackAction.Dispatch(BrowserUiEvent.CloseCleanPlayer)
         state.isTutorialVisible -> return BackAction.Dispatch(HomeUiEvent.CloseTutorial)
@@ -61,7 +67,9 @@ internal fun resolveBackPress(state: BrowserUiState): BackAction {
         state.isSearchHistoryExpanded && !state.isHistoryFromMenu -> return BackAction.CollapseSearchHistory
         state.activeOverlay != OverlayType.NONE && state.activeOverlay != OverlayType.HOME ->
             return BackAction.CloseOverlay
-        state.canGoBack -> return BackAction.GoBack
+        certificateError?.pageUnderneath != null ->
+            return BackAction.DismissCertificateError(state.activeTabId.orEmpty())
+        certificateError == null && state.canGoBack -> return BackAction.GoBack
     }
 
     // Web history is exhausted.

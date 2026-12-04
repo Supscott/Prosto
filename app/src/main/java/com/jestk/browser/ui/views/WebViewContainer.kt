@@ -132,7 +132,7 @@ fun WebViewContainer(
     val resolvedTopColor = uiState.activeTopThemeColor ?: currentTab?.topThemeColor
     val resolvedBottomColor = uiState.activeBottomThemeColor ?: currentTab?.bottomThemeColor
     val isHome = currentUiState.isHome
-    val isHomeOrNeutral = isHome || uiState.isSettingsVisible || uiState.isDownloadsVisible
+    val isHomeOrNeutral = isHome || uiState.isSettingsVisible || uiState.isDownloadsVisible || uiState.shownCertificateError != null
 
     val resolvedColors = DynamicBarColors.resolve(
         isDark = isDark,
@@ -268,7 +268,7 @@ fun WebViewContainer(
                             uiState.fullscreenCustomView != null
 
                     (swipeRefresh as? JestkSwipeRefreshLayout)?.syncWithPageLoading(uiState.isLoading)
-                    swipeRefresh.isEnabled = !isBlocked && !isHome
+                    swipeRefresh.isEnabled = !isBlocked && !isHome && uiState.shownCertificateError == null
 
                     val brandColors = intArrayOf(
                         primaryColor,

@@ -1,0 +1,118 @@
+package com.jestk.browser.ui.viewmodel.tabs
+
+import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.PageUnderneath
+import com.jestk.browser.engine.adblock.BlockPage
+import com.jestk.browser.engine.adblock.canGoBackPastBlockPages
+import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.CertificateError
+import com.jestk.browser.ui.viewmodel.isSameDomain
+import kotlinx.coroutines.launch
+
+/** A tab's history buttons; the refused navigation can leave them stale. */
+private data class HistoryButtons(val canGoBack: Boolean, val canGoForward: Boolean)
+
+/** Which tabs show the certificate error screen, and the tab's address while they do. */
+internal class CertificateErrors(
+    private val ctx: TabCoordinatorContext,
+) {
+    fun isShown(tabId: String): Boolean = tabId in ctx.getCurrentState().certificateErrorsByTab
+
+    /** The tab takes the failed address; the WebView keeps the page underneath. */
+    fun show(tabId: String, failedUrl: String, pageUnderneath: PageUnderneath?) {
+        val state = ctx.getCurrentState()
+        val tab = state.tabs.find { it.id == tabId } ?: state.allTabs.find { it.id == tabId } ?: return
+        ctx.tabLoadingProgress[tabId] = 100
+        // Nothing will paint: end a Home or snapshot hold now.
+        ctx.webViewPool?.markFirstPaint(tabId)
+        ctx.updateUiState {
+            it.copy(
+                certificateErrorsByTab = it.certificateErrorsByTab + (tabId to CertificateError(failedUrl, pageUnderneath)),
+                awaitingFirstPaintTabIds = it.awaitingFirstPaintTabIds - tabId,
+                homeHoldTabId = it.homeHoldTabId?.takeIf { held -> held != tabId },
+            )
+        }
+        showAddress(tabId, failedUrl, failedUrl, faviconFor(failedUrl, tab.url, tab.faviconUrl))
+    }
+
+    /** Go back: the screen goes and the tab takes the address of the page underneath again. */
+    fun dismiss(tabId: String) {
+        val state = ctx.getCurrentState()
+        val error = state.certificateErrorsByTab[tabId] ?: return
+        val page = error.pageUnderneath ?: return
+        val tab = state.tabs.find { it.id == tabId }
+        clear(tabId)
+        showAddress(
+            tabId = tabId,
+            url = page.url,
+            title = BlockPage.displayTitle(page.title).ifEmpty { page.url },
+            faviconUrl = faviconFor(page.url, error.failedUrl, tab?.faviconUrl),
+            // The refused navigation stored "no history" and no page callback follows to correct it.
+            history = ctx.webViewPool?.getWebView(tabId)?.let { HistoryButtons(it.canGoBackPastBlockPages(), it.canGoForward()) },
+        )
+    }
+
+    fun clear(tabId: String) {
+        if (!isShown(tabId)) return
+        ctx.updateUiState { it.copy(certificateErrorsByTab = it.certificateErrorsByTab - tabId) }
+    }
+
+    /** A title reported under the screen belongs to the page underneath; true when it was taken. */
+    fun holdTitle(tabId: String, title: String): Boolean {
+        val error = ctx.getCurrentState().certificateErrorsByTab[tabId] ?: return false
+        val page = error.pageUnderneath ?: return true
+        val updated = error.copy(pageUnderneath = page.copy(title = title))
+        ctx.updateUiState { it.copy(certificateErrorsByTab = it.certificateErrorsByTab + (tabId to updated)) }
+        return true
+    }
+
+    private fun faviconFor(url: String, previousUrl: String, previousFavicon: String?): String? =
+        previousFavicon?.takeIf { isSameDomain(previousUrl, url) } ?: FaviconManager.getCachedFaviconForUrl(url)
+
+    /** A null [history] keeps the buttons the tab has. */
+    private fun showAddress(tabId: String, url: String, title: String, faviconUrl: String?, history: HistoryButtons? = null) {
+        ctx.updateUiState { it.withTabAddress(tabId, url, title, faviconUrl, history) }
+        ctx.scope.launch(ctx.ioDispatcher) {
+            val stored = ctx.tabRepository.getTabById(tabId) ?: return@launch
+            ctx.tabRepository.updateTabDetails(
+                id = tabId,
+                url = url,
+                title = title,
+                canGoBack = history?.canGoBack ?: stored.canGoBack,
+                canGoForward = history?.canGoForward ?: stored.canGoForward,
+            )
+            ctx.tabRepository.updateFavicon(tabId, faviconUrl)
+        }
+    }
+
+    private fun BrowserUiState.withTabAddress(
+        tabId: String,
+        url: String,
+        title: String,
+        faviconUrl: String?,
+        history: HistoryButtons?,
+    ): BrowserUiState {
+        val updated = copy(
+            tabs = tabs.map {
+                if (it.id != tabId) return@map it
+                it.copy(
+                    url = url,
+                    title = title,
+                    faviconUrl = faviconUrl,
+                    canGoBack = history?.canGoBack ?: it.canGoBack,
+                    canGoForward = history?.canGoForward ?: it.canGoForward,
+                )
+            },
+        )
+        if (activeTabId != tabId) return updated
+        return updated.copy(
+            currentUrl = url,
+            pageTitle = title,
+            isLoading = false,
+            loadingProgress = 1.0f,
+            isBottomBarVisible = true,
+            canGoBack = history?.canGoBack ?: canGoBack,
+            canGoForward = history?.canGoForward ?: canGoForward,
+        )
+    }
+}

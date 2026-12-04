@@ -51,6 +51,18 @@ class ReloadTabCommandTest {
         assertThat(WebViewStateStore.takeReloadPending("t")).isFalse()
     }
 
+    /** The certificate error screen: the WebView holds the page underneath (PRO-338). */
+    @Test
+    fun failedUrlIsLoadedInsteadOfReloadingThePageUnderneath() {
+        val webView = pool.getOrCreateWebView("t", activity)
+        webView.loadUrl("https://example.com/page")
+
+        reloadTab(pool, "t", "https://bad.example/", isActive = true, failedUrl = "https://bad.example/") { webView }
+
+        assertThat(shadowOf(webView).lastLoadedUrl).isEqualTo("https://bad.example/")
+        assertThat(shadowOf(webView).reloadInvocations).isEqualTo(0)
+    }
+
     @Test
     fun liveBlankWebViewLoadsTheTabUrlInsteadOfReloading() {
         val webView = pool.getOrCreateWebView("t", activity)
