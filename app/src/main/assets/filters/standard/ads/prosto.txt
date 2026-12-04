@@ -9,3 +9,11 @@
 ! anywhere on the page, once an hour (document click listener -> window.open). A real tap, so
 ! the popup gate and redirect protection let it through.
 mangadot.net##+js(nowoif, gotaku)
+
+! readmanhwas.com (PRO-355): the /manga page mounts one ad unit of the Profiton network through
+! /assets/ads.js, which loads https://wt.hattedfunaria.com/tTWBbVBh8a9wA/142552 (a 147 KB obfuscated
+! bundle with font fingerprinting). Its dark "Sign in" / "verify you're human" overlay is drawn by
+! that script, not by the site (unproven until a phone run). No bundled list had the host. Profiton
+! rotates hosts under the wt. subdomain; the rule covers any subdomain of hattedfunaria.com, so a
+! new host there needs no edit. Third-party only: nothing on readmanhwas.com itself is blocked.
+||hattedfunaria.com^$third-party
