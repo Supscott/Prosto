@@ -20,7 +20,11 @@ data class PageUnderneath(val url: String, val title: String)
  * the one whose URL then gets onPageFinished: nothing is committed, and there is no onPageStarted.
  */
 abstract class LoadFailureWebViewClient : WebViewClient() {
-    var onLoadFailureChanged: ((failedUrl: String?) -> Unit)? = null
+    /** [errorCode] is the `ERROR_*` of a network failure, null for a rejected certificate. */
+    var onLoadFailureChanged: ((failedUrl: String?, errorCode: Int?) -> Unit)? = null
+
+    /** A new document is visible. For a failed load this is the error page, after its failure. */
+    var onPageCommitted: ((url: String) -> Unit)? = null
 
     /**
      * The main frame's certificate was rejected; [PageUnderneath] is null when nothing is committed,
@@ -53,7 +57,9 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
 
     override fun onPageCommitVisible(view: WebView?, url: String?) {
         super.onPageCommitVisible(view, url)
-        if (!url.isNullOrEmpty() && url != "about:blank") (view as? NestedWebView)?.unshownRestoredUrl = null
+        if (url.isNullOrEmpty() || url == "about:blank") return
+        (view as? NestedWebView)?.unshownRestoredUrl = null
+        onPageCommitted?.invoke(url)
     }
 
     override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
@@ -62,7 +68,7 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
     }
 
     override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-        if (request?.isForMainFrame == true) fail(request.url.toString())
+        if (request?.isForMainFrame == true) fail(request.url.toString(), error?.errorCode ?: ERROR_UNKNOWN)
     }
 
     /** A rejected certificate comes here, not to [onReceivedError]. */
@@ -100,7 +106,7 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
     }
 
     private fun failCertificate(view: WebView?, url: String) {
-        fail(url)
+        fail(url, errorCode = null)
         // view.url does not identify the main frame here; the history's current entry does.
         val page = view?.copyBackForwardList()?.currentItem
             ?.takeIf { !it.url.isNullOrBlank() && it.url != "about:blank" }
@@ -114,13 +120,13 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
         onCertificateError?.invoke(url, page, nested?.takeFailedBackStep(url))
     }
 
-    private fun fail(url: String) {
+    private fun fail(url: String, errorCode: Int?) {
         hasFailedLoadFinished = false
-        report(url)
+        report(url, errorCode)
     }
 
-    private fun report(url: String?) {
+    private fun report(url: String?, errorCode: Int? = null) {
         failedUrl = url
-        onLoadFailureChanged?.invoke(url)
+        onLoadFailureChanged?.invoke(url, errorCode)
     }
 }

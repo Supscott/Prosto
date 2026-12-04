@@ -11,6 +11,7 @@ import com.jestk.browser.ui.viewmodel.TabCoordinator
 import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnDocumentStarted
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
+import com.jestk.browser.ui.viewmodel.OnPageCommitted
 import com.jestk.browser.util.YouTubeUrlHelper
 
 private const val TAG = "BrowserViewModel"
@@ -25,6 +26,8 @@ internal class PageEventHandler(
     private val schedulePreconnect: (String) -> Unit,
     private val getBypassCleanPlayerVideoId: () -> String?,
     private val setBypassCleanPlayerVideoId: (String?) -> Unit,
+    /** Loads an address the user did not enter as it is, so dismissing its warning goes back. */
+    private val loadHttpRetry: (String) -> Unit = loadUrl,
 ) {
     private var bypassCleanPlayerVideoId: String?
         get() = getBypassCleanPlayerVideoId()
@@ -73,8 +76,10 @@ internal class PageEventHandler(
             }
 
             is OnLoadFailureChanged -> {
-                tabCoordinator.pageEvents.handleLoadFailure(event.tabId, event.failedUrl)
+                tabCoordinator.pageEvents.handleLoadFailure(event.tabId, event.failedUrl, event.errorCode)?.let(loadHttpRetry)
             }
+
+            is OnPageCommitted -> tabCoordinator.pageEvents.handlePageCommitted(event.tabId, event.url)
 
             is OnDocumentStarted -> {
                 tabCoordinator.pageEvents.certificateErrors.clear(event.tabId)

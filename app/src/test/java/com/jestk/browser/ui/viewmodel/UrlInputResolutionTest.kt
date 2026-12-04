@@ -14,7 +14,7 @@ class UrlInputResolutionTest {
             "" to ResolvedUrlInput(""),
             "  about:blank " to ResolvedUrlInput(""),
             "https://example.com/a" to ResolvedUrlInput("https://example.com/a"),
-            " github.com " to ResolvedUrlInput("https://github.com"),
+            " github.com " to ResolvedUrlInput("https://github.com", isHttpsAdded = true),
             "d kotlin flow" to ResolvedUrlInput(SearchEngine.DUCKDUCKGO.buildSearchUrl("kotlin flow"), SearchEngine.DUCKDUCKGO),
             "D kotlin" to ResolvedUrlInput(SearchEngine.DUCKDUCKGO.buildSearchUrl("kotlin"), SearchEngine.DUCKDUCKGO),
             "zz kotlin" to ResolvedUrlInput(default.buildSearchUrl("zz kotlin")),

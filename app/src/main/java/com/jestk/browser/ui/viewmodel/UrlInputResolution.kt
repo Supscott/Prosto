@@ -2,8 +2,15 @@ package com.jestk.browser.ui.viewmodel
 
 import com.jestk.browser.domain.model.SearchEngine
 
-/** What the address bar input turns into: a URL to load and the shortcut engine it used, if any. */
-internal data class ResolvedUrlInput(val url: String, val shortcutEngine: SearchEngine? = null)
+/**
+ * What the address bar input turns into: a URL to load, the shortcut engine it used, if any, and
+ * whether the URL's `https://` was added here rather than typed.
+ */
+internal data class ResolvedUrlInput(
+    val url: String,
+    val shortcutEngine: SearchEngine? = null,
+    val isHttpsAdded: Boolean = false,
+)
 
 private val SHORTCUT_QUERY = Regex("""^([a-zA-Z0-9_-]+)\s+(.+)$""")
 
@@ -21,7 +28,7 @@ internal fun resolveUrlInput(
     return when {
         trimmed.isEmpty() || trimmed == "about:blank" -> ResolvedUrlInput("")
         trimmed.startsWith("http://") || trimmed.startsWith("https://") -> ResolvedUrlInput(trimmed)
-        looksLikeUrlInput(trimmed) -> ResolvedUrlInput("https://$trimmed")
+        looksLikeUrlInput(trimmed) -> ResolvedUrlInput("https://$trimmed", isHttpsAdded = true)
         else -> {
             val shortcutMatch = SHORTCUT_QUERY.find(trimmed)
             val shortcutEngine = shortcutMatch?.let { match ->

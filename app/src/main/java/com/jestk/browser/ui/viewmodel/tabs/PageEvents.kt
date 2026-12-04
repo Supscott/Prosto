@@ -43,7 +43,22 @@ internal class PageEvents(
     /** Per tab, the URL that is showing an error page instead of the page. */
     private val failedUrls = mutableMapOf<String, String>()
 
-    fun handleLoadFailure(tabId: String, failedUrl: String?) {
+    /** The address of the active tab was typed without a scheme and now loads as [url]. */
+    fun expectHttpsUpgrade(url: String) {
+        getCurrentState().activeTabId?.let { ctx.httpsUpgrades.expect(it, url) }
+    }
+
+    fun dropHttpsUpgrade(tabId: String?) {
+        tabId?.let(ctx.httpsUpgrades::drop)
+    }
+
+    fun dropHttpsUpgradeFor(command: NavigationCommand, activeTabId: String?) =
+        ctx.httpsUpgrades.dropFor(command, activeTabId)
+
+    fun handlePageCommitted(tabId: String, url: String) = ctx.httpsUpgrades.dropShown(tabId, url)
+
+    /** Returns the http address to load instead in the active tab, see [HttpsUpgrades]. */
+    fun handleLoadFailure(tabId: String, failedUrl: String?, errorCode: Int? = null): String? {
         if (failedUrl == null) {
             failedUrls.remove(tabId)
         } else {
@@ -51,7 +66,10 @@ internal class PageEvents(
             endAwaitingResponse(tabId)
             // The error page must be seen, and it may report no frame of its own.
             ctx.endFirstPaintHold(tabId)
+            val retryUrl = ctx.httpsUpgrades.takeHttpRetry(tabId, failedUrl, errorCode)
+            return retryUrl.takeIf { getCurrentState().activeTabId == tabId }
         }
+        return null
     }
 
     private fun endAwaitingResponse(tabId: String) {
@@ -74,6 +92,7 @@ internal class PageEvents(
         Log.d(TAG, "Navigating tab $activeId to $finalUrl (engine=${matchedShortcutEngine?.id ?: "default"})")
         webViewPool?.onTabActivated(activeId, false)
         certificateErrors.clear(activeId)
+        ctx.httpsUpgrades.drop(activeId)
         if (finalUrl.isEmpty()) {
             tabLoadingProgress[activeId] = 100
             updateUiState {
@@ -242,6 +261,7 @@ internal class PageEvents(
 
     fun handlePageStarted(tabId: String, url: String) {
         if (url.isEmpty() || url == "about:blank") return
+        ctx.httpsUpgrades.noteStarted(tabId, url)
         endAwaitingResponse(tabId)
         // A new document has removed the certificate error screen by now (OnDocumentStarted), so
         // under it this is the covered page rewriting its history: the tab keeps the failed address.
@@ -328,6 +348,7 @@ internal class PageEvents(
         if (url.isEmpty() || url == "about:blank" || certificateErrors.isShown(tabId)) return
         Log.d(TAG, "Page finished in tab $tabId: $url")
         endAwaitingResponse(tabId)
+        ctx.httpsUpgrades.dropShown(tabId, url)
         tabLoadingProgress[tabId] = 100
         // A `$document` block page is shown but is not a visit: no history, no recent tab.
         val isBlockPage = BlockPage.isBlockPageTitle(title)
@@ -444,6 +465,7 @@ internal class PageEvents(
     fun handleStopLoading(tabId: String? = null) {
         val targetId = tabId ?: getCurrentState().activeTabId ?: return
         tabLoadingProgress[targetId] = 100
+        ctx.httpsUpgrades.drop(targetId)
         endAwaitingResponse(targetId)
         // A load stopped before it commits reports nothing more.
         ctx.endFirstPaintHold(targetId)

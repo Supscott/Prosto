@@ -137,7 +137,7 @@ class BrowserViewModel(
             tabThemeColors = tabThemeColors,
             getCurrentState = { _uiState.value },
             updateUiState = { transform -> _uiState.update(transform) },
-            emitNavigation = { cmd -> _navigationCommands.tryEmit(cmd) },
+            emitNavigation = this::emitNavigation,
             scope = viewModelScope,
             ioDispatcher = ioDispatcher,
             tabFolderRepository = tabFolderRepository,
@@ -183,12 +183,13 @@ class BrowserViewModel(
             tabCoordinator = tabCoordinator,
             searchCoordinator = searchCoordinator,
             updateUiState = { transform -> _uiState.update(transform) },
-            emitNavigation = { cmd -> _navigationCommands.tryEmit(cmd) },
+            emitNavigation = this::emitNavigation,
             loadUrl = this::loadUrl,
             submitSearch = this::submitSearch,
             schedulePreconnect = this::schedulePreconnect,
             getBypassCleanPlayerVideoId = { bypassCleanPlayerVideoId },
             setBypassCleanPlayerVideoId = { bypassCleanPlayerVideoId = it },
+            loadHttpRetry = { loadUrl(it, hasGesture = false) },
         )
 
     private val libraryEvents =
@@ -221,7 +222,7 @@ class BrowserViewModel(
             repository = siteAllowlistRepository,
             getCurrentState = { _uiState.value },
             updateUiState = { transform -> _uiState.update(transform) },
-            emitNavigation = { cmd -> _navigationCommands.tryEmit(cmd) },
+            emitNavigation = this::emitNavigation,
             scope = viewModelScope,
             ioDispatcher = ioDispatcher,
         )
@@ -247,7 +248,7 @@ class BrowserViewModel(
             getCurrentState = { _uiState.value },
             updateUiState = { transform -> _uiState.update(transform) },
             loadUrl = this::loadUrl,
-            emitNavigation = { cmd -> _navigationCommands.tryEmit(cmd) },
+            emitNavigation = this::emitNavigation,
             siteAllowlistEvents = siteAllowlistEvents,
             sitePermissions = sitePermissions,
         )
@@ -257,7 +258,7 @@ class BrowserViewModel(
             webViewPool = webViewPool,
             getCurrentState = { _uiState.value },
             updateUiState = { transform -> _uiState.update(transform) },
-            emitNavigation = { cmd -> _navigationCommands.tryEmit(cmd) },
+            emitNavigation = this::emitNavigation,
             dispatch = this::onEvent,
             getBypassCleanPlayerVideoId = { bypassCleanPlayerVideoId },
             setBypassCleanPlayerVideoId = { bypassCleanPlayerVideoId = it },
@@ -269,7 +270,7 @@ class BrowserViewModel(
             searchCoordinator = searchCoordinator,
             getCurrentState = { _uiState.value },
             updateUiState = { transform -> _uiState.update(transform) },
-            emitNavigation = { cmd -> _navigationCommands.tryEmit(cmd) },
+            emitNavigation = this::emitNavigation,
             dispatch = this::onEvent,
         )
 
@@ -397,10 +398,16 @@ class BrowserViewModel(
         }
     }
 
-    private fun loadUrl(rawUrl: String) {
+    private fun emitNavigation(command: NavigationCommand) {
+        tabCoordinator.pageEvents.dropHttpsUpgradeFor(command, _uiState.value.activeTabId)
+        _navigationCommands.tryEmit(command)
+    }
+
+    private fun loadUrl(rawUrl: String, hasGesture: Boolean = true) {
         val state = _uiState.value
-        val (finalUrl, matchedShortcutEngine) =
+        val (finalUrl, matchedShortcutEngine, isHttpsAdded) =
             resolveUrlInput(rawUrl, state.searchEngines, state.settings.searchEngine)
+        tabCoordinator.pageEvents.dropHttpsUpgrade(state.activeTabId)
         if (matchedShortcutEngine != null) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.setSearchEngine(matchedShortcutEngine)
@@ -413,6 +420,7 @@ class BrowserViewModel(
                     url = finalUrl,
                     tabId = _uiState.value.activeTabId,
                     target = InsecureNavigationTarget.ACTIVE_TAB,
+                    hasGesture = hasGesture,
                 )
             )
             return
@@ -428,6 +436,7 @@ class BrowserViewModel(
         }
 
         tabCoordinator.pageEvents.navigateToUrl(finalUrl, matchedShortcutEngine)
+        if (isHttpsAdded) tabCoordinator.pageEvents.expectHttpsUpgrade(finalUrl)
     }
 
     /**

@@ -5,6 +5,7 @@ import android.net.http.SslCertificate
 import android.net.http.SslError
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceRequest
+import android.webkit.WebViewClient
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,7 +18,15 @@ import java.util.Date
 @RunWith(RobolectricTestRunner::class)
 class LoadFailureWebViewClientTest {
     private val reports = mutableListOf<String?>()
-    private val client = object : LoadFailureWebViewClient() {}.apply { onLoadFailureChanged = { reports.add(it) } }
+    private val errorCodes = mutableListOf<Int?>()
+    private val commits = mutableListOf<String>()
+    private val client = object : LoadFailureWebViewClient() {}.apply {
+        onLoadFailureChanged = { failedUrl, errorCode ->
+            reports.add(failedUrl)
+            errorCodes.add(errorCode)
+        }
+        onPageCommitted = { commits.add(it) }
+    }
     private val url = "https://nowhere.invalid/"
 
     private fun fail(mainFrame: Boolean = true) =
@@ -64,8 +73,24 @@ class LoadFailureWebViewClientTest {
         client.onPageFinished(null, url)
 
         assertThat(reports).containsExactly(url)
+        assertThat(errorCodes).containsExactly(null as Int?)
         assertThat(shadowOf(handler).wasCancelCalled()).isTrue()
         assertThat(shadowOf(handler).wasProceedCalled()).isFalse()
+    }
+
+    @Test
+    fun networkFailure_carriesAnErrorCode() {
+        fail()
+
+        assertThat(errorCodes).containsExactly(WebViewClient.ERROR_UNKNOWN)
+    }
+
+    @Test
+    fun visibleCommit_isReportedExceptForTheBlankPage() {
+        client.onPageCommitVisible(null, "about:blank")
+        client.onPageCommitVisible(null, url)
+
+        assertThat(commits).containsExactly(url)
     }
 
     @Test

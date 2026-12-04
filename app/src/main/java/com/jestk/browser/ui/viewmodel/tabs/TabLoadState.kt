@@ -20,6 +20,7 @@ internal fun TabCoordinatorContext.endFirstPaintHold(tabId: String) {
  */
 internal fun TabCoordinatorContext.endTabLoad(tabId: String) {
     tabLoadingProgress[tabId] = 100
+    httpsUpgrades.drop(tabId)
     endFirstPaintHold(tabId)
     updateUiState {
         val ended = it.copy(awaitingResponseTabIds = it.awaitingResponseTabIds - tabId)

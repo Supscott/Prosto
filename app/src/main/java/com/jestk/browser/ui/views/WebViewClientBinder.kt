@@ -17,6 +17,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnDocumentStarted
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
+import com.jestk.browser.ui.viewmodel.OnPageCommitted
 import com.jestk.browser.ui.viewmodel.GoBackFromBlockedDocument
 import com.jestk.browser.ui.viewmodel.OnSitePermissionCanceled
 import com.jestk.browser.ui.viewmodel.OnSitePermissionRequest
@@ -102,7 +103,8 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
         onRenderProcessGone = { id -> deps.webViewPool.discardCrashedWebView(id) },
         onFirstVisibleFrame = { id -> if (!isDropped()) deps.webViewPool.markFirstPaint(id) },
     ).apply {
-        onLoadFailureChanged = { url -> onEvent(OnLoadFailureChanged(tabId, url)) }
+        onLoadFailureChanged = { url, errorCode -> onEvent(OnLoadFailureChanged(tabId, url, errorCode)) }
+        onPageCommitted = { url -> onEvent(OnPageCommitted(tabId, url)) }
         onCertificateError = { url, page, backStep -> onEvent(OnCertificateError(tabId, url, page, backStep)) }
         onDocumentStarted = { onEvent(OnDocumentStarted(tabId)) }
     }

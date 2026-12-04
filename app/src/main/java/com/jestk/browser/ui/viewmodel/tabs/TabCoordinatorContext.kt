@@ -50,6 +50,7 @@ internal class TabCoordinatorContext(
     @Volatile
     var cachedAllFolders: List<TabFolder> = emptyList()
 
+    val httpsUpgrades = HttpsUpgrades()
     val recentlyClosedTabsByWorkspace = ConcurrentHashMap<String, Tab>()
     val activeWorkspaceIdFlow = MutableStateFlow(Workspace.DEFAULT_PERSONAL_ID)
 

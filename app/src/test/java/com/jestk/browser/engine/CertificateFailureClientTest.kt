@@ -36,7 +36,7 @@ class CertificateFailureClientTest {
             failures.add(url to page)
             backSteps.add(backStep)
         }
-        onLoadFailureChanged = { loadFailures.add(it) }
+        onLoadFailureChanged = { url, _ -> loadFailures.add(url) }
     }
     private lateinit var webView: NestedWebView
 
