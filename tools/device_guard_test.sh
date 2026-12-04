@@ -37,7 +37,8 @@ case "$1" in
     exec-out)
         case "$2" in
             screencap*) printf 'PNG' ;;
-            *) echo '<hierarchy rotation="0"></hierarchy>' ;;
+            # uidump: the XML the next uiautomator dump returns (no file = an empty hierarchy).
+            *) if [[ -f "$F/uidump" ]]; then cat "$F/uidump"; else echo '<hierarchy rotation="0"></hierarchy>'; fi ;;
         esac
         exit 0 ;;
     pull) cp "$F/sdcard/$(basename "$2")" "$3"; exit $? ;;
@@ -54,6 +55,8 @@ case "$c" in
     "input keyevent KEYCODE_BACK")
         if [[ -f "$F/back_delay" ]]; then sleep "$(cat "$F/back_delay")"; fi ;;
     "input swipe"*) if [[ -f "$F/swipe_fg" ]]; then cp "$F/swipe_fg" "$F/fg"; fi ;;
+    # ime: the mInputShown value the keyboard check reads (no file = the field never lists it).
+    "dumpsys input_method"*) if [[ -f "$F/ime" ]]; then echo "      mInputShown=$(cat "$F/ime")"; fi ;;
     "settings get global animator_duration_scale") cat_or_null "$F/settings/anim" ;;
     "settings get global low_power") echo 0 ;;
     "settings get system screen_off_timeout") cat_or_null "$F/settings/timeout" ;;
@@ -463,6 +466,36 @@ check "kill with a pid that never dies: one error line, exit 1" '[[ $RC -eq 1 &&
 fresh ""
 run kill
 check "kill with no app running runs am kill once, exit 0" '[[ $RC -eq 0 && "$OUT" != killed* && $(grep -c "am kill" "$FAKE/log") -eq 1 ]]'
+# 19. kill with the app in front presses Home first and says so (PRO-365); in the background it does not.
+fresh "com.jestk.browser.debug"
+printf '4242\n' >"$FAKE/app_pid"
+printf '2\n' >"$FAKE/kill_gone_after"
+run kill
+check "kill in front: Home pressed, one stderr line, killed, exit 0" '[[ $RC -eq 0 && "$OUT" == "killed 4242" && "$ERR" == *"was in front; pressed Home first"* && $(printf "%s\n" "$ERR" | grep -c .) -eq 1 ]] && logged "input keyevent KEYCODE_HOME"'
+fresh "com.android.launcher"
+printf '4242\n' >"$FAKE/app_pid"
+printf '2\n' >"$FAKE/kill_gone_after"
+run kill
+check "kill in background: no Home, no stderr line, exit 0" '[[ $RC -eq 0 && -z "$ERR" ]] && ! logged "KEYCODE_HOME"'
+
+# 20. type waits for the keyboard (PRO-367): shown = no warning; never shown = types anyway with a warning.
+fresh ""
+printf 'true\n' >"$FAKE/ime"
+run type abc
+check "type with the keyboard shown: no warning, text sent" '[[ $RC -eq 0 && -z "$ERR" ]] && logged "input text .abc."'
+fresh ""
+run type abc
+check "type with no keyboard: warns after the wait, still types, exit 0" '[[ $RC -eq 0 && "$ERR" == *"keyboard is not shown after 1.5 s; typing anyway"* ]] && logged "input text .abc."'
+
+# 21. ui never prints nothing with exit 0 while the debug app is in the dump (PRO-371).
+fresh ""
+printf '%s\n' '<?xml version="1.0"?><hierarchy rotation="0"><node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.jestk.browser.debug" content-desc="" bounds="[0,0][1080,2400]"></node></hierarchy>' >"$FAKE/uidump"
+run ui
+check "ui with the app in the dump and no labelled node: exit 1 with the message, 3 dumps" '[[ $RC -eq 1 && -z "$OUT" && "$ERR" == *"ui: no labelled nodes in the dump (the screen may still be animating)"* && $(grep -c "uiautomator dump" "$FAKE/log") -eq 3 ]]'
+fresh ""
+printf '%s\n' '<?xml version="1.0"?><hierarchy rotation="0"><node index="0" text="Search" resource-id="" class="android.widget.TextView" package="com.jestk.browser.debug" content-desc="" bounds="[0,0][100,100]"></node></hierarchy>' >"$FAKE/uidump"
+run ui --compressed
+check "ui --compressed with a labelled node: prints it, exit 0" '[[ $RC -eq 0 && "$OUT" == *"Search"* ]]'
 
 # 18. js with no server on its port (PRO-345): one cdp line, exit non-zero, no Node stack, within ~4 s.
 cdp_port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"

@@ -20,7 +20,8 @@
 #                                   Skipped when that stamp matches the tree and the app is installed;
 #                                   --force builds anyway
 #   tools/device.sh start | stop    launch from the launcher | force-stop
-#   tools/device.sh kill            kill the process in the background (simulates process death)
+#   tools/device.sh kill            kill the process in the background (simulates process death); with the
+#                                   app in front it presses Home first and says so on stderr (PRO-365)
 #   tools/device.sh reset           wipe the app's data (tabs, settings) and pre-grant notifications
 #   tools/device.sh perms reset [perm...]  revoke runtime permissions and clear their "don't ask again"
 #                                   flags (default CAMERA RECORD_AUDIO; names without android.permission.)
@@ -46,7 +47,9 @@
 #                                   sets them, e.g. dock_add_tab_button). Plain = full view
 #                                   tree; --compressed = what TalkBack-style services see (accessibility checks);
 #                                   --native drops the nodes inside a WebView (page content), so only the dock,
-#                                   pills and prompts remain (PRO-186)
+#                                   pills and prompts remain (PRO-186). When the debug app is in the dump but
+#                                   no node is labelled, it retries 3 times 0.5 s apart, then exits 1 with
+#                                   "no labelled nodes" instead of printing nothing (PRO-371)
 #   tools/device.sh dock            one line: "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px
 #                                   usable=[l,t][r,b]" (the dock's tab strip, the active pill, pill centre x
 #                                   minus strip centre x, and the usable strip area: strip left to the "+"
@@ -56,7 +59,9 @@
 #                                   <label>; exit 1 with a message when it is not on screen (dock tabs scroll
 #                                   out of view). --compressed reads the same dump as "ui --compressed"
 #   tools/device.sh type <text>     type into the focused field (adb input text): printable ASCII only;
-#                                   "%" and non-ASCII are refused, nothing is sent
+#                                   "%" and non-ASCII are refused, nothing is sent. Waits up to 1.5 s for the
+#                                   keyboard to show (mInputShown in dumpsys input_method, PRO-367); on timeout
+#                                   it types anyway and warns on stderr
 #   tools/device.sh swipe <x1> <y1> <x2> <y2> [ms]   swipe at device pixels (default 400 ms)
 #   tools/device.sh top             package of the resumed activity
 #   tools/device.sh pages           WebView pages over CDP: "visible <url>" or "hidden <url>"
@@ -310,6 +315,25 @@ kill_app() {
 
 # now_ms prints the wall clock in milliseconds (macOS date has no %N).
 now_ms() { python3 -c 'import time; print(int(time.time() * 1000))'; }
+
+# ime_shown: true when the system reports the keyboard on screen. mInputShown is in the system input method
+# service's visibility state (read on this phone, PRO-367: false while no keyboard is up). The grep runs on the
+# phone, so only one line crosses adb.
+ime_shown() {
+    local state
+    state="$(adb shell "dumpsys input_method | grep -m1 mInputShown=" 2>/dev/null || true)"
+    [[ "$state" == *"mInputShown=true"* ]]
+}
+
+# wait_ime_ready: polls ime_shown for up to 1.5 s (PRO-367); returns 1 when the keyboard never shows.
+wait_ime_ready() {
+    local deadline=$(( $(now_ms) + 1500 ))
+    while :; do
+        ime_shown && return 0
+        (( $(now_ms) >= deadline )) && return 1
+        sleep 0.25
+    done
+}
 
 # timed <label> <command...> runs the command and returns its status. With DEVICE_TIMING=1 it also prints
 # "timing: <label> <ms>" to stderr (PRO-170). Stdout passes through, so $(...) and redirections still work.
@@ -701,6 +725,11 @@ case "$cmd" in
         adb shell am force-stop "$PKG"
         ;;
     kill)
+        # Android kills only a cached process: with the app in front, Home first (PRO-365).
+        if [[ "$(foreground_package 2>/dev/null || true)" == "$PKG" ]]; then
+            adb shell input keyevent KEYCODE_HOME
+            echo "kill: $PKG was in front; pressed Home first" >&2
+        fi
         kill_app
         ;;
     reset)
@@ -778,8 +807,17 @@ case "$cmd" in
                 *) die "usage: device.sh ui [--compressed] [--native]" ;;
             esac
         done
-        dump="$(ui_dump_or_die ui "$mode")" || exit 1
-        printf '%s\n' "$dump" | python3 "$ROOT/tools/ui_nodes.py" list $native
+        # The debug app in the dump with no labelled node: the screen may still be animating, so retry (PRO-371).
+        tries=0
+        while :; do
+            tries=$((tries + 1))
+            dump="$(ui_dump_or_die ui "$mode")" || exit 1
+            listing="$(printf '%s\n' "$dump" | python3 "$ROOT/tools/ui_nodes.py" list $native)"
+            [[ -n "$listing" || "$dump" != *"package=\"$PKG\""* ]] && break
+            (( tries < 3 )) || die "ui: no labelled nodes in the dump (the screen may still be animating)"
+            sleep 0.5
+        done
+        [[ -z "$listing" ]] || printf '%s\n' "$listing"
         ;;
     dock)
         [[ $# -eq 0 ]] || die "usage: device.sh dock"
@@ -817,6 +855,10 @@ case "$cmd" in
         fi
         # input text reads "%s" as a space, so a "%" cannot be typed literally.
         [[ "$text" != *%* ]] || die "type: '%' cannot be typed (input text reads %s as a space); nothing was sent"
+        # Right after a tap on a field the keyboard comes up late and the first characters are lost (PRO-367).
+        if ! wait_ime_ready; then
+            echo "type: the keyboard is not shown after 1.5 s; typing anyway (the first characters may be lost)" >&2
+        fi
         # A space becomes %s, which input text turns back into a space. device_quote keeps every other
         # character literal through the device shell.
         adb shell "input text $(device_quote "${text// /%s}")"
