@@ -64,7 +64,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - [ ] Свой вариант:
 ```
 - Then `tracker.py set PRO-NN labels-=agent labels+=user --by architect --log "<why it is open, what you found>"`. `user` replaces `agent` while the question is open (`sync` reports both together). It stays *Todo*, and so does everything that depends on the answer; the rest goes on.
-- Run `adb devices`; name a missing phone in the final report. Before the first probe run `rtk tools/device.sh hold` (display off, stays unlocked for the orchestrator too). On LOCKED ask once, go on with what needs no phone, and probe when the user answers.
+- Run `adb devices`; name a missing phone in the final report. Before the first probe run `rtk tools/device.sh hold` (display off, stays unlocked for the orchestrator too); if it refuses for no charger, ask the user to plug in in that same response, never fall back to `wake` silently. On LOCKED ask once, go on with what needs no phone, and probe when the user answers.
 
 ## 4. Group and slice into tickets
 A ticket is the unit the orchestrator gives to **one fresh agent**. Rules:

@@ -55,7 +55,7 @@ Non-obvious traps no test or lint rule catches yet. At most 10–12; add with `p
 - **Cause:** Coil completes on `Dispatchers.Main`, which the blocked main looper never runs.
 - **Do:** `imageLoader.enqueue()` plus `CoilIdleTracker.awaitIdle`, or load off the main thread.
 
-## 12. adb-injected touches bypass the back-gesture edge handler
-- **Cause:** `input swipe`/`motionevent` skip `EdgeBackGestureHandler`, so edge-zone bugs (PRO-212) pass the check and fail for the user.
+## 12. adb-injected input is not what a finger or the keyboard sends
+- **Cause:** `input swipe`/`motionevent` skip `EdgeBackGestureHandler`, so edge-zone bugs (PRO-212) pass the check and fail for the user; `input keyevent ENTER` (`device.sh enter`) also reaches the loaded page and focuses its first link, which the keyboard's Go key never does (PRO-397).
 - **Do:** hand-test edge changes with gesture and 3-button navigation; read the handler state with `dumpsys activity service SystemUIService | grep -A40 EdgeBackGestureHandler`.
 - **Don't:** accept an adb edge swipe as proof that the back gesture works.

@@ -7,6 +7,13 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 (3rd run) — 22 Todo + 1 mid-run user bug, 69 turns, 950k units ($3.80) before launch. Two Explore runs
+  (62k + 99k) checked ~17 code premises (most TRUE, fix points named); two background device runs (39k + 58k).
+  Measuring before slicing changed 3 tickets: the code-read lead for PRO-399 (31 ms capture) did not explain a 0.5 s
+  wait → probe ticket; PRO-397 was an adb KEYCODE_ENTER artifact → canceled, LESSONS #12; PRO-389's premise is
+  contradicted by another draw site → the fix ticket must measure. 17 issues → 8 Ready tickets by file grouping
+  (siblings set Duplicate). `hold` refused (no charger) and I fell back to `wake` silently; the user asked why.
+  → step 3: a refused hold is told to the user in the same response.
 - 2026-12-04 (2nd run, end) — Whole session 127 turns, 1690k units ($6.76), of which step 8 after launch ~670k:
   each idle wake-up re-reads ~120k of context. The PRO-344 probe ticket worked as designed: the orchestrator
   returned the cause with file:line and a proposed fix, and the fix ticket took 6 turns; the fix was merged
