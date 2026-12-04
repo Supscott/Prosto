@@ -191,11 +191,15 @@ internal class PageEvents(
         failedUrls.remove(tabId)
         ctx.endTabLoad(tabId)
         updateUiState {
-            it.copy(
+            val reset = it.copy(
                 tabs = it.tabs.map { tab ->
                     if (tab.id != tabId) return@map tab
                     tab.copy(url = "", title = "", faviconUrl = null, canGoBack = false, canGoForward = false)
                 },
+            )
+            // The fields below describe the page on screen, which a background tab is not.
+            if (it.activeTabId != tabId) return@updateUiState reset
+            reset.copy(
                 currentUrl = "",
                 pageTitle = "",
                 canGoBack = false,

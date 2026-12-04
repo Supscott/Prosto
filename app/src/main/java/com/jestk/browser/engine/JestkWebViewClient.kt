@@ -142,7 +142,7 @@ class JestkWebViewClient(
         if (request.isForMainFrame && (PopupGateHooks.onUrl(view, url) || isBlockedAdNavigation(url, view, effectiveGesture, request.isRedirect))) return true
 
         // Warn before loading cleartext HTTP websites in the main frame
-        if (request.isForMainFrame && checkInsecureHttpNavigation(url, request.hasGesture())) return true
+        if (request.isForMainFrame && checkInsecureHttpNavigation(url, continuesGesture)) return true
 
         return handleExternalNavigation(
             view = view,

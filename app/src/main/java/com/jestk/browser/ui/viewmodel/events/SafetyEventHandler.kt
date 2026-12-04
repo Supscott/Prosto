@@ -187,15 +187,15 @@ internal class SafetyEventHandler(
     }
 
     // A page that redirected by itself has nothing worth staying on, so dismissing its warning
-    // acts as Back. A warning from a tab that is not on screen leaves the visible page alone.
+    // acts as Back in the tab that raised it, which stays where it is: on screen or behind.
     private fun leaveSelfRedirectingPage(prompt: InsecureHttpPrompt) {
         if (prompt.target != InsecureNavigationTarget.ACTIVE_TAB || prompt.hasGesture) return
         val state = getCurrentState()
-        val tab = state.tabs.find { it.id == prompt.tabId && it.id == state.activeTabId } ?: return
-        if (tab.canGoBack) {
-            emitNavigation(NavigationCommand.GoBack)
-        } else {
-            tabCoordinator.pageEvents.resetToHome(tab.id)
+        val tab = state.tabs.find { it.id == prompt.tabId } ?: state.allTabs.find { it.id == prompt.tabId } ?: return
+        when {
+            !tab.canGoBack -> tabCoordinator.pageEvents.resetToHome(tab.id)
+            tab.id == state.activeTabId -> emitNavigation(NavigationCommand.GoBack)
+            else -> emitNavigation(NavigationCommand.GoBackInTab(tab.id))
         }
     }
 }

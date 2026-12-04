@@ -229,6 +229,52 @@ class InsecureHttpWarningTest {
         assertThat(viewModel.uiState.value.currentUrl).isEqualTo("https://page.example.com")
     }
 
+    @Test
+    fun dismissWarningOfABackgroundTab_withHistory_goesBackInThatTabOnly() = runTest(testDispatcher) {
+        val (viewModel, commands, tabId) = dismissBackgroundWarning(canGoBack = true)
+
+        assertThat(commands).containsExactly(NavigationCommand.GoBackInTab(tabId))
+        assertThat(viewModel.uiState.value.activeTabId).isNotEqualTo(tabId)
+        assertThat(viewModel.uiState.value.currentUrl).isEqualTo("https://front.example.com")
+    }
+
+    @Test
+    fun dismissWarningOfABackgroundTab_withoutHistory_resetsThatTabOnly() = runTest(testDispatcher) {
+        val (viewModel, commands, tabId) = dismissBackgroundWarning(canGoBack = false)
+
+        val state = viewModel.uiState.value
+        assertThat(commands).containsExactly(NavigationCommand.DropWebView(tabId))
+        assertThat(state.activeTabId).isNotEqualTo(tabId)
+        assertThat(state.currentUrl).isEqualTo("https://front.example.com")
+        assertThat(state.activeOverlay).isEqualTo(OverlayType.NONE)
+        assertThat(state.tabs.single { it.id == tabId }.url).isEmpty()
+    }
+
+    /** A page in a tab behind the active one navigates to cleartext HTTP and the user dismisses the warning. */
+    private fun TestScope.dismissBackgroundWarning(
+        canGoBack: Boolean,
+    ): Triple<BrowserViewModel, List<NavigationCommand>, String> {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://behind.example.com"))
+        advanceUntilIdle()
+        val tabId = viewModel.uiState.value.activeTabId!!
+        viewModel.onEvent(BrowserUiEvent.OnNavigationStateChanged(tabId, canGoBack, false))
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://front.example.com"))
+        advanceUntilIdle()
+        val commands = mutableListOf<NavigationCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.navigationCommands.collect { commands += it }
+        }
+
+        viewModel.onEvent(
+            BrowserUiEvent.ShowInsecureHttpWarning(url = "http://x.insecure.org", tabId = tabId, hasGesture = false),
+        )
+        viewModel.onEvent(BrowserUiEvent.DismissInsecureHttpWarning)
+        advanceUntilIdle()
+        return Triple(viewModel, commands, tabId)
+    }
+
     /** A page in the active tab navigates to cleartext HTTP and the user dismisses the warning. */
     private fun TestScope.dismissPageWarning(
         canGoBack: Boolean,

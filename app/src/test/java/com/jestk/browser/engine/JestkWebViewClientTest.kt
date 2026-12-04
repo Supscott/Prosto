@@ -245,6 +245,43 @@ class JestkWebViewClientTest {
     }
 
     @Test
+    fun shouldOverrideUrlLoading_countsAScriptHopAfterATappedLinkAsGesture() {
+        var warnedGesture: Boolean? = null
+        val client = insecureWarningClient { warnedGesture = it }
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val webView = android.webkit.WebView(context)
+
+        client.shouldOverrideUrlLoading(webView, webRequest("https://example.com/out", isForMainFrame = true))
+        client.shouldOverrideUrlLoading(webView, webRequest("http://insecure-site.org/page", isForMainFrame = true, gesture = false))
+
+        assertThat(warnedGesture).isTrue()
+    }
+
+    @Test
+    fun shouldOverrideUrlLoading_countsAPopupFirstLoadWithOpenerGestureAsGesture() {
+        var warnedGesture: Boolean? = null
+        val client = insecureWarningClient { warnedGesture = it }
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val popup = NestedWebView(context).apply { hasOpenerUserGesture = true }
+
+        client.shouldOverrideUrlLoading(popup, webRequest("http://insecure-site.org/page", isForMainFrame = true, gesture = false))
+
+        assertThat(warnedGesture).isTrue()
+    }
+
+    private fun insecureWarningClient(onWarned: (hasGesture: Boolean) -> Unit) = JestkWebViewClient(
+        tabId = "tab_1",
+        isAdBlockerEnabled = { false },
+        onPageStarted = { _, _ -> },
+        onPageFinished = { _, _, _ -> },
+        onNavigationStateChanged = { _, _, _ -> },
+        onSnapshotReady = { _, _ -> },
+        isOpenInAppsEnabled = { false },
+        onInsecureHttpWarning = { _, _, hasGesture -> onWarned(hasGesture) },
+        isInsecureHostAllowed = { false },
+    )
+
+    @Test
     fun shouldOverrideUrlLoading_allowsInsecureHttp_whenHostAllowed() {
         var warnedUrl: String? = null
         val client = JestkWebViewClient(
