@@ -5,6 +5,7 @@ import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.ui.viewmodel.isSameDomain
@@ -12,6 +13,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private const val TAG = "TabCoordinator"
+
+/** Chromium reports this much as a load starts, before the server has answered. */
+private const val INITIAL_PROGRESS = 10
 
 internal class PageEvents(
     ctx: TabCoordinatorContext,
@@ -38,7 +42,17 @@ internal class PageEvents(
     private val failedUrls = mutableMapOf<String, String>()
 
     fun handleLoadFailure(tabId: String, failedUrl: String?) {
-        if (failedUrl == null) failedUrls.remove(tabId) else failedUrls[tabId] = failedUrl
+        if (failedUrl == null) {
+            failedUrls.remove(tabId)
+        } else {
+            failedUrls[tabId] = failedUrl
+            endAwaitingResponse(tabId)
+        }
+    }
+
+    private fun endAwaitingResponse(tabId: String) {
+        if (tabId !in getCurrentState().awaitingResponseTabIds) return
+        updateUiState { it.copy(awaitingResponseTabIds = it.awaitingResponseTabIds - tabId) }
     }
 
     /** An error page is not a visit, and coming back from it to the last page counts that again. */
@@ -73,6 +87,7 @@ internal class PageEvents(
                     isSearchEngineSwitcherEditExpanded = false,
                     activeOverlay = OverlayType.HOME,
                     homeHoldTabId = null,
+                    awaitingResponseTabIds = it.awaitingResponseTabIds - activeId,
                 )
             }
             scope.launch(ioDispatcher) {
@@ -98,8 +113,11 @@ internal class PageEvents(
         // Like Chrome's NTP: Home stays on screen until the page paints its first frame.
         val startsFromHome = currentTab == null || currentTab.isHomeTab
         if (startsFromHome) webViewPool?.markAwaitingFirstPaint(activeId)
+        // A second address typed before the first one answered is still waiting; a non-web one never is.
+        val awaitsResponse = JestkWebViewClient.isWebUrl(finalUrl) &&
+            (startsFromHome || activeId in getCurrentState().awaitingResponseTabIds)
 
-        tabLoadingProgress[activeId] = 10
+        tabLoadingProgress[activeId] = INITIAL_PROGRESS
         updateUiState {
             val updatedTabs =
                 it.tabs.map { tab ->
@@ -114,6 +132,7 @@ internal class PageEvents(
                 loadingProgress = 0.1f,
                 awaitingFirstPaintTabIds = if (startsFromHome) it.awaitingFirstPaintTabIds + activeId else it.awaitingFirstPaintTabIds,
                 homeHoldTabId = if (startsFromHome) activeId else null,
+                awaitingResponseTabIds = if (awaitsResponse) it.awaitingResponseTabIds + activeId else it.awaitingResponseTabIds - activeId,
                 activeThemeColor = tabThemeColors[activeId] ?: it.tabs.find { tab -> tab.id == activeId }?.themeColor,
                 isVideoPlaying = false,
                 isMenuExpanded = false,
@@ -132,6 +151,7 @@ internal class PageEvents(
 
     fun handlePageStarted(tabId: String, url: String) {
         if (url.isEmpty() || url == "about:blank") return
+        endAwaitingResponse(tabId)
         // A new document has removed the certificate error screen by now (OnDocumentStarted), so
         // under it this is the covered page rewriting its history: the tab keeps the failed address.
         if (certificateErrors.holdUrl(tabId, url)) return
@@ -216,6 +236,7 @@ internal class PageEvents(
         // Under the certificate error screen only a late finish of the page underneath can arrive.
         if (url.isEmpty() || url == "about:blank" || certificateErrors.isShown(tabId)) return
         Log.d(TAG, "Page finished in tab $tabId: $url")
+        endAwaitingResponse(tabId)
         tabLoadingProgress[tabId] = 100
         // A `$document` block page is shown but is not a visit: no history, no recent tab.
         val isBlockPage = BlockPage.isBlockPageTitle(title)
@@ -314,6 +335,7 @@ internal class PageEvents(
 
     fun handleProgressChanged(tabId: String, progress: Int) {
         tabLoadingProgress[tabId] = progress
+        if (progress > INITIAL_PROGRESS) endAwaitingResponse(tabId)
         if (getCurrentState().activeTabId == tabId) {
             updateUiState {
                 it.copy(
@@ -327,6 +349,7 @@ internal class PageEvents(
     fun handleStopLoading(tabId: String? = null) {
         val targetId = tabId ?: getCurrentState().activeTabId ?: return
         tabLoadingProgress[targetId] = 100
+        endAwaitingResponse(targetId)
         if (getCurrentState().activeTabId == targetId) {
             updateUiState { it.copy(isLoading = false) }
         }

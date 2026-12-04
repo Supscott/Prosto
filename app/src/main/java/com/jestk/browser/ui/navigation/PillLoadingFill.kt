@@ -1,0 +1,109 @@
+package com.jestk.browser.ui.navigation
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.util.lerp
+import com.jestk.browser.ui.theme.ProstoBrandPrimary
+
+/** Share of the pill the running fill covers. */
+private const val RunningFillWidth = 0.4f
+private const val RunningFillPassMillis = 900
+private const val HandoverMillis = 300
+
+/** The running fill's last drawn edges, as fractions of the pill width: the handover starts there. */
+private class FillEdges {
+    var start = 0f
+    var end = 0f
+}
+
+/**
+ * The pill's loading fill. [isIndeterminate]: nothing to measure yet, so a segment moves back and
+ * forth; when that ends, its edges travel from where they are to the percentage fill.
+ */
+@Composable
+internal fun PillLoadingFill(
+    isLoading: Boolean,
+    loadingProgress: Float,
+    isIndeterminate: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = if (isLoading) loadingProgress.coerceIn(0f, 1f) else 0f,
+        animationSpec = tween(durationMillis = 200, easing = LinearOutSlowInEasing),
+        label = "TabLoadingProgress",
+    )
+    val isRunning = isLoading && isIndeterminate
+    // The infinite transition exists only while the fill runs, so an idle pill asks for no frames.
+    val sweep: State<Float>? =
+        if (isRunning) {
+            rememberInfiniteTransition(label = "TabRunningFill").animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(RunningFillPassMillis, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "TabRunningFillSweep",
+            )
+        } else {
+            null
+        }
+    val stopped = remember { FillEdges() }
+    val handover = remember { Animatable(1f) }
+    LaunchedEffect(isRunning) {
+        if (isRunning) handover.snapTo(0f) else handover.animateTo(1f, tween(HandoverMillis, easing = FastOutSlowInEasing))
+    }
+
+    AnimatedVisibility(
+        visible = isLoading && (isIndeterminate || animatedProgress > 0f),
+        enter = fadeIn(animationSpec = tween(150)),
+        exit = fadeOut(animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)),
+        modifier = modifier,
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val start: Float
+                    val end: Float
+                    if (sweep != null) {
+                        start = sweep.value * (1f - RunningFillWidth)
+                        end = start + RunningFillWidth
+                        stopped.start = start
+                        stopped.end = end
+                    } else {
+                        start = lerp(stopped.start, 0f, handover.value)
+                        end = lerp(stopped.end, animatedProgress, handover.value)
+                    }
+                    val left = if (layoutDirection == LayoutDirection.Rtl) 1f - end else start
+                    drawRect(
+                        color = ProstoBrandPrimary.copy(alpha = 0.20f),
+                        topLeft = Offset(left * size.width, 0f),
+                        size = Size((end - start) * size.width, size.height),
+                    )
+                },
+        )
+    }
+}

@@ -52,6 +52,7 @@ internal fun TabStripDragOverlays(
     removeThresholdPx: Float,
     homeTitle: String,
     fallbackTitle: String,
+    certificateTitle: String,
 ) {
     val isHome = uiState.isHome
 
@@ -128,7 +129,7 @@ internal fun TabStripDragOverlays(
         )
 
         if (isElevatedActive) {
-            val displayInfo = resolveTabDisplayInfo(tab = elevatedTab, isActive = isElevatedActive, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle)
+            val displayInfo = resolveTabDisplayInfo(tab = elevatedTab, isActive = isElevatedActive, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
 
             val activePillBgActual =
                 if (isDraggingThis) {
@@ -155,6 +156,8 @@ internal fun TabStripDragOverlays(
                 isDark = isDark,
                 isLoading = uiState.isLoading,
                 loadingProgress = uiState.loadingProgress,
+                isIndeterminate = uiState.isAwaitingResponse,
+                isCertificateError = displayInfo.isCertificateError,
                 onOpenSearch = {},
                 onClose = {},
                 onShare = {},

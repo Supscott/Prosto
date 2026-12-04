@@ -78,6 +78,7 @@ fun TabStripRow(
 
     val homeTitle = stringResource(R.string.tab_home_title)
     val fallbackTitle = stringResource(R.string.app_name)
+    val certificateTitle = stringResource(R.string.certificate_error_title)
     val isHomeTab = isHome || activeTab == null || activeTab.isHomeTab
     val displayTitle =
         when {
@@ -103,7 +104,7 @@ fun TabStripRow(
             isActive = true,
         )
         val activeTabIsHome = isHome || resolvedActiveTab.isHomeTab
-        val activeDisplayInfo = resolveTabDisplayInfo(tab = resolvedActiveTab, isActive = true, isHome = activeTabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle)
+        val activeDisplayInfo = resolveTabDisplayInfo(tab = resolvedActiveTab, isActive = true, isHome = activeTabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
 
         val measuredTextWidthDp = rememberActiveTabTextWidth(activeDisplayInfo, density)
 
@@ -350,6 +351,7 @@ fun TabStripRow(
                     tabSwitch = tabSwitch,
                     homeTitle = homeTitle,
                     fallbackTitle = fallbackTitle,
+                    certificateTitle = certificateTitle,
                     contextMenuTabIdState = contextMenuTabIdState,
                     contextMenuFolderIdState = contextMenuFolderIdState,
                     folderToRevealIdState = folderToRevealIdState,
@@ -387,6 +389,7 @@ fun TabStripRow(
             removeThresholdPx = removeThresholdPx,
             homeTitle = homeTitle,
             fallbackTitle = fallbackTitle,
+            certificateTitle = certificateTitle,
         )
     }
 }

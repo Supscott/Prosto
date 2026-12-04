@@ -1,24 +1,18 @@
 package com.jestk.browser.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +26,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
@@ -83,8 +79,8 @@ object ActiveTabPillDefaults {
  * Active tab capsule composable representing the currently focused tab.
  * Adheres to Prosto Canvas design system:
  * - Solid crisp surface (#FFFFFF in light, #0D1824 in dark) with light elevation shadow (2.dp) and no outline.
- * - In-capsule loading progress fill (100% height, animatedProgress width, 20% opacity ProstoBrandPrimary).
- * - Bare favicon without background box.
+ * - In-capsule loading fill ([PillLoadingFill]), running back and forth until the network answers.
+ * - Bare favicon without background box; a warning glyph while the certificate error screen is up.
  * - Bold title typography in high-contrast text color (#0F172A in light, #F8FAFC in dark).
  * - Secondary domain subtitle (#64748B in light, #94A3B8 in dark).
  * - Tap to edit URL / open search.
@@ -122,6 +118,8 @@ fun ActiveTabPill(
     availableWorkspaces: List<com.jestk.browser.domain.model.Workspace> = emptyList(),
     onMoveToWorkspace: ((String) -> Unit)? = null,
     isIncognito: Boolean = false,
+    isIndeterminate: Boolean = false,
+    isCertificateError: Boolean = false,
 ) {
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
@@ -137,12 +135,6 @@ fun ActiveTabPill(
         // Runs on every tab switch (compact while the pill collapses), so no bounce.
         animationSpec = TabSwitchAnimationSpecs.easeOutSpec(),
         label = "ActiveTabDragHeight",
-    )
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = if (isLoading) loadingProgress.coerceIn(0f, 1f) else 0f,
-        animationSpec = tween(durationMillis = 200, easing = LinearOutSlowInEasing),
-        label = "TabLoadingProgress",
     )
 
     Surface(
@@ -168,26 +160,12 @@ fun ActiveTabPill(
                     .fillMaxSize()
                     .clip(RoundedCornerShape(21.dp)),
         ) {
-            // Page Loading Progress Fill (height: 100%, 20% opacity ProstoBrandPrimary)
-            AnimatedVisibility(
-                visible = isLoading && animatedProgress > 0f,
-                enter = fadeIn(animationSpec = tween(150)),
-                exit = fadeOut(animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)),
+            PillLoadingFill(
+                isLoading = isLoading,
+                loadingProgress = loadingProgress,
+                isIndeterminate = isIndeterminate,
                 modifier = Modifier.matchParentSize(),
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(fraction = animatedProgress)
-                                .background(ProstoBrandPrimary.copy(alpha = 0.20f)),
-                    )
-                }
-            }
+            )
 
             // Pill Content Row
             AnimatedVisibility(
@@ -217,6 +195,8 @@ fun ActiveTabPill(
                             modifier = Modifier.size(17.dp),
                         )
                     }
+                } else if (isCertificateError) {
+                    CertificateWarningIcon(tint = iconTint, size = 17.dp)
                 } else {
                     SiteFavicon(
                         faviconUrl = faviconUrl,
@@ -345,6 +325,8 @@ fun ActiveTabPill(
                                     tint = iconTint,
                                     modifier = Modifier.size(18.dp),
                                 )
+                            } else if (isCertificateError) {
+                                CertificateWarningIcon(tint = iconTint, size = 18.dp)
                             } else {
                                 SiteFavicon(
                                     faviconUrl = faviconUrl,
@@ -388,5 +370,18 @@ fun ActiveTabPill(
                 onMoveToWorkspace = onMoveToWorkspace,
             )
         }
+    }
+}
+
+/** Takes the favicon's slot; the title next to it already says what is wrong. */
+@Composable
+private fun CertificateWarningIcon(tint: Color, size: Dp) {
+    Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+        Icon(
+            imageVector = Icons.Rounded.WarningAmber,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(size),
+        )
     }
 }

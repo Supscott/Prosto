@@ -45,6 +45,7 @@ internal fun LazyItemScope.TabStripDockItem(
     tabSwitch: TabSwitchAnimationState,
     homeTitle: String,
     fallbackTitle: String,
+    certificateTitle: String,
     contextMenuTabIdState: MutableState<String?>,
     contextMenuFolderIdState: MutableState<String?>,
     folderToRevealIdState: MutableState<String?>,
@@ -173,7 +174,7 @@ internal fun LazyItemScope.TabStripDockItem(
                 contentAlignment = Alignment.Center,
             ) {
                 if (isPill) {
-                    val displayInfo = resolveTabDisplayInfo(tab = tab, isActive = true, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle)
+                    val displayInfo = resolveTabDisplayInfo(tab = tab, isActive = true, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
 
                     ActiveTabPill(
                         title = displayInfo.title,
@@ -187,6 +188,8 @@ internal fun LazyItemScope.TabStripDockItem(
                         isDark = isDark,
                         isLoading = uiState.isLoading,
                         loadingProgress = uiState.loadingProgress,
+                        isIndeterminate = uiState.isAwaitingResponse,
+                        isCertificateError = displayInfo.isCertificateError,
                         onOpenSearch = {
                             val targetPrefill = if (displayInfo.url.isNotBlank() && displayInfo.url != "about:blank") displayInfo.url else null
                             onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = targetPrefill, openInNewTab = false))

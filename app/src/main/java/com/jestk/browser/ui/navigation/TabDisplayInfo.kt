@@ -20,6 +20,7 @@ internal data class TabDisplayInfo(
     val title: String,
     val url: String,
     val domain: String,
+    val isCertificateError: Boolean = false,
 )
 
 internal fun resolveTabDisplayInfo(
@@ -29,17 +30,21 @@ internal fun resolveTabDisplayInfo(
     uiState: BrowserUiState,
     homeTitle: String,
     fallbackTitle: String,
+    certificateTitle: String,
 ): TabDisplayInfo {
+    // Display only: the tab keeps its stored title and address under the certificate error screen.
+    val certificateError = uiState.certificateErrorsByTab[tab.id]?.takeUnless { isHome }
     val currentTitle =
         when {
             isHome -> homeTitle
+            certificateError != null -> certificateTitle
             isActive && uiState.pageTitle.isNotEmpty() -> uiState.pageTitle
             tab.title.isNotEmpty() -> tab.title
             else -> fallbackTitle
         }
     val currentUrl = if (isActive && uiState.currentUrl.isNotEmpty()) uiState.currentUrl else tab.url
-    val currentDomain = if (isHome) "" else extractDomain(currentUrl)
-    return TabDisplayInfo(title = currentTitle, url = currentUrl, domain = currentDomain)
+    val currentDomain = if (isHome) "" else extractDomain(certificateError?.failedUrl ?: currentUrl)
+    return TabDisplayInfo(title = currentTitle, url = currentUrl, domain = currentDomain, isCertificateError = certificateError != null)
 }
 
 private fun extractDomain(url: String): String {

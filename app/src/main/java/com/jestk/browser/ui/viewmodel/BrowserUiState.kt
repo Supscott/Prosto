@@ -36,6 +36,8 @@ data class BrowserUiState(
     val awaitingFirstPaintTabIds: Set<String> = emptySet(),
     /** The tab whose current navigation started from Home; Home stays until its first frame. */
     val homeHoldTabId: String? = null,
+    /** Tabs whose load, submitted from Home, has had no page callback yet. */
+    val awaitingResponseTabIds: Set<String> = emptySet(),
     /** Tabs opened by a link from another app; Back at their history start returns to it. */
     val externalAppTabIds: Set<String> = emptySet(),
     /** The tab "Open in Background" added last; the dock strip scrolls once to show it. Not persisted. */
@@ -174,6 +176,13 @@ data class BrowserUiState(
     /** The certificate error screen on show: the active tab has one and Home is not drawn instead. */
     val shownCertificateError: CertificateError?
         get() = activeTabId?.let { certificateErrorsByTab[it] }?.takeUnless { isHomeContentVisible }
+
+    /** The active tab's load has had no answer from the network yet: the pill's fill runs back and forth. */
+    val isAwaitingResponse: Boolean
+        get() {
+            val tabId = activeTabId ?: return false
+            return isLoading && tabId in awaitingResponseTabIds && tabId !in certificateErrorsByTab
+        }
 
     /**
      * What covers the active tab until its WebView paints the page, or null when the WebView
