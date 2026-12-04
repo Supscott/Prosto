@@ -107,7 +107,7 @@ internal class PageEventHandler(
             }
 
             is BrowserUiEvent.OnThemeColorsReceived -> {
-                tabCoordinator.pageAppearance.handleThemeColors(event.tabId, event.topColor, event.bottomColor)
+                tabCoordinator.pageAppearance.handleSampledColors(event.tabId, event.topColor, event.bottomColor)
             }
         }
     }

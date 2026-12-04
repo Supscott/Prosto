@@ -412,22 +412,19 @@ class JestkWebViewClient(
             wv.post {
                 extractThemeColor(wv, isPageStarted = false)
                 AdBlockerEngine.flushBlockedStats()
-                SnapshotEngine.captureSnapshot(
-                    webView = wv,
-                    tabId = tabId,
-                    context = wv.context,
-                    onVisualColorsSampled = { topColor, bottomColor ->
-                        if (!SiteThemeOverride.ignoresSampledColors(validUrl)) {
-                            notifyThemeColors(tabId, topColor, bottomColor)
-                        }
-                    },
-                ) { path ->
+                SnapshotEngine.captureSnapshot(wv, tabId, wv.context, { sampleEdgeColors(wv, validUrl) }) { path ->
                     if (path != null) {
                         onSnapshotReady(tabId, path)
                     }
                 }
             }
         }
+    }
+
+    /** Reports the colours under the page's edges, see [EdgeColorSampler]. Main thread only. */
+    internal fun sampleEdgeColors(view: WebView, url: String = view.url.orEmpty()) {
+        val colors = EdgeColorSampler.sample(view, url) ?: return
+        notifyThemeColors(tabId, colors.top, colors.bottom)
     }
 
     /**

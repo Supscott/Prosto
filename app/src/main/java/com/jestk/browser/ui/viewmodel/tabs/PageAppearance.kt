@@ -84,7 +84,15 @@ internal class PageAppearance(
         handleThemeColors(tabId, color, tabBottomThemeColors[tabId])
     }
 
+    /** Colours reported by a page: an edge without one (no majority colour) keeps what it shows. */
+    fun handleSampledColors(tabId: String, topColor: Int?, bottomColor: Int?) {
+        if (topColor == null && bottomColor == null) return
+        handleThemeColors(tabId, topColor ?: tabThemeColors[tabId], bottomColor)
+    }
+
     fun handleThemeColors(tabId: String, topColor: Int?, bottomColor: Int?) {
+        // Edge colours arrive after every scroll; an unchanged one is not written again.
+        val isStored = topColor != null && tabThemeColors[tabId] == topColor
         if (topColor != null) {
             tabThemeColors[tabId] = topColor
         } else {
@@ -95,8 +103,10 @@ internal class PageAppearance(
         } else if (topColor == null) {
             tabBottomThemeColors.remove(tabId)
         }
-        scope.launch(ioDispatcher) {
-            tabRepository.updateThemeColor(tabId, topColor)
+        if (!isStored) {
+            scope.launch(ioDispatcher) {
+                tabRepository.updateThemeColor(tabId, topColor)
+            }
         }
         val currentBottomColor = tabBottomThemeColors[tabId]
         updateUiState { state ->

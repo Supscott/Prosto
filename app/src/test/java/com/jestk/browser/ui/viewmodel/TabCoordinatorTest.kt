@@ -1116,6 +1116,30 @@ class TabCoordinatorTest {
         }
 
     @Test
+    fun handleSampledColors_keepsTheColorOfAnEdgeWithoutAMajority() =
+        testScope.runTest {
+            coordinator.sessionSync.restoreSession(BrowserSettings(), SearchEngine.DEFAULT_ENGINES)
+            advanceUntilIdle()
+            coordinator.opening.openNewTab("https://example.com")
+            advanceUntilIdle()
+            val activeTabId = uiState.activeTabId!!
+            val topColor = 0xFF123456.toInt()
+            val bottomColor = 0xFF654321.toInt()
+            coordinator.pageAppearance.handleSampledColors(activeTabId, topColor, bottomColor)
+
+            val newBottomColor = 0xFF998877.toInt()
+            coordinator.pageAppearance.handleSampledColors(activeTabId, null, newBottomColor)
+            advanceUntilIdle()
+            assertThat(uiState.activeTopThemeColor).isEqualTo(topColor)
+            assertThat(uiState.activeBottomThemeColor).isEqualTo(newBottomColor)
+
+            coordinator.pageAppearance.handleSampledColors(activeTabId, null, null)
+            advanceUntilIdle()
+            assertThat(uiState.activeTopThemeColor).isEqualTo(topColor)
+            assertThat(uiState.activeBottomThemeColor).isEqualTo(newBottomColor)
+        }
+
+    @Test
     fun openPopupTab_createsNewActiveTabWithSpecifiedId() =
         runTest {
             val popupTabId = "popup-tab-123"

@@ -122,11 +122,12 @@ object SnapshotEngine {
         webView: WebView,
         tabId: String,
         context: Context,
-        onVisualColorsSampled: ((topColor: Int, bottomColor: Int) -> Unit)? = null,
+        /** Posted to the main thread once Blink has drawn the pending frames. */
+        onDrawn: (() -> Unit)? = null,
         onComplete: (String?) -> Unit
     ) {
         init(context)
-        // An incognito page is never written to disk; colors are still sampled from the bitmap.
+        // An incognito page is never written to disk.
         val persist = (webView as? NestedWebView)?.isIncognito != true
         val width = webView.width
         val height = webView.height
@@ -142,14 +143,14 @@ object SnapshotEngine {
         try {
             webView.postVisualStateCallback(requestId, object : WebView.VisualStateCallback() {
                 override fun onComplete(requestId: Long) {
-                    processCanvasCapture(webView, tabId, context, onVisualColorsSampled, persist, onComplete)
+                    processCanvasCapture(webView, tabId, context, onDrawn, persist, onComplete)
                 }
             })
         } catch (e: Exception) {
             // Fallback with small delay if visual state callback throws
             Log.w(TAG, "Visual state callback failed for tab $tabId, retrying with delay", e)
             mainHandler.postDelayed({
-                processCanvasCapture(webView, tabId, context, onVisualColorsSampled, persist, onComplete)
+                processCanvasCapture(webView, tabId, context, onDrawn, persist, onComplete)
             }, 100)
         }
     }
@@ -158,11 +159,11 @@ object SnapshotEngine {
         webView: WebView,
         tabId: String,
         context: Context,
-        onVisualColorsSampled: ((topColor: Int, bottomColor: Int) -> Unit)?,
+        onDrawn: (() -> Unit)?,
         persist: Boolean,
         onComplete: (String?) -> Unit
     ) {
-        val appContext = context.applicationContext
+        if (onDrawn != null) mainHandler.post(onDrawn)
         val width = webView.width.coerceAtLeast(1)
         val height = webView.height.coerceAtLeast(1)
 
@@ -180,25 +181,6 @@ object SnapshotEngine {
             Log.w(TAG, "Failed to capture canvas for tab $tabId", e)
             onComplete(null)
             return
-        }
-
-        if (onVisualColorsSampled != null && targetWidth > 0 && targetHeight > 0) {
-            try {
-                val topY = (10 * scale).toInt().coerceIn(0, targetHeight - 1)
-                val bottomY = ((height - 10) * scale).toInt().coerceIn(0, targetHeight - 1)
-                val centerX = targetWidth / 2
-                val rawTop = thumbnailBitmap.getPixel(centerX, topY)
-                val rawBottom = thumbnailBitmap.getPixel(centerX, bottomY)
-                if (rawTop != 0) {
-                    val topColor = rawTop or (0xFF shl 24)
-                    val bottomColor = rawBottom or (0xFF shl 24)
-                    mainHandler.post {
-                        onVisualColorsSampled(topColor, bottomColor)
-                    }
-                }
-            } catch (e: Exception) {
-                Log.d(TAG, "Best-effort color sampling failed for tab $tabId", e)
-            }
         }
 
         if (!persist) {
