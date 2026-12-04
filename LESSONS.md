@@ -32,9 +32,9 @@ Non-obvious traps no test or lint rule catches yet. At most 10–12; add with `p
 - **Do:** follow the content-script rules in `AGENTS.md`, skip pages titled "Just a moment...", and rerun the CDP probe (review spec §5) against Chrome on the same phone after touching an injected script.
 - **Don't:** fake `X-Requested-With` or `window.chrome`: they are WebView-inherent (DuckDuckGo has them too).
 
-## 7. Back/forward-cache restores never call `onPageFinished`
-- **Cause:** Back restores the frozen page with `onPageStarted`, `onPageCommitVisible` and 100% progress only; snapshot, title, history and theme work hung on `onPageFinished` silently skips.
-- **Do:** treat 100% progress as a finished load (`JestkWebViewClient.onProgressComplete`, which ignores a late real `onPageFinished`). Recheck Back on the phone after lifecycle changes.
+## 7. Not every load or step reports the full set of page callbacks
+- **Cause:** a back/forward-cache restore gives `onPageStarted`, `onPageCommitVisible` and 100% progress but no `onPageFinished`; a download gives no commit or finish, and a same-document Back no `onPageStarted`. State that waits for one callback stays set (PRO-342, PRO-347, PRO-349).
+- **Do:** treat 100% progress as a finished load (`JestkWebViewClient.onProgressComplete`, which ignores a late real `onPageFinished`). For new per-load state, list every way it ends: download, stop, same-document step, error, another load. Recheck Back on the phone after lifecycle changes.
 - **Don't:** assume `onPageStarted`/`onPageFinished` come in pairs.
 
 ## 8. `doUpdateVisitedHistory` sees the previous page's title on cross-document loads

@@ -7,6 +7,9 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 — PRO-347 (orchestrator evidence): "the heading fits the pill like other titles" passed while
+  the pill shows only "Connectio"/"Connection", losing "not secure"; the test only checked the node exists.
+  → candidate: for new pill or row text, the acceptance states which words must be readable.
 - 2026-12-04 — PRO-349 returned (needs-spec): the notes saw only the snapshot hold; the same awaiting state
   carries the Home hold, so ending it on a download blanked Home, and the 204 path rested on a 300 ms progress
   timing. → step 2: list every path that sets a shared state; drop timing heuristics without a device check.

@@ -9,6 +9,13 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 — PRO-339/342/343/345/347/349/355 (the last three added mid-run by the architect's
+  messages): coders 145k (339), 277k (343), 195k Haiku (345), 565k (347), 290k + 358k redo (349, one
+  `needs-spec`), 617k/22 with a fix-up (342), 385k/33 Haiku with a fix-up (355: its test reimplemented the
+  matcher it tested). Reviews 132–203k: 349 caught the Home regression, 342 two stale-state bugs, 343 none.
+  Device 228k/41 for 6 checks; orchestrator 1200k/69 at measurement. `verify.sh --all` 2185/2185. A usage
+  limit hit mid-run: two coders stopped with TaskStop resumed later by SendMessage from their uncommitted
+  worktrees, nothing redone. `hold` refused without a charger and `wake` was enough for the run.
 - 2026-12-04 — the phone locked several times a session and the user cannot leave the OLED lit →
   `device.sh hold`/`release` (scrcpy, display off; verified on the Edge 60 fusion: ui, shot, tap,
   record), steps 1, 5 and 8 hold and queue checks instead of stopping. `wake` narrowed stay-on before
