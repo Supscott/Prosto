@@ -14,6 +14,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLog
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -129,6 +130,66 @@ class FilterListControllerTest {
         val set = restarted.load(context)!!
 
         assertThat(set.blocks("https://ads.example/a.js")).isTrue()
+    }
+
+    private fun storeOnDisk(id: String, fetchedAt: Long) {
+        listsDir.mkdirs()
+        File(listsDir, "$id.txt").writeText(list("$id.example"))
+        File(listsDir, "$id.meta").writeText("fetchedAt=$fetchedAt\n")
+    }
+
+    /** A fresh process: a new controller over the same directory, then the startup engine load. */
+    private fun restart(): FilterListController {
+        val restarted = EngineStore(NativeBackend(load = { true }, version = { "v1" }, factory = ListTextEngineFactory()))
+        return newController().also {
+            it.attach(restarted)
+            restarted.load(context)
+        }
+    }
+
+    private fun logged() = ShadowLog.getLogsForTag("FilterListController").map { it.msg }
+
+    @Test
+    fun restart_publishesTheNewestStoredFetchTime() {
+        storeOnDisk("easylist", 2_000L)
+        storeOnDisk("easyprivacy", 1_000L)
+
+        val state = restart().state.value
+
+        assertThat(state.lastUpdatedAt).isEqualTo(2_000L)
+        assertThat(state.strictReady).isFalse()
+    }
+
+    @Test
+    fun restartOnStrictWithAllListsOnDisk_isStrictReady() {
+        context.getSharedPreferences(FilterListController.PREFS, Context.MODE_PRIVATE).edit()
+            .putString("preset", ProtectionPreset.STRICT.id).commit()
+        storeOnDisk("strict-ads", 1_000L)
+        storeOnDisk("strict-privacy", 1_000L)
+
+        val state = restart().state.value
+
+        assertThat(state.preset).isEqualTo(ProtectionPreset.STRICT)
+        assertThat(state.strictReady).isTrue()
+    }
+
+    @Test
+    fun failedList_isLoggedWithItsIdAndReason() = runBlocking<Unit> {
+        bodies.remove("/easyprivacy.txt")
+
+        controller.refresh()
+
+        assertThat(logged().filter { it.startsWith("easyprivacy: ") && "HTTP 404" in it }).hasSize(1)
+        assertThat(logged().filter { it.startsWith("easylist: ") }).isEmpty()
+    }
+
+    @Test
+    fun failedRebuild_logsItsError() = runBlocking<Unit> {
+        bodies["/easylist.txt"] = list("something-else.example")
+
+        controller.refresh()
+
+        assertThat(logged()).contains("rebuild: smoke check failed")
     }
 
     @Test

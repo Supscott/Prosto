@@ -3,6 +3,7 @@ package com.jestk.browser.engine.adblock
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
+import android.util.Log
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,8 +98,14 @@ internal class FilterListController(
         store.onSwap = { set -> if (set != null) mutableState.update { it.copy(ruleCount = set.rulesCount) } }
     }
 
-    /** Called by the store when it loads the engines; remembers what is published. */
-    fun selectionForStore(): ListSelection = selection().also { publishedFingerprint = it.fingerprint }
+    /**
+     * Called by the store when it loads the engines, off the main thread: remembers what is published
+     * and restores what [state] knows only from disk (the constructor must not read it).
+     */
+    fun selectionForStore(): ListSelection {
+        publishState { it.copy(lastUpdatedAt = updater.lastFetchedAt(), strictReady = isStrictReady()) }
+        return selection().also { publishedFingerprint = it.fingerprint }
+    }
 
     /** The lists the engines should be built from now. Strict applies only once all its lists are on disk. */
     fun selection(): ListSelection {
@@ -167,6 +174,7 @@ internal class FilterListController(
             publishState { it.copy(isUpdating = true) }
             val error = withContext(dispatcher) {
                 val result = updater.update(entries, force)
+                result.failures.forEach { (id, reason) -> Log.w(TAG, "$id: $reason") }
                 val rebuildError = rebuildIfNeeded(result.changed)
                 result.failures.entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { null } ?: rebuildError
             }
@@ -189,7 +197,9 @@ internal class FilterListController(
             set?.close()
             store.purge(context, selection)
             updater.rollback(changed)
-            return if (set == null) "engines failed to build" else "smoke check failed"
+            val error = if (set == null) "engines failed to build" else "smoke check failed"
+            Log.w(TAG, "rebuild: $error")
+            return error
         }
         store.swap(set)
         updater.commit()
@@ -205,6 +215,7 @@ internal class FilterListController(
     }
 
     companion object {
+        private const val TAG = "FilterListController"
         private const val KEY_PRESET = "preset"
         const val PREFS = "adblock_lists"
         const val DEBUG_LIST_ID = "debug-fixture"
