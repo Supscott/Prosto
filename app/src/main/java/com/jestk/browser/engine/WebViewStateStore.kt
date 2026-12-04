@@ -62,7 +62,9 @@ object WebViewStateStore {
         val bundle = memory[tabId] ?: readBundle(tabId) ?: return false
         return try {
             val history = webView.restoreState(bundle)
-            history != null && history.size > 0
+            val restored = history != null && history.size > 0
+            if (restored) (webView as? NestedWebView)?.unshownRestoredUrl = webView.url
+            restored
         } catch (t: Throwable) {
             Log.w(TAG, "restoreState failed for tab $tabId", t)
             false

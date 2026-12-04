@@ -35,8 +35,23 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
     private val sslErrorUrls = mutableSetOf<String>()
     private var certificateFailureUrl: String? = null
 
-    /** Whether the current finish of [url] ends a certificate failure: there is no page to finish. */
-    protected fun isCertificateFailure(url: String): Boolean = url == certificateFailureUrl
+    /**
+     * Whether the current finish of [url] has no page to finish: it ends a certificate failure, or
+     * the load of a restored entry that another load has replaced.
+     */
+    protected fun isFinishWithoutPage(view: WebView?, url: String): Boolean =
+        url == certificateFailureUrl || isReplacedRestore(view, url)
+
+    private fun isReplacedRestore(view: WebView?, url: String): Boolean {
+        val nested = view as? NestedWebView ?: return false
+        val requested = nested.loadedUrl ?: return false
+        return url == nested.unshownRestoredUrl && url != requested
+    }
+
+    override fun onPageCommitVisible(view: WebView?, url: String?) {
+        super.onPageCommitVisible(view, url)
+        if (!url.isNullOrEmpty() && url != "about:blank") (view as? NestedWebView)?.unshownRestoredUrl = null
+    }
 
     override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
         if (request?.isForMainFrame == true) fail(request.url.toString())
@@ -63,6 +78,11 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
         super.onPageFinished(view, url)
         certificateFailureUrl = url?.takeIf { sslErrorUrls.remove(it.substringBefore('#')) }
         certificateFailureUrl?.let { failCertificate(view, it) }
+        // The restored load itself can finish without reporting a visible commit (a detached WebView).
+        val nested = view as? NestedWebView
+        if (certificateFailureUrl == null && url != null && url == nested?.unshownRestoredUrl && url == nested.loadedUrl) {
+            nested.unshownRestoredUrl = null
+        }
         if (url != null && url == failedUrl) hasFailedLoadFinished = true
     }
 

@@ -126,6 +126,45 @@ class CertificateFailureClientTest {
         assertThat(documents).isEqualTo(1)
     }
 
+    /** A recreated WebView whose tab shows [bad]: the history is restored, then [bad] replaces its load. */
+    private fun restoreThenLoadBad() {
+        val old = NestedWebView(webView.context)
+        shadowOf(old).pushEntryToHistory(page)
+        WebViewStateStore.save("restored", old)
+        assertThat(WebViewPool(webView.context).restoreSavedState("restored", webView, bad)).isFalse()
+        webView.loadUrl(bad)
+    }
+
+    @Test
+    fun theReplacedRestoreIsNotFinishedAndTheEntryStaysUnshown() {
+        restoreThenLoadBad()
+
+        client.onPageFinished(webView, page)
+        rejectCertificate(bad)
+        client.onPageFinished(webView, bad)
+
+        assertThat(finished).isEmpty()
+        assertThat(failures.single().second?.url).isEqualTo(page)
+        assertThat(webView.unshownRestoredUrl).isEqualTo(page)
+        WebViewStateStore.deleteAll()
+    }
+
+    @Test
+    fun aShownPageIsNoLongerAnUnshownRestore() {
+        restoreThenLoadBad()
+        client.onPageCommitVisible(webView, page)
+        assertThat(webView.unshownRestoredUrl).isNull()
+
+        // The restored load itself finishing, with no commit reported.
+        webView.unshownRestoredUrl = page
+        webView.loadedUrl = page
+        client.onPageFinished(webView, page)
+
+        assertThat(webView.unshownRestoredUrl).isNull()
+        assertThat(finished).containsExactly(page)
+        WebViewStateStore.deleteAll()
+    }
+
     @Test
     fun retryingTheSameAddressReportsTheFailureAgain() {
         repeat(2) {

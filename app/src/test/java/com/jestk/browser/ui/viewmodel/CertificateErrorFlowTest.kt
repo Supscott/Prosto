@@ -13,6 +13,7 @@ import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.events.PageEventHandler
@@ -154,6 +155,30 @@ class CertificateErrorFlowTest {
     }
 
     /** The refused navigation stored "no history"; Go back reads it from the WebView again. */
+    @Test
+    fun goBackLoadsAPageThatARecreatedWebViewNeverShowed() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+        val webView = webViewPool.getOrCreateWebView(tab) as NestedWebView
+        webView.unshownRestoredUrl = page
+
+        screens.dismiss(tab)
+
+        assertThat(shadowOf(webView).reloadInvocations).isEqualTo(1)
+        assertThat(webView.loadedUrl).isEqualTo(page)
+    }
+
+    @Test
+    fun goBackDoesNotReloadAPageAlreadyShown() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+        val webView = webViewPool.getOrCreateWebView(tab) as NestedWebView
+
+        screens.dismiss(tab)
+
+        assertThat(shadowOf(webView).reloadInvocations).isEqualTo(0)
+    }
+
     @Test
     fun goBackRestoresTheHistoryOfThePageUnderneath() = runTest(testDispatcher) {
         start()

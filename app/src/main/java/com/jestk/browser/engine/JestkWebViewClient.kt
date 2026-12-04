@@ -398,7 +398,7 @@ class JestkWebViewClient(
         url: String?,
     ) {
         val validUrl = url.orEmpty()
-        if (validUrl.isEmpty() || validUrl == "about:blank" || isCertificateFailure(validUrl)) return
+        if (validUrl.isEmpty() || validUrl == "about:blank" || isFinishWithoutPage(view, validUrl)) return
         PageLoadTimer.onPageFinished(tabId, validUrl)
         // Some loads (errors, downloads, cached same-document pages) never report a commit.
         onFirstVisibleFrame?.invoke(tabId)

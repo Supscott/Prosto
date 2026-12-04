@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.viewmodel.tabs
 
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.engine.adblock.canGoBackPastBlockPages
@@ -35,21 +36,26 @@ internal class CertificateErrors(
         showAddress(tabId, failedUrl, failedUrl, faviconFor(failedUrl, tab.url, tab.faviconUrl))
     }
 
-    /** Go back: the screen goes and the tab takes the address of the page underneath again. */
-    fun dismiss(tabId: String) {
+    /**
+     * Go back: the screen goes and the tab takes the address of the page underneath again.
+     * [loadPage] also loads that page when a recreated WebView holds it only as a history entry.
+     */
+    fun dismiss(tabId: String, loadPage: Boolean = true) {
         val state = ctx.getCurrentState()
         val error = state.certificateErrorsByTab[tabId] ?: return
         val page = error.pageUnderneath ?: return
         val tab = state.tabs.find { it.id == tabId }
+        val webView = ctx.webViewPool?.getWebView(tabId)
         clear(tabId)
         showAddress(
             tabId = tabId,
             url = page.url,
             title = BlockPage.displayTitle(page.title).ifEmpty { page.url },
             faviconUrl = faviconFor(page.url, error.failedUrl, tab?.faviconUrl),
-            // The refused navigation stored "no history" and no page callback follows to correct it.
-            history = ctx.webViewPool?.getWebView(tabId)?.let { HistoryButtons(it.canGoBackPastBlockPages(), it.canGoForward()) },
+            // The refused navigation stored "no history" and no page callback may follow to correct it.
+            history = webView?.let { HistoryButtons(it.canGoBackPastBlockPages(), it.canGoForward()) },
         )
+        if (loadPage) (webView as? NestedWebView)?.loadUnshownRestoredPage()
     }
 
     fun clear(tabId: String) {
@@ -64,7 +70,7 @@ internal class CertificateErrors(
     fun leaveForHistoryStep(forward: Boolean) {
         val tabId = ctx.getCurrentState().activeTabId ?: return
         val webView = ctx.webViewPool?.getWebView(tabId) ?: return
-        if (if (forward) webView.canGoForward() else webView.canGoBackPastBlockPages()) dismiss(tabId)
+        if (if (forward) webView.canGoForward() else webView.canGoBackPastBlockPages()) dismiss(tabId, loadPage = false)
     }
 
     /** A title reported under the screen belongs to the page underneath; true when it was taken. */

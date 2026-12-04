@@ -49,6 +49,20 @@ class NestedWebView @JvmOverloads constructor(
     var hasOpenerUserGesture: Boolean = false
 
     /**
+     * The current URL of a restored history that this WebView has not shown yet, null otherwise.
+     * Another load that starts first cancels the restored one, so the entry stays current with
+     * nothing painted. Main thread only.
+     */
+    var unshownRestoredUrl: String? = null
+
+    /** Loads the restored entry when it was never shown; a page already shown is left alone. */
+    fun loadUnshownRestoredPage() {
+        val url = unshownRestoredUrl ?: return
+        loadedUrl = url
+        reload()
+    }
+
+    /**
      * While true the page stays "visible" when the app leaves the screen (background playback).
      * Chromium takes page visibility from the window visibility: when the window is hidden it
      * suspends playing video natively (a JS `play()` does not bring it back) and pages such as
