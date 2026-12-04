@@ -40,6 +40,9 @@ checks; you do not fix, redesign or skip them.
   foreground: run `rtk tools/device.sh home`, report the check as `BLOCKED` and do not repeat the
   step that opened the link (opening it again brings the user's app back).
 - Never `device.sh reset` unless the brief says so. `device.sh perms reset [perm...]` only when asked.
+- Each check costs turns: run its steps as one Bash call chained with `&&`, ending with the command
+  that reads the result (`rtk tools/device.sh tapui "Tabs" && rtk tools/device.sh ui --compressed`).
+  Split a check only where the next step depends on output you must read first.
 - Evidence comes from `ui`, `visible`, `pages`, `js` (not `eval`: the worktree guard refuses it),
   `log`, `top`. Take a `shot` only for a layout check, then Read the PNG.
 - Time-based behaviour: age `shared_prefs/<name>.xml` via `adb shell run-as com.jestk.browser.debug`,
