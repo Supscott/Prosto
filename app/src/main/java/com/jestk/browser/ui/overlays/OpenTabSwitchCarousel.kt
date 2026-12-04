@@ -44,6 +44,7 @@ import com.jestk.browser.ui.theme.ProstoBorders
 import com.jestk.browser.ui.theme.ProstoBrandPrimary
 import com.jestk.browser.ui.theme.ProstoDarkText
 import com.jestk.browser.ui.theme.ProstoMutedSlate
+import com.jestk.browser.util.displayTitle
 
 /**
  * Horizontal carousel displayed directly above the search input field when the typed query
@@ -90,7 +91,7 @@ private fun OpenTabSwitchCapsule(
         stringResource(
             R.string.switch_to_tab_with_title,
             actionDesc,
-            tab.title.ifEmpty { cleanDomain },
+            displayTitle(tab.title).ifEmpty { cleanDomain },
         )
 
     Surface(
@@ -127,7 +128,7 @@ private fun OpenTabSwitchCapsule(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = tab.title.ifBlank { cleanDomain },
+                    text = displayTitle(tab.title).ifBlank { cleanDomain },
                     style = LocalProstoTypography.current.labelMd,
                     color = textColor,
                     maxLines = 1,

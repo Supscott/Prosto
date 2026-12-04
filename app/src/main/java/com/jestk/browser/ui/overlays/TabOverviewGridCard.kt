@@ -74,6 +74,7 @@ import com.jestk.browser.ui.theme.ProstoPaleBlue
 import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.navigation.IncognitoBadge
 import com.jestk.browser.ui.navigation.IncognitoRingStroke
+import com.jestk.browser.util.displayTitle
 import kotlin.math.roundToInt
 
 /**
@@ -237,7 +238,7 @@ internal fun GridTabCard(
                     } else {
                     SnapshotImage(
                         path = tab.snapshotPath,
-                        contentDescription = tab.title,
+                        contentDescription = displayTitle(tab.title),
                         alignment = Alignment.TopCenter,
                         modifier = Modifier.fillMaxSize(),
                     ) {

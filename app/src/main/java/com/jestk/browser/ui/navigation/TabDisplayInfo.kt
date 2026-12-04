@@ -13,7 +13,8 @@ import androidx.compose.ui.unit.sp
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiState
-import java.net.URI
+import com.jestk.browser.util.displayTitle
+import com.jestk.browser.util.extractDomain
 import kotlinx.coroutines.isActive
 
 internal data class TabDisplayInfo(
@@ -44,16 +45,7 @@ internal fun resolveTabDisplayInfo(
         }
     val currentUrl = if (isActive && uiState.currentUrl.isNotEmpty()) uiState.currentUrl else tab.url
     val currentDomain = if (isHome) "" else extractDomain(certificateError?.failedUrl ?: currentUrl)
-    return TabDisplayInfo(title = currentTitle, url = currentUrl, domain = currentDomain, isCertificateError = certificateError != null)
-}
-
-private fun extractDomain(url: String): String {
-    if (url.isEmpty() || url == "about:blank") return ""
-    return try {
-        URI(url).host?.removePrefix("www.") ?: url.removePrefix("https://").removePrefix("http://")
-    } catch (_: Exception) {
-        url
-    }
+    return TabDisplayInfo(title = displayTitle(currentTitle), url = currentUrl, domain = currentDomain, isCertificateError = certificateError != null)
 }
 
 /**

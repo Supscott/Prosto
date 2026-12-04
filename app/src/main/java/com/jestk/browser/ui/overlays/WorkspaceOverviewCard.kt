@@ -59,6 +59,7 @@ import com.jestk.browser.ui.theme.ProstoDarkText
 import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.ui.theme.ProstoPaleBlue
 import com.jestk.browser.ui.theme.ProstoShapes
+import com.jestk.browser.util.displayTitle
 
 /**
  * Android Recents-style workspace overview card displaying workspace header, active tab
@@ -205,7 +206,7 @@ fun WorkspaceOverviewCard(
                 } else {
                     SnapshotImage(
                         path = activeTab?.snapshotPath,
-                        contentDescription = activeTab?.title,
+                        contentDescription = activeTab?.title?.let(::displayTitle),
                         alignment = Alignment.TopCenter,
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -289,7 +290,7 @@ fun WorkspaceOverviewCard(
                     )
 
                     Text(
-                        text = activeTab.title.ifEmpty { activeTab.url },
+                        text = displayTitle(activeTab.title.ifEmpty { activeTab.url }),
                         style = typography.bodySm.copy(fontWeight = FontWeight.Medium),
                         color = if (isDark) DarkOnSurface else ProstoDarkText,
                         maxLines = 1,

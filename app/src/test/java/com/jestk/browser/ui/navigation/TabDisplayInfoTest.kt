@@ -39,10 +39,10 @@ class TabDisplayInfoTest {
     }
 
     @Test
-    fun withoutAnErrorTheTabKeepsItsTitleAndDomain() {
+    fun withoutAnErrorAnAddressTitleIsShownAsItsHost() {
         val info = resolve(state)
 
-        assertThat(info).isEqualTo(TabDisplayInfo(title = bad, url = bad, domain = "wrong.host.badssl.com"))
+        assertThat(info).isEqualTo(TabDisplayInfo(title = "wrong.host.badssl.com", url = bad, domain = "wrong.host.badssl.com"))
     }
 
     @Test

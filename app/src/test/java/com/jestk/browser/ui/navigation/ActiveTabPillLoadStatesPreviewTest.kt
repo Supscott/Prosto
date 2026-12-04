@@ -12,7 +12,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -65,6 +68,9 @@ class ActiveTabPillLoadStatesPreviewTest {
     @Test
     fun runningFillMovesDark() = runningFill(isDark = true, "dark")
 
+    @Test
+    fun runningFillMovesLightLargeFont() = runningFill(isDark = false, "light_font13", fontScale = 1.3f)
+
     private fun certificate(isDark: Boolean, fontScale: Float, fileName: String, heading: String = "Connection is not secure") {
         val bad = "https://wrong.host.badssl.com/"
         val state = state(bad).copy(certificateErrorsByTab = mapOf("a" to CertificateError(bad, pageUnderneath = null)))
@@ -76,14 +82,26 @@ class ActiveTabPillLoadStatesPreviewTest {
         composeRule.onNodeWithText("wrong.host.badssl.com", useUnmergedTree = true).assertExists()
     }
 
-    private fun runningFill(isDark: Boolean, theme: String) {
-        val waiting = state("https://slow.example/").copy(isLoading = true, loadingProgress = 0.1f, awaitingResponseTabIds = setOf("a"))
+    private fun runningFill(isDark: Boolean, theme: String, fontScale: Float = 1f) {
+        // The titles are still the typed addresses: the pill and the dock show their hosts.
+        val typed = state("https://wrong.host.badssl.com/")
+        val waiting = typed.copy(
+            tabs = typed.tabs + Tab(id = "c", title = "https://www.example.com", url = "https://www.example.com"),
+            isLoading = true,
+            loadingProgress = 0.1f,
+            awaitingResponseTabIds = setOf("a"),
+        )
         var state by mutableStateOf(waiting)
         composeRule.mainClock.autoAdvance = false
-        setDock(isDark, fontScale = 1f) { state }
+        setDock(isDark, fontScale) { state }
 
         composeRule.mainClock.advanceTimeBy(200)
         val early = capture("dock_pill_running_${theme}_1.png")
+        // The title and the domain line.
+        composeRule.onAllNodesWithText("wrong.host.badssl.com", useUnmergedTree = true).assertCountEquals(2)
+        composeRule.onNodeWithText("W", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("E", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithContentDescription("example.com", useUnmergedTree = true).assertExists()
         composeRule.mainClock.advanceTimeBy(500)
         val later = capture("dock_pill_running_${theme}_2.png")
         assertThat(pixels(later)).isNotEqualTo(pixels(early))

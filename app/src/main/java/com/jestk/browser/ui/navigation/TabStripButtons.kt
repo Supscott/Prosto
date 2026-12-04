@@ -51,6 +51,7 @@ import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.ProstoMutedSlate
+import com.jestk.browser.util.displayTitle
 
 /**
  * Circular inactive tab button with favicon or site initial glyph.
@@ -99,7 +100,7 @@ fun InactiveTabButton(
     }
     val crossAlpha = if (isRemovePending) 1f else ((removeProgress - 0.15f) / 0.70f).coerceIn(0f, 1f)
     // TalkBack and tools/device.sh tapui find the tab by this label; the favicon has none.
-    val label = if (tab.isHomeTab) stringResource(R.string.tab_home_title) else tab.title.ifBlank { tab.url }
+    val label = if (tab.isHomeTab) stringResource(R.string.tab_home_title) else displayTitle(tab.title.ifBlank { tab.url })
 
     // The badge sits outside the circular clip so its corner is not cut off.
     Box(modifier = modifier.size(38.dp)) {
@@ -163,7 +164,7 @@ fun InactiveTabButton(
                             darkIconBackdrop = DarkOnSurface.copy(alpha = 1f - fade).takeIf { isDark && fade < 1f },
                             placeholder = {
                                 val initial =
-                                    tab.title
+                                    displayTitle(tab.title)
                                         .trim()
                                         .firstOrNull()
                                         ?.uppercaseChar()
@@ -180,7 +181,7 @@ fun InactiveTabButton(
                                 } else {
                                     Icon(
                                         imageVector = Icons.Default.Language,
-                                        contentDescription = tab.title,
+                                        contentDescription = displayTitle(tab.title),
                                         tint = normalTint,
                                         modifier = Modifier.size(18.dp),
                                     )

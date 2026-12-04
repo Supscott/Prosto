@@ -6,6 +6,7 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.util.UrlSecurityUtils
+import com.jestk.browser.util.displayTitle
 
 /**
  * The title shown for [tab]. Home and not-yet-loaded tabs store an empty title; their labels come
@@ -15,7 +16,7 @@ import com.jestk.browser.util.UrlSecurityUtils
 fun tabDisplayTitle(tab: Tab): String =
     when {
         tab.isHomeTab -> stringResource(R.string.tab_home_title)
-        tab.title.isNotBlank() -> tab.title
+        tab.title.isNotBlank() -> displayTitle(tab.title)
         else -> UrlSecurityUtils.extractHost(tab.url).removePrefix("www.").ifBlank { stringResource(R.string.action_new_tab) }
     }
 

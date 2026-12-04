@@ -54,6 +54,7 @@ import com.jestk.browser.ui.theme.ProstoCanvasFloor
 import com.jestk.browser.ui.theme.ProstoDarkText
 import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.ui.theme.ProstoShapes
+import com.jestk.browser.util.displayTitle
 import kotlin.math.roundToInt
 
 /**
@@ -191,7 +192,7 @@ private fun TabDragGhost(
                 } else {
                     SnapshotImage(
                         path = tab.snapshotPath,
-                        contentDescription = tab.title,
+                        contentDescription = displayTitle(tab.title),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         Icon(
