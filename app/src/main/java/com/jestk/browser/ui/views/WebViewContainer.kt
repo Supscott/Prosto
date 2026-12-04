@@ -308,22 +308,11 @@ fun WebViewContainer(
                     }
 
                     // Hidden tabs are paused like DuckDuckGo's onTabHidden(); the shown tab resumes.
-                    for (i in 0 until tabsContainer.childCount) {
-                        val child = tabsContainer.getChildAt(i)
-                        if (child === targetWebView) {
-                            val childVis = if (isHome) View.INVISIBLE else View.VISIBLE
-                            if (child.visibility == View.GONE) {
-                                targetWebView.safeResume()
-                            }
-                            if (child.visibility != childVis) {
-                                child.visibility = childVis
-                            }
-                            child.bringToFront()
-                        } else if (child.visibility != View.GONE) {
-                            child.visibility = View.GONE
-                            (child as? WebView)?.safePause()
-                        }
-                    }
+                    showOnlyTabView(
+                        tabsContainer, targetWebView, isHome,
+                        pause = { (it as? WebView)?.safePause() },
+                        resume = { (it as? WebView)?.safeResume() },
+                    )
 
                     val pooledWebViews = uiState.tabs.mapNotNull { webViewPool.getWebView(it.id) }.toSet()
                     for (i in tabsContainer.childCount - 1 downTo 0) {
@@ -367,21 +356,5 @@ fun WebViewContainer(
                 ) {}
             }
         }
-    }
-}
-
-private fun WebView.safePause() {
-    try {
-        onPause()
-    } catch (t: Throwable) {
-        android.util.Log.w("WebViewContainer", "Failed to pause WebView", t)
-    }
-}
-
-private fun WebView.safeResume() {
-    try {
-        onResume()
-    } catch (t: Exception) {
-        android.util.Log.w("WebViewContainer", "Failed to resume WebView", t)
     }
 }
