@@ -18,11 +18,13 @@ bundled copy alone.
 Usage:
     python3 tools/update_filterlists.py            # download, update sha256, refresh assets
     python3 tools/update_filterlists.py --offline  # no download: refresh assets and sha256 from tools/filterlists
-    python3 tools/update_filterlists.py --check    # offline: assets match tools/filterlists and sha256
+    python3 tools/update_filterlists.py --check    # offline: assets match tools/filterlists and sha256,
+                                                   # no list is over half of the app's per-list cap
 """
 
 import hashlib
 import json
+import math
 import re
 import shutil
 import sys
@@ -35,6 +37,7 @@ LISTS_DIR = ROOT / "tools" / "filterlists"
 MANIFEST = LISTS_DIR / "lists.json"
 ASSETS = ROOT / "app" / "src" / "main" / "assets" / "filters"
 CATALOG = ROOT / "app" / "src" / "main" / "assets" / "adblock" / "lists.json"
+UPDATER = ROOT / "app/src/main/java/com/jestk/browser/engine/adblock/FilterListUpdater.kt"
 
 TRUE_FLAGS = {"env_chromium", "env_mobile", "ext_ublock"}
 KNOWN_FLAGS = TRUE_FLAGS | {
@@ -137,9 +140,19 @@ def update(offline: bool = False) -> int:
     return 0
 
 
+def app_size_cap() -> int:
+    """The runtime updater's per-list cap, read from its `const val MAX_BYTES = a * b * c`."""
+    match = re.search(r"const val MAX_BYTES = (\d+(?: \* \d+)*)\s*$", UPDATER.read_text(encoding="utf-8"), re.M)
+    if not match:
+        raise ValueError(f"MAX_BYTES not found in {UPDATER.relative_to(ROOT)}")
+    return math.prod(int(factor) for factor in match.group(1).split("*"))
+
+
 def check() -> int:
     errors = []
     expected_assets = set()
+    # Half the cap: the app also caps the raw download, which is larger than the stored text.
+    size_limit = app_size_cap() // 2
     for entry in load_manifest():
         source = LISTS_DIR / f"{entry['id']}.txt"
         if not source.exists():
@@ -147,6 +160,11 @@ def check() -> int:
             continue
         if sha256(source) != entry.get("sha256"):
             errors.append(f"{source.name}: sha256 differs from lists.json")
+        if source.stat().st_size > size_limit:
+            errors.append(
+                f"{source.name}: {source.stat().st_size} bytes, over half of the app's per-list cap "
+                f"({size_limit}); raise MAX_BYTES in {UPDATER.name}"
+            )
         if not entry.get("local") and not entry["url"].startswith("https://"):
             errors.append(f"{entry['id']}: url is not HTTPS")
         for target in asset_paths(entry):

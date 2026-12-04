@@ -104,6 +104,19 @@ class FilterListUpdaterTest {
     }
 
     @Test
+    fun eighteenMegabyteList_fitsTheDefaultCap() {
+        val rule = "||ads.example^\n"
+        val big = list + rule.repeat(18_000_000 / rule.length + 1)
+        server.enqueue(MockResponse().setBody(big))
+
+        val result = updater().update(listOf(entry()))
+
+        assertThat(result.failures).isEmpty()
+        assertThat(result.changed).containsExactly("easylist")
+        assertThat(File(dir, "easylist.txt").length()).isAtLeast(18_000_000L)
+    }
+
+    @Test
     fun httpUrl_isRejectedWhenHttpsIsRequired() {
         val result = updater(requireHttps = true).update(listOf(entry()))
 

@@ -200,7 +200,8 @@ internal class FilterListUpdater(
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }.take(DIGEST_LENGTH)
 
     companion object {
-        const val MAX_BYTES = 10 * 1024 * 1024
+        // tools/update_filterlists.py --check reads this and fails when a stored list passes half of it.
+        const val MAX_BYTES = 32 * 1024 * 1024
         private const val USER_AGENT = "Prosto/filter-list-updater"
         private const val NOT_MODIFIED = 304
         private const val META_SUFFIX = ".meta"
