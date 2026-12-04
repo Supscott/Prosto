@@ -22,8 +22,11 @@ data class PageUnderneath(val url: String, val title: String)
 abstract class LoadFailureWebViewClient : WebViewClient() {
     var onLoadFailureChanged: ((failedUrl: String?) -> Unit)? = null
 
-    /** The main frame's certificate was rejected; [PageUnderneath] is null when nothing is committed. */
-    var onCertificateError: ((failedUrl: String, pageUnderneath: PageUnderneath?) -> Unit)? = null
+    /**
+     * The main frame's certificate was rejected; [PageUnderneath] is null when nothing is committed,
+     * [FailedBackStep] unless the refused navigation was a Back step.
+     */
+    var onCertificateError: ((failedUrl: String, pageUnderneath: PageUnderneath?, backStep: FailedBackStep?) -> Unit)? = null
 
     /** A new document started loading. A same-document history update does not come here. */
     var onDocumentStarted: (() -> Unit)? = null
@@ -67,6 +70,7 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
         super.onPageStarted(view, url, favicon)
         sslErrorUrls.clear()
         certificateFailureUrl = null
+        (view as? NestedWebView)?.startedBackStep = null
         if (!url.isNullOrEmpty() && url != "about:blank") onDocumentStarted?.invoke()
         if (hasFailedLoadFinished) {
             hasFailedLoadFinished = false
@@ -92,12 +96,13 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
         val page = view?.copyBackForwardList()?.currentItem
             ?.takeIf { !it.url.isNullOrBlank() && it.url != "about:blank" }
             ?.let { PageUnderneath(it.url, it.title.orEmpty()) }
-        (view as? NestedWebView)?.let {
+        val nested = view as? NestedWebView
+        nested?.let {
             // What the WebView holds; the failed URL on a blank one, so it is not loaded again and again.
             it.loadedUrl = page?.url ?: url
             it.hasOpenerUserGesture = false
         }
-        onCertificateError?.invoke(url, page)
+        onCertificateError?.invoke(url, page, nested?.takeFailedBackStep(url))
     }
 
     private fun fail(url: String) {

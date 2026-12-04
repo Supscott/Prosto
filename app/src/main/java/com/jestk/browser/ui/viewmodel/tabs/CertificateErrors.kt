@@ -1,10 +1,12 @@
 package com.jestk.browser.ui.viewmodel.tabs
 
+import com.jestk.browser.engine.FailedBackStep
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.engine.adblock.canGoBackPastBlockPages
+import com.jestk.browser.engine.stepBack
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CertificateError
 import com.jestk.browser.ui.viewmodel.isSameDomain
@@ -23,11 +25,15 @@ internal class CertificateErrors(
      * The tab takes the failed address; the WebView keeps the page underneath. A tab that is not in
      * the state yet keeps the failure for [showAfterPublish].
      */
-    fun show(tabId: String, failedUrl: String, pageUnderneath: PageUnderneath?) {
+    fun show(tabId: String, failedUrl: String, pageUnderneath: PageUnderneath?, failedBackStep: FailedBackStep? = null) {
         val state = ctx.getCurrentState()
         val tab = state.tabs.find { it.id == tabId } ?: state.allTabs.find { it.id == tabId }
+        // Try again fails under the screen that is already up: it stays the one a Back step opened.
+        val backStep = failedBackStep
+            ?: state.certificateErrorsByTab[tabId]?.takeIf { it.failedUrl == failedUrl }?.failedBackStep
+        val error = CertificateError(failedUrl, pageUnderneath, backStep)
         if (tab == null) {
-            ctx.unpublishedCertificateErrors[tabId] = CertificateError(failedUrl, pageUnderneath)
+            ctx.unpublishedCertificateErrors[tabId] = error
             return
         }
         ctx.tabLoadingProgress[tabId] = 100
@@ -35,7 +41,7 @@ internal class CertificateErrors(
         ctx.webViewPool?.markFirstPaint(tabId)
         ctx.updateUiState {
             it.copy(
-                certificateErrorsByTab = it.certificateErrorsByTab + (tabId to CertificateError(failedUrl, pageUnderneath)),
+                certificateErrorsByTab = it.certificateErrorsByTab + (tabId to error),
                 awaitingFirstPaintTabIds = it.awaitingFirstPaintTabIds - tabId,
                 homeHoldTabId = it.homeHoldTabId?.takeIf { held -> held != tabId },
             )
@@ -52,7 +58,7 @@ internal class CertificateErrors(
         val error = ctx.unpublishedCertificateErrors.remove(tabId)
             ?: ctx.getCurrentState().certificateErrorsByTab[tabId]
             ?: return
-        show(tabId, error.failedUrl, error.pageUnderneath)
+        show(tabId, error.failedUrl, error.pageUnderneath, error.failedBackStep)
     }
 
     /**
@@ -75,6 +81,16 @@ internal class CertificateErrors(
             history = webView?.let { HistoryButtons(it.canGoBackPastBlockPages(), it.canGoForward()) },
         )
         if (loadPage) (webView as? NestedWebView)?.loadUnshownRestoredPage()
+    }
+
+    /**
+     * Back on a screen that a Back step opened: the screen goes and the tab steps past the failed
+     * entry to the one at [toIndex] of its history, without loading the page underneath.
+     */
+    fun skipFailedEntry(tabId: String, toIndex: Int) {
+        val webView = ctx.webViewPool?.getWebView(tabId)
+        dismiss(tabId, loadPage = false)
+        webView?.stepBack(toIndex - webView.copyBackForwardList().currentIndex)
     }
 
     fun clear(tabId: String) {

@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.engine.FailedBackStep
 import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
@@ -28,6 +29,8 @@ class ResolveBackPressTest {
 
     private val overPage = mapOf("a" to CertificateError("https://bad.example", PageUnderneath("https://example.com", "")))
     private val onBlank = mapOf("a" to CertificateError("https://bad.example", pageUnderneath = null))
+    private val backWithEarlier = mapOf("a" to overPage.getValue("a").copy(failedBackStep = FailedBackStep(pastIndex = 0)))
+    private val backToOldest = mapOf("a" to overPage.getValue("a").copy(failedBackStep = FailedBackStep(pastIndex = null)))
 
     private val cases = listOf(
         Case(
@@ -159,6 +162,36 @@ class ResolveBackPressTest {
             "certificate error without a page in an external app tab returns there",
             onWebsite.copy(certificateErrorsByTab = onBlank, externalAppTabIds = setOf("a")),
             BackAction.ReturnToCallerApp("a"),
+        ),
+        Case(
+            "certificate error reached by Back skips the failed entry",
+            onWebsite.copy(certificateErrorsByTab = backWithEarlier, tabs = twoTabs, externalAppTabIds = setOf("a")),
+            BackAction.SkipFailedBackEntry("a", toIndex = 0),
+        ),
+        Case(
+            "overlays close before a certificate error reached by Back",
+            onWebsite.copy(certificateErrorsByTab = backWithEarlier, isMenuExpanded = true),
+            BackAction.CollapseMenu,
+        ),
+        Case(
+            "Back reached the oldest entry: return to the caller app",
+            onWebsite.copy(certificateErrorsByTab = backToOldest, canGoBack = true, externalAppTabIds = setOf("a")),
+            BackAction.ReturnToCallerApp("a"),
+        ),
+        Case(
+            "Back reached the oldest entry: close the tab",
+            onWebsite.copy(certificateErrorsByTab = backToOldest, canGoBack = true, tabs = twoTabs),
+            BackAction.CloseTab("a"),
+        ),
+        Case(
+            "Back reached the oldest entry: reset the only tab to Home",
+            onWebsite.copy(certificateErrorsByTab = backToOldest, canGoBack = true),
+            BackAction.ResetToHome("a"),
+        ),
+        Case(
+            "Back reached the oldest entry: the only blank tab exits",
+            onWebsite.copy(certificateErrorsByTab = backToOldest, currentUrl = "about:blank"),
+            BackAction.ExitApp,
         ),
         Case(
             "another tab's certificate error changes nothing",

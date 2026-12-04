@@ -55,6 +55,9 @@ class NestedWebView @JvmOverloads constructor(
      */
     var unshownRestoredUrl: String? = null
 
+    /** The Back step under way, see [stepBack]. Main thread only. */
+    internal var startedBackStep: StartedBackStep? = null
+
     /** Loads the restored entry when it was never shown; a page already shown is left alone. */
     fun loadUnshownRestoredPage() {
         val url = unshownRestoredUrl ?: return
@@ -97,12 +100,14 @@ class NestedWebView @JvmOverloads constructor(
 
     override fun loadUrl(url: String) {
         loadedUrl = url
+        startedBackStep = null
         PageLoadTimer.onLoadRequested(tag as? String, url)
         super.loadUrl(url)
     }
 
     override fun loadUrl(url: String, additionalHttpHeaders: Map<String, String>) {
         loadedUrl = url
+        startedBackStep = null
         PageLoadTimer.onLoadRequested(tag as? String, url)
         super.loadUrl(url, additionalHttpHeaders)
     }

@@ -1,6 +1,7 @@
 package com.jestk.browser.engine.adblock
 
 import android.webkit.WebView
+import com.jestk.browser.engine.stepBack
 
 /**
  * A block page is a real WebView history entry, and WebView cannot delete entries. Instead Back
@@ -28,5 +29,5 @@ internal fun WebView.canGoBackPastBlockPages(): Boolean = backSteps() != null
 
 /** Like [WebView.goBack], but stepping over block page entries. Main thread only. */
 internal fun WebView.goBackPastBlockPages() {
-    backSteps()?.let { goBackOrForward(it) }
+    backSteps()?.let { stepBack(it) }
 }

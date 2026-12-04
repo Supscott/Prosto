@@ -21,6 +21,7 @@ import java.util.Date
 @RunWith(RobolectricTestRunner::class)
 class CertificateFailureClientTest {
     private val failures = mutableListOf<Pair<String, PageUnderneath?>>()
+    private val backSteps = mutableListOf<FailedBackStep?>()
     private val loadFailures = mutableListOf<String?>()
     private val finished = mutableListOf<String>()
     private val client = JestkWebViewClient(
@@ -31,7 +32,10 @@ class CertificateFailureClientTest {
         onNavigationStateChanged = { _, _, _ -> },
         onSnapshotReady = { _, _ -> },
     ).apply {
-        onCertificateError = { url, page -> failures.add(url to page) }
+        onCertificateError = { url, page, backStep ->
+            failures.add(url to page)
+            backSteps.add(backStep)
+        }
         onLoadFailureChanged = { loadFailures.add(it) }
     }
     private lateinit var webView: NestedWebView
@@ -52,6 +56,53 @@ class CertificateFailureClientTest {
             Shadow.newInstanceOf(SslErrorHandler::class.java),
             SslError(SslError.SSL_UNTRUSTED, certificate, url),
         )
+    }
+
+    /**
+     * History [entries] and [page], then a Back step to the last of [entries] that is refused: the
+     * shadow moves at once, a real WebView stays on the entry it started from.
+     */
+    private fun refusedBackStep(vararg entries: String, before: () -> Unit = {}) {
+        (entries.toList() + page).forEach { shadowOf(webView).pushEntryToHistory(it) }
+        webView.stepBack(-1)
+        webView.goForward()
+        before()
+        rejectCertificate(bad)
+        client.onPageFinished(webView, bad)
+    }
+
+    @Test
+    fun refusedBackStepNamesTheEntryBeforeTheFailedOne() {
+        refusedBackStep("https://first.example/", bad)
+
+        assertThat(backSteps).containsExactly(FailedBackStep(pastIndex = 0))
+    }
+
+    @Test
+    fun refusedBackStepToTheOldestEntryHasNothingBeforeIt() {
+        refusedBackStep(bad)
+
+        assertThat(backSteps).containsExactly(FailedBackStep(pastIndex = null))
+    }
+
+    /** A link or a typed address can lead to the very URL of the previous entry. */
+    @Test
+    fun forwardLoadOfThePreviousEntrysUrlIsNotABackStep() {
+        shadowOf(webView).pushEntryToHistory(bad)
+        shadowOf(webView).pushEntryToHistory(page)
+
+        rejectCertificate(bad)
+        client.onPageFinished(webView, bad)
+
+        assertThat(backSteps).containsExactly(null)
+    }
+
+    @Test
+    fun anotherLoadOrANewDocumentEndsTheBackStep() {
+        refusedBackStep(bad, before = { webView.loadUrl(bad) })
+        refusedBackStep(bad, before = { client.onPageStarted(webView, page, null) })
+
+        assertThat(backSteps).containsExactly(null, null)
     }
 
     @Test

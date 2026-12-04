@@ -66,6 +66,8 @@ internal class BackPressHandler(
                 )
             }
             is BackAction.DismissCertificateError -> tabCoordinator.pageEvents.certificateErrors.dismiss(action.tabId)
+            is BackAction.SkipFailedBackEntry ->
+                tabCoordinator.pageEvents.certificateErrors.skipFailedEntry(action.tabId, action.toIndex)
             BackAction.GoBack -> emitNavigation(NavigationCommand.GoBack)
             is BackAction.ReturnToCallerApp -> {
                 tabCoordinator.closing.closeTab(action.tabId)

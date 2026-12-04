@@ -16,6 +16,9 @@ import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.engine.adblock.goBackPastBlockPages
+import com.jestk.browser.engine.takeFailedBackStep
+import com.jestk.browser.ui.viewmodel.events.BackPressHandler
 import com.jestk.browser.ui.viewmodel.events.PageEventHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -210,19 +213,21 @@ class CertificateErrorFlowTest {
     }
 
     /** The events the WebView and the toolbar send, through the handler that routes them. */
+    private fun TestScope.searchCoordinator() = SearchCoordinator(
+        historyRepository = historyRepo,
+        searchEngineRepository = null,
+        settingsRepository = SettingsRepositoryImpl(db.settingDao(), testDispatcher),
+        getCurrentState = { uiState },
+        updateUiState = { transform -> uiState = transform(uiState) },
+        onSelectTab = {},
+        onOpenNewTab = {},
+        scope = this,
+        ioDispatcher = testDispatcher,
+    )
+
     private fun TestScope.handler() = PageEventHandler(
         tabCoordinator = coordinator,
-        searchCoordinator = SearchCoordinator(
-            historyRepository = historyRepo,
-            searchEngineRepository = null,
-            settingsRepository = SettingsRepositoryImpl(db.settingDao(), testDispatcher),
-            getCurrentState = { uiState },
-            updateUiState = { transform -> uiState = transform(uiState) },
-            onSelectTab = {},
-            onOpenNewTab = {},
-            scope = this,
-            ioDispatcher = testDispatcher,
-        ),
+        searchCoordinator = searchCoordinator(),
         updateUiState = { transform -> uiState = transform(uiState) },
         emitNavigation = {},
         loadUrl = {},
@@ -299,6 +304,36 @@ class CertificateErrorFlowTest {
         handler().handle(BrowserUiEvent.GoForward)
 
         assertThat(uiState.certificateErrorsByTab).containsKey(tab)
+    }
+
+    /** History [C, bad, page]; Back from the page is refused, then Back on the screen goes to C. */
+    @Test
+    fun backOnAScreenOpenedByBackSkipsTheFailedEntry() = runTest(testDispatcher) {
+        start()
+        val first = "https://first.example/"
+        val tab = openTab(page)
+        val webView = webViewPool.getOrCreateWebView(tab, ApplicationProvider.getApplicationContext()) as NestedWebView
+        listOf(first, bad, page).forEach { shadowOf(webView).pushEntryToHistory(it) }
+        val handler = handler()
+
+        webView.goBackPastBlockPages()
+        webView.goForward() // a refused step leaves a real WebView on the page; the shadow has moved
+        handler.handle(OnCertificateError(tab, bad, underneath, webView.takeFailedBackStep(bad)))
+        advanceUntilIdle()
+        // Try again fails under the same screen, as a forward load.
+        handler.handle(OnCertificateError(tab, bad, underneath))
+        BackPressHandler(coordinator, searchCoordinator(), tabRepo, { uiState }, { uiState = it(uiState) }, {}, this, testDispatcher, {})
+            .handle()
+
+        assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)
+        assertThat(webView.url).isEqualTo(first)
+
+        handler.handle(OnDocumentStarted(tab))
+        handler.handle(BrowserUiEvent.OnPageStarted(tab, first))
+        handler.handle(BrowserUiEvent.OnPageFinished(tab, first, "First"))
+        advanceUntilIdle()
+        assertThat(uiState.currentUrl).isEqualTo(first)
+        assertThat(uiState.pageTitle).isEqualTo("First")
     }
 
     @Test
