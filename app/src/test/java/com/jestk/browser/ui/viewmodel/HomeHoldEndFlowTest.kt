@@ -1,6 +1,8 @@
 package com.jestk.browser.ui.viewmodel
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.webkit.WebView
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.core.app.ApplicationProvider
@@ -13,7 +15,10 @@ import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.NestedWebView
+import com.jestk.browser.engine.PopupGateHooks
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.ui.views.WebViewClientDeps
 import com.jestk.browser.ui.views.bindWebViewClients
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +36,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.ConcurrentHashMap
 
 /** What ends the Home hold besides a frame, and what a reset to Home leaves behind (PRO-378). */
@@ -49,6 +55,7 @@ class HomeHoldEndFlowTest {
     private lateinit var webViewPool: WebViewPool
     private lateinit var coordinator: TabCoordinator
     private var uiState = BrowserUiState()
+    private val publishedPopups = mutableListOf<String>()
 
     private val url = "https://slow.example/"
     private val top = 0xFF112233.toInt()
@@ -187,6 +194,7 @@ class HomeHoldEndFlowTest {
                 when (event) {
                     is BrowserUiEvent.OnPageStarted -> events.handlePageStarted(event.tabId, event.url)
                     is BrowserUiEvent.OnPageFinished -> events.handlePageFinished(event.tabId, event.url, event.title)
+                    is BrowserUiEvent.OpenPopupTab -> publishedPopups += event.tabId
                     else -> Unit
                 }
             },
@@ -228,6 +236,24 @@ class HomeHoldEndFlowTest {
 
         assertThat(uiState.currentUrl).isEqualTo("https://other.example/")
         assertThat(webViewPool.awaitingFirstPaintTabIds.value).contains(tab)
+    }
+
+    @Test
+    fun aPopupStillPendingWhenItsOpenerIsDroppedIsPublished() = runTest(testDispatcher) {
+        WindowTransportHandler.gate = WindowTransportHandler.newGate()
+        val tab = submitFromHome()
+        val opener = boundWebView(tab)
+        val transport = opener.WebViewTransport()
+        val message = Handler(Looper.getMainLooper()).obtainMessage().also { it.obj = transport }
+        assertThat(opener.webChromeClient!!.onCreateWindow(opener, false, true, message)).isTrue()
+        val popup = transport.webView as NestedWebView
+        assertThat(publishedPopups).isEmpty()
+
+        events.resetToHome(tab)
+        PopupGateHooks.onUrl(popup, "https://shop.other.example/")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertThat(publishedPopups).containsExactly(popup.tag)
     }
 
     @Test

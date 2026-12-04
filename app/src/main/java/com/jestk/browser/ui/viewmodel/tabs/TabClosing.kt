@@ -258,6 +258,7 @@ internal class TabClosing(
         val closedTabIds = getCurrentState().let { state -> (state.allTabs + state.tabs).map { it.id }.toSet() }
         closedTabIds.forEach { ctx.endTabLoad(it) }
         tabThemeColors.clear()
+        ctx.tabBottomThemeColors.clear()
         tabLoadingProgress.clear()
         dismissedExternalAppDomains.clear()
         pendingExternalAppPrompts.clear()

@@ -144,7 +144,8 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
                 openerWorkspaceId = openerWorkspaceId,
                 isUserGesture = isUserGesture,
                 isAdBlockerEnabled = { deps.uiState().settings.isAdBlockerEnabled },
-                onPopupOpened = { onEvent(BrowserUiEvent.OpenPopupTab(it)) },
+                // The popup is a tab of its own: unpublished, its hidden WebView would never be released.
+                onPopupOpened = { deps.onEvent(BrowserUiEvent.OpenPopupTab(it)) },
             )
         },
         onCloseWindowRequest = { id -> onEvent(BrowserUiEvent.CloseTab(id)) },
