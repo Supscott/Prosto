@@ -80,8 +80,11 @@ object WindowTransportHandler {
      */
     fun isPopupPending(tabId: String): Boolean = gate.holdsWebView(tabId)
 
-    /** The revealed popup [tabId] has its tab, was closed, or will never get one. */
-    fun releasePopup(tabId: String) = gate.release(tabId)
+    /**
+     * The popup [tabId] has its tab, was closed, or will never get one. A popup closed before its
+     * decision is forgotten too, so the timeout does not reveal it later.
+     */
+    fun releasePopup(tabId: String) = gate.forget(tabId)
 
     fun handleCreateWindow(
         resultMsg: Message?,

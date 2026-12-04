@@ -186,6 +186,8 @@ internal class TabOpening(
     fun openPopupTab(tabId: String) {
         scope.launch(ioDispatcher) {
             tabOperationMutex.withLock {
+                // The page can close its popup (window.close()) before this runs: there is no tab to make.
+                if (webViewPool?.getWebView(tabId) == null) return@withLock
                 val activeWorkspaceId = getCurrentState().activeWorkspaceId
                 // The popup WebView already exists; its profile says whether the opener was incognito.
                 val incognito = IncognitoProfile.isIncognito(webViewPool?.getProfileForTab(tabId))

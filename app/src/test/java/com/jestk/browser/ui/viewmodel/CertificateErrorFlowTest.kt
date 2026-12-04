@@ -343,6 +343,12 @@ class CertificateErrorFlowTest {
         handle(OnCertificateError(tabId, bad, null))
     }
 
+    /** Publishes the tab of a popup, which has its WebView by then: a closed popup gets no tab. */
+    private fun publishPopup(tabId: String) {
+        webViewPool.getOrCreateWebView(tabId, ApplicationProvider.getApplicationContext())
+        coordinator.opening.openPopupTab(tabId)
+    }
+
     private suspend fun TestScope.assertPopupShowsTheFailure(popup: String) {
         assertThat(uiState.activeTabId).isEqualTo(popup)
         assertThat(uiState.shownCertificateError?.failedUrl).isEqualTo(bad)
@@ -359,7 +365,7 @@ class CertificateErrorFlowTest {
         openTab(page)
 
         handler().failPopup("popup")
-        coordinator.opening.openPopupTab("popup")
+        publishPopup("popup")
         advanceUntilIdle()
 
         assertPopupShowsTheFailure("popup")
@@ -374,7 +380,7 @@ class CertificateErrorFlowTest {
         uiState = uiState.copy(tabs = uiState.tabs + listed)
 
         handler().failPopup("popup")
-        coordinator.opening.openPopupTab("popup")
+        publishPopup("popup")
         advanceUntilIdle()
 
         assertPopupShowsTheFailure("popup")
@@ -386,14 +392,14 @@ class CertificateErrorFlowTest {
         val tab = openTab(page)
 
         handler().failPopup("popup")
-        coordinator.opening.openPopupTab("other-popup")
+        publishPopup("other-popup")
         advanceUntilIdle()
         assertThat(uiState.certificateErrorsByTab).isEmpty()
         assertThat(uiState.currentUrl).isEmpty()
         assertThat(uiState.tabs.first { it.id == tab }.url).isEqualTo(page)
 
         coordinator.closing.closeTab("popup")
-        coordinator.opening.openPopupTab("popup")
+        publishPopup("popup")
         advanceUntilIdle()
         assertThat(uiState.certificateErrorsByTab).isEmpty()
     }
@@ -404,13 +410,13 @@ class CertificateErrorFlowTest {
         handler().failPopup("closed")
         coordinator.closing.closeAllTabs()
         advanceUntilIdle()
-        coordinator.opening.openPopupTab("closed")
+        publishPopup("closed")
         advanceUntilIdle()
         assertThat(uiState.certificateErrorsByTab).isEmpty()
 
         handler().failPopup("moved-on")
         handler().handle(OnDocumentStarted("moved-on"))
-        coordinator.opening.openPopupTab("moved-on")
+        publishPopup("moved-on")
         advanceUntilIdle()
         assertThat(uiState.certificateErrorsByTab).isEmpty()
     }

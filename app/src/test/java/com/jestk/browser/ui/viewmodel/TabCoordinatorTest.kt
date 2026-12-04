@@ -1143,6 +1143,7 @@ class TabCoordinatorTest {
     fun openPopupTab_createsNewActiveTabWithSpecifiedId() =
         runTest {
             val popupTabId = "popup-tab-123"
+            webViewPool.getOrCreateWebView(popupTabId)
             coordinator.opening.openPopupTab(popupTabId)
             advanceUntilIdle()
 

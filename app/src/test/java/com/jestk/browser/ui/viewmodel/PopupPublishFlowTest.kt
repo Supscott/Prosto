@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.viewmodel
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.webkit.WebView
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.core.app.ApplicationProvider
@@ -17,6 +18,7 @@ import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.IncognitoProfile
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
+import com.jestk.browser.engine.adblock.PopupGate
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -208,6 +210,51 @@ class PopupPublishFlowTest {
         assertThat(uiState.activeTabId).isEqualTo(popup)
         assertThat(uiState.currentUrl).isEmpty()
         assertThat(uiState.activeTab?.url).isEmpty()
+        assertThat(uiState.isLoading).isFalse()
+    }
+
+    @Test
+    fun popupWhoseIconArrivedBeforeItsTabTakesItFromTheDomainCache() = runTest(testDispatcher) {
+        revealedPopup(progress = 100, documentTitle = title)
+        val icon = FaviconManager.cacheFaviconForDomain(target, Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888), context)
+        assertThat(icon).isNotNull()
+
+        publish()
+
+        assertThat(uiState.activeTab?.faviconUrl).isEqualTo(icon)
+        assertThat(tabRepo.getTabById(popup)?.faviconUrl).isEqualTo(icon)
+    }
+
+    @Test
+    fun popupClosedAfterItsRevealGetsNoTab() = runTest(testDispatcher) {
+        revealedPopup()
+        coordinator.opening.openPopupTab(popup)
+
+        coordinator.closing.closeTab(popup)
+        advanceUntilIdle()
+
+        assertThat(uiState.activeTabId).isNotEqualTo(popup)
+        assertThat(uiState.tabs.map { it.id }).doesNotContain(popup)
+        assertThat(tabRepo.getTabById(popup)).isNull()
+        assertThat(WindowTransportHandler.isPopupPending(popup)).isFalse()
+    }
+
+    @Test
+    fun popupClosedWhilePendingIsNeverRevealed() = runTest(testDispatcher) {
+        var now = 0L
+        var revealed = false
+        WindowTransportHandler.gate = WindowTransportHandler.newGate(clock = { now })
+        webViewPool.getOrCreateWebView(popup, context)
+        WindowTransportHandler.gate.register(popup, openerUrl = null, onReveal = { revealed = true }, onDrop = {})
+
+        coordinator.closing.closeTab(popup)
+        assertThat(WindowTransportHandler.isPopupPending(popup)).isFalse()
+        now = PopupGate.DEFAULT_TIMEOUT_MS
+        WindowTransportHandler.gate.sweep()
+        advanceUntilIdle()
+
+        assertThat(revealed).isFalse()
+        assertThat(tabRepo.getTabById(popup)).isNull()
     }
 
     /** The database flow can list the popup with its address before the empty one is published. */
