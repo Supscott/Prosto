@@ -7,6 +7,11 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 — PRO-338 needed two fix-ups (orchestrator evidence): the notes' *Proposed* "cleared on history
+  update" broke the spec when the covered page rewrote its history (review), and neither notes nor device
+  checks covered a recreated WebView, where Go back showed a blank page (review, then phone). 30 files,
+  1296k + 350k. → candidate: for new per-tab WebView state, name the recreate paths (process death,
+  eviction) in the notes and give one a device check.
 - 2026-12-04 — PRO-334 returned: the diagnosis checked HTTP status and size, but the app's preprocessor also
   rejected `ubo-privacy` (a new upstream flag) → step 2: run the input through every check.
 - 2026-12-04 — PRO-330 probe: a script `location.href` was dropped by the navigation guard, and the first

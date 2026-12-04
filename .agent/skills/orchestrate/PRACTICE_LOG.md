@@ -9,6 +9,12 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 — PRO-334/337/338 (all Sonnet): coders 2×111k (334, one `needs-spec` round), 206k (337),
+  1296k/43 turns (338, 30 files) + 350k device fix-up; review 307k (2 of 3 findings real); device
+  83–476k per run; orchestrator 865k/52 turns at measurement. `verify.sh --all` 2144/2144. Two device
+  runs BLOCKED (24k each) on a phone that locked during coding → step 5: `wake` before each launch.
+  A device agent's guessed cause (leftover debug list) was refuted by reading `refresh()`, and two
+  coder findings (Manrope glyphs, size ratchet) were wrong: check a finding before filing it.
 - 2026-12-03 — PRO-317 alone: Sonnet 324k/18 turns, no fix-up, review 112k (no bug in the design),
   `verify.sh --all` 2100/2100, orchestrator Sonnet 278k/17 at measurement. Device run BLOCKED on a
   lock screen (26k), as on 11-27 and 12-01 → step 1 announces the unlocked phone. The rerun passed
