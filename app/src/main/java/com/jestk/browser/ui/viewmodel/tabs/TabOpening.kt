@@ -31,6 +31,7 @@ internal class TabOpening(
     private val dismissedExternalAppDomains = ctx.dismissedExternalAppDomains
     private val pendingExternalAppPrompts = ctx.pendingExternalAppPrompts
     private val timedOutExternalAppDomains = ctx.timedOutExternalAppDomains
+    private val certificateErrors = CertificateErrors(ctx)
 
     fun openNewTabForSearch(onSearchOpened: () -> Unit) {
         scope.launch(ioDispatcher) {
@@ -189,6 +190,8 @@ internal class TabOpening(
                 val created = tabRepository.createTab(url = "", title = "", isIncognito = incognito, id = tabId, workspaceId = activeWorkspaceId)
                 Log.d(TAG, "Created popup tab ${created.id}")
                 activateNewTabState(created, "", "", null, isWebLoading = true, isHome = false)
+                // On the main thread, so it cannot interleave with the WebView callback that reports a failure.
+                scope.launch { certificateErrors.showAfterPublish(tabId) }
             }
         }
     }

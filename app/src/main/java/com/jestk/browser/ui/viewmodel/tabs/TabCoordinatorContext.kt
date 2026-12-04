@@ -11,6 +11,7 @@ import com.jestk.browser.domain.repository.TabRepository
 import com.jestk.browser.domain.repository.WorkspaceRepository
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.CertificateError
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,6 +53,9 @@ internal class TabCoordinatorContext(
     val recentlyClosedTabsByWorkspace = ConcurrentHashMap<String, Tab>()
     val activeWorkspaceIdFlow = MutableStateFlow(Workspace.DEFAULT_PERSONAL_ID)
 
+    /** Certificate failures of tabs that are not in the state yet: a popup loads before its tab exists. */
+    val unpublishedCertificateErrors = ConcurrentHashMap<String, CertificateError>()
+
     /**
      * A tab activated without a live WebView gets a fresh one that shows nothing until its first
      * frame; marking it up front lets the UI cover it with the tab snapshot from the first frame.
@@ -67,6 +71,7 @@ internal class TabCoordinatorContext(
      * null forgets them all.
      */
     fun forgetTabSafetyState(tabId: String? = null) {
+        if (tabId == null) unpublishedCertificateErrors.clear() else unpublishedCertificateErrors.remove(tabId)
         val current = getCurrentState()
         if (current.documentAllowedHostsByTab.isEmpty() && current.certificateErrorsByTab.isEmpty()) return
         updateUiState {

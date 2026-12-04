@@ -332,6 +332,84 @@ class CertificateErrorFlowTest {
         assertThat(uiState.certificateErrorsByTab).isEmpty()
     }
 
+    /** The events of a popup's refused first load, which can all come before its tab exists. */
+    private fun PageEventHandler.failPopup(tabId: String) {
+        handle(OnLoadFailureChanged(tabId, bad))
+        handle(OnCertificateError(tabId, bad, null))
+    }
+
+    private suspend fun TestScope.assertPopupShowsTheFailure(popup: String) {
+        assertThat(uiState.activeTabId).isEqualTo(popup)
+        assertThat(uiState.shownCertificateError?.failedUrl).isEqualTo(bad)
+        assertThat(uiState.currentUrl).isEqualTo(bad)
+        assertThat(uiState.pageTitle).isEqualTo(bad)
+        assertThat(uiState.activeTab?.url).isEqualTo(bad)
+        assertThat(uiState.isLoading).isFalse()
+        assertThat(tabRepo.getTabById(popup)?.url).isEqualTo(bad)
+    }
+
+    @Test
+    fun popupThatFailedBeforeItsTabExistsShowsTheScreen() = runTest(testDispatcher) {
+        start()
+        openTab(page)
+
+        handler().failPopup("popup")
+        coordinator.opening.openPopupTab("popup")
+        advanceUntilIdle()
+
+        assertPopupShowsTheFailure("popup")
+    }
+
+    /** The database flow can list the popup before it is published with its empty address. */
+    @Test
+    fun popupListedBeforeItIsPublishedKeepsTheFailedAddress() = runTest(testDispatcher) {
+        start()
+        openTab(page)
+        val listed = uiState.activeTab!!.copy(id = "popup", url = "", title = "", isActive = false)
+        uiState = uiState.copy(tabs = uiState.tabs + listed)
+
+        handler().failPopup("popup")
+        coordinator.opening.openPopupTab("popup")
+        advanceUntilIdle()
+
+        assertPopupShowsTheFailure("popup")
+    }
+
+    @Test
+    fun failureOfAPopupNeverPublishedStaysOutOfOtherTabsAndGoesWithIt() = runTest(testDispatcher) {
+        start()
+        val tab = openTab(page)
+
+        handler().failPopup("popup")
+        coordinator.opening.openPopupTab("other-popup")
+        advanceUntilIdle()
+        assertThat(uiState.certificateErrorsByTab).isEmpty()
+        assertThat(uiState.currentUrl).isEmpty()
+        assertThat(uiState.tabs.first { it.id == tab }.url).isEqualTo(page)
+
+        coordinator.closing.closeTab("popup")
+        coordinator.opening.openPopupTab("popup")
+        advanceUntilIdle()
+        assertThat(uiState.certificateErrorsByTab).isEmpty()
+    }
+
+    @Test
+    fun closingAllTabsOrANewDocumentDropsTheKeptFailure() = runTest(testDispatcher) {
+        start()
+        handler().failPopup("closed")
+        coordinator.closing.closeAllTabs()
+        advanceUntilIdle()
+        coordinator.opening.openPopupTab("closed")
+        advanceUntilIdle()
+        assertThat(uiState.certificateErrorsByTab).isEmpty()
+
+        handler().failPopup("moved-on")
+        handler().handle(OnDocumentStarted("moved-on"))
+        coordinator.opening.openPopupTab("moved-on")
+        advanceUntilIdle()
+        assertThat(uiState.certificateErrorsByTab).isEmpty()
+    }
+
     @Test
     fun deletingTheWorkspaceForgetsItsErrors() = runTest(testDispatcher) {
         start()

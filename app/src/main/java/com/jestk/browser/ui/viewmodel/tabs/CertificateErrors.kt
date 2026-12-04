@@ -19,10 +19,17 @@ internal class CertificateErrors(
 ) {
     fun isShown(tabId: String): Boolean = tabId in ctx.getCurrentState().certificateErrorsByTab
 
-    /** The tab takes the failed address; the WebView keeps the page underneath. */
+    /**
+     * The tab takes the failed address; the WebView keeps the page underneath. A tab that is not in
+     * the state yet keeps the failure for [showAfterPublish].
+     */
     fun show(tabId: String, failedUrl: String, pageUnderneath: PageUnderneath?) {
         val state = ctx.getCurrentState()
-        val tab = state.tabs.find { it.id == tabId } ?: state.allTabs.find { it.id == tabId } ?: return
+        val tab = state.tabs.find { it.id == tabId } ?: state.allTabs.find { it.id == tabId }
+        if (tab == null) {
+            ctx.unpublishedCertificateErrors[tabId] = CertificateError(failedUrl, pageUnderneath)
+            return
+        }
         ctx.tabLoadingProgress[tabId] = 100
         // Nothing will paint: end a Home or snapshot hold now.
         ctx.webViewPool?.markFirstPaint(tabId)
@@ -34,6 +41,18 @@ internal class CertificateErrors(
             )
         }
         showAddress(tabId, failedUrl, failedUrl, faviconFor(failedUrl, tab.url, tab.faviconUrl))
+    }
+
+    /**
+     * The popup tab [tabId] has just been published, with an empty address: a failure that came first
+     * is shown now. So is one already on the tab, which the database flow can list before that.
+     * Main thread, like [show].
+     */
+    fun showAfterPublish(tabId: String) {
+        val error = ctx.unpublishedCertificateErrors.remove(tabId)
+            ?: ctx.getCurrentState().certificateErrorsByTab[tabId]
+            ?: return
+        show(tabId, error.failedUrl, error.pageUnderneath)
     }
 
     /**
@@ -59,6 +78,7 @@ internal class CertificateErrors(
     }
 
     fun clear(tabId: String) {
+        ctx.unpublishedCertificateErrors.remove(tabId)
         if (!isShown(tabId)) return
         ctx.updateUiState { it.copy(certificateErrorsByTab = it.certificateErrorsByTab - tabId) }
     }
