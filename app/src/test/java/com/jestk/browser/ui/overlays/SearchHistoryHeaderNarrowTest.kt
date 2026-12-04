@@ -87,7 +87,7 @@ class SearchHistoryHeaderNarrowTest {
         assertActionStaysOnOneLine(toggleLabel)
         assertActionStaysOnOneLine("Очистить")
         // The title is the one that gives way: it ends before the toggle action starts.
-        val title = node("История поиска")
+        val title = node("История")
         assertThat(title.layout().lineCount).isEqualTo(1)
         assertThat(title.getBoundsInRoot().right.value).isAtMost(node(toggleLabel).getBoundsInRoot().left.value)
     }

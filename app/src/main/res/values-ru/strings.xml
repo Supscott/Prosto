@@ -9,7 +9,7 @@
     <string name="clear_history_confirm_title">Очистить всю историю?</string>
     <string name="clear_history_confirm_message">Все посещённые страницы в этом пространстве будут удалены. Это действие нельзя отменить.</string>
     <string name="clear_history_confirm">Очистить</string>
-    <string name="search_history_title">История поиска</string>
+    <string name="search_history_title">История</string>
     <string name="search_history_show_all">Все</string>
     <string name="search_history_clear">Очистить</string>
     <string name="expand_history">Вся история</string>
@@ -263,7 +263,7 @@
     <string name="tabs_overview_filter_hint">Фильтр по заголовку или URL…</string>
     <string name="tabs_overview_close_all">Закрыть все</string>
     <string name="tabs_overview_search">Поиск по вкладкам</string>
-    <string name="search_history_empty">Здесь появятся недавние запросы</string>
+    <string name="search_history_empty">Здесь появятся посещённые страницы</string>
     <string name="folder_overflow_count">+%1$d</string>
     <string name="dock_swipe_up_hint">Смахните для смены</string>
     <string name="dock_menu">Меню</string>

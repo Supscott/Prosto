@@ -9,7 +9,7 @@
     <string name="clear_history_confirm_title">Clear all history?</string>
     <string name="clear_history_confirm_message">Every page you visited in this workspace will be deleted. This cannot be undone.</string>
     <string name="clear_history_confirm">Clear</string>
-    <string name="search_history_title">Search History</string>
+    <string name="search_history_title">History</string>
     <string name="search_history_show_all">All</string>
     <string name="search_history_clear">Clear</string>
     <string name="expand_history">All History</string>
@@ -257,7 +257,7 @@
     <string name="tabs_overview_filter_hint">Filter tabs by title or URL…</string>
     <string name="tabs_overview_close_all">Close All</string>
     <string name="tabs_overview_search">Search in tabs</string>
-    <string name="search_history_empty">Recent queries will appear here</string>
+    <string name="search_history_empty">Pages you visit will appear here</string>
     <string name="folder_overflow_count">+%1$d</string>
     <string name="dock_swipe_up_hint">Swipe to change</string>
     <string name="dock_menu">Menu</string>
