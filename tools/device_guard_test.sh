@@ -2,14 +2,15 @@
 # Tests tools/device.sh with a fake adb and a fake ffmpeg first on PATH: no phone, no Gradle, and the
 # saved state and screenshots go to temporary folders. Covers the user's-install guard (exit 5), the
 # record frames and the post-action guard, and the wake/sleep animator and timeout messages (PRO-267,
-# PRO-277, PRO-278, PRO-279).
+# PRO-277, PRO-278, PRO-279), and hold/release with a fake scrcpy.
 # Run: tools/device_guard_test.sh. Prints one line per check; exits 1 if any check fails.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEVICE="$HERE/device.sh"
 T="$(mktemp -d)"
-trap 'rm -rf "$T"' EXIT
+trap 'stop_fake_scrcpy; rm -rf "$T"' EXIT
+stop_fake_scrcpy() { if [[ -s "$T/state/hold.pid" ]]; then kill "$(cat "$T/state/hold.pid")" 2>/dev/null || true; fi; }
 BIN="$T/bin"
 FAKE="$T/fake"
 MAIN="com.jestk.browser"
@@ -60,7 +61,9 @@ case "$c" in
     "settings delete system screen_off_timeout") rm -f "$F/settings/timeout" ;;
     "settings get secure"*) echo null ;;
     "wm size") echo "Physical size: 1080x2400" ;;
-    "dumpsys battery") echo "  level: 80" ;;
+    "dumpsys battery")
+        if [[ -f "$F/unplugged" ]]; then echo "  AC powered: false"; else echo "  AC powered: true"; fi
+        echo "  level: 80" ;;
     "screenrecord "*)
         # sr_die: the next N screenrecord starts die at once (exit 235, its message on stdout).
         if [[ -f "$F/sr_die" ]] && (( $(cat "$F/sr_die") > 0 )); then
@@ -123,7 +126,16 @@ echo "$*" >>"$FAKE_DIR/ffprobe.log"
 if [[ -n "${FAKE_LAST_PTS:-}" ]]; then echo "$FAKE_LAST_PTS"; exit 0; fi
 exit 1
 FAKE_FFPROBE
-chmod +x "$BIN/adb" "$BIN/ffmpeg" "$BIN/ffprobe"
+# The fake scrcpy logs its arguments, says the display is off and runs until killed.
+cat >"$BIN/scrcpy" <<'FAKE_SCRCPY'
+#!/usr/bin/env bash
+echo "$*" >>"$FAKE_DIR/scrcpy.log"
+if [[ -f "$FAKE_DIR/scrcpy_fails" ]]; then echo "ERROR: could not connect"; exit 1; fi
+echo "[server] INFO: Device display turned off"
+trap 'exit 0' TERM
+while :; do sleep 0.05; done
+FAKE_SCRCPY
+chmod +x "$BIN/adb" "$BIN/ffmpeg" "$BIN/ffprobe" "$BIN/scrcpy"
 
 ok() { echo "PASS $1"; }
 bad() { echo "FAIL $1: rc=$RC out=[$OUT] err=[$ERR]"; fails=$((fails + 1)); }
@@ -145,6 +157,7 @@ run() {
 
 # fresh <foreground package or empty> [timeout ms]: an empty phone with no saved state and no frames.
 fresh() {
+    stop_fake_scrcpy
     rm -rf "$FAKE" "$T/state" "$T/shots"
     mkdir -p "$FAKE/sdcard" "$FAKE/settings" "$T/shots"
     : >"$FAKE/log"
@@ -376,6 +389,58 @@ fresh "com.android.launcher"
 printf '1000000\n' >"$FAKE/busy"
 run record 100 -- back
 check "a screenrecord still running after 3 s is named and the run goes on" '[[ $RC -eq 0 && "$ERR" == *"still running after 3 s; starting anyway"* ]]'
+
+# 16. hold keeps the phone with its display off; wake and sleep leave a held phone alone; release ends it.
+holder() { cat "$T/state/hold.pid" 2>/dev/null; }
+fresh "" 60000
+run hold
+held_pid="$(holder)"
+check "hold starts scrcpy with the display off and a 3 h limit" '[[ $RC -eq 0 && "$OUT" == *"held: display off"* ]] && grep -q -- "--turn-screen-off --stay-awake --time-limit=10800" "$FAKE/scrcpy.log" && kill -0 "$held_pid"'
+check "hold leaves the screen timeout and stay-on alone" '! logged "settings put" && ! logged "svc power"'
+: >"$FAKE/log"
+run wake
+check "wake during a hold changes no setting" '[[ $RC -eq 0 && "$OUT" == *"(held: display off)"* ]] && ! logged "settings put|svc power|input "'
+run sleep
+check "sleep during a hold keeps it" '[[ $RC -eq 0 && "$OUT" == held:* ]] && ! logged "settings put|svc power" && kill -0 "$held_pid"'
+run hold
+check "a second hold starts no second scrcpy" '[[ $RC -eq 0 && "$OUT" == "already held"* && "$(holder)" == "$held_pid" && $(grep -c . "$FAKE/scrcpy.log") -eq 1 ]]'
+run release
+check "release ends scrcpy and puts the phone to sleep" '[[ $RC -eq 0 && -z "$(holder)" ]] && ! kill -0 "$held_pid" 2>/dev/null && logged "svc power stayon false" && logged "KEYCODE_SLEEP"'
+: >"$FAKE/log"
+run release
+check "release with no hold touches nothing" '[[ $RC -eq 0 && "$OUT" == "no hold to release" && ! -s "$FAKE/log" ]]'
+
+# A wake before the hold: its stay-on is cleared first and its timeout is put back.
+fresh "" 30000
+run wake
+check "wake raises the timeout before it narrows stay-on" '[[ $(grep -n "put system screen_off_timeout 1800000" "$FAKE/log" | cut -d: -f1) -lt $(grep -n "svc power stayon usb" "$FAKE/log" | cut -d: -f1) ]]'
+: >"$FAKE/log"
+run hold 1
+check "hold after wake restores the timeout and clears stay-on" '[[ $RC -eq 0 && "$(cat "$FAKE/settings/timeout")" == 30000 && ! -e "$T/state/screen_timeout" ]] && logged "svc power stayon false" && grep -q -- "--time-limit=3600" "$FAKE/scrcpy.log"'
+
+# The phone got locked under a hold: the hold ends, exit 3.
+: >"$FAKE/locked"
+held_pid="$(holder)"
+run wake
+check "wake on a locked held phone ends the hold, exit 3" '[[ $RC -eq 3 && "$ERR" == LOCKED:*"device.sh hold"* && -z "$(holder)" ]] && ! kill -0 "$held_pid" 2>/dev/null'
+run hold
+check "hold on a locked phone exits 3 and starts no scrcpy" '[[ $RC -eq 3 && -z "$(holder)" && $(grep -c . "$FAKE/scrcpy.log") -eq 1 ]]'
+run wake
+check "wake on a locked phone exits 3" '[[ $RC -eq 3 && "$ERR" == LOCKED:* && "$OUT" != *"awake, unlocked"* ]]'
+
+fresh ""
+printf '  mWakefulness=Dozing\n' >"$FAKE/power"
+run wake
+check "wake never reports a screen that stayed off as awake" '[[ $RC -eq 3 && "$OUT" != *"awake, unlocked"* ]]'
+
+fresh ""
+: >"$FAKE/unplugged"
+run hold
+check "hold without a charger is refused" '[[ $RC -eq 1 && "$ERR" == *"charger"* && ! -e "$FAKE/scrcpy.log" ]]'
+fresh ""
+: >"$FAKE/scrcpy_fails"
+run hold
+check "hold reports why scrcpy failed" '[[ $RC -eq 1 && "$ERR" == *"could not connect"* && -z "$(holder)" ]]'
 
 if [[ $fails -eq 0 ]]; then
     echo "==> device_guard: all checks passed"

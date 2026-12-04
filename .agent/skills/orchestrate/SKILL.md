@@ -19,7 +19,7 @@ A ticket is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - Read each ticket's file whole (several Reads in one message). Startable = every `blocked_by` issue is Done (`tracker.py list --startable`) or merged in this session; a landing blocker is Done at its merge. Order: the arguments' order, else priority.
 - No `## Agent notes` section, or notes that leave a decision open → return it (step 6).
 - Staleness: `git log --oneline <base commit>..main -- <files from the notes>`. Commits from the ticket's own blockers are expected. Other commits touching the named functions → return it.
-- `git status`: uncommitted changes not named in a ticket → ask the user before starting. Run `adb devices`; if the phone is missing, say so now. If the tickets have device checks, tell the user at once that they run after the merges and need the phone unlocked then.
+- `git status`: uncommitted changes not named in a ticket → ask the user before starting. Run `adb devices`; if the phone is missing, say so now. If the tickets have device checks, run `rtk tools/device.sh hold` now (display off, stays unlocked until `release`); on LOCKED ask the user once to unlock it and say so, then go on with step 2 and hold when they answer. Never wait for the phone.
 
 ## 2. Dispatch
 - Agent type, model and effort come from the notes: always pass `effort` to the Agent tool for a coding agent (`prosto-coder`, `refactor-mover`), `medium` when the notes name none. A fresh fix-up agent gets the ticket's effort. `prosto-reviewer` sets its own (`high`): pass none. **At most 2 Gradle agents** at a time (builds queue on the Gradle lock); a harness or landing agent (no Gradle) can be a third.
@@ -50,9 +50,9 @@ Never `cd` into an agent's worktree: it becomes your primary directory, and prun
 
 ## 5. Device checks (the architect wrote them, `prosto-device` runs them, you route the results)
 - After the merges, collect the merged tickets' *Device checks* plus each agent's platform assumptions, with the commit (say that harness-only commits on top are fine) and the smoke/`shared_prefs` notes the tickets give. Items marked "user check" go to the user, not to the agent; for motion, have `prosto-device` `record` the action so the user watches the clip instead of repeating it; don't ask the agent to prove motion from its frames.
-- Before each launch run `rtk tools/device.sh wake` yourself (the phone locks while fix-ups are coded): on LOCKED ask the user instead of launching.
+- Before each launch run `rtk tools/device.sh hold` (a no-op while held), then `wake`. On LOCKED (or no charger: `wake` alone will do) do not stop: finish everything else, set the tickets *In Review* with `Needs you: unlock the phone, device checks queued`, send one `PushNotification`, and run the whole queue when the user says it is unlocked.
 - Launch `prosto-device` (no `isolation`, background) with the list; one run at a time, under ~8 checks per run (13 checks took 187 turns). Don't run `device.sh` yourself meanwhile.
-- PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user. No UI ticket is Done without a PASS from the phone or the user, nor a phone-driving harness tool without one real run.
+- PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user (a locked phone: the queue above). Frame-rate and lock-screen checks need `release` first. No UI ticket is Done without a PASS from the phone or the user, nor a phone-driving harness tool without one real run.
 
 ## 6. Return a ticket to the architect
 One call, with the question and the evidence (diff lines, agent report, device result) in the log: `tracker.py set PRO-NN status=Todo labels+=needs-spec --by orchestrator --log - <<'EOF'`. Tickets blocked by it wait. Continue with the rest.
@@ -73,7 +73,7 @@ One call, with the question and the evidence (diff lines, agent report, device r
 - Log per ticket: cost, turns, fix-ups, returned or not. A ticket that blew its size or needed fix-ups is evidence for the architect's log too.
 - Finish with the retrospective from `AGENTS.md`; harness fixes become *Todo* issues with `harness`.
 - `PRACTICE_LOG.md`: compact it when its `Compacted:` line (top) is 3+ days old or says `never` (lasting rules into this file, stale entries deleted, the date updated).
-- When done: if this run left anything in `tracker.py my-turn`, send one `PushNotification` ("Prosto: N tickets wait for you"); tell the user to `/clear` before an unrelated task.
+- When done: `rtk tools/device.sh release` (not while queued checks wait for an unlocked, held phone). If this run left anything in `tracker.py my-turn`, send one `PushNotification` ("Prosto: N tickets wait for you"); tell the user to `/clear` before an unrelated task.
 
 ## Baselines (`agent_cost.py` units before 2026-12-03, cache reads counted 2x; compare within one model)
 - Sonnet UI feature: 330–520k, 20–27 turns. Data+UI: 470–900k; over 25 files ~2000k (the ticket was too big).

@@ -12,12 +12,25 @@ checks; you do not fix, redesign or skip them.
 
 1. `rtk git log -1 --oneline` must show the brief's commit; if not, stop and report.
 2. `rtk tools/device.sh wake`. If the phone is locked, stop and report `BLOCKED: locked`. Do not
-   retry in a loop.
+   retry in a loop. `held: display off` is normal: screenshots and recordings work. `hold` and
+   `release` belong to the main session.
 3. `rtk tools/device.sh install` unless the brief says the build is current ("waiting" means
    another build runs: wait). Skip it when smoke runs without `--no-install`.
 4. `rtk tools/smoke.sh` when the brief asks (always after Activity, intent or tab changes). Run it
    first: it wipes the debug app's data unless `--keep-state`, and installs unless `--no-install`.
    Never run `install` before smoke.
+
+## Commands (`rtk tools/device.sh …`; this list replaces `help`, do not run it)
+
+- App: `start` `stop` `kill` `reset` `install [--force]` `open <url>` `caller` `home` `back` `enter` `top`
+- Screen: `ui [--compressed] [--native]` · `tapui [--compressed] <exact label>` · `dock` ·
+  `bounds [n] [interval_ms] [class]` · `shot [name]` · `record <ms> -- <subcommand> [args]`
+- Touch: `tap <x> <y>` · `tap <url-prefix> <css-selector>` · `taps x1,y1 x2,y2 …` ·
+  `swipe <x1> <y1> <x2> <y2> [ms]` · `type <ascii text>`
+- Page: `visible` · `pages` · `js <url-prefix> <js>`
+- Other: `log [-i] <regex> [n]` · `clearlog` · `fps [seconds]` · `serve [stop]` (fixtures at
+  `http://127.0.0.1:8765/`) · `perms reset [perm…]` · `pill-timeout <ms>|reset` · `secure off|on`
+- Exit codes: 3 locked, 4 no device, 5 the user's own app in front.
 
 ## Rules
 

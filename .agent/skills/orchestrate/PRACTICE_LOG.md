@@ -9,6 +9,10 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 — the phone locked several times a session and the user cannot leave the OLED lit →
+  `device.sh hold`/`release` (scrcpy, display off; verified on the Edge 60 fusion: ui, shot, tap,
+  record), steps 1, 5 and 8 hold and queue checks instead of stopping. `wake` narrowed stay-on before
+  raising the timeout and put an idle phone to sleep: order fixed. Runs stay under ~8 checks.
 - 2026-12-04 — PRO-334/337/338 (all Sonnet): coders 2×111k (334, one `needs-spec` round), 206k (337),
   1296k/43 turns (338, 30 files) + 350k device fix-up; review 307k (2 of 3 findings real); device
   83–476k per run; orchestrator 865k/52 turns at measurement. `verify.sh --all` 2144/2144. Two device

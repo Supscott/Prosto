@@ -13,6 +13,9 @@ The rules are in [`.claude/agents/prosto-device.md`](../../../.claude/agents/pro
 may edit code. `tools/device.sh help` lists the commands.
 
 Additions for the main session:
+- `rtk tools/device.sh hold` before a series of checks: the display goes off and the phone stays
+  unlocked (on a charger, up to 3 h). `release` when done. Pressing the power button ends it:
+  unlock and `hold` again.
 - `rtk tools/smoke.sh` after changes to WebView attachment, tab switching, intents or the Activity.
 - Short animations (200–300 ms): `tools/device.sh record <ms> -- <cmd>` instead of `shot`. Motion
   and look are judged by the user; you check numbers and static layout.

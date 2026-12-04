@@ -4,9 +4,14 @@
 #
 #   tools/device.sh wake            wake the screen, keep it on over USB, fail if the phone is locked; prints
 #                                   the animator duration scale (1 (unset) when never set); warns when the
-#                                   timeout is already 1800000 with nothing saved (the original is unknown)
+#                                   timeout is already 1800000 with nothing saved (the original is unknown).
+#                                   During a hold it only checks the phone and changes no setting
 #   tools/device.sh sleep           restore the normal screen timeout (undoes "wake"); warns, and leaves the
-#                                   setting alone, when the saved (or current, when nothing is saved) value is 1800000
+#                                   setting alone, when the saved (or current, when nothing is saved) value is 1800000.
+#                                   Does not end a hold
+#   tools/device.sh hold [hours]    keep the unlocked phone awake with its display off (scrcpy; needs a
+#                                   charger) for up to [hours] (default 3), across wake/sleep and sessions
+#   tools/device.sh release         end the hold and put the phone to sleep
 #   tools/device.sh fps [seconds]   frame rate of the debug app over a window (default 10 s): UI frames/s
 #                                   (judge by this one) and the gfxinfo total, which also counts WebView
 #                                   render-thread frames. Check battery saver first (wake warns about it).
@@ -94,7 +99,7 @@
 #                                   deleted: no mp4, no frames, exit 5. No frame at all (no ffmpeg, or no
 #                                   decodable frame): the mp4 is kept and it exits 6
 #
-# Exit codes: 2 = PROSTO_PKG is the user's own install, 3 = phone locked (wake), 4 = BLOCKED, adb sees
+# Exit codes: 2 = PROSTO_PKG is the user's own install, 3 = phone locked (wake, hold), 4 = BLOCKED, adb sees
 # no device at all (reconnect or re-pair), 5 = BLOCKED: the user's own install (com.jestk.browser) is in
 # the foreground, so the commands that read or touch the screen (tap, taps, tapui, type, enter, swipe,
 # back, ui, dock, shot, record) send nothing and read nothing: run device.sh home, then report BLOCKED.
@@ -504,10 +509,38 @@ pill_timeout_restore() {
     pill_setting_restore "$PILL_SAVED_NI" "$PILL_KEY_NI"
 }
 
+screen_timeout_restore() {
+    local saved_ms
+    saved_ms="$(tr -d '[:space:]' < "$STATE_DIR/screen_timeout")"
+    # The saved value is removed only after adb succeeds, so a dropped connection can retry.
+    # Android answers "null" when the setting was never set: delete it, do not write "null".
+    if [[ "$saved_ms" == "null" ]]; then
+        adb shell settings delete system screen_off_timeout
+        rm -f "$STATE_DIR/screen_timeout"
+        echo "normal screen timeout restored: the setting was unset before wake, so it is unset again"
+    elif [[ "$saved_ms" == "1800000" ]]; then
+        # Only a wake value can be saved this way (wake does not save 1800000): the original is lost.
+        # Leave the setting as it is rather than guess a default.
+        rm -f "$STATE_DIR/screen_timeout"
+        echo "WARN: saved screen timeout is 1800000 ms (the wake value), so the original is unknown: left at 1800000 ms; set it in Settings > Display if needed" >&2
+    elif [[ "$saved_ms" =~ ^[1-9][0-9]*$ ]]; then
+        adb shell settings put system screen_off_timeout "$saved_ms"
+        rm -f "$STATE_DIR/screen_timeout"
+        echo "normal screen timeout restored: $saved_ms ms"
+    else
+        rm -f "$STATE_DIR/screen_timeout"
+        echo "saved screen timeout '$saved_ms' is not a positive integer: nothing written (the file is removed)" >&2
+        exit 1
+    fi
+}
+
+# shellcheck source=lib/device_hold.sh
+source "$ROOT/tools/lib/device_hold.sh"
+
 cmd="${1:-}"
 shift || true
 case "$cmd" in
-    wake|sleep|install|start|stop|kill|reset|perms|open|caller|back|home|enter|tap|taps|ui|dock|tapui|type|swipe|top|pages|visible|eval|js|serve|secure|log|clearlog|shot|pill-timeout|bounds|fps|record) require_device ;;
+    wake|sleep|hold|install|start|stop|kill|reset|perms|open|caller|back|home|enter|tap|taps|ui|dock|tapui|type|swipe|top|pages|visible|eval|js|serve|secure|log|clearlog|shot|pill-timeout|bounds|fps|record) require_device ;;
 esac
 case "$cmd" in
     tap|taps|tapui|type|enter|swipe|back|ui|dock|shot|record) refuse_main_app ;;
@@ -517,36 +550,45 @@ case "$cmd" in
 esac
 case "$cmd" in
     wake)
-        adb shell input keyevent KEYCODE_WAKEUP
-        adb shell svc power stayon usb
-        # "stayon usb" needs a USB cable; over wireless adb the phone locked after its 60 s timeout
-        # while an install waited for the Gradle lock. Raise the timeout too; sleep restores it.
-        mkdir -p "$STATE_DIR"
-        # Saved only when no value is saved yet, and the current value is not the wake value already (1800000,
-        # set by a wake in this or another checkout: saving it would make sleep "restore" the wake value; PRO-186).
-        # Saved only when adb answered with a number or "null" (unset, which sleep deletes again), through
-        # a temp file: a failed read leaves no empty file for sleep to report as a saved value.
-        if [[ ! -s "$STATE_DIR/screen_timeout" ]]; then
-            saved_now="$(adb shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r[:space:]')" || saved_now=""
-            if [[ "$saved_now" == "1800000" ]]; then
-                # Already the wake value with nothing saved: the original is unknown, so nothing is saved (PRO-279).
-                echo "WARN: the screen timeout is already 1800000 ms (a wake value) and no original is saved, so the original is unknown: set it in Settings > Display after the checks" >&2
-            elif [[ "$saved_now" == "null" || "$saved_now" =~ ^[1-9][0-9]*$ ]]; then
-                printf '%s\n' "$saved_now" > "$STATE_DIR/screen_timeout.tmp" && mv "$STATE_DIR/screen_timeout.tmp" "$STATE_DIR/screen_timeout"
-            else
-                echo "could not read the screen timeout (adb answered '${saved_now:-nothing}'): not saved; sleep will restore nothing" >&2
+        if hold_active; then
+            # scrcpy keeps the phone up: "stayon usb" would cancel that over Wi-Fi and let it sleep.
+            if [[ "$(screen_state)" != on ]]; then
+                hold_stop
+                hold_locked
             fi
+            echo "awake, unlocked (held: display off)"
+        else
+            mkdir -p "$STATE_DIR"
+            # Saved only when no value is saved yet, and the current value is not the wake value already (1800000,
+            # set by a wake in this or another checkout: saving it would make sleep "restore" the wake value; PRO-186).
+            # Saved only when adb answered with a number or "null" (unset, which sleep deletes again), through
+            # a temp file: a failed read leaves no empty file for sleep to report as a saved value.
+            if [[ ! -s "$STATE_DIR/screen_timeout" ]]; then
+                saved_now="$(adb shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r[:space:]')" || saved_now=""
+                if [[ "$saved_now" == "1800000" ]]; then
+                    # Already the wake value with nothing saved: the original is unknown, so nothing is saved (PRO-279).
+                    echo "WARN: the screen timeout is already 1800000 ms (a wake value) and no original is saved, so the original is unknown: set it in Settings > Display after the checks" >&2
+                elif [[ "$saved_now" == "null" || "$saved_now" =~ ^[1-9][0-9]*$ ]]; then
+                    printf '%s\n' "$saved_now" > "$STATE_DIR/screen_timeout.tmp" && mv "$STATE_DIR/screen_timeout.tmp" "$STATE_DIR/screen_timeout"
+                else
+                    echo "could not read the screen timeout (adb answered '${saved_now:-nothing}'): not saved; sleep will restore nothing" >&2
+                fi
+            fi
+            # The long timeout goes first: narrowing stay-on first let a phone past its short timeout
+            # sleep at once. "stayon usb" needs a USB cable; over wireless adb only the timeout holds.
+            adb shell settings put system screen_off_timeout 1800000
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell svc power stayon usb
+            if [[ "$(screen_state)" != on ]]; then
+                adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+                sleep 1
+            fi
+            if [[ "$(screen_state)" != on ]]; then
+                echo "LOCKED: the phone shows its lock screen; ask the user to unlock it." >&2
+                exit 3
+            fi
+            echo "awake, unlocked"
         fi
-        adb shell settings put system screen_off_timeout 1800000
-        if is_locked; then
-            adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
-            sleep 1
-        fi
-        if is_locked; then
-            echo "LOCKED: the phone shows its lock screen; ask the user to unlock it." >&2
-            exit 3
-        fi
-        echo "awake, unlocked"
         # Read only (PRO-277): "null" is the unset default, which Android scales as 1.
         anim_scale="$(adb shell settings get global animator_duration_scale 2>/dev/null | tr -d '\r[:space:]')" || anim_scale=""
         [[ "$anim_scale" != "null" ]] || anim_scale="1 (unset)"
@@ -557,40 +599,30 @@ case "$cmd" in
             echo "WARNING: battery saver is ON (battery ${battery_level:-?}%): animations may be frozen; frame-rate checks are meaningless" >&2
         fi
         ;;
+    hold)
+        device_hold "$@"
+        ;;
+    release)
+        device_release
+        ;;
     fps)
         # UI frames/s = distinct IntendedVsync per second, from framestats (device_fps.py); the total
         # includes render-thread-only frames (WebView), so it is not a UI measure.
         fps_seconds="${1:-10}"
         [[ "$fps_seconds" =~ ^[1-9][0-9]*$ ]] || die "usage: device.sh fps [seconds]"
+        if hold_active; then echo "WARNING: the display is held off: frame rates are unverified this way (release, wake, rerun)" >&2; fi
         adb shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1 || die "could not reset gfxinfo for $PKG"
         adb shell sleep "$fps_seconds"
         adb shell dumpsys gfxinfo "$PKG" framestats | python3 "$ROOT/tools/device_fps.py" "$fps_seconds"
         ;;
     sleep)
-        adb shell svc power stayon false
-        if [[ -s "$STATE_DIR/screen_timeout" ]]; then
-            saved_ms="$(tr -d '[:space:]' < "$STATE_DIR/screen_timeout")"
-            # The saved value is removed only after adb succeeds, so a dropped connection can retry.
-            # Android answers "null" when the setting was never set: delete it, do not write "null".
-            if [[ "$saved_ms" == "null" ]]; then
-                adb shell settings delete system screen_off_timeout
-                rm -f "$STATE_DIR/screen_timeout"
-                echo "normal screen timeout restored: the setting was unset before wake, so it is unset again"
-            elif [[ "$saved_ms" == "1800000" ]]; then
-                # Only a wake value can be saved this way (wake does not save 1800000): the original is lost.
-                # Leave the setting as it is rather than guess a default.
-                rm -f "$STATE_DIR/screen_timeout"
-                echo "WARN: saved screen timeout is 1800000 ms (the wake value), so the original is unknown: left at 1800000 ms; set it in Settings > Display if needed" >&2
-            elif [[ "$saved_ms" =~ ^[1-9][0-9]*$ ]]; then
-                adb shell settings put system screen_off_timeout "$saved_ms"
-                rm -f "$STATE_DIR/screen_timeout"
-                echo "normal screen timeout restored: $saved_ms ms"
-            else
-                rm -f "$STATE_DIR/screen_timeout"
-                echo "saved screen timeout '$saved_ms' is not a positive integer: nothing written (the file is removed)" >&2
-                exit 1
-            fi
+        if hold_active; then
+            echo "held: the phone stays awake with its display off (device.sh release ends the hold)"
+        elif [[ -s "$STATE_DIR/screen_timeout" ]]; then
+            adb shell svc power stayon false
+            screen_timeout_restore
         else
+            adb shell svc power stayon false
             # Nothing saved: read the current value, guess nothing (PRO-279).
             current_ms="$(adb shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r[:space:]')" || current_ms=""
             if [[ "$current_ms" == "1800000" ]]; then
