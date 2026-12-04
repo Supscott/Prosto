@@ -137,6 +137,9 @@
     <string name="blocked_document_body">Prosto заблокировал эту страницу: она есть в списке рекламы или трекеров.</string>
     <string name="blocked_document_go_back">Назад</string>
     <string name="blocked_document_proceed">Всё равно открыть</string>
+    <string name="certificate_error_title">Соединение не защищено</string>
+    <string name="certificate_error_body">Сертификат сайта недействителен, поэтому страница не открыта. Проверьте дату и время на устройстве.</string>
+    <string name="certificate_error_go_back">Назад</string>
     <string name="popup_blocked_message">Всплывающее окно заблокировано</string>
     <string name="popup_blocked_allow_site">Разрешить для этого сайта</string>
     <string name="open_in_app_exclusion_message">Не предлагать открывать %1$s в приложении?</string>

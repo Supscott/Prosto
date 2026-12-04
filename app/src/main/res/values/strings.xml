@@ -137,6 +137,9 @@
     <string name="blocked_document_body">Prosto blocked this page because it is on an ad or tracker list.</string>
     <string name="blocked_document_go_back">Go back</string>
     <string name="blocked_document_proceed">Proceed anyway</string>
+    <string name="certificate_error_title">Connection is not secure</string>
+    <string name="certificate_error_body">The site\'s certificate is not valid, so the page was not opened. Check the date and time on this device.</string>
+    <string name="certificate_error_go_back">Go back</string>
     <string name="popup_blocked_message">Popup blocked</string>
     <string name="popup_blocked_allow_site">Allow for this site</string>
     <string name="open_in_app_exclusion_message">Don\'t offer to open %1$s in the app?</string>
