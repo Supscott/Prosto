@@ -113,6 +113,19 @@ class CertificateFailureClientTest {
         assertThat(finished).containsExactly(image)
     }
 
+    /** What removes the screen; a history update of the covered page must not look like it. */
+    @Test
+    fun onlyANewDocumentIsReportedAsStarted() {
+        var documents = 0
+        client.onDocumentStarted = { documents++ }
+
+        client.doUpdateVisitedHistory(webView, "${page}#section", false)
+        assertThat(documents).isEqualTo(0)
+
+        client.onPageStarted(webView, page, null)
+        assertThat(documents).isEqualTo(1)
+    }
+
     @Test
     fun retryingTheSameAddressReportsTheFailureAgain() {
         repeat(2) {

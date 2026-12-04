@@ -15,6 +15,7 @@ import com.jestk.browser.ui.viewmodel.AllowBlockedDocument
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.OnCertificateError
+import com.jestk.browser.ui.viewmodel.OnDocumentStarted
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
 import com.jestk.browser.ui.viewmodel.GoBackFromBlockedDocument
 import com.jestk.browser.ui.viewmodel.OnSitePermissionCanceled
@@ -101,6 +102,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
     ).apply {
         onLoadFailureChanged = { url -> onEvent(OnLoadFailureChanged(tabId, url)) }
         onCertificateError = { url, page -> onEvent(OnCertificateError(tabId, url, page)) }
+        onDocumentStarted = { onEvent(OnDocumentStarted(tabId)) }
     }
     webView.webChromeClient = JestkWebChromeClient(
         tabId = tabId,

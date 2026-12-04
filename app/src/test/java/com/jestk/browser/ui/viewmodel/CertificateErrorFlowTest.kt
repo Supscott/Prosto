@@ -7,6 +7,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.data.local.AppDatabase
 import com.jestk.browser.data.repository.FavoriteRepositoryImpl
 import com.jestk.browser.data.repository.HistoryRepositoryImpl
+import com.jestk.browser.data.repository.SettingsRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
 import com.jestk.browser.domain.model.BrowserSettings
@@ -14,6 +15,7 @@ import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.viewmodel.events.PageEventHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -182,6 +184,30 @@ class CertificateErrorFlowTest {
         assertThat(historyRepo.getAllHistory().first().map { it.url }).containsExactly(page)
     }
 
+    /** The events the WebView and the toolbar send, through the handler that routes them. */
+    private fun TestScope.handler() = PageEventHandler(
+        tabCoordinator = coordinator,
+        searchCoordinator = SearchCoordinator(
+            historyRepository = historyRepo,
+            searchEngineRepository = null,
+            settingsRepository = SettingsRepositoryImpl(db.settingDao(), testDispatcher),
+            getCurrentState = { uiState },
+            updateUiState = { transform -> uiState = transform(uiState) },
+            onSelectTab = {},
+            onOpenNewTab = {},
+            scope = this,
+            ioDispatcher = testDispatcher,
+        ),
+        updateUiState = { transform -> uiState = transform(uiState) },
+        emitNavigation = {},
+        loadUrl = {},
+        submitSearch = {},
+        schedulePreconnect = {},
+        handleGoBack = {},
+        getBypassCleanPlayerVideoId = { null },
+        setBypassCleanPlayerVideoId = {},
+    )
+
     @Test
     fun anotherLoadInTheTabRemovesTheScreen() = runTest(testDispatcher) {
         start()
@@ -190,12 +216,64 @@ class CertificateErrorFlowTest {
         assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)
 
         fail(tab)
-        events.handlePageStarted(tab, "https://example.org/")
+        // A new document, as a Reload that succeeds also starts one.
+        handler().handle(OnDocumentStarted(tab))
+        handler().handle(BrowserUiEvent.OnPageStarted(tab, "https://example.org/"))
         assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)
+        assertThat(uiState.currentUrl).isEqualTo("https://example.org/")
 
         fail(tab)
         events.navigateToUrl("")
         assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)
+    }
+
+    @Test
+    fun historyRewrittenByThePageUnderneathKeepsTheScreenAndGoBackShowsIt() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+
+        // pushState, replaceState or a hash change: a page start with no new document, then a title.
+        handler().handle(BrowserUiEvent.OnPageStarted(tab, "${page}#section"))
+        handler().handle(BrowserUiEvent.OnTitleReceived(tab, "Section"))
+        advanceUntilIdle()
+
+        assertThat(uiState.shownCertificateError?.failedUrl).isEqualTo(bad)
+        assertThat(uiState.currentUrl).isEqualTo(bad)
+        assertThat(uiState.activeTab?.url).isEqualTo(bad)
+        assertThat(uiState.isLoading).isFalse()
+
+        screens.dismiss(tab)
+        assertThat(uiState.currentUrl).isEqualTo("${page}#section")
+        assertThat(uiState.pageTitle).isEqualTo("Section")
+    }
+
+    @Test
+    fun forwardRemovesTheScreenBeforeASameDocumentStep() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+        val webView = webViewPool.getOrCreateWebView(tab, ApplicationProvider.getApplicationContext())
+        shadowOf(webView).pushEntryToHistory(page)
+        shadowOf(webView).pushEntryToHistory("${page}#next")
+        webView.goBack()
+
+        handler().handle(BrowserUiEvent.GoForward)
+        // A same-document step reports no document start.
+        handler().handle(BrowserUiEvent.OnPageStarted(tab, "${page}#next"))
+        advanceUntilIdle()
+
+        assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)
+        assertThat(uiState.currentUrl).isEqualTo("${page}#next")
+    }
+
+    @Test
+    fun forwardWithNowhereToGoKeepsTheScreen() = runTest(testDispatcher) {
+        start()
+        val tab = tabWithError()
+        webViewPool.getOrCreateWebView(tab, ApplicationProvider.getApplicationContext())
+
+        handler().handle(BrowserUiEvent.GoForward)
+
+        assertThat(uiState.certificateErrorsByTab).containsKey(tab)
     }
 
     @Test

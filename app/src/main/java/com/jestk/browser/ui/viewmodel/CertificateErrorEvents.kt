@@ -9,6 +9,12 @@ data class CertificateError(
     val pageUnderneath: PageUnderneath?,
 )
 
+/**
+ * The tab's WebView started a new document, which removes the screen. It comes before the load's
+ * OnPageStarted; a history update sends OnPageStarted alone.
+ */
+data class OnDocumentStarted(val tabId: String) : PageUiEvent
+
 data class OnCertificateError(
     val tabId: String,
     val failedUrl: String,

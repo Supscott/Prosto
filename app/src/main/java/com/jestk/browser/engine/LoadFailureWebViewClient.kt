@@ -25,6 +25,9 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
     /** The main frame's certificate was rejected; [PageUnderneath] is null when nothing is committed. */
     var onCertificateError: ((failedUrl: String, pageUnderneath: PageUnderneath?) -> Unit)? = null
 
+    /** A new document started loading. A same-document history update does not come here. */
+    var onDocumentStarted: (() -> Unit)? = null
+
     private var failedUrl: String? = null
     private var hasFailedLoadFinished = false
 
@@ -49,6 +52,7 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
         super.onPageStarted(view, url, favicon)
         sslErrorUrls.clear()
         certificateFailureUrl = null
+        if (!url.isNullOrEmpty() && url != "about:blank") onDocumentStarted?.invoke()
         if (hasFailedLoadFinished) {
             hasFailedLoadFinished = false
             report(null)

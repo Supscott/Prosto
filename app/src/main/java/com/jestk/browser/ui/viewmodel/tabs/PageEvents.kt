@@ -132,8 +132,10 @@ internal class PageEvents(
 
     fun handlePageStarted(tabId: String, url: String) {
         if (url.isEmpty() || url == "about:blank") return
+        // A new document has removed the certificate error screen by now (OnDocumentStarted), so
+        // under it this is the covered page rewriting its history: the tab keeps the failed address.
+        if (certificateErrors.holdUrl(tabId, url)) return
         Log.d(TAG, "Page started in tab $tabId: $url")
-        certificateErrors.clear(tabId)
         // A new navigation supersedes any offer queued for a previous page of this tab.
         pendingExternalAppPrompts.remove(tabId)
         tabLoadingProgress[tabId] = 15
