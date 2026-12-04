@@ -99,10 +99,6 @@ sealed interface BrowserUiEvent {
         val query: String,
     ) : PageUiEvent
 
-    data object GoBack : PageUiEvent
-
-    data object GoForward : PageUiEvent
-
     data object StopLoading : PageUiEvent
 
     data class SwitchSearchEngineForQuery(

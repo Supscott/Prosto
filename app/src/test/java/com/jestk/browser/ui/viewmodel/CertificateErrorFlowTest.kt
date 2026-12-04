@@ -233,7 +233,6 @@ class CertificateErrorFlowTest {
         loadUrl = {},
         submitSearch = {},
         schedulePreconnect = {},
-        handleGoBack = {},
         getBypassCleanPlayerVideoId = { null },
         setBypassCleanPlayerVideoId = {},
     )
@@ -275,35 +274,6 @@ class CertificateErrorFlowTest {
         screens.dismiss(tab)
         assertThat(uiState.currentUrl).isEqualTo("${page}#section")
         assertThat(uiState.pageTitle).isEqualTo("Section")
-    }
-
-    @Test
-    fun forwardRemovesTheScreenBeforeASameDocumentStep() = runTest(testDispatcher) {
-        start()
-        val tab = tabWithError()
-        val webView = webViewPool.getOrCreateWebView(tab, ApplicationProvider.getApplicationContext())
-        shadowOf(webView).pushEntryToHistory(page)
-        shadowOf(webView).pushEntryToHistory("${page}#next")
-        webView.goBack()
-
-        handler().handle(BrowserUiEvent.GoForward)
-        // A same-document step reports no document start.
-        handler().handle(BrowserUiEvent.OnPageStarted(tab, "${page}#next"))
-        advanceUntilIdle()
-
-        assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)
-        assertThat(uiState.currentUrl).isEqualTo("${page}#next")
-    }
-
-    @Test
-    fun forwardWithNowhereToGoKeepsTheScreen() = runTest(testDispatcher) {
-        start()
-        val tab = tabWithError()
-        webViewPool.getOrCreateWebView(tab, ApplicationProvider.getApplicationContext())
-
-        handler().handle(BrowserUiEvent.GoForward)
-
-        assertThat(uiState.certificateErrorsByTab).containsKey(tab)
     }
 
     /** History [C, bad, page]; Back from the page is refused, then Back on the screen goes to C. */

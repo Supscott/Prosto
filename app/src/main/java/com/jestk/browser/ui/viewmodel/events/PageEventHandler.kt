@@ -23,7 +23,6 @@ internal class PageEventHandler(
     private val loadUrl: (String) -> Unit,
     private val submitSearch: (String) -> Unit,
     private val schedulePreconnect: (String) -> Unit,
-    private val handleGoBack: () -> Unit,
     private val getBypassCleanPlayerVideoId: () -> String?,
     private val setBypassCleanPlayerVideoId: (String?) -> Unit,
 ) {
@@ -47,18 +46,6 @@ internal class PageEventHandler(
                 updateUiState { it.copy(searchQuery = event.query) }
                 searchCoordinator.updateHistorySuggestions(event.query)
                 schedulePreconnect(event.query)
-            }
-
-            is BrowserUiEvent.GoBack -> {
-                Log.d(TAG, "Navigation command: go back")
-                tabCoordinator.pageEvents.certificateErrors.leaveForHistoryStep(forward = false)
-                handleGoBack()
-            }
-
-            is BrowserUiEvent.GoForward -> {
-                Log.d(TAG, "Navigation command: go forward")
-                tabCoordinator.pageEvents.certificateErrors.leaveForHistoryStep(forward = true)
-                emitNavigation(NavigationCommand.GoForward)
             }
 
             is ReloadTab -> emitNavigation(NavigationCommand.ReloadTab(event.tabId))

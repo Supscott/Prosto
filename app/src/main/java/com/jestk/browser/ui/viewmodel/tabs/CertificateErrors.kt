@@ -99,16 +99,6 @@ internal class CertificateErrors(
         ctx.updateUiState { it.copy(certificateErrorsByTab = it.certificateErrorsByTab - tabId) }
     }
 
-    /**
-     * An app-initiated Back or Forward in the active tab's WebView, which may be a same-document
-     * step that starts no document: the screen goes first. It stays when there is no such step.
-     */
-    fun leaveForHistoryStep(forward: Boolean) {
-        val tabId = ctx.getCurrentState().activeTabId ?: return
-        val webView = ctx.webViewPool?.getWebView(tabId) ?: return
-        if (if (forward) webView.canGoForward() else webView.canGoBackPastBlockPages()) dismiss(tabId, loadPage = false)
-    }
-
     /** A title reported under the screen belongs to the page underneath; true when it was taken. */
     fun holdTitle(tabId: String, title: String): Boolean = hold(tabId) { it.copy(title = title) }
 

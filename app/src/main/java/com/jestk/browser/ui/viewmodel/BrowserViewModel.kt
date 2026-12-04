@@ -187,7 +187,6 @@ class BrowserViewModel(
             loadUrl = this::loadUrl,
             submitSearch = this::submitSearch,
             schedulePreconnect = this::schedulePreconnect,
-            handleGoBack = this::handleGoBack,
             getBypassCleanPlayerVideoId = { bypassCleanPlayerVideoId },
             setBypassCleanPlayerVideoId = { bypassCleanPlayerVideoId = it },
         )
@@ -461,10 +460,6 @@ class BrowserViewModel(
         viewportHeight: Int = 0,
     ) {
         _uiState.update { it.afterWebScroll(deltaY, scrollY, viewportHeight) }
-    }
-
-    private fun handleGoBack() {
-        _navigationCommands.tryEmit(NavigationCommand.GoBack)
     }
 
     fun switchWorkspace(workspaceId: String) {
