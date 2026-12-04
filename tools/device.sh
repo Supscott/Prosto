@@ -800,17 +800,21 @@ case "$cmd" in
         ;;
     serve)
         port="${FIXTURE_PORT:-8765}"
+        # A server left by an earlier run (another checkout, older fixtures) is never reused (PRO-331).
+        pkill -f "fixture_server.py --port $port" || true
         if [[ "${1:-}" == "stop" ]]; then
-            pkill -f "fixture_server.py --port $port" || true
             adb reverse --remove "tcp:$port" 2>/dev/null || true
             echo "stopped"
             exit 0
         fi
-        if ! curl -s -o /dev/null "http://127.0.0.1:$port/__hits"; then
-            mkdir -p "$SHOT_DIR"
-            nohup python3 "$ROOT/tools/fixture_server.py" --port "$port" >"$SHOT_DIR/fixture_server.log" 2>&1 &
-            for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$port/__hits" && break; sleep 0.3; done
+        for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$port/" || break; sleep 0.3; done
+        if curl -s -o /dev/null "http://127.0.0.1:$port/"; then
+            die "port $port still answers after stopping the fixture server: $(lsof -nP -iTCP:"$port" -sTCP:LISTEN | tail -n +2)"
         fi
+        mkdir -p "$SHOT_DIR"
+        nohup python3 "$ROOT/tools/fixture_server.py" --port "$port" >"$SHOT_DIR/fixture_server.log" 2>&1 &
+        for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$port/__hits" && break; sleep 0.3; done
+        curl -s -o /dev/null "http://127.0.0.1:$port/__hits" || die "fixture server did not start, see $SHOT_DIR/fixture_server.log"
         adb reverse "tcp:$port" "tcp:$port" >/dev/null
         # Debug builds load the fixture's filter list from this URL (prosto-debug://add-list, PRO-56).
         adb shell "am start -a android.intent.action.VIEW -d $(device_quote "prosto-debug://add-list?url=http%3A%2F%2F127.0.0.1%3A$port%2Ffixture-filters.txt") $PKG" >/dev/null

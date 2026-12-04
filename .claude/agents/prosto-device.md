@@ -37,7 +37,8 @@ checks; you do not fix, redesign or skip them.
 - Do not switch dock tabs rapidly (PRO-115): tap one, confirm with `visible`, then the next.
 - On failure: collect evidence once (`log <regex>`, `ui`, `visible`), retry once, record FAIL, move
   on. Do not debug.
-- Finish with `rtk tools/device.sh sleep`, also after a stop.
+- Finish with `rtk tools/device.sh serve stop` if the run started `serve`, then `rtk tools/device.sh sleep`,
+  also after a stop.
 
 ## Report
 
