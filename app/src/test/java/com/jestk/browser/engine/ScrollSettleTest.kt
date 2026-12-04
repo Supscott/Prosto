@@ -118,6 +118,35 @@ class ScrollSettleTest {
     }
 
     @Test
+    fun aNewDragCancelsWhatThePreviousOneScheduled() {
+        down()
+        drag()
+        up()
+        advance(500)
+        assertThat(settles).isEqualTo(1)
+
+        down()
+        drag()
+        advance(5_000)
+
+        assertThat(settles).isEqualTo(1)
+    }
+
+    @Test
+    fun aTapThatInterruptsAPendingRunBringsItBackOnce() {
+        down()
+        drag()
+        settle.onScroll()
+        up()
+        advance(50)
+        down()
+        up(600f)
+        advance(5_000)
+
+        assertThat(settles).isEqualTo(1)
+    }
+
+    @Test
     fun aTouchWithoutScrollingDoesNothing() {
         down()
         up(600f)

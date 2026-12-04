@@ -185,6 +185,8 @@ class NestedWebView @JvmOverloads constructor(
         if (isShown) (webViewClient as? JestkWebViewClient)?.sampleEdgeColors(this)
     }
 
+    internal fun dropPendingEdgeSample() = scrollSettle.cancel()
+
     override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
         super.onScrollChanged(left, top, oldLeft, oldTop)
         scrollSettle.onScroll()

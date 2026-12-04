@@ -12,6 +12,8 @@ import kotlin.math.hypot
  * down and [FLING_MS] after it. A page that scrolls its own container reports no scroll step, so a
  * drag without one is answered [QUIET_MS] after the finger lifts, and once more at [INNER_FLING_MS]
  * for a fling that was still running then. An idle page never triggers it, and neither does a tap.
+ * A new touch puts off what is scheduled (a tap that only stops a fling brings it back), and
+ * [cancel] drops it.
  */
 internal class ScrollSettle(private val view: View, private val onSettled: () -> Unit) {
     private val touchSlop = ViewConfiguration.get(view.context).scaledTouchSlop
@@ -22,16 +24,25 @@ internal class ScrollSettle(private val view: View, private val onSettled: () ->
     private var hasDocumentScrolled = false
     private var flingEndsAt = 0L
     private var isPending = false
+    private var isLatePending = false
+
+    /** The touch under way interrupted a scheduled run. */
+    private var isOwed = false
 
     private val settled = Runnable {
         isPending = false
         onSettled()
     }
-    private val innerFlingEnded = Runnable { onSettled() }
+    private val innerFlingEnded = Runnable {
+        isLatePending = false
+        onSettled()
+    }
 
     fun onTouch(event: MotionEvent) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                isOwed = isPending || isLatePending
+                removeScheduled()
                 isFingerDown = true
                 isDragged = false
                 hasDocumentScrolled = false
@@ -51,7 +62,22 @@ internal class ScrollSettle(private val view: View, private val onSettled: () ->
         if (!isFingerDown && !isPending && SystemClock.uptimeMillis() >= flingEndsAt) return
         hasDocumentScrolled = true
         view.removeCallbacks(innerFlingEnded)
+        isLatePending = false
         scheduleSettled()
+    }
+
+    /** A new document: what is scheduled, or would follow the last fling, belongs to the old one. */
+    fun cancel() {
+        removeScheduled()
+        isOwed = false
+        flingEndsAt = 0L
+    }
+
+    private fun removeScheduled() {
+        view.removeCallbacks(settled)
+        view.removeCallbacks(innerFlingEnded)
+        isPending = false
+        isLatePending = false
     }
 
     private fun noteDrag(event: MotionEvent) {
@@ -61,8 +87,10 @@ internal class ScrollSettle(private val view: View, private val onSettled: () ->
     private fun release() {
         isFingerDown = false
         flingEndsAt = SystemClock.uptimeMillis() + FLING_MS
-        if (!isDragged || hasDocumentScrolled) return
+        if (hasDocumentScrolled || !(isDragged || isOwed)) return
         scheduleSettled()
+        if (!isDragged) return
+        isLatePending = true
         view.removeCallbacks(innerFlingEnded)
         view.postDelayed(innerFlingEnded, INNER_FLING_MS)
     }

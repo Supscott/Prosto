@@ -119,6 +119,16 @@ class NestedWebViewEdgeColorTest {
     }
 
     @Test
+    fun aNewLoadDropsTheSamplesPendingForTheOldPage() {
+        swipe()
+        client.onPageStarted(webView, "https://example.com/next", null)
+        webView.scrollY = 200
+        advance(5_000)
+
+        assertThat(reports).isEmpty()
+    }
+
+    @Test
     fun theFixedBarColorOfASiteIsNotASample() {
         client.onPageStarted(webView, "https://www.apple.com/", null)
 

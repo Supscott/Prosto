@@ -76,7 +76,11 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
         sslErrorUrls.clear()
         certificateFailureUrl = null
         (view as? NestedWebView)?.startedBackStep = null
-        if (!url.isNullOrEmpty() && url != "about:blank") onDocumentStarted?.invoke()
+        if (!url.isNullOrEmpty() && url != "about:blank") {
+            // A sample still pending is of the old page and must not count for this load.
+            (view as? NestedWebView)?.dropPendingEdgeSample()
+            onDocumentStarted?.invoke()
+        }
         if (hasFailedLoadFinished) {
             hasFailedLoadFinished = false
             report(null)
