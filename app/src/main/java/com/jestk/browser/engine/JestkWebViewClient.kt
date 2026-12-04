@@ -411,8 +411,7 @@ class JestkWebViewClient(
 
     /** Reports the colours under the page's edges, see [EdgeColorSampler]. Main thread only. */
     internal fun sampleEdgeColors(view: WebView, url: String = view.url.orEmpty()) {
-        val colors = EdgeColorSampler.sample(view, url) ?: return
-        onThemeColorsDetected(tabId, colors.top, colors.bottom, true)
+        EdgeColorSampler.sample(view, url) { onThemeColorsDetected(tabId, it.top, it.bottom, true) }
     }
 
     /**

@@ -2,7 +2,6 @@ package com.jestk.browser.engine
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -164,6 +163,10 @@ object SnapshotEngine {
         onComplete: (String?) -> Unit
     ) {
         if (onDrawn != null) mainHandler.post(onDrawn)
+        if (!persist) {
+            onComplete(null)
+            return
+        }
         val width = webView.width.coerceAtLeast(1)
         val height = webView.height.coerceAtLeast(1)
 
@@ -172,23 +175,16 @@ object SnapshotEngine {
         val targetHeight = (height * scale).toInt().coerceAtLeast(targetWidth)
 
         val thumbnailBitmap = try {
-            Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888).also { bmp ->
-                val canvas = Canvas(bmp)
-                canvas.scale(scale, scale)
-                webView.draw(canvas)
-            }
+            Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to capture canvas for tab $tabId", e)
             onComplete(null)
             return
         }
 
-        if (!persist) {
-            thumbnailBitmap.recycle()
-            onComplete(null)
-            return
+        WebViewCapture.readLoadedPage(webView, thumbnailBitmap) { isRead ->
+            if (isRead) saveSnapshotBitmap(thumbnailBitmap, tabId, context, onComplete) else onComplete(null)
         }
-        saveSnapshotBitmap(thumbnailBitmap, tabId, context, onComplete)
     }
 
     private fun saveSnapshotBitmap(

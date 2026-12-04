@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tag of the window's root view: what of ours is drawn over the page (WebViewCapture). -->
+    <item name="page_cover" type="id" />
+</resources>

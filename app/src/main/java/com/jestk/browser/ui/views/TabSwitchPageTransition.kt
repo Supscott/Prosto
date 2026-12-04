@@ -2,10 +2,7 @@ package com.jestk.browser.ui.views
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.provider.Settings
-import android.util.Log
-import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -27,8 +24,6 @@ import androidx.compose.ui.unit.IntSize
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.BrowserUiState
-
-private const val TAG = "TabSwitchTransition"
 
 /**
  * A frame of the outgoing page and how it leaves. [bitmap] is a captured WebView; null means the
@@ -107,7 +102,11 @@ internal fun rememberTabSwitchPageTransition(
             if (oldKind == TabSwitchPageKind.Home) {
                 if (homeLayer.size != IntSize.Zero) state.frame = TabSwitchExitFrame(null, direction)
             } else {
-                val bitmap = webViewPool.getWebView(oldTabId)?.let { captureOutgoingPage(it, topColor, bottomColor) }
+                val bitmap = webViewPool.getWebView(oldTabId)?.let { view ->
+                    captureOutgoingPage(view, topColor, bottomColor) { lost ->
+                        if (state.frame?.bitmap === lost) state.frame = null
+                    }
+                }
                 if (bitmap != null) state.frame = TabSwitchExitFrame(bitmap, direction)
             }
         }
@@ -160,43 +159,3 @@ internal fun TabSwitchPageOverlay(
 
 private fun animatorsEnabled(context: Context): Boolean =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-
-/**
- * Synchronous main-thread software draw of what the WebView shows now (scroll included), like
- * SnapshotEngine's canvas capture but kept in memory. The bitmap starts with the page background
- * (top and bottom halves, as the container paints them) so a transparent page does not show the
- * incoming page through it. Returns null when the view cannot be drawn.
- */
-private fun captureOutgoingPage(view: View, topColor: Int, bottomColor: Int): Bitmap? {
-    val width = view.width
-    val height = view.height
-    if (width <= 0 || height <= 0 || !view.isShown) return null
-    val scale = minOf(1f, TabSwitchTransitionSpec.CAPTURE_MAX_WIDTH_PX.toFloat() / width)
-    val bitmapWidth = (width * scale).toInt().coerceAtLeast(1)
-    val bitmapHeight = (height * scale).toInt().coerceAtLeast(1)
-    val startNanos = System.nanoTime()
-    return try {
-        Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888).also { bitmap ->
-            val canvas = Canvas(bitmap)
-            canvas.save()
-            canvas.clipRect(0, 0, bitmapWidth, bitmapHeight / 2)
-            canvas.drawColor(topColor)
-            canvas.restore()
-            canvas.save()
-            canvas.clipRect(0, bitmapHeight / 2, bitmapWidth, bitmapHeight)
-            canvas.drawColor(bottomColor)
-            canvas.restore()
-            canvas.scale(scale, scale)
-            view.draw(canvas)
-        }.also {
-            val ms = (System.nanoTime() - startNanos) / 1_000_000
-            Log.d(TAG, "capture $ms ms ${bitmapWidth}x$bitmapHeight")
-        }
-    } catch (e: Exception) {
-        Log.w(TAG, "Could not capture the outgoing page", e)
-        null
-    } catch (e: OutOfMemoryError) {
-        Log.w(TAG, "Out of memory capturing the outgoing page", e)
-        null
-    }
-}

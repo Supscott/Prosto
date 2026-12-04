@@ -34,15 +34,20 @@ class EdgeColorSamplerTest {
         return page
     }
 
+    /** A page that is not on screen is drawn, so its colours arrive at once. */
+    private fun sample(url: String): EdgeColors? {
+        var colors: EdgeColors? = null
+        EdgeColorSampler.sample(scrolledPage(), url) { colors = it }
+        return colors
+    }
+
     @Test
     fun readsTheEdgesOfTheVisiblePartOfAScrolledPage() {
-        val colors = EdgeColorSampler.sample(scrolledPage(), "https://example.com/")
-
-        assertThat(colors).isEqualTo(EdgeColors(top = cream, bottom = green))
+        assertThat(sample("https://example.com/")).isEqualTo(EdgeColors(top = cream, bottom = green))
     }
 
     @Test
     fun aSiteWithAFixedBarColorIsNotSampled() {
-        assertThat(EdgeColorSampler.sample(scrolledPage(), "https://www.apple.com/")).isNull()
+        assertThat(sample("https://www.apple.com/")).isNull()
     }
 }

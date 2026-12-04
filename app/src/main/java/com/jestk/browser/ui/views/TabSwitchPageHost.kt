@@ -40,6 +40,7 @@ internal fun TabSwitchPageHost(
         topColor = topColor.toArgb(),
         bottomColor = bottomColor.toArgb(),
     )
+    PageCoverEffect(uiState, isExitCardShown = transition.frame != null)
     val bottomPadding = rememberPageViewportBottomPadding(uiState)
     var viewportOffset by remember { mutableStateOf(Offset.Zero) }
     if (transition.frame != null) {
