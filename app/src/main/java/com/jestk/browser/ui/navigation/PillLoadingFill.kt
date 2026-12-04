@@ -23,12 +23,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import com.jestk.browser.ui.theme.ProstoBrandPrimary
 
-/** Share of the pill the running fill covers. */
-private const val RunningFillWidth = 0.4f
+/** Share of the pill the running fill covers, its soft edges included. */
+private const val RunningFillWidth = 0.5f
+/** Share of the running fill that fades out at each of its two edges. */
+private const val RunningFillFade = 0.35f
+private const val FillAlpha = 0.20f
 private const val RunningFillPassMillis = 900
 private const val HandoverMillis = 300
 
@@ -39,8 +43,8 @@ private class FillEdges {
 }
 
 /**
- * The pill's loading fill. [isIndeterminate]: nothing to measure yet, so a segment moves back and
- * forth; when that ends, its edges travel from where they are to the percentage fill.
+ * The pill's loading fill. [isIndeterminate]: nothing to measure yet, so a segment with soft edges
+ * moves back and forth; when that ends, its edges travel to the percentage fill and turn solid.
  */
 @Composable
 internal fun PillLoadingFill(
@@ -98,10 +102,22 @@ internal fun PillLoadingFill(
                         end = lerp(stopped.end, animatedProgress, handover.value)
                     }
                     val left = if (layoutDirection == LayoutDirection.Rtl) 1f - end else start
+                    val leftPx = left * size.width
+                    val widthPx = (end - start) * size.width
+                    val core = ProstoBrandPrimary.copy(alpha = FillAlpha)
+                    // Transparent while running, the core colour once the handover is over.
+                    val edge = core.copy(alpha = if (sweep != null) 0f else FillAlpha * handover.value)
                     drawRect(
-                        color = ProstoBrandPrimary.copy(alpha = 0.20f),
-                        topLeft = Offset(left * size.width, 0f),
-                        size = Size((end - start) * size.width, size.height),
+                        brush = Brush.horizontalGradient(
+                            0f to edge,
+                            RunningFillFade to core,
+                            1f - RunningFillFade to core,
+                            1f to edge,
+                            startX = leftPx,
+                            endX = leftPx + widthPx,
+                        ),
+                        topLeft = Offset(leftPx, 0f),
+                        size = Size(widthPx, size.height),
                     )
                 },
         )
