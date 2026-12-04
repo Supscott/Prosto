@@ -8,11 +8,13 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.data.local.AppDatabase
 import com.jestk.browser.data.repository.FavoriteRepositoryImpl
 import com.jestk.browser.data.repository.HistoryRepositoryImpl
+import com.jestk.browser.data.repository.IncognitoAwareTabRepository
 import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.repository.TabRepository
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.IncognitoProfile
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -20,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -112,8 +115,8 @@ class PopupPublishFlowTest {
     private val events get() = coordinator.pageEvents
 
     /** A revealed popup whose WebView is at [url] with [progress]. */
-    private fun revealedPopup(url: String = target, progress: Int = 30, documentTitle: String? = null) {
-        val webView = webViewPool.getOrCreateWebView(popup, context)
+    private fun revealedPopup(url: String = target, progress: Int = 30, documentTitle: String? = null, profile: String? = null) {
+        val webView = webViewPool.getOrCreateWebView(popup, context, profileName = profile)
         webView.loadUrl(url)
         val shadow = Shadow.extract<LoadStateShadowWebView>(webView)
         shadow.loadProgress = progress
@@ -167,6 +170,33 @@ class PopupPublishFlowTest {
         assertThat(uiState.activeTab?.title).isEqualTo(title)
         assertThat(uiState.isLoading).isFalse()
         assertThat(tabRepo.getTabById(popup)?.title).isEqualTo(title)
+    }
+
+    private suspend fun visitedUrls() = HistoryRepositoryImpl(db.historyDao(), testDispatcher).getAllHistory().first().map { it.url }
+
+    @Test
+    fun popupFinishedBeforeItsTabExistsIsOneVisit() = runTest(testDispatcher) {
+        revealedPopup(progress = 100, documentTitle = title)
+        events.handlePageFinished(popup, target, title)
+        advanceUntilIdle()
+        assertThat(visitedUrls()).isEmpty()
+
+        publish()
+
+        assertThat(visitedUrls()).containsExactly(target)
+    }
+
+    @Test
+    fun incognitoPopupFinishedBeforeItsTabExistsLeavesNoVisit() = runTest(testDispatcher) {
+        coordinator = coordinator(IncognitoAwareTabRepository(tabRepo), testScope)
+        revealedPopup(progress = 100, documentTitle = title, profile = IncognitoProfile.name)
+        events.handlePageFinished(popup, target, title)
+        advanceUntilIdle()
+
+        publish()
+
+        assertThat(uiState.activeTab?.isIncognito).isTrue()
+        assertThat(visitedUrls()).isEmpty()
     }
 
     @Test

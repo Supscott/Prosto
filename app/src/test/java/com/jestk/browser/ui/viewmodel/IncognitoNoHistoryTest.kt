@@ -99,6 +99,15 @@ class IncognitoNoHistoryTest {
         assertThat(tabRepo.getTabById(tab.id)?.snapshotPath).isNull()
     }
 
+    /** An incognito tab closed before the write runs looks like no tab at all (PRO-381). */
+    @Test
+    fun pageFinishedForATabThatIsGone_recordsNoVisit() = runTest(testDispatcher) {
+        coordinator.pageEvents.handlePageFinished("gone", "https://secret.example/page", "Secret")
+        advanceUntilIdle()
+
+        assertThat(historyRepo.getAllHistory().first()).isEmpty()
+    }
+
     @Test
     fun pageLoadedInARegularTab_stillRecordsTheVisit() = runTest(testDispatcher) {
         val tab = tabRepo.createTab(url = "", title = "")

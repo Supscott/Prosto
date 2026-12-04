@@ -6,6 +6,7 @@ import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.JestkWebViewClient
+import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.ui.viewmodel.isSameDomain
@@ -322,7 +323,11 @@ internal class PageEvents(
                 state.copy(tabs = updatedTabs)
             }
         }
-        val isVisit = !isBlockPage && !isFailedLoad(tabId, url)
+        // A popup can finish before its tab exists, when nothing says yet whether it is incognito.
+        // Nothing is claimed then: publishing the tab reports the finished page again.
+        val isUnpublishedPopup =
+            WindowTransportHandler.isPopupPending(tabId) && getCurrentState().tabs.none { it.id == tabId }
+        val isVisit = !isUnpublishedPopup && !isBlockPage && !isFailedLoad(tabId, url)
         val isNewVisit = isVisit && claimVisit(tabId, url)
         scope.launch(ioDispatcher) {
             val tab = tabRepository.getTabById(tabId)
@@ -388,9 +393,9 @@ internal class PageEvents(
     }
 
     private suspend fun persistVisit(tab: Tab?, url: String, title: String, isNewVisit: Boolean) {
-        // An incognito tab leaves no history visit.
-        if (tab?.isIncognito == true || url.isEmpty() || url.startsWith("about:")) return
-        val workspaceId = tab?.workspaceId ?: getCurrentState().activeWorkspaceId
+        // An incognito tab leaves no history visit. A tab that is gone may have been incognito.
+        if (tab == null || tab.isIncognito || url.isEmpty() || url.startsWith("about:")) return
+        val workspaceId = tab.workspaceId
         if (isNewVisit) {
             historyRepository.recordVisit(url, title, workspaceId = workspaceId)
         } else {
