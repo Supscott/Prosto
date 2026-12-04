@@ -7,6 +7,11 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 (2nd run, end) — Whole session 127 turns, 1690k units ($6.76), of which step 8 after launch ~670k:
+  each idle wake-up re-reads ~120k of context. The PRO-344 probe ticket worked as designed: the orchestrator
+  returned the cause with file:line and a proposed fix, and the fix ticket took 6 turns; the fix was merged
+  (11094224) in the same run, and the probe's evidence closed PRO-393 as a duplicate. → keep probe tickets;
+  candidate: compact before step 8 so that each wake-up is cheaper.
 - 2026-12-04 (2nd run) — 20 Todo issues, 81 turns, 1017k units ($4.07). Five "seen once" phone issues went to
   one background `prosto-device` checklist (73k subagent tokens, 18 min) while one Explore run (73k)
   checked six code premises: 2 reproduced (PRO-372 3/3, PRO-344 1/3), 1 premise false (PRO-348 canceled),
