@@ -20,7 +20,10 @@ import com.jestk.browser.domain.repository.TabRepository
 import com.jestk.browser.util.UrlSecurityUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -194,6 +197,61 @@ class InsecureHttpWarningTest {
         assertThat(state.allowedInsecureHosts).doesNotContain("sketchy-site.net")
         assertThat(state.currentUrl).isEmpty()
         assertThat(state.activeOverlay).isEqualTo(OverlayType.HOME)
+    }
+
+    @Test
+    fun dismissWarningOfAScriptRedirect_withHistory_goesBack() = runTest(testDispatcher) {
+        val (viewModel, commands) = dismissPageWarning(canGoBack = true, hasGesture = false)
+
+        assertThat(commands).containsExactly(NavigationCommand.GoBack)
+        assertThat(viewModel.uiState.value.insecureHttpPrompt).isNull()
+        assertThat(viewModel.uiState.value.currentUrl).isEqualTo("https://page.example.com")
+    }
+
+    @Test
+    fun dismissWarningOfAScriptRedirect_withoutHistory_showsHomeInTheSameTab() = runTest(testDispatcher) {
+        val (viewModel, commands) = dismissPageWarning(canGoBack = false, hasGesture = false)
+
+        val state = viewModel.uiState.value
+        assertThat(commands).containsExactly(NavigationCommand.DropWebView(state.activeTabId!!))
+        assertThat(state.insecureHttpPrompt).isNull()
+        assertThat(state.activeOverlay).isEqualTo(OverlayType.HOME)
+        assertThat(state.currentUrl).isEmpty()
+        assertThat(state.tabs.single { it.id == state.activeTabId }.url).isEmpty()
+    }
+
+    @Test
+    fun dismissWarningOfATappedLink_staysOnThePage() = runTest(testDispatcher) {
+        val (viewModel, commands) = dismissPageWarning(canGoBack = false, hasGesture = true)
+
+        assertThat(commands).isEmpty()
+        assertThat(viewModel.uiState.value.insecureHttpPrompt).isNull()
+        assertThat(viewModel.uiState.value.currentUrl).isEqualTo("https://page.example.com")
+    }
+
+    /** A page in the active tab navigates to cleartext HTTP and the user dismisses the warning. */
+    private fun TestScope.dismissPageWarning(
+        canGoBack: Boolean,
+        hasGesture: Boolean,
+    ): Pair<BrowserViewModel, List<NavigationCommand>> {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://page.example.com"))
+        advanceUntilIdle()
+        val tabId = viewModel.uiState.value.activeTabId!!
+        viewModel.onEvent(BrowserUiEvent.OnNavigationStateChanged(tabId, canGoBack, false))
+        advanceUntilIdle()
+        val commands = mutableListOf<NavigationCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.navigationCommands.collect { commands += it }
+        }
+
+        viewModel.onEvent(
+            BrowserUiEvent.ShowInsecureHttpWarning(url = "http://x.insecure.org", tabId = tabId, hasGesture = hasGesture),
+        )
+        viewModel.onEvent(BrowserUiEvent.DismissInsecureHttpWarning)
+        advanceUntilIdle()
+        return viewModel to commands
     }
 
     @Test

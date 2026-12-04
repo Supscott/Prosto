@@ -16,4 +16,6 @@ data class InsecureHttpPrompt(
     val url: String,
     val tabId: String? = null,
     val target: InsecureNavigationTarget = InsecureNavigationTarget.ACTIVE_TAB,
+    /** False when the page navigated by itself (a script redirect), not after a user's tap. */
+    val hasGesture: Boolean = true,
 )

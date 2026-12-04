@@ -74,7 +74,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
             onEvent(BrowserUiEvent.OnExternalAppOffered(id, prompt, userInitiated))
         },
         isTrackingProtectionEnabled = { deps.uiState().settings.isTrackingProtectionEnabled },
-        onInsecureHttpWarning = { id, url -> onEvent(BrowserUiEvent.ShowInsecureHttpWarning(url = url, tabId = id)) },
+        onInsecureHttpWarning = { id, url, tap -> onEvent(BrowserUiEvent.ShowInsecureHttpWarning(url = url, tabId = id, hasGesture = tap)) },
         isInsecureHostAllowed = { urlOrHost ->
             UrlSecurityUtils.isInsecureHostAllowed(urlOrHost, deps.uiState().allowedInsecureHosts)
         },

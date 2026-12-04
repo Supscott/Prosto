@@ -38,7 +38,7 @@ class JestkWebViewClient(
     private val isOpenInAppsEnabled: (() -> Boolean)? = null,
     private val onExternalAppOffered: ((tabId: String, prompt: ExternalAppPrompt, userInitiated: Boolean) -> Unit)? = null,
     private val isTrackingProtectionEnabled: (() -> Boolean)? = null,
-    private val onInsecureHttpWarning: ((tabId: String, url: String) -> Unit)? = null,
+    private val onInsecureHttpWarning: ((tabId: String, url: String, hasGesture: Boolean) -> Unit)? = null,
     private val isInsecureHostAllowed: ((host: String) -> Boolean)? = null,
     private val isCleanPlayerEnabled: (() -> Boolean)? = null,
     private val onCleanPlayerRequested: ((url: String) -> Boolean)? = null,
@@ -142,7 +142,7 @@ class JestkWebViewClient(
         if (request.isForMainFrame && (PopupGateHooks.onUrl(view, url) || isBlockedAdNavigation(url, view, effectiveGesture, request.isRedirect))) return true
 
         // Warn before loading cleartext HTTP websites in the main frame
-        if (request.isForMainFrame && checkInsecureHttpNavigation(url)) return true
+        if (request.isForMainFrame && checkInsecureHttpNavigation(url, request.hasGesture())) return true
 
         return handleExternalNavigation(
             view = view,
@@ -182,12 +182,12 @@ class JestkWebViewClient(
         return true
     }
 
-    private fun checkInsecureHttpNavigation(url: String): Boolean {
+    private fun checkInsecureHttpNavigation(url: String, hasGesture: Boolean): Boolean {
         if (!isHttpUrl(url)) return false
         val host = extractHost(url)
         val isAllowed = isInsecureHostAllowed?.invoke(host) == true
         if (!isAllowed) {
-            onInsecureHttpWarning?.invoke(tabId, url)
+            onInsecureHttpWarning?.invoke(tabId, url, hasGesture)
             return true
         }
         return false

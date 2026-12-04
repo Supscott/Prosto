@@ -195,7 +195,7 @@ class JestkWebViewClientTest {
             onPageFinished = { _, _, _ -> },
             onNavigationStateChanged = { _, _, _ -> },
             onSnapshotReady = { _, _ -> },
-            onInsecureHttpWarning = { _, url -> warnedUrl = url },
+            onInsecureHttpWarning = { _, url, _ -> warnedUrl = url },
             isInsecureHostAllowed = { false },
         )
 
@@ -217,6 +217,34 @@ class JestkWebViewClientTest {
     }
 
     @Test
+    fun shouldOverrideUrlLoading_reportsAScriptRedirectToHttpAsGestureless() {
+        var warnedGesture: Boolean? = null
+        val client = JestkWebViewClient(
+            tabId = "tab_1",
+            isAdBlockerEnabled = { false },
+            onPageStarted = { _, _ -> },
+            onPageFinished = { _, _, _ -> },
+            onNavigationStateChanged = { _, _, _ -> },
+            onSnapshotReady = { _, _ -> },
+            onInsecureHttpWarning = { _, _, hasGesture -> warnedGesture = hasGesture },
+            isInsecureHostAllowed = { false },
+        )
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val request = object : android.webkit.WebResourceRequest {
+            override fun getUrl(): android.net.Uri = android.net.Uri.parse("http://insecure-site.org/page")
+            override fun isForMainFrame(): Boolean = true
+            override fun isRedirect(): Boolean = false
+            override fun hasGesture(): Boolean = false
+            override fun getMethod(): String = "GET"
+            override fun getRequestHeaders(): Map<String, String> = emptyMap()
+        }
+
+        client.shouldOverrideUrlLoading(android.webkit.WebView(context), request)
+
+        assertThat(warnedGesture).isFalse()
+    }
+
+    @Test
     fun shouldOverrideUrlLoading_allowsInsecureHttp_whenHostAllowed() {
         var warnedUrl: String? = null
         val client = JestkWebViewClient(
@@ -226,7 +254,7 @@ class JestkWebViewClientTest {
             onPageFinished = { _, _, _ -> },
             onNavigationStateChanged = { _, _, _ -> },
             onSnapshotReady = { _, _ -> },
-            onInsecureHttpWarning = { _, url -> warnedUrl = url },
+            onInsecureHttpWarning = { _, url, _ -> warnedUrl = url },
             isInsecureHostAllowed = { host -> host == "insecure-site.org" },
         )
 

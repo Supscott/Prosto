@@ -58,6 +58,7 @@ internal class SafetyEventHandler(
                             url = event.url,
                             tabId = event.tabId,
                             target = event.target,
+                            hasGesture = event.hasGesture,
                         ),
                         activeOverlay = OverlayType.NONE,
                         isMenuExpanded = false,
@@ -94,12 +95,14 @@ internal class SafetyEventHandler(
             }
 
             is BrowserUiEvent.DismissInsecureHttpWarning -> {
+                val prompt = getCurrentState().insecureHttpPrompt
                 updateUiState { state ->
                     state.copy(
                         insecureHttpPrompt = null,
                         activeOverlay = if (state.isHome) OverlayType.HOME else state.activeOverlay,
                     )
                 }
+                if (prompt != null) leaveSelfRedirectingPage(prompt)
             }
 
             is BrowserUiEvent.ShowBlockedAdNavigation -> {
@@ -180,6 +183,19 @@ internal class SafetyEventHandler(
                     }
                 }
             }
+        }
+    }
+
+    // A page that redirected by itself has nothing worth staying on, so dismissing its warning
+    // acts as Back. A warning from a tab that is not on screen leaves the visible page alone.
+    private fun leaveSelfRedirectingPage(prompt: InsecureHttpPrompt) {
+        if (prompt.target != InsecureNavigationTarget.ACTIVE_TAB || prompt.hasGesture) return
+        val state = getCurrentState()
+        val tab = state.tabs.find { it.id == prompt.tabId && it.id == state.activeTabId } ?: return
+        if (tab.canGoBack) {
+            emitNavigation(NavigationCommand.GoBack)
+        } else {
+            tabCoordinator.pageEvents.resetToHome(tab.id)
         }
     }
 }
