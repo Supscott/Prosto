@@ -168,6 +168,7 @@ internal class Workspaces(
                 tabsToDelete.forEach { tab ->
                     tabThemeColors.remove(tab.id)
                     tabBottomThemeColors.remove(tab.id)
+                    ctx.endTabLoad(tab.id)
                     tabLoadingProgress.remove(tab.id)
                     dismissedExternalAppDomains.remove(tab.id)
                     pendingExternalAppPrompts.remove(tab.id)

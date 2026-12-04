@@ -47,7 +47,9 @@ internal class WebViewClientDeps(
  * This is the only place that builds them (review finding WV-3).
  */
 internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewClientDeps) {
-    val onEvent = deps.onEvent
+    // A WebView the tab has dropped can still have callbacks and posted work queued.
+    val isDropped = { (webView as? NestedWebView)?.isDropped == true }
+    val onEvent: (BrowserUiEvent) -> Unit = { if (!isDropped()) deps.onEvent(it) }
     webView.tag = tabId
     // A popup has no tab until it is revealed; it belongs to the workspace in use.
     (webView as? NestedWebView)?.workspaceIdProvider = {
@@ -79,7 +81,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
             UrlSecurityUtils.isInsecureHostAllowed(urlOrHost, deps.uiState().allowedInsecureHosts)
         },
         isCleanPlayerEnabled = { deps.uiState().settings.isCleanYouTubePlayerEnabled },
-        onCleanPlayerRequested = { url -> openCleanPlayerIfIntercepted(url, deps) },
+        onCleanPlayerRequested = { url -> !isDropped() && openCleanPlayerIfIntercepted(url, deps) },
         onBlockedAdNavigation = { id, url -> onEvent(BrowserUiEvent.ShowBlockedAdNavigation(url = url, tabId = id)) },
         isAdRedirectProtectionEnabled = { deps.uiState().settings.isAdRedirectProtectionEnabled },
         onPopunderBlocked = { _, openerUrl, _ -> openerUrl?.let { onEvent(ShowPopupBlocked(it)) } },
@@ -98,7 +100,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
         },
         isAutoConsentEnabled = { deps.uiState().settings.autoConsentEnabled },
         onRenderProcessGone = { id -> deps.webViewPool.discardCrashedWebView(id) },
-        onFirstVisibleFrame = { id -> deps.webViewPool.markFirstPaint(id) },
+        onFirstVisibleFrame = { id -> if (!isDropped()) deps.webViewPool.markFirstPaint(id) },
     ).apply {
         onLoadFailureChanged = { url -> onEvent(OnLoadFailureChanged(tabId, url)) }
         onCertificateError = { url, page, backStep -> onEvent(OnCertificateError(tabId, url, page, backStep)) }
@@ -120,7 +122,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
             onEvent(BrowserUiEvent.SetFullscreenCustomView(view, isFullscreen, orientation))
         },
         onVideoPlayingStateChanged = { isPlaying -> onEvent(BrowserUiEvent.SetVideoPlaying(isPlaying)) },
-        onFaviconReceived = { id, icon, pageUrl -> saveFavicon(webView, id, icon, pageUrl, deps) },
+        onFaviconReceived = { id, icon, pageUrl -> if (!isDropped()) saveFavicon(webView, id, icon, pageUrl, deps) },
         onShowFileChooser = { callback, params ->
             val handler = webView.context.findActivity() as? FileChooserHandler
             handler?.openFileChooser(callback, params) ?: false
@@ -179,7 +181,7 @@ private fun saveFavicon(webView: WebView, tabId: String, icon: Bitmap, pageUrl: 
         }
 
         val path = FaviconManager.saveFavicon(context, tabId, icon, effectiveUrl)
-        if (path != null) {
+        if (path != null && (webView as? NestedWebView)?.isDropped != true) {
             deps.onEvent(BrowserUiEvent.UpdateFaviconUrl(tabId, path, effectiveUrl))
         }
     }

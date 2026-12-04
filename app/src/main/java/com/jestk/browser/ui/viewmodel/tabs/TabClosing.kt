@@ -255,6 +255,8 @@ internal class TabClosing(
     fun closeAllTabs() {
         Log.d(TAG, "Closing all tabs")
         val hadIncognito = getCurrentState().allTabs.any { it.isIncognito }
+        val closedTabIds = getCurrentState().let { state -> (state.allTabs + state.tabs).map { it.id }.toSet() }
+        closedTabIds.forEach { ctx.endTabLoad(it) }
         tabThemeColors.clear()
         tabLoadingProgress.clear()
         dismissedExternalAppDomains.clear()

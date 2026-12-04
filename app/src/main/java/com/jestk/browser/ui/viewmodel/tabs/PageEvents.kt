@@ -6,6 +6,7 @@ import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.JestkWebViewClient
+import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.ui.viewmodel.NavigationCommand
@@ -48,6 +49,8 @@ internal class PageEvents(
         } else {
             failedUrls[tabId] = failedUrl
             endAwaitingResponse(tabId)
+            // The error page must be seen, and it may report no frame of its own.
+            ctx.endFirstPaintHold(tabId)
         }
     }
 
@@ -158,26 +161,26 @@ internal class PageEvents(
     fun resetHomeForDownload(tabId: String): Boolean {
         if (tabId !in getCurrentState().homeHoldTabIds) return false
         handleStopLoading(tabId)
-        webViewPool?.markFirstPaint(tabId)
         updateUiState {
             val reset =
                 it.copy(
                     tabs = it.tabs.map { tab ->
-                        if (tab.id == tabId) tab.copy(url = "", title = "", faviconUrl = null) else tab
+                        if (tab.id != tabId) return@map tab
+                        tab.copy(url = "", title = "", faviconUrl = null, themeColor = null, bottomThemeColor = null)
                     },
-                    awaitingFirstPaintTabIds = it.awaitingFirstPaintTabIds - tabId,
-                    homeHoldTabIds = it.homeHoldTabIds - tabId,
                 )
             if (it.activeTabId != tabId) return@updateUiState reset
             reset.copy(
                 currentUrl = "",
                 pageTitle = "",
                 loadingProgress = 0f,
+                activeThemeColor = null,
+                activeBottomThemeColor = null,
                 // An overlay opened while waiting stays open.
                 activeOverlay = if (it.activeOverlay == OverlayType.NONE) OverlayType.HOME else it.activeOverlay,
             )
         }
-        clearStoredAddress(tabId)
+        clearStoredAddress(tabId, forgetColors = true)
         return true
     }
 
@@ -189,12 +192,22 @@ internal class PageEvents(
         certificateErrors.clear(tabId)
         recordedVisitUrls.remove(tabId)
         failedUrls.remove(tabId)
+        // The command is collected later; what the old WebView reports until then must not count.
+        (webViewPool?.getWebView(tabId) as? NestedWebView)?.isDropped = true
         ctx.endTabLoad(tabId)
         updateUiState {
             val reset = it.copy(
                 tabs = it.tabs.map { tab ->
                     if (tab.id != tabId) return@map tab
-                    tab.copy(url = "", title = "", faviconUrl = null, canGoBack = false, canGoForward = false)
+                    tab.copy(
+                        url = "",
+                        title = "",
+                        faviconUrl = null,
+                        canGoBack = false,
+                        canGoForward = false,
+                        themeColor = null,
+                        bottomThemeColor = null,
+                    )
                 },
             )
             // The fields below describe the page on screen, which a background tab is not.
@@ -205,15 +218,23 @@ internal class PageEvents(
                 canGoBack = false,
                 canGoForward = false,
                 isVideoPlaying = false,
+                activeThemeColor = null,
+                activeBottomThemeColor = null,
                 activeOverlay = OverlayType.HOME,
             )
         }
-        clearStoredAddress(tabId)
+        clearStoredAddress(tabId, forgetColors = true)
         emitNavigation(NavigationCommand.DropWebView(tabId))
     }
 
-    private fun clearStoredAddress(tabId: String) {
+    private fun clearStoredAddress(tabId: String, forgetColors: Boolean = false) {
+        if (forgetColors) {
+            tabThemeColors.remove(tabId)
+            ctx.tabBottomThemeColors.remove(tabId)
+        }
         scope.launch(ioDispatcher) {
+            // The colour goes first: the tab list emitted by a later write must not carry it.
+            if (forgetColors) tabRepository.updateThemeColor(tabId, null)
             tabRepository.updateTabDetails(tabId, "", "", canGoBack = false, canGoForward = false)
             tabRepository.updateFavicon(tabId, null)
         }
@@ -424,6 +445,8 @@ internal class PageEvents(
         val targetId = tabId ?: getCurrentState().activeTabId ?: return
         tabLoadingProgress[targetId] = 100
         endAwaitingResponse(targetId)
+        // A load stopped before it commits reports nothing more.
+        ctx.endFirstPaintHold(targetId)
         if (getCurrentState().activeTabId == targetId) {
             updateUiState { it.copy(isLoading = false) }
         }

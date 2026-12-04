@@ -49,6 +49,12 @@ class NestedWebView @JvmOverloads constructor(
     var hasOpenerUserGesture: Boolean = false
 
     /**
+     * The tab has left this WebView, which is about to be destroyed: whatever its clients still
+     * report is not about the tab any more. Never unset. Main thread only.
+     */
+    var isDropped: Boolean = false
+
+    /**
      * The current URL of a restored history that this WebView has not shown yet, null otherwise.
      * Another load that starts first cancels the restored one, so the entry stays current with
      * nothing painted. Main thread only.

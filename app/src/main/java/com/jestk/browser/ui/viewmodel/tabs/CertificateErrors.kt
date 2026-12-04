@@ -37,15 +37,8 @@ internal class CertificateErrors(
             return
         }
         ctx.tabLoadingProgress[tabId] = 100
-        // Nothing will paint: end a Home or snapshot hold now.
-        ctx.webViewPool?.markFirstPaint(tabId)
-        ctx.updateUiState {
-            it.copy(
-                certificateErrorsByTab = it.certificateErrorsByTab + (tabId to error),
-                awaitingFirstPaintTabIds = it.awaitingFirstPaintTabIds - tabId,
-                homeHoldTabIds = it.homeHoldTabIds - tabId,
-            )
-        }
+        ctx.endFirstPaintHold(tabId)
+        ctx.updateUiState { it.copy(certificateErrorsByTab = it.certificateErrorsByTab + (tabId to error)) }
         showAddress(tabId, failedUrl, failedUrl, faviconFor(failedUrl, tab.url, tab.faviconUrl))
     }
 

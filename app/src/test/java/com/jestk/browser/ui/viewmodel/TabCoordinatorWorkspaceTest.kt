@@ -407,6 +407,30 @@ class TabCoordinatorWorkspaceTest {
         }
 
     @Test
+    fun deleteWorkspace_endsTheLoadsOfItsTabs() =
+        runTest(testDispatcher) {
+            db.tabDao().insertTab(
+                TabEntity(id = "w1", url = "https://work1.com", title = "W1", position = 0, workspaceId = Workspace.DEFAULT_WORK_ID)
+            )
+            coordinator.sessionSync.observeDatabaseFlows()
+            advanceUntilIdle()
+            webViewPool.markAwaitingFirstPaint("w1")
+            uiState = uiState.copy(
+                awaitingResponseTabIds = setOf("w1"),
+                awaitingFirstPaintTabIds = setOf("w1"),
+                homeHoldTabIds = setOf("w1"),
+            )
+
+            coordinator.workspaces.deleteWorkspace(Workspace.DEFAULT_WORK_ID)
+            advanceUntilIdle()
+
+            assertThat(uiState.awaitingResponseTabIds).isEmpty()
+            assertThat(uiState.awaitingFirstPaintTabIds).isEmpty()
+            assertThat(uiState.homeHoldTabIds).isEmpty()
+            assertThat(webViewPool.awaitingFirstPaintTabIds.value).isEmpty()
+        }
+
+    @Test
     fun deleteWorkspace_deletesActiveWorkspace_switchesToAnotherWorkspaceAndClosesTabs() =
         runTest(testDispatcher) {
             db.tabDao().insertTab(
