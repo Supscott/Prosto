@@ -2,25 +2,18 @@ package com.jestk.browser.ui.viewmodel.events
 
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
-import com.jestk.browser.domain.repository.TabRepository
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.TabCoordinator
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 internal class BackPressHandler(
     private val tabCoordinator: TabCoordinator,
     private val searchCoordinator: SearchCoordinator,
-    private val tabRepository: TabRepository,
     private val getCurrentState: () -> BrowserUiState,
     private val updateUiState: ((BrowserUiState) -> BrowserUiState) -> Unit,
     private val emitNavigation: (NavigationCommand) -> Unit,
-    private val scope: CoroutineScope,
-    private val ioDispatcher: CoroutineDispatcher,
     private val dispatch: (BrowserUiEvent) -> Unit,
 ) {
     fun handle() {
@@ -74,21 +67,7 @@ internal class BackPressHandler(
                 emitNavigation(NavigationCommand.ReturnToCallerApp)
             }
             is BackAction.CloseTab -> tabCoordinator.closing.closeTab(action.tabId)
-            is BackAction.ResetToHome -> {
-                tabCoordinator.pageEvents.certificateErrors.clear(action.tabId)
-                updateUiState {
-                    it.copy(
-                        currentUrl = "",
-                        pageTitle = "",
-                        canGoBack = false,
-                        canGoForward = false,
-                        activeOverlay = OverlayType.HOME,
-                    )
-                }
-                scope.launch(ioDispatcher) {
-                    tabRepository.updateTabDetails(action.tabId, "", "", canGoBack = false, canGoForward = false)
-                }
-            }
+            is BackAction.ResetToHome -> tabCoordinator.pageEvents.resetToHome(action.tabId)
             BackAction.ExitApp -> emitNavigation(NavigationCommand.ExitApp)
             BackAction.Nothing -> Unit
         }

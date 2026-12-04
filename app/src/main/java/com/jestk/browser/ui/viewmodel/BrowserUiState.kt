@@ -34,8 +34,8 @@ data class BrowserUiState(
     val loadedTabIds: Set<String> = emptySet(),
     /** Mirrors `WebViewPool.awaitingFirstPaintTabIds`: tabs whose WebView shows no page yet. */
     val awaitingFirstPaintTabIds: Set<String> = emptySet(),
-    /** The tab whose current navigation started from Home; Home stays until its first frame. */
-    val homeHoldTabId: String? = null,
+    /** Tabs whose load started from Home; each shows Home until its first frame. */
+    val homeHoldTabIds: Set<String> = emptySet(),
     /** Tabs whose load, submitted from Home, has had no page callback yet. */
     val awaitingResponseTabIds: Set<String> = emptySet(),
     /** Tabs opened by a link from another app; Back at their history start returns to it. */
@@ -193,7 +193,7 @@ data class BrowserUiState(
         get() {
             val tab = activeTab ?: return null
             if (tab.id !in awaitingFirstPaintTabIds) return null
-            if (homeHoldTabId == tab.id) return FirstPaintPlaceholder.HOME
+            if (tab.id in homeHoldTabIds) return FirstPaintPlaceholder.HOME
             val hasPage = tab.url.isNotEmpty() && tab.url != "about:blank"
             return if (hasPage && !tab.snapshotPath.isNullOrBlank()) FirstPaintPlaceholder.SNAPSHOT else null
         }
@@ -229,7 +229,7 @@ data class BrowserUiState(
     fun withAwaitingFirstPaint(awaiting: Set<String>): BrowserUiState =
         copy(
             awaitingFirstPaintTabIds = awaiting,
-            homeHoldTabId = homeHoldTabId?.takeIf { it in awaiting },
+            homeHoldTabIds = homeHoldTabIds.intersect(awaiting),
         )
 
     fun getFolder(folderId: String): TabFolder? = folders.find { it.id == folderId }

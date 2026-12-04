@@ -265,14 +265,11 @@ class BrowserViewModel(
 
     private val backPress =
         BackPressHandler(
-            tabRepository = tabRepository,
             tabCoordinator = tabCoordinator,
             searchCoordinator = searchCoordinator,
             getCurrentState = { _uiState.value },
             updateUiState = { transform -> _uiState.update(transform) },
             emitNavigation = { cmd -> _navigationCommands.tryEmit(cmd) },
-            scope = viewModelScope,
-            ioDispatcher = ioDispatcher,
             dispatch = this::onEvent,
         )
 

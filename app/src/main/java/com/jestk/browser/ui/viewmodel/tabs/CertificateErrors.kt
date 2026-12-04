@@ -43,7 +43,7 @@ internal class CertificateErrors(
             it.copy(
                 certificateErrorsByTab = it.certificateErrorsByTab + (tabId to error),
                 awaitingFirstPaintTabIds = it.awaitingFirstPaintTabIds - tabId,
-                homeHoldTabId = it.homeHoldTabId?.takeIf { held -> held != tabId },
+                homeHoldTabIds = it.homeHoldTabIds - tabId,
             )
         }
         showAddress(tabId, failedUrl, failedUrl, faviconFor(failedUrl, tab.url, tab.faviconUrl))

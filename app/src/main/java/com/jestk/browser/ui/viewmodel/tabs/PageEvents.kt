@@ -18,7 +18,7 @@ private const val TAG = "TabCoordinator"
 private const val INITIAL_PROGRESS = 10
 
 internal class PageEvents(
-    ctx: TabCoordinatorContext,
+    private val ctx: TabCoordinatorContext,
 ) {
     private val tabRepository = ctx.tabRepository
     private val historyRepository = ctx.historyRepository
@@ -86,7 +86,7 @@ internal class PageEvents(
                     isMenuExpanded = false,
                     isSearchEngineSwitcherEditExpanded = false,
                     activeOverlay = OverlayType.HOME,
-                    homeHoldTabId = null,
+                    homeHoldTabIds = it.homeHoldTabIds - activeId,
                     awaitingResponseTabIds = it.awaitingResponseTabIds - activeId,
                 )
             }
@@ -110,6 +110,10 @@ internal class PageEvents(
         // Like Chrome's NTP: Home stays on screen until the page paints its first frame.
         val startsFromHome = currentTab == null || currentTab.isHomeTab
         if (startsFromHome) webViewPool?.markAwaitingFirstPaint(activeId)
+        // A hold the tab already has lasts until its page paints, whatever is typed meanwhile.
+        val holdsHome = startsFromHome || getCurrentState().let {
+            activeId in it.homeHoldTabIds && activeId in it.awaitingFirstPaintTabIds
+        }
         // A second address typed before the first one answered is still waiting; a non-web one never is.
         val awaitsResponse = JestkWebViewClient.isWebUrl(finalUrl) &&
             (startsFromHome || activeId in getCurrentState().awaitingResponseTabIds)
@@ -128,7 +132,7 @@ internal class PageEvents(
                 isLoading = true,
                 loadingProgress = 0.1f,
                 awaitingFirstPaintTabIds = if (startsFromHome) it.awaitingFirstPaintTabIds + activeId else it.awaitingFirstPaintTabIds,
-                homeHoldTabId = if (startsFromHome) activeId else null,
+                homeHoldTabIds = if (holdsHome) it.homeHoldTabIds + activeId else it.homeHoldTabIds - activeId,
                 awaitingResponseTabIds = if (awaitsResponse) it.awaitingResponseTabIds + activeId else it.awaitingResponseTabIds - activeId,
                 activeThemeColor = tabThemeColors[activeId] ?: it.tabs.find { tab -> tab.id == activeId }?.themeColor,
                 isVideoPlaying = false,
@@ -151,7 +155,7 @@ internal class PageEvents(
      * with nothing changed, when the tab holds no Home.
      */
     fun resetHomeForDownload(tabId: String): Boolean {
-        if (getCurrentState().homeHoldTabId != tabId) return false
+        if (tabId !in getCurrentState().homeHoldTabIds) return false
         handleStopLoading(tabId)
         webViewPool?.markFirstPaint(tabId)
         updateUiState {
@@ -161,7 +165,7 @@ internal class PageEvents(
                         if (tab.id == tabId) tab.copy(url = "", title = "", faviconUrl = null) else tab
                     },
                     awaitingFirstPaintTabIds = it.awaitingFirstPaintTabIds - tabId,
-                    homeHoldTabId = null,
+                    homeHoldTabIds = it.homeHoldTabIds - tabId,
                 )
             if (it.activeTabId != tabId) return@updateUiState reset
             reset.copy(
@@ -174,6 +178,33 @@ internal class PageEvents(
         }
         clearStoredAddress(tabId)
         return true
+    }
+
+    /**
+     * Back at the start of the only tab's history: the load ends and the tab is a Home tab again,
+     * whose next address opens in a fresh WebView with no history.
+     */
+    fun resetToHome(tabId: String) {
+        certificateErrors.clear(tabId)
+        recordedVisitUrls.remove(tabId)
+        failedUrls.remove(tabId)
+        ctx.endTabLoad(tabId)
+        updateUiState {
+            it.copy(
+                tabs = it.tabs.map { tab ->
+                    if (tab.id != tabId) return@map tab
+                    tab.copy(url = "", title = "", faviconUrl = null, canGoBack = false, canGoForward = false)
+                },
+                currentUrl = "",
+                pageTitle = "",
+                canGoBack = false,
+                canGoForward = false,
+                isVideoPlaying = false,
+                activeOverlay = OverlayType.HOME,
+            )
+        }
+        clearStoredAddress(tabId)
+        emitNavigation(NavigationCommand.DropWebView(tabId))
     }
 
     private fun clearStoredAddress(tabId: String) {

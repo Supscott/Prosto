@@ -13,7 +13,7 @@ class FirstPaintPlaceholderTest {
             activeTabId = tab.id,
             currentUrl = tab.url,
             awaitingFirstPaintTabIds = awaiting,
-            homeHoldTabId = homeHold,
+            homeHoldTabIds = setOfNotNull(homeHold),
         )
 
     @Test
@@ -43,8 +43,14 @@ class FirstPaintPlaceholderTest {
     @Test
     fun firstFrame_endsHomeHold() {
         val painted = state(pageTab, awaiting = setOf("t1"), homeHold = "t1").withAwaitingFirstPaint(emptySet())
-        assertThat(painted.homeHoldTabId).isNull()
+        assertThat(painted.homeHoldTabIds).isEmpty()
         assertThat(painted.isHomeContentVisible).isFalse()
+    }
+
+    @Test
+    fun firstFrameOfAnotherTab_keepsTheHold() {
+        val painted = state(pageTab, awaiting = setOf("t1", "other"), homeHold = "t1").withAwaitingFirstPaint(setOf("t1"))
+        assertThat(painted.homeHoldTabIds).containsExactly("t1")
     }
 
     @Test

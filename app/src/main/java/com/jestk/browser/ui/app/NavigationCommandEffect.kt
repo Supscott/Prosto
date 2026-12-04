@@ -31,6 +31,10 @@ internal fun NavigationCommandEffect(
                 context.findActivity()?.moveTaskToBack(true)
                 return@collectLatest
             }
+            if (command is NavigationCommand.DropWebView) {
+                dropWebView(webViewPool, command.tabId)
+                return@collectLatest
+            }
             if (command is NavigationCommand.ReloadTab) {
                 val state = viewModel.uiState.value
                 // A tab closed since the request has nothing to reload.
@@ -80,7 +84,8 @@ internal fun NavigationCommandEffect(
                     }
                 }
 
-                is NavigationCommand.ReloadTab, is NavigationCommand.ExitApp, NavigationCommand.ReturnToCallerApp -> {
+                is NavigationCommand.DropWebView, is NavigationCommand.ReloadTab,
+                is NavigationCommand.ExitApp, NavigationCommand.ReturnToCallerApp -> {
                     Unit
                 }
             }

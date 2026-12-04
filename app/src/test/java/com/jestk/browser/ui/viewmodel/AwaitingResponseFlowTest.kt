@@ -43,6 +43,7 @@ class AwaitingResponseFlowTest {
     private lateinit var webViewPool: WebViewPool
     private lateinit var coordinator: TabCoordinator
     private var uiState = BrowserUiState()
+    private val commands = mutableListOf<NavigationCommand>()
 
     private val url = "https://slow.example/"
 
@@ -62,7 +63,7 @@ class AwaitingResponseFlowTest {
             tabThemeColors = ConcurrentHashMap(),
             getCurrentState = { uiState },
             updateUiState = { transform -> uiState = transform(uiState) },
-            emitNavigation = {},
+            emitNavigation = { commands += it },
             scope = testScope,
             ioDispatcher = testDispatcher,
             workspaceRepository = WorkspaceRepositoryImpl(db.workspaceDao(), testDispatcher),
@@ -160,6 +161,86 @@ class AwaitingResponseFlowTest {
 
         events.navigateToUrl("https://other.example/")
         assertThat(uiState.isAwaitingResponse).isTrue()
+    }
+
+    private fun assertNoLoadState(tab: String) {
+        assertThat(uiState.awaitingResponseTabIds).doesNotContain(tab)
+        assertThat(uiState.awaitingFirstPaintTabIds).doesNotContain(tab)
+        assertThat(webViewPool.awaitingFirstPaintTabIds.value).doesNotContain(tab)
+        assertThat(uiState.homeHoldTabIds).doesNotContain(tab)
+    }
+
+    @Test
+    fun resetToHomeBeforeTheFirstResponseLeavesNoRunningFill() = runTest(testDispatcher) {
+        val tab = submitFromHome()
+
+        events.resetToHome(tab)
+        advanceUntilIdle()
+
+        assertNoLoadState(tab)
+        assertThat(uiState.isAwaitingResponse).isFalse()
+        assertThat(uiState.isLoading).isFalse()
+        assertThat(uiState.loadingProgress).isEqualTo(0f)
+        assertThat(uiState.isHome).isTrue()
+        assertThat(uiState.activeTab?.isHomeTab).isTrue()
+        assertThat(uiState.currentUrl).isEmpty()
+        assertThat(commands.last()).isEqualTo(NavigationCommand.DropWebView(tab))
+    }
+
+    @Test
+    fun theAddressAfterAResetStartsFromHomeAgain() = runTest(testDispatcher) {
+        val tab = submitFromHome()
+        events.handlePageStarted(tab, url)
+        events.handlePageFinished(tab, url, "Slow")
+        uiState = uiState.withAwaitingFirstPaint(emptySet())
+        events.resetToHome(tab)
+        advanceUntilIdle()
+
+        events.navigateToUrl("https://other.example/")
+
+        assertThat(uiState.firstPaintPlaceholder).isEqualTo(FirstPaintPlaceholder.HOME)
+        assertThat(uiState.isAwaitingResponse).isTrue()
+        assertThat(webViewPool.awaitingFirstPaintTabIds.value).contains(tab)
+    }
+
+    @Test
+    fun aSecondSubmissionBeforeTheFirstPaintKeepsTheHold() = runTest(testDispatcher) {
+        val tab = submitFromHome()
+
+        events.navigateToUrl("https://other.example/")
+
+        assertThat(uiState.homeHoldTabIds).containsExactly(tab)
+        assertThat(uiState.firstPaintPlaceholder).isEqualTo(FirstPaintPlaceholder.HOME)
+    }
+
+    @Test
+    fun navigationInAnotherTabKeepsTheHoldOfTheFirst() = runTest(testDispatcher) {
+        val first = submitFromHome()
+        coordinator.opening.openNewTab("")
+        advanceUntilIdle()
+        val second = uiState.activeTabId!!
+
+        events.navigateToUrl("https://other.example/")
+        assertThat(uiState.homeHoldTabIds).containsExactly(first, second)
+
+        // The second tab paints, then navigates from its page.
+        uiState = uiState.withAwaitingFirstPaint(setOf(first))
+        events.navigateToUrl("https://third.example/")
+
+        assertThat(uiState.homeHoldTabIds).containsExactly(first)
+        coordinator.activation.selectTab(first)
+        advanceUntilIdle()
+        assertThat(uiState.firstPaintPlaceholder).isEqualTo(FirstPaintPlaceholder.HOME)
+    }
+
+    @Test
+    fun closingATabDropsItsLoadState() = runTest(testDispatcher) {
+        val tab = submitFromHome()
+
+        coordinator.closing.closeTab(tab)
+        advanceUntilIdle()
+
+        assertNoLoadState(tab)
     }
 
     @Test

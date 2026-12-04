@@ -111,7 +111,7 @@ class HomeDownloadResetTest {
         events.navigateToUrl(file)
         advanceUntilIdle()
         runCurrent()
-        assertThat(state.value.homeHoldTabId).isEqualTo(tab)
+        assertThat(state.value.homeHoldTabIds).containsExactly(tab)
         return webView
     }
 
@@ -131,7 +131,7 @@ class HomeDownloadResetTest {
         val result = state.value
         assertThat(result.isHomeContentVisible).isTrue()
         assertThat(result.isHome).isTrue()
-        assertThat(result.homeHoldTabId).isNull()
+        assertThat(result.homeHoldTabIds).isEmpty()
         assertThat(result.awaitingFirstPaintTabIds).doesNotContain(tab)
         assertThat(webViewPool.awaitingFirstPaintTabIds.value).doesNotContain(tab)
         assertThat(result.awaitingResponseTabIds).doesNotContain(tab)
@@ -139,6 +139,22 @@ class HomeDownloadResetTest {
         assertThat(result.currentUrl).isEmpty()
         assertThat(result.activeTab?.url).isEmpty()
         assertThat(tabRepository.getTabById(tab)?.url).isEmpty()
+    }
+
+    @Test
+    fun aDownloadAfterASecondSubmissionStillResetsToHome() = runTest(testDispatcher) {
+        bindPool()
+        val tab = openHomeTab()
+        val webView = submitDownload(tab)
+        events.navigateToUrl("https://example.com/other.zip")
+        advanceUntilIdle()
+        runCurrent()
+
+        download(webView)
+
+        assertThat(state.value.isHome).isTrue()
+        assertThat(state.value.homeHoldTabIds).isEmpty()
+        assertThat(state.value.activeTab?.url).isEmpty()
     }
 
     @Test

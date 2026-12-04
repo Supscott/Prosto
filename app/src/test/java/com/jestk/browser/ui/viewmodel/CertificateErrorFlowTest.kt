@@ -292,7 +292,7 @@ class CertificateErrorFlowTest {
         advanceUntilIdle()
         // Try again fails under the same screen, as a forward load.
         handler.handle(OnCertificateError(tab, bad, underneath))
-        BackPressHandler(coordinator, searchCoordinator(), tabRepo, { uiState }, { uiState = it(uiState) }, {}, this, testDispatcher, {})
+        BackPressHandler(coordinator, searchCoordinator(), { uiState }, { uiState = it(uiState) }, {}, {})
             .handle()
 
         assertThat(uiState.certificateErrorsByTab).doesNotContainKey(tab)

@@ -1496,7 +1496,7 @@ class TabCoordinatorTest {
             webViewPool.markFirstPaint(activeTabId)
             uiState = uiState.withAwaitingFirstPaint(webViewPool.awaitingFirstPaintTabIds.value)
 
-            assertThat(uiState.homeHoldTabId).isNull()
+            assertThat(uiState.homeHoldTabIds).isEmpty()
             assertThat(uiState.firstPaintPlaceholder).isNull()
             assertThat(uiState.isHomeContentVisible).isFalse()
         }
@@ -1516,7 +1516,7 @@ class TabCoordinatorTest {
             advanceUntilIdle()
 
             // Chromium keeps the previous page painted inside the same WebView.
-            assertThat(uiState.homeHoldTabId).isNull()
+            assertThat(uiState.homeHoldTabIds).isEmpty()
             assertThat(uiState.firstPaintPlaceholder).isNull()
             assertThat(uiState.isHomeContentVisible).isFalse()
         }

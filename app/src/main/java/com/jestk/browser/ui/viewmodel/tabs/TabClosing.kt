@@ -37,6 +37,7 @@ internal class TabClosing(
         Log.d(TAG, "Closing tab $tabId")
         tabThemeColors.remove(tabId)
         tabBottomThemeColors.remove(tabId)
+        ctx.endTabLoad(tabId)
         tabLoadingProgress.remove(tabId)
         dismissedExternalAppDomains.remove(tabId)
         pendingExternalAppPrompts.remove(tabId)

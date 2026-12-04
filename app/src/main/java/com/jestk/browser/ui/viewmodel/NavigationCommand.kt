@@ -7,6 +7,9 @@ sealed interface NavigationCommand {
     /** Reloads the WebView of [tabId], which need not be the active tab. */
     data class ReloadTab(val tabId: String) : NavigationCommand
     data object StopLoading : NavigationCommand
+
+    /** Destroys the WebView of [tabId] and forgets its history; its next load starts a fresh one. */
+    data class DropWebView(val tabId: String) : NavigationCommand
     data object ExitApp : NavigationCommand
 
     /** Sends the browser to the background, back to the app that opened the link. */
