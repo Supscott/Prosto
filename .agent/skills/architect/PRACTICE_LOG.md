@@ -7,6 +7,9 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 — PRO-330 probe: a script `location.href` was dropped by the navigation guard, and the first
+  result read as "the old page stays after a certificate error" → step 6: tap or type. Delegating the probe
+  and the search worked: three probe rounds and one Explore run, only short reports in the architect.
 - 2026-12-04 — The user asked why the architect reads so much itself. One session: context 42k → 161k over
   63 turns; code reading and research ~29k, screenshots ~15k. Delegating is estimated (not measured) to save
   10–15% → step 2 delegate wide searches. Compare `agent_cost.py` over the next 3–5 runs. PRO-332 needed a
