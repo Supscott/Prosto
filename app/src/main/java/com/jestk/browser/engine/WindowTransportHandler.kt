@@ -74,8 +74,14 @@ object WindowTransportHandler {
             isSiteAllowlisted = SiteAllowlist.shared::isAllowlisted,
         )
 
-    /** True while the popup [tabId] waits for its reveal decision; the pool must keep its WebView. */
-    fun isPopupPending(tabId: String): Boolean = gate.isPending(tabId)
+    /**
+     * True while the popup [tabId] has no published tab: it waits for its reveal decision, or was
+     * revealed and [releasePopup] was not called yet. The pool must keep its WebView.
+     */
+    fun isPopupPending(tabId: String): Boolean = gate.holdsWebView(tabId)
+
+    /** The revealed popup [tabId] has its tab, was closed, or will never get one. */
+    fun releasePopup(tabId: String) = gate.release(tabId)
 
     fun handleCreateWindow(
         resultMsg: Message?,

@@ -47,6 +47,9 @@ class PopupGate(
 
     private val pending = HashMap<String, Pending>()
 
+    /** Revealed popups whose tab is not published yet. Guarded by [pending]. */
+    private val unpublished = HashSet<String>()
+
     fun register(
         tabId: String,
         openerUrl: String?,
@@ -59,15 +62,29 @@ class PopupGate(
 
     fun isPending(tabId: String): Boolean = synchronized(pending) { tabId in pending }
 
+    /** True from [register] until a revealed popup is [release]d, or the popup is dropped or forgotten. */
+    fun holdsWebView(tabId: String): Boolean = synchronized(pending) { tabId in pending || tabId in unpublished }
+
+    /** Ends the hold on a revealed popup: its tab is published, or never will be. */
+    fun release(tabId: String) {
+        synchronized(pending) { unpublished.remove(tabId) }
+    }
+
     /**
      * Feeds a main-frame URL seen in the popup WebView. Returns the decision it caused, or null
      * when the popup is unknown, already decided, or the URL says nothing yet (`about:blank`).
      */
     fun onUrl(tabId: String, url: String?): PopupOutcome? {
         if (url.isNullOrBlank() || url == "about:blank") return null
-        val entry = synchronized(pending) { pending.remove(tabId) } ?: return null
+        // Held in the same step, so there is no moment in which the pool may take the WebView.
+        val entry = synchronized(pending) { pending.remove(tabId)?.also { unpublished.add(tabId) } } ?: return null
         val drop = shouldDrop(entry, url)
-        if (drop) entry.onDrop(url) else entry.onReveal()
+        if (drop) {
+            release(tabId)
+            entry.onDrop(url)
+        } else {
+            entry.onReveal()
+        }
         return if (drop) PopupOutcome.DROPPED else PopupOutcome.REVEALED
     }
 
@@ -76,6 +93,7 @@ class PopupGate(
         val now = clock()
         val due = synchronized(pending) {
             val keys = pending.filterValues { now - it.createdAt >= timeoutMs }.keys.toList()
+            unpublished.addAll(keys)
             keys.mapNotNull { pending.remove(it) }
         }
         due.forEach { it.onReveal() }
@@ -83,7 +101,10 @@ class PopupGate(
 
     /** Forgets a popup whose tab went away before a decision. */
     fun forget(tabId: String) {
-        synchronized(pending) { pending.remove(tabId) }
+        synchronized(pending) {
+            pending.remove(tabId)
+            unpublished.remove(tabId)
+        }
     }
 
     private fun shouldDrop(entry: Pending, url: String): Boolean {

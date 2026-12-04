@@ -65,6 +65,29 @@ class PopupGateTest {
     }
 
     @Test
+    fun revealedPopupsAreHeldUntilReleased() {
+        open("byUrl")
+        gate.onUrl("byUrl", "https://shop.other.com/")
+        open("byTimeout")
+        now = PopupGate.DEFAULT_TIMEOUT_MS
+        gate.sweep()
+        assertThat(gate.holdsWebView("byUrl")).isTrue()
+        assertThat(gate.holdsWebView("byTimeout")).isTrue()
+
+        gate.release("byUrl")
+        gate.forget("byTimeout")
+        assertThat(gate.holdsWebView("byUrl")).isFalse()
+        assertThat(gate.holdsWebView("byTimeout")).isFalse()
+    }
+
+    @Test
+    fun droppedPopupIsNotHeld() {
+        open()
+        gate.onUrl("p1", "https://ads.example-ad.com/")
+        assertThat(gate.holdsWebView("p1")).isFalse()
+    }
+
+    @Test
     fun authDomainReveals() {
         open()
         adHosts += "challenges.cloudflare.com"

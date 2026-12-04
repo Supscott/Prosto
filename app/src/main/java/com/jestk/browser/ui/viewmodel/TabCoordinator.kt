@@ -94,10 +94,10 @@ internal class TabCoordinator(
     // Callers use the parts directly: `tabCoordinator.opening.openNewTab(url)`.
     val externalAppPrompts = ExternalAppPrompts(ctx)
     val activation = TabActivation(ctx, externalAppPrompts)
-    val opening = TabOpening(ctx, activation)
+    val pageEvents = PageEvents(ctx)
+    val opening = TabOpening(ctx, activation, pageEvents)
     val closing = TabClosing(ctx, activation)
     val folders = TabFolders(ctx, activation, opening, closing)
-    val pageEvents = PageEvents(ctx)
     val pageAppearance = PageAppearance(ctx)
     val favorites = TabFavorites(ctx)
     val workspaces = Workspaces(ctx, activation)

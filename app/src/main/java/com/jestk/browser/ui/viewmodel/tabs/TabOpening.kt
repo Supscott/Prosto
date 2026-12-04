@@ -6,6 +6,7 @@ import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.IncognitoProfile
+import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import kotlinx.coroutines.flow.map
@@ -16,8 +17,9 @@ import java.util.UUID
 private const val TAG = "TabCoordinator"
 
 internal class TabOpening(
-    ctx: TabCoordinatorContext,
+    private val ctx: TabCoordinatorContext,
     private val activation: TabActivation,
+    private val pageEvents: PageEvents,
 ) {
     private val tabRepository = ctx.tabRepository
     private val webViewPool = ctx.webViewPool
@@ -190,9 +192,15 @@ internal class TabOpening(
                 val created = tabRepository.createTab(url = "", title = "", isIncognito = incognito, id = tabId, workspaceId = activeWorkspaceId)
                 Log.d(TAG, "Created popup tab ${created.id}")
                 activateNewTabState(created, "", "", null, isWebLoading = true, isHome = false)
-                // On the main thread, so it cannot interleave with the WebView callback that reports a failure.
-                scope.launch { certificateErrors.showAfterPublish(tabId) }
+                // On the main thread, so it cannot interleave with the WebView callbacks of the page.
+                scope.launch {
+                    certificateErrors.showAfterPublish(tabId)
+                    ctx.showPopupPageAfterPublish(tabId, pageEvents)
+                }
             }
+        }.invokeOnCompletion {
+            // Published or failed. On the main thread, where the pool drops the WebViews of unlisted tabs.
+            scope.launch { WindowTransportHandler.releasePopup(tabId) }
         }
     }
 

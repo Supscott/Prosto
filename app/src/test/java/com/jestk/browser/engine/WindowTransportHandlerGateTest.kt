@@ -98,4 +98,20 @@ class WindowTransportHandlerGateTest {
 
         assertThat(pool.getWebView(tabId)).isNotNull()
     }
+
+    @Test
+    fun revealedPopupSurvivesRetainTabsUntilReleased() {
+        val view = open().webView as NestedWebView
+        val tabId = view.tag as String
+        PopupGateHooks.onUrl(view, "https://shop.other.com/")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(revealedTab).isEqualTo(tabId)
+
+        pool.retainTabs(emptySet())
+        assertThat(pool.getWebView(tabId)).isSameInstanceAs(view)
+
+        WindowTransportHandler.releasePopup(tabId)
+        pool.retainTabs(emptySet())
+        assertThat(pool.getWebView(tabId)).isNull()
+    }
 }

@@ -6,6 +6,7 @@ import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.IncognitoProfile
 import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewStateStore
+import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -48,6 +49,7 @@ internal class TabClosing(
         // through its WebView, then ends the session now, so a tab opened next gets a fresh profile.
         if (isLastIncognito) webViewPool?.getWebView(tabId)?.clearCache(true)
         webViewPool?.removeWebView(tabId, keepState = !isIncognito)
+        WindowTransportHandler.releasePopup(tabId)
         if (isLastIncognito) IncognitoProfile.endSession()
         ctx.forgetTabSafetyState(tabId)
         WebViewStateStore.onTabClosed(tabId)
