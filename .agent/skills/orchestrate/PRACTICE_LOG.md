@@ -9,6 +9,13 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 (evening) — PRO-365/370/361/363/356/372/373/344 (3 added mid-run): coders 387k Haiku (365),
+  136k (370), 474k (361), 186k (363), 410k (356), 197k (372), 484k (373), 83k (344 fix); reviews 175–249k, no
+  blocking finding; no fix-up; one planned return (344 probe: logging 174k, phone 213k, a fresh agent read the
+  saved logs in 116k/5 turns, specified, fixed and merged in the same run → step 5, probe tickets). Device
+  runs 247k, 252k, 97k, 213k. Orchestrator 1031k/62. `verify.sh --all` 2228/2228. Waste: an fps baseline taken
+  during the hold was unusable, and release then locked the phone (→ step 5, fps comparisons); PRO-372's
+  written trigger never raised its card (a scheme-less address loads over HTTPS), one extra run.
 - 2026-12-04 — PRO-339/342/343/345/347/349/355 (the last three added mid-run by the architect's
   messages): coders 145k (339), 277k (343), 195k Haiku (345), 565k (347), 290k + 358k redo (349, one
   `needs-spec`), 617k/22 with a fix-up (342), 385k/33 Haiku with a fix-up (355: its test reimplemented the
