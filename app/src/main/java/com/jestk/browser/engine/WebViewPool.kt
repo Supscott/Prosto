@@ -133,10 +133,13 @@ class WebViewPool(
         _awaitingFirstPaintTabIds.update { it + tabId }
     }
 
-    /** Chromium committed a visible frame for [tabId] (`onPageCommitVisible`) or finished loading. */
+    /** [tabId] committed a visible frame (`onPageCommitVisible`), finished loading, or will paint nothing. */
     fun markFirstPaint(tabId: String) {
         _awaitingFirstPaintTabIds.update { it - tabId }
     }
+
+    /** Resets a tab whose Home hold ends in a download; false when the tab holds no Home. */
+    var onHomeHoldDownload: ((tabId: String) -> Boolean)? = null
 
     /** Live WebViews kept before the least recently used one is evicted (see [WebViewPoolSizing]). */
     internal var maxWebViews: Int = WebViewPoolSizing.maxWebViews(applicationContext)
@@ -543,12 +546,6 @@ class WebViewPool(
             } catch (t: Throwable) {
                 Log.w(TAG, "Failed to apply user agent metadata", t)
             }
-        }
-    }
-
-    private fun setupDownloadListener(webView: WebView) {
-        webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
-            handleDownload(url, userAgent, contentDisposition, mimeType, contentLength, webView.context, webView)
         }
     }
 

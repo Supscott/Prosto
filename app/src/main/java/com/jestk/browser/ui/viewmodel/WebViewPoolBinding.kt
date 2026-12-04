@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.viewmodel
 
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.viewmodel.tabs.PageEvents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -10,7 +11,9 @@ internal fun CoroutineScope.bindWebViewPool(
     pool: WebViewPool,
     state: MutableStateFlow<BrowserUiState>,
     downloads: DownloadCoordinator,
+    pageEvents: PageEvents,
 ) {
+    pool.onHomeHoldDownload = pageEvents::resetHomeForDownload
     pool.onDownloadStarted = { item -> downloads.onDownloadStarted(item) }
     pool.onDownloadFailed = { fileName, message -> downloads.onDownloadFailed(fileName, message) }
     pool.downloads.onDuplicateDownload = { existing, proceed -> downloads.onDuplicateDownload(existing, proceed) }
@@ -28,6 +31,7 @@ internal fun CoroutineScope.bindWebViewPool(
 }
 
 internal fun WebViewPool.unbindViewModel() {
+    onHomeHoldDownload = null
     onDownloadStarted = null
     onDownloadFailed = null
     downloads.onDuplicateDownload = null

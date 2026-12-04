@@ -90,10 +90,7 @@ internal class PageEvents(
                     awaitingResponseTabIds = it.awaitingResponseTabIds - activeId,
                 )
             }
-            scope.launch(ioDispatcher) {
-                tabRepository.updateTabDetails(activeId, "", "", canGoBack = false, canGoForward = false)
-                tabRepository.updateFavicon(activeId, null)
-            }
+            clearStoredAddress(activeId)
             return
         }
 
@@ -147,6 +144,43 @@ internal class PageEvents(
             }
         }
         emitNavigation(NavigationCommand.LoadUrl(finalUrl))
+    }
+
+    /**
+     * The address typed on Home is a download: Home stays and [tabId] is a Home tab again. False,
+     * with nothing changed, when the tab holds no Home.
+     */
+    fun resetHomeForDownload(tabId: String): Boolean {
+        if (getCurrentState().homeHoldTabId != tabId) return false
+        handleStopLoading(tabId)
+        webViewPool?.markFirstPaint(tabId)
+        updateUiState {
+            val reset =
+                it.copy(
+                    tabs = it.tabs.map { tab ->
+                        if (tab.id == tabId) tab.copy(url = "", title = "", faviconUrl = null) else tab
+                    },
+                    awaitingFirstPaintTabIds = it.awaitingFirstPaintTabIds - tabId,
+                    homeHoldTabId = null,
+                )
+            if (it.activeTabId != tabId) return@updateUiState reset
+            reset.copy(
+                currentUrl = "",
+                pageTitle = "",
+                loadingProgress = 0f,
+                // An overlay opened while waiting stays open.
+                activeOverlay = if (it.activeOverlay == OverlayType.NONE) OverlayType.HOME else it.activeOverlay,
+            )
+        }
+        clearStoredAddress(tabId)
+        return true
+    }
+
+    private fun clearStoredAddress(tabId: String) {
+        scope.launch(ioDispatcher) {
+            tabRepository.updateTabDetails(tabId, "", "", canGoBack = false, canGoForward = false)
+            tabRepository.updateFavicon(tabId, null)
+        }
     }
 
     fun handlePageStarted(tabId: String, url: String) {
