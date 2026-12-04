@@ -1,4 +1,4 @@
-Prosto Browser bundles third-party content-blocking data:
+Prosto Browser bundles third-party content-blocking data and icons:
 
 - EasyList, EasyPrivacy, EasyList Cookie (https://easylist.to/): GPL-3.0-or-later or CC BY-SA 3.0.
 - RU AdList (https://forums.lanik.us/viewforum.php?f=102): CC BY 3.0.
@@ -8,3 +8,7 @@ Prosto Browser bundles third-party content-blocking data:
   GPL-3.0.
 
 Details and pinned sources: LICENSES/filter-lists.md and LICENSES/GPL-3.0-uBlock-resources.txt.
+
+Discord, Telegram and GitHub logos in the Feedback sheet come from developer-icons
+(https://github.com/xandemon/developer-icons): MIT, LICENSES/MIT-developer-icons.txt.
+The logos themselves are trademarks of their owners.

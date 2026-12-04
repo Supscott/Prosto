@@ -23,12 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -212,8 +210,8 @@ fun FeedbackBottomSheetContent(
 
         // Row 2: Discord server (a redirect on the website, so the invite can change)
         FeedbackChannelRow(
-            icon = Icons.Default.Forum,
-            iconTint = if (isDark) Color(0xFF8B93F8) else Color(0xFF5865F2),
+            icon = ImageVector.vectorResource(R.drawable.ic_brand_discord),
+            iconTint = Color.Unspecified,
             iconBg = if (isDark) DarkSurfaceVariant else Color(0xFFEEF0FE),
             title = stringResource(R.string.feedback_sheet_discord_title),
             description = stringResource(R.string.feedback_sheet_discord_desc),
@@ -229,8 +227,8 @@ fun FeedbackBottomSheetContent(
 
         // Row 3: Telegram Community Chat
         FeedbackChannelRow(
-            icon = Icons.AutoMirrored.Filled.Send,
-            iconTint = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
+            icon = ImageVector.vectorResource(R.drawable.ic_brand_telegram),
+            iconTint = Color.Unspecified,
             iconBg = if (isDark) DarkSurfaceVariant else Color(0xFFE0F2FE),
             title = stringResource(R.string.feedback_sheet_telegram_title),
             description = stringResource(R.string.feedback_sheet_telegram_desc),
@@ -246,7 +244,7 @@ fun FeedbackBottomSheetContent(
 
         // Row 4: GitHub Issues
         FeedbackChannelRow(
-            icon = Icons.Default.BugReport,
+            icon = ImageVector.vectorResource(R.drawable.ic_brand_github),
             iconTint = if (isDark) DarkOnSurface else Color(0xFF24292F),
             iconBg = if (isDark) DarkSurfaceVariant else Color(0xFFF1F5F9),
             title = stringResource(R.string.feedback_sheet_github_title),
