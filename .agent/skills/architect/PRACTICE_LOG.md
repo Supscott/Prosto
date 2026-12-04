@@ -7,6 +7,10 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-04 — The user asked why the architect reads so much itself. One session: context 42k → 161k over
+  63 turns; code reading and research ~29k, screenshots ~15k. Delegating is estimated (not measured) to save
+  10–15% → step 2 delegate wide searches. Compare `agent_cost.py` over the next 3–5 runs. PRO-332 needed a
+  build loop and should have gone to a coder (step 4 already says so).
 - 2026-12-04 — PRO-332 fast lane: SVG paths retyped into drawables rendered a broken Discord logo
   (packed arc flags); the user asked for downloaded files → step 4 fast lane: convert by script.
   PRO-334/335 (two one-line user notes) were settled by downloading every filter list: one is over the cap.

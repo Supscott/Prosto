@@ -39,6 +39,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - `git status` not clean: commit it now (step 7.2), so ticket base commits include it.
 
 ## 2. Explore the code
+- **Delegate wide searches** (the user's rule): 1–3 targeted greps or reads are yours. When the place is unknown (many files, a library's internals), ask one `Explore` agent, model `sonnet`, a precise question and take back `file:line` facts; re-check only those a ticket rests on. `haiku` only for mechanical work with a checkable result (download and measure), never for conclusions about code.
 - Map large files with `python3 tools/outline.py <file>`; read by offset/limit. Find entry points, the functions to change, APIs to reuse, the closest existing component, existing tests and previews.
 - **Check platform API contracts** (WebView/Android lifecycle) against their reference before deciding: Context7, the `duckduckgo-reference` skill, AOSP docs. An agent copies a wrong premise faithfully (PRO-75: `deleteProfile` refuses a loaded profile).
 - **Prove an untested premise** before a ticket rests on it (an API's behaviour in our setup, a Room/Compose/WebView detail): first the cheapest proof you can run yourself (reference docs, the generated code, one grep); a Haiku `prosto-coder` probe (worktree, the minimal code and one test, pass/fail and the error, branch dropped) only when it takes a build or a test run. PRO-309's `@Transaction` failed 18 tests and cost a whole coder run.
@@ -47,8 +48,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
   any device probe: opening the debug app can lose the state that shows the bug. If it would, do not probe;
   put it in the issue's question (PRO-265).
 - Accessibility work: name the consumer's fetch flags (TalkBack sees not-important views, PRO-127).
-- Landing: read `../prosto-landing/AGENTS.md` (copy matches the app README; its Next.js differs from training data, docs in its `node_modules/next/dist/docs/`).
-- Respect `AGENTS.md` invariants and `LESSONS.md`; a design that breaks one is wrong even if it works.
+- Landing: read `../prosto-landing/AGENTS.md` (copy matches the app README; its Next.js differs from training data, docs in its `node_modules/next/dist/docs/`). Respect `AGENTS.md` invariants and `LESSONS.md`; a design that breaks one is wrong even if it works.
 
 ## 3. Decide, or put the question in the issue
 - A negative claim in a question ("nothing does X") gets a grep first. **You decide**: files, architecture, slicing, agent, model, effort and **test seams** (prefer existing seams and the highest one; the fewer new seams the better).
