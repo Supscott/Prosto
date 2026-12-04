@@ -286,6 +286,28 @@ ui_dump_or_die() {
 
 pid() { adb shell pidof "$PKG" | tr -d '\r'; }
 
+# kill_app: am kill, then waits up to 5 s for the pid to go (PRO-345). Android kills only a cached process,
+# which takes a moment after home, so a surviving pid is retried; one that never dies fails the command.
+# With no app running it runs am kill once, as before.
+kill_app() {
+    local before p i
+    before="$(pid || true)"
+    if [[ -z "$before" ]]; then
+        adb shell am kill "$PKG"
+        return
+    fi
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        adb shell am kill "$PKG" >/dev/null 2>&1 || true
+        sleep 0.5
+        p="$(pid || true)"
+        if ! grep -qw "$before" <<<"$p"; then
+            echo "killed $before"
+            return 0
+        fi
+    done
+    die "kill: pid $before of $PKG is still running after 5 s; run device.sh kill again"
+}
+
 # now_ms prints the wall clock in milliseconds (macOS date has no %N).
 now_ms() { python3 -c 'import time; print(int(time.time() * 1000))'; }
 
@@ -679,7 +701,7 @@ case "$cmd" in
         adb shell am force-stop "$PKG"
         ;;
     kill)
-        adb shell am kill "$PKG"
+        kill_app
         ;;
     reset)
         adb shell pm clear "$PKG" >/dev/null

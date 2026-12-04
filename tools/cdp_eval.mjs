@@ -12,11 +12,27 @@ import { pickTarget } from './cdp_targets.mjs';
 const [prefix, expr, port = '9333'] = process.argv.slice(2);
 const waitMs = process.env.CDP_WAIT === '0' ? 0 : 5000;
 setTimeout(() => { console.error('timeout: the page did not answer (app frozen or busy?)'); process.exit(2); }, 8000 + waitMs);
-const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+// CDP can refuse or drop the connection right after a cold start (PRO-345): retry the list for up to 3 s.
+async function fetchList() {
+    const deadline = Date.now() + 3000;
+    for (;;) {
+        try {
+            return await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+        } catch {
+            if (Date.now() >= deadline) {
+                console.error("cdp: the page's debug port did not answer");
+                process.exit(1);
+            }
+            await new Promise(resolve => setTimeout(resolve, 200));
+        }
+    }
+}
+const list = await fetchList();
 const picked = pickTarget(list, prefix);
 if (!picked) { console.error('no target'); process.exit(1); }
 if (picked.hidden) console.error(`cdp: only hidden pages match ${prefix}; using ${picked.target.url}`);
 const ws = new WebSocket(picked.target.webSocketDebuggerUrl);
+ws.onerror = () => { console.error("cdp: the page's debug connection closed"); process.exit(1); };
 
 let nextId = 1;
 const pending = new Map();

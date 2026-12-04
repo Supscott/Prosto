@@ -85,6 +85,12 @@ case "$c" in
         else
             exit 1
         fi ;;
+    # app_pid: the debug app's pid (no file = not running). am kill removes it on the kill_gone_after-th call.
+    "pidof "*) if [[ -f "$F/app_pid" ]]; then cat "$F/app_pid"; else exit 1; fi ;;
+    "am kill "*)
+        n=$(( $(cat "$F/kills" 2>/dev/null || echo 0) + 1 ))
+        echo "$n" >"$F/kills"
+        if [[ -f "$F/kill_gone_after" && -f "$F/app_pid" ]] && (( n >= $(cat "$F/kill_gone_after") )); then rm -f "$F/app_pid"; fi ;;
     "dumpsys power") if [[ -f "$F/power" ]]; then cat "$F/power"; else echo "  mWakefulness=Awake"; fi ;;
     "dumpsys window") if [[ -f "$F/locked" ]]; then echo "  isKeyguardShowing=true"; fi ;;
     "rm -f "*) rm -f "$F/sdcard/$(basename "${c#rm -f }")" ;;
@@ -441,6 +447,31 @@ fresh ""
 : >"$FAKE/scrcpy_fails"
 run hold
 check "hold reports why scrcpy failed" '[[ $RC -eq 1 && "$ERR" == *"could not connect"* && -z "$(holder)" ]]'
+
+# 17. kill confirms the pid is gone (PRO-345): a pid that survives the first am kill and dies on the second.
+fresh ""
+printf '4242\n' >"$FAKE/app_pid"
+printf '2\n' >"$FAKE/kill_gone_after"
+run kill
+check "kill retries am kill until the pid is gone: exit 0, killed line" '[[ $RC -eq 0 && "$OUT" == "killed 4242" && $(grep -c "am kill" "$FAKE/log") -eq 2 ]]'
+# A pid that never dies: exit 1 with one error line, no killed line.
+fresh ""
+printf '4242\n' >"$FAKE/app_pid"
+run kill
+check "kill with a pid that never dies: one error line, exit 1" '[[ $RC -eq 1 && "$OUT" != *killed* && $(printf "%s\n" "$ERR" | grep -c .) -eq 1 && "$ERR" == *"still running"* ]]'
+# No app running: am kill runs once, as before, and exits 0 with no killed line.
+fresh ""
+run kill
+check "kill with no app running runs am kill once, exit 0" '[[ $RC -eq 0 && "$OUT" != killed* && $(grep -c "am kill" "$FAKE/log") -eq 1 ]]'
+
+# 18. js with no server on its port (PRO-345): one cdp line, exit non-zero, no Node stack, within ~4 s.
+cdp_port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+cdp_start=$SECONDS
+cdp_rc=0
+node "$HERE/cdp_eval.mjs" "https://example.com/" "document.readyState" "$cdp_port" >"$T/cdp_out" 2>"$T/cdp_err" || cdp_rc=$?
+cdp_secs=$(( SECONDS - cdp_start ))
+CDP_ERR="$(cat "$T/cdp_err")"
+check "cdp_eval with a closed port: one cdp line, non-zero exit, no stack, within 4 s" '[[ $cdp_rc -ne 0 && $(grep -c . "$T/cdp_err") -eq 1 && "$CDP_ERR" == cdp:* && "$CDP_ERR" != *"    at "* && $cdp_secs -le 4 ]]'
 
 if [[ $fails -eq 0 ]]; then
     echo "==> device_guard: all checks passed"
