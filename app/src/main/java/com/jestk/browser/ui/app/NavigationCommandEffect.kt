@@ -63,10 +63,6 @@ internal fun NavigationCommandEffect(
                     webViewPool.getWebView(activeId)?.goBackPastBlockPages()
                 }
 
-                is NavigationCommand.GoForward -> {
-                    webViewPool.getWebView(activeId)?.goForward()
-                }
-
                 is NavigationCommand.StopLoading -> {
                     webViewPool.getWebView(activeId)?.stopLoading()
                 }
