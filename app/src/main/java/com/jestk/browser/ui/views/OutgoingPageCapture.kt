@@ -9,7 +9,7 @@ import com.jestk.browser.engine.PageCover
 import com.jestk.browser.engine.WebViewCapture
 import java.util.Locale
 
-private const val TAG = "TabSwitchTransition"
+internal const val TAB_SWITCH_LOG_TAG = "TabSwitchTransition"
 
 /**
  * A frame of what the WebView shows now (scroll included), kept in memory; null when the view
@@ -52,13 +52,13 @@ internal fun captureOutgoingPage(
         }
         val millis = (System.nanoTime() - startNanos) / 1_000_000.0
         val method = if (isCopy) "screen" else "draw"
-        Log.d(TAG, String.format(Locale.US, "capture %.2f ms %dx%d %s", millis, bitmapWidth, bitmapHeight, method))
+        Log.d(TAB_SWITCH_LOG_TAG, String.format(Locale.US, "capture %.2f ms %dx%d %s", millis, bitmapWidth, bitmapHeight, method))
         bitmap
     } catch (e: Exception) {
-        Log.w(TAG, "Could not capture the outgoing page", e)
+        Log.w(TAB_SWITCH_LOG_TAG, "Could not capture the outgoing page", e)
         null
     } catch (e: OutOfMemoryError) {
-        Log.w(TAG, "Out of memory capturing the outgoing page", e)
+        Log.w(TAB_SWITCH_LOG_TAG, "Out of memory capturing the outgoing page", e)
         null
     }
 }

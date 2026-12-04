@@ -78,7 +78,7 @@ class TabSwitchPageCardPreviewTest {
                             color = if (dark) Color.White else Color.Black,
                             modifier = Modifier.padding(16.dp),
                         )
-                        TabSwitchPageOverlayFrame(fakePage(dark).asImageBitmap(), time, direction)
+                        TabSwitchPageOverlayFrame(fakePage(dark).asImageBitmap(), { time }, direction)
                     }
                 }
             }
@@ -124,7 +124,7 @@ class TabSwitchPageCardPreviewTest {
                         color = if (dark) Color.White else Color.Black,
                         modifier = Modifier.padding(16.dp),
                     )
-                    TabSwitchPageOverlayFrame(time, direction) { pageModifier ->
+                    TabSwitchPageOverlayFrame({ time }, direction) { pageModifier ->
                         HomeLayerPage(layer, Offset.Zero, pageModifier)
                     }
                 }

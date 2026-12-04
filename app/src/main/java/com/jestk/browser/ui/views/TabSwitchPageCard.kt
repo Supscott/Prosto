@@ -2,7 +2,6 @@ package com.jestk.browser.ui.views
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,7 +20,8 @@ import androidx.compose.ui.util.lerp
 /**
  * One frame of the page-change animation: a scrim over the incoming page (below) and the outgoing
  * page as a card (above) that shrinks, gains rounded corners and a shadow, slides away and fades.
- * [time] is the linear progress of the animation (0..1); shrink and slide are eased here.
+ * [time] gives the linear progress of the animation (0..1); shrink and slide are eased here. It is
+ * called in draw and layer blocks only, so a running animation recomposes nothing.
  *
  * Corner clip and shadow are on the bitmap only: the live WebView below is never touched. The
  * shadow is drawn (stacked translucent rounded rects) rather than a layer shadowElevation, which a
@@ -30,7 +30,7 @@ import androidx.compose.ui.util.lerp
 @Composable
 internal fun TabSwitchPageOverlayFrame(
     bitmap: ImageBitmap,
-    time: Float,
+    time: () -> Float,
     direction: TabSwitchExitDirection,
     modifier: Modifier = Modifier,
 ) {
@@ -50,7 +50,7 @@ internal fun TabSwitchPageOverlayFrame(
  */
 @Composable
 internal fun TabSwitchPageOverlayFrame(
-    time: Float,
+    time: () -> Float,
     direction: TabSwitchExitDirection,
     modifier: Modifier = Modifier,
     page: @Composable (Modifier) -> Unit,
@@ -61,21 +61,22 @@ internal fun TabSwitchPageOverlayFrame(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = tabSwitchScrimAlpha(time, scrimStart))),
+                .drawBehind { drawRect(Color.Black.copy(alpha = tabSwitchScrimAlpha(time(), scrimStart))) },
         )
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val eased = FastOutSlowInEasing.transform(time)
+                    val progress = time()
+                    val eased = FastOutSlowInEasing.transform(progress)
                     val scale = lerp(1f, TabSwitchTransitionSpec.END_SCALE, eased)
                     scaleX = scale
                     scaleY = scale
-                    alpha = tabSwitchCardAlpha(time)
+                    alpha = tabSwitchCardAlpha(progress)
                     translationX = size.width * TabSwitchTransitionSpec.SLIDE_FRACTION * direction.sign * eased
                 }
                 .drawBehind {
-                    val eased = FastOutSlowInEasing.transform(time)
+                    val eased = FastOutSlowInEasing.transform(time())
                     drawCardShadow(
                         cornerPx = TabSwitchTransitionSpec.CARD_CORNER_DP.dp.toPx() * eased,
                         spreadPx = TabSwitchTransitionSpec.CARD_ELEVATION_DP.dp.toPx() * eased,
@@ -87,7 +88,7 @@ internal fun TabSwitchPageOverlayFrame(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        val eased = FastOutSlowInEasing.transform(time)
+                        val eased = FastOutSlowInEasing.transform(time())
                         shape = RoundedCornerShape(TabSwitchTransitionSpec.CARD_CORNER_DP.dp.toPx() * eased)
                         clip = true
                     },
