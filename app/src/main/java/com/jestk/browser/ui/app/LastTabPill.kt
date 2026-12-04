@@ -76,7 +76,7 @@ internal fun BoxScope.LastTabPillHost(
     var shownTitle by remember { mutableStateOf("") }
     LaunchedEffect(title) { if (title != null) shownTitle = title }
 
-    val visible = prompt != null && !stale && isBottomBarVisible && uiState.activeOverlay !in OVERLAYS_WITHOUT_CHIP
+    val visible = !stale && uiState.shouldShowLastTabPill(isBottomBarVisible)
     val accent = activeWorkspaceColor ?: ProstoBrandPrimary
     AnimatedVisibility(
         visible = visible,
@@ -119,3 +119,10 @@ internal fun BoxScope.LastTabPillHost(
         }
     }
 }
+
+/**
+ * The pill's own conditions, besides the prompt going stale. It sits where the expanded menu ends and
+ * covered its last item, Settings (PRO-366), as the domain group chip did.
+ */
+internal fun BrowserUiState.shouldShowLastTabPill(isBottomBarVisible: Boolean): Boolean =
+    lastTabPrompt != null && isBottomBarVisible && !isMenuExpanded && activeOverlay !in OVERLAYS_WITHOUT_CHIP
