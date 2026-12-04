@@ -65,7 +65,7 @@ class CertificateFailureClientTest {
     private fun refusedBackStep(vararg entries: String, before: () -> Unit = {}) {
         (entries.toList() + page).forEach { shadowOf(webView).pushEntryToHistory(it) }
         webView.stepBack(-1)
-        webView.goForward()
+        webView.goBackOrForward(1)
         before()
         rejectCertificate(bad)
         client.onPageFinished(webView, bad)
@@ -103,6 +103,38 @@ class CertificateFailureClientTest {
         refusedBackStep(bad, before = { client.onPageStarted(webView, page, null) })
 
         assertThat(backSteps).containsExactly(null, null)
+    }
+
+    @Test
+    fun forwardReloadAndStopEndTheBackStep() {
+        refusedBackStep(bad, before = { webView.goForward() })
+        refusedBackStep(bad, before = { webView.reload() })
+        refusedBackStep(bad, before = { webView.stopLoading() })
+
+        assertThat(backSteps).containsExactly(null, null, null)
+    }
+
+    /** A fragment or pushState step starts no document; the page's script can then go forward. */
+    @Test
+    fun historyUpdateAfterTheStepMovedEndsIt() {
+        shadowOf(webView).pushEntryToHistory(bad)
+        shadowOf(webView).pushEntryToHistory("$bad#next")
+        webView.stepBack(-1)
+        client.doUpdateVisitedHistory(webView, bad, false)
+        webView.goBackOrForward(1)
+
+        rejectCertificate(bad)
+        client.onPageFinished(webView, bad)
+
+        assertThat(backSteps).containsExactly(null)
+    }
+
+    /** replaceState by the page underneath, while the step is still loading. */
+    @Test
+    fun historyUpdateOfThePageKeepsAStepUnderWay() {
+        refusedBackStep(bad, before = { client.doUpdateVisitedHistory(webView, page, false) })
+
+        assertThat(backSteps).containsExactly(FailedBackStep(pastIndex = null))
     }
 
     @Test

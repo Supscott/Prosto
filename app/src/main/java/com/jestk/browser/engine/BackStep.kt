@@ -9,7 +9,10 @@ import com.jestk.browser.engine.adblock.BlockPageHistory
  */
 data class FailedBackStep(val pastIndex: Int?)
 
-/** A Back step the app started from [fromIndex], kept until a new document or another load. */
+/**
+ * A Back step the app started from [fromIndex], kept until it moves the history, a new document
+ * starts, or another load, Forward, reload or stop replaces it.
+ */
 internal data class StartedBackStep(val fromIndex: Int, val targetUrl: String, val failure: FailedBackStep)
 
 /**
@@ -25,6 +28,12 @@ internal fun WebView.stepBack(steps: Int) {
         StartedBackStep(list.currentIndex, url, FailedBackStep(past))
     }
     goBackOrForward(steps)
+}
+
+/** Ends a step that has moved the history: a same-document one starts no document. */
+internal fun NestedWebView.endCompletedBackStep() {
+    val step = startedBackStep ?: return
+    if (copyBackForwardList().currentIndex != step.fromIndex) startedBackStep = null
 }
 
 /**

@@ -112,6 +112,21 @@ class NestedWebView @JvmOverloads constructor(
         super.loadUrl(url, additionalHttpHeaders)
     }
 
+    override fun goForward() {
+        startedBackStep = null
+        super.goForward()
+    }
+
+    override fun reload() {
+        startedBackStep = null
+        super.reload()
+    }
+
+    override fun stopLoading() {
+        startedBackStep = null
+        super.stopLoading()
+    }
+
     private val childHelper: NestedScrollingChildHelper = NestedScrollingChildHelper(this).apply {
         isNestedScrollingEnabled = true
     }

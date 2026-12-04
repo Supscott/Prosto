@@ -317,7 +317,7 @@ class CertificateErrorFlowTest {
         val handler = handler()
 
         webView.goBackPastBlockPages()
-        webView.goForward() // a refused step leaves a real WebView on the page; the shadow has moved
+        webView.goBackOrForward(1) // a refused step leaves a real WebView on the page; the shadow has moved
         handler.handle(OnCertificateError(tab, bad, underneath, webView.takeFailedBackStep(bad)))
         advanceUntilIdle()
         // Try again fails under the same screen, as a forward load.
