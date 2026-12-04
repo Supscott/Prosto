@@ -41,7 +41,8 @@ UPDATER = ROOT / "app/src/main/java/com/jestk/browser/engine/adblock/FilterListU
 
 TRUE_FLAGS = {"env_chromium", "env_mobile", "ext_ublock"}
 KNOWN_FLAGS = TRUE_FLAGS | {
-    "env_firefox", "env_safari", "env_mv3", "ext_ubol", "ext_abp", "cap_html_filtering", "cap_ipaddress",
+    "env_firefox", "env_safari", "env_mv3", "ext_ubol", "ext_abp", "ext_devbuild", "cap_html_filtering",
+    "cap_ipaddress",
 }
 USER_AGENT = "ProstoFilterListUpdater/1.0"
 

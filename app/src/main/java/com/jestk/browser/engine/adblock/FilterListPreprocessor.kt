@@ -7,8 +7,11 @@ import java.net.URI
  * (relative to the including list, same origin only, depth-limited) and `!#if/!#else/!#endif`
  * blocks, because adblock-rust treats those directives as comments.
  *
- * Environment: `env_chromium`, `env_mobile` and `ext_ublock` are true, every other known flag is
- * false, an unknown flag fails the list. [fetch] returns the text of an include target.
+ * Environment: `env_chromium`, `env_mobile` and `ext_ublock` are true, every other flag is false,
+ * like any environment token we do not set. A condition that is not one plain flag (compound, empty)
+ * fails the list. Unknown flags differ from the Python tool on purpose: the tool rejects them, so that
+ * a developer classifies a new flag at refresh time, while the app must keep updating when upstream
+ * adds one. [fetch] returns the text of an include target.
  * Known difference: Python's `splitlines` also splits on a few exotic separators (VT, FF, NEL, U+2028);
  * filter lists do not contain them.
  */
@@ -60,8 +63,9 @@ internal class FilterListPreprocessor(
     private fun evaluate(condition: String): Boolean {
         val trimmed = condition.trim()
         val negate = trimmed.startsWith("!")
-        val flag = trimmed.trimStart('!')
-        require(flag in KNOWN_FLAGS) { "unknown preprocessor flag: $trimmed" }
+        val flag = trimmed.removePrefix("!")
+        // An unknown plain flag is not in TRUE_FLAGS, so it counts as false.
+        require(flag in KNOWN_FLAGS || PLAIN_FLAG.matches(flag)) { "unsupported preprocessor condition: $trimmed" }
         return (flag in TRUE_FLAGS) != negate
     }
 
@@ -80,7 +84,9 @@ internal class FilterListPreprocessor(
         private const val INCLUDE = "!#include "
         private val TRUE_FLAGS = setOf("env_chromium", "env_mobile", "ext_ublock")
         private val KNOWN_FLAGS = TRUE_FLAGS + setOf(
-            "env_firefox", "env_safari", "env_mv3", "ext_ubol", "ext_abp", "cap_html_filtering", "cap_ipaddress",
+            "env_firefox", "env_safari", "env_mv3", "ext_ubol", "ext_abp", "ext_devbuild", "cap_html_filtering",
+            "cap_ipaddress",
         )
+        private val PLAIN_FLAG = Regex("[a-z0-9_]+")
     }
 }

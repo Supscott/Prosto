@@ -25,11 +25,28 @@ class FilterListPreprocessorTest {
     }
 
     @Test
-    fun unknownFlag_failsTheList() {
+    fun unknownFlag_countsAsFalse() {
         val preprocessor = FilterListPreprocessor { "" }
+        val text = "!#if some_new_flag\n||a^\n!#endif\n" +
+            "!#if !some_new_flag\n||b^\n!#endif\n" +
+            "!#if some_new_flag\n||c^\n!#else\n||d^\n!#endif\n"
 
-        assertThrows(IllegalArgumentException::class.java) {
-            preprocessor.preprocess("!#if some_new_flag\n||a^\n!#endif\n", "https://x.example/l.txt")
+        val out = preprocessor.preprocess(text, "https://x.example/l.txt")
+
+        assertThat(out).isEqualTo("||b^\n||d^\n")
+    }
+
+    @Test
+    fun conditionThatIsNotOnePlainFlag_failsTheList() {
+        val preprocessor = FilterListPreprocessor { "" }
+        val conditions = listOf(
+            "env_chromium && env_mobile", "env_firefox || x", "(some_flag)", "!!some_flag", "! some_flag", "!",
+        )
+
+        for (condition in conditions) {
+            assertThrows(condition, IllegalArgumentException::class.java) {
+                preprocessor.preprocess("!#if $condition\n||a^\n!#endif\n", "https://x.example/l.txt")
+            }
         }
     }
 
