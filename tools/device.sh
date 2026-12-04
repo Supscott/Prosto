@@ -5,6 +5,7 @@
 #   tools/device.sh wake            wake the screen, keep it on over USB, fail if the phone is locked; prints
 #                                   the animator duration scale (1 (unset) when never set); warns when the
 #                                   timeout is already 1800000 with nothing saved (the original is unknown).
+#                                   Ends with "orientation=portrait|landscape rotation=<n>" (PRO-394).
 #                                   During a hold it only checks the phone and changes no setting
 #   tools/device.sh sleep           restore the normal screen timeout (undoes "wake"); warns, and leaves the
 #                                   setting alone, when the saved (or current, when nothing is saved) value is 1800000.
@@ -15,6 +16,10 @@
 #   tools/device.sh fps [seconds]   frame rate of the debug app over a window (default 10 s): UI frames/s
 #                                   (judge by this one) and the gfxinfo total, which also counts WebView
 #                                   render-thread frames. Check battery saver first (wake warns about it).
+#                                   Not a sleep: use "wait <seconds>" for that (PRO-394)
+#   tools/device.sh wait <seconds>  sleep 1-60 s and print nothing: the plain wait for a timed read
+#   tools/device.sh orient          "orientation=portrait|landscape rotation=<n>" from the input service
+#                                   (rotation 0 and 2 are portrait, 1 and 3 landscape); for the phone as it is
 #   tools/device.sh install [--force]  build and install the debug app (retries once); records the
 #                                   build in build/device/installed.txt, which later commands check.
 #                                   Skipped when that stamp matches the tree and the app is installed;
@@ -28,7 +33,9 @@
 #   tools/device.sh open <url>      open a link the way another app does (ACTION_VIEW)
 #   tools/device.sh caller          open Settings on its main page: a stand-in for "the app the link came from"
 #   tools/device.sh back | home     press Back | Home
-#   tools/device.sh enter           press Enter (KEYCODE_ENTER), e.g. to submit a typed search
+#   tools/device.sh enter           press Enter (KEYCODE_ENTER). A loaded page may receive it (PRO-397: it
+#                                   focused the page's first link, while the keyboard's own Go key submitted),
+#                                   so checks that read page focus submit with "open" or the keyboard's own key
 #   tools/device.sh tap <x> <y>     tap at device pixels
 #   tools/device.sh tap <url-prefix> <css-selector>
 #                                   scroll the first match into view, then tap its centre with a real
@@ -49,7 +56,9 @@
 #                                   --native drops the nodes inside a WebView (page content), so only the dock,
 #                                   pills and prompts remain (PRO-186). When the debug app is in the dump but
 #                                   no node is labelled, it retries 3 times 0.5 s apart, then exits 1 with
-#                                   "no labelled nodes" instead of printing nothing (PRO-371)
+#                                   "no labelled nodes" instead of printing nothing (PRO-371). Nodes with zero
+#                                   area or outside the screen are not listed (PRO-394). uiautomator gets 45 s
+#                                   (PROSTO_UIA_LIMIT); past that it is stopped and the command exits 1 naming it
 #   tools/device.sh dock            one line: "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px
 #                                   usable=[l,t][r,b]" (the dock's tab strip, the active pill, pill centre x
 #                                   minus strip centre x, and the usable strip area: strip left to the "+"
@@ -64,13 +73,17 @@
 #                                   it types anyway and warns on stderr
 #   tools/device.sh swipe <x1> <y1> <x2> <y2> [ms]   swipe at device pixels (default 400 ms)
 #   tools/device.sh top             package of the resumed activity
-#   tools/device.sh pages           WebView pages over CDP: "visible <url>" or "hidden <url>"
+#   tools/device.sh pages           WebView pages over CDP: "visible <url>" or "hidden <url>" (targets with
+#                                   an empty URL, stale after Close All, are skipped: PRO-394)
 #   tools/device.sh visible         URL of the page that is on screen
+#   tools/device.sh tabs            one line per tab: "<tab id> <active|-> <visible|hidden|no-page|ambiguous> <url>"
+#                                   (the app's tab table, read with run-as, joined to pages by URL). Two tabs
+#                                   or two pages with the same URL print "ambiguous" (PRO-394)
 #   tools/device.sh js <url> <js>   run JS in the page whose URL starts with <url>; prints JSON
 #                                   (CDP_GESTURE=1: run it as a user gesture). Use js: the worktree
 #                                   guard refuses the word eval. eval <url> <js> is the same command.
-#                                   Several pages can match: the visible one is used (a warning names a
-#                                   hidden one when only hidden ones match). Waits up to 5 s for the page to
+#                                   Several pages can match: the visible one is used, and stderr says how many
+#                                   matched (PRO-394; a warning names a hidden one when only hidden ones match). Waits up to 5 s for the page to
 #                                   finish loading first (CDP_WAIT=0 skips the wait; PRO-171)
 #   tools/device.sh bounds [n] [interval_ms] [class]  n samples (default 10, 100 ms apart) of the bounds of
 #                                   the visible view of <class> (default NestedWebView): "<ms> <l,t,r,b>" or
@@ -241,19 +254,45 @@ device_quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
 # returns 0 when it holds a <hierarchy>. Otherwise it returns 1 with UI_DUMP_PROBLEM saying why, with
 # uiautomator's exit status and its stderr (trimmed; a tall page makes it return nothing, PRO-148).
 # --compressed keeps only the views that accessibility services see.
+# uiautomator gets UIA_LIMIT seconds (PRO-394): a long WebView page can keep it running for minutes, past the
+# caller's Bash timeout. uia_run <out> <err> <cmd...> runs it in the background and kills it at the limit
+# (macOS has no timeout(1); dumpsys_job runs the same way). Returns 124 when it had to kill it.
+UIA_LIMIT="${PROSTO_UIA_LIMIT:-45}"
+uia_run() {
+    local out="$1" err="$2" job i=0
+    shift 2
+    "$@" >"$out" 2>"$err" &
+    job=$!
+    while kill -0 "$job" 2>/dev/null; do
+        if (( i >= UIA_LIMIT * 2 )); then
+            kill "$job" 2>/dev/null || true
+            wait "$job" 2>/dev/null || true
+            return 124
+        fi
+        sleep 0.5
+        i=$((i + 1))
+    done
+    wait "$job"
+}
+
 # Not run inside $(...): the globals must reach the caller.
 ui_dump_try() {
-    local mode="$1" errfile raw status=0 err
+    local mode="$1" errfile outfile raw status=0 err
+    local -a args=(uiautomator dump /dev/tty)
+    [[ "$mode" == compressed ]] && args=(uiautomator dump --compressed /dev/tty)
     errfile="$(mktemp)"
-    if [[ "$mode" == compressed ]]; then
-        raw="$(adb exec-out uiautomator dump --compressed /dev/tty 2>"$errfile")" || status=$?
-    else
-        raw="$(adb exec-out uiautomator dump /dev/tty 2>"$errfile")" || status=$?
-    fi
+    outfile="$(mktemp)"
+    uia_run "$outfile" "$errfile" adb exec-out "${args[@]}" || status=$?
+    raw="$(cat "$outfile")"
     err="$(tr '\r\n' '  ' < "$errfile" | sed -E 's/ +/ /g; s/^ //; s/ $//')"
-    rm -f "$errfile"
+    rm -f "$errfile" "$outfile"
     UI_DUMP="$(printf '%s\n' "$raw" | sed 's/UI hierchary dumped to.*//')"
     UI_DUMP_PROBLEM=""
+    if [[ $status -eq 124 ]]; then
+        UI_DUMP=""
+        UI_DUMP_PROBLEM="uiautomator dump ($mode) did not finish in ${UIA_LIMIT} s and was stopped (a very long page)"
+        return 1
+    fi
     [[ "$UI_DUMP" == *"<hierarchy"* ]] && return 0
     local detail="exit $status, stderr was empty"
     [[ -n "$err" ]] && detail="exit $status, stderr: $err"
@@ -335,6 +374,21 @@ wait_ime_ready() {
     done
 }
 
+# orientation_line prints "orientation=portrait|landscape rotation=<n>" from the input service (PRO-394): its
+# SurfaceOrientation line, or the "Viewport INTERNAL ... orientation=<n>" line (the phone the check ran on has no
+# SurfaceOrientation). The grep runs on the phone. Rotations 0 and 2 are portrait, 1 and 3 landscape. It returns 1
+# and prints "orientation=unknown" when the phone reports no rotation.
+orientation_line() {
+    local rot
+    rot="$(adb shell "dumpsys input | grep -m1 -E 'SurfaceOrientation|Viewport INTERNAL'" 2>/dev/null | tr -d '\r' \
+        | sed -n -E 's/.*(SurfaceOrientation: |orientation=)([0-3]).*/\2/p' || true)"
+    case "$rot" in
+        0|2) echo "orientation=portrait rotation=$rot" ;;
+        1|3) echo "orientation=landscape rotation=$rot" ;;
+        *) echo "orientation=unknown"; return 1 ;;
+    esac
+}
+
 # timed <label> <command...> runs the command and returns its status. With DEVICE_TIMING=1 it also prints
 # "timing: <label> <ms>" to stderr (PRO-170). Stdout passes through, so $(...) and redirections still work.
 timed() {
@@ -375,7 +429,8 @@ if not isinstance(targets, list):
     sys.exit(1)
 printed = 0
 for target in targets:
-    if target.get("type") != "page":
+    # An empty URL is a stale target (seen after Close All, PRO-394): it is not a page the user can see.
+    if target.get("type") != "page" or not target.get("url"):
         continue
     try:
         info = json.loads(target.get("description") or "{}")
@@ -387,6 +442,26 @@ for target in targets:
 # A list with no page target is a failure too: callers must not see an empty result with exit 0.
 sys.exit(0 if printed else 1)
 ' || die "no WebView page found (is the app running and the phone unlocked?)"
+}
+
+# tabs_listing: one line per tab of the debug app joined to its WebView page by URL (PRO-394, device_tabs.py).
+# The Room database is copied off the phone with run-as (debug build only), with its -wal and -shm, into a
+# temp folder, so sqlite3 on the host reads the committed tabs. Dies when the database cannot be read.
+tabs_listing() {
+    local dir pages_out status=0 db="jestk_browser.db" suffix
+    pages_out="$(pages)" || exit 1
+    dir="$(mktemp -d)"
+    for suffix in "" -wal -shm; do
+        adb exec-out run-as "$PKG" cat "databases/$db$suffix" > "$dir/$db$suffix" 2>/dev/null || true
+    done
+    if [[ -s "$dir/$db" ]]; then
+        printf '%s\n' "$pages_out" | python3 "$ROOT/tools/device_tabs.py" "$dir/$db" || status=$?
+    else
+        status=1
+        echo "tabs: cannot read $db of $PKG (run-as needs the debug build, and the app must be installed)" >&2
+    fi
+    rm -rf "$dir"
+    return "$status"
 }
 
 # Writes the activity's view hierarchy to $TAP_TMP/dumpsys; tap_selector runs it in the background (PRO-170).
@@ -644,6 +719,14 @@ case "$cmd" in
             battery_level="$(adb shell dumpsys battery 2>/dev/null | tr -d '\r' | sed -n 's/^ *level: *//p' | head -n 1)"
             echo "WARNING: battery saver is ON (battery ${battery_level:-?}%): animations may be frozen; frame-rate checks are meaningless" >&2
         fi
+        orientation_line || true
+        ;;
+    orient)
+        orientation_line || exit 1
+        ;;
+    wait)
+        [[ "${1:-}" =~ ^([1-9]|[1-5][0-9]|60)$ ]] || die "usage: device.sh wait <seconds> (1-60): a plain sleep that prints nothing"
+        sleep "$1"
         ;;
     hold)
         device_hold "$@"
@@ -875,6 +958,10 @@ case "$cmd" in
         ;;
     visible)
         pages | sed -n 's/^visible //p' | head -1
+        ;;
+    tabs)
+        [[ $# -eq 0 ]] || die "usage: device.sh tabs"
+        tabs_listing
         ;;
     bounds)
         n="${1:-10}"

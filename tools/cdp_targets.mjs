@@ -13,11 +13,12 @@ export function isVisible(target) {
     return Boolean(info.visible && info.attached);
 }
 
-// { target, hidden } for the first visible page whose URL starts with prefix, else for the first
-// matching page with hidden: true; null when no page matches.
+// { target, hidden, matches } for the first visible page whose URL starts with prefix, else for the first
+// matching page with hidden: true; matches counts every page that matched (PRO-394); null when none matches.
 export function pickTarget(list, prefix) {
     const pages = list.filter(x => x.type === 'page' && x.url.startsWith(prefix));
     if (pages.length === 0) return null;
     const visible = pages.find(isVisible);
-    return visible ? { target: visible, hidden: false } : { target: pages[0], hidden: true };
+    const matches = pages.length;
+    return visible ? { target: visible, hidden: false, matches } : { target: pages[0], hidden: true, matches };
 }

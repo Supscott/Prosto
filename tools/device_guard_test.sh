@@ -38,6 +38,9 @@ case "$1" in
         case "$2" in
             screencap*) printf 'PNG' ;;
             # uidump: the XML the next uiautomator dump returns (no file = an empty hierarchy).
+            # uia_hang: the dump runs for 30 s, so the script's limit has to stop it (PRO-394).
+            uiautomator*) if [[ -f "$F/uia_hang" ]]; then sleep 30; fi
+                if [[ -f "$F/uidump" ]]; then cat "$F/uidump"; else echo '<hierarchy rotation="0"></hierarchy>'; fi ;;
             *) if [[ -f "$F/uidump" ]]; then cat "$F/uidump"; else echo '<hierarchy rotation="0"></hierarchy>'; fi ;;
         esac
         exit 0 ;;
@@ -57,6 +60,7 @@ case "$c" in
     "input swipe"*) if [[ -f "$F/swipe_fg" ]]; then cp "$F/swipe_fg" "$F/fg"; fi ;;
     # ime: the mInputShown value the keyboard check reads (no file = the field never lists it).
     "dumpsys input_method"*) if [[ -f "$F/ime" ]]; then echo "      mInputShown=$(cat "$F/ime")"; fi ;;
+    "dumpsys input | grep -m1 -E 'SurfaceOrientation|Viewport INTERNAL'") echo "SurfaceOrientation: $(cat "$F/rotation" 2>/dev/null || echo 0)" ;;
     "settings get global animator_duration_scale") cat_or_null "$F/settings/anim" ;;
     "settings get global low_power") echo 0 ;;
     "settings get system screen_off_timeout") cat_or_null "$F/settings/timeout" ;;
@@ -408,13 +412,38 @@ check "hold starts scrcpy with the display off and a 3 h limit" '[[ $RC -eq 0 &&
 check "hold leaves the screen timeout and stay-on alone" '! logged "settings put" && ! logged "svc power"'
 : >"$FAKE/log"
 run wake
-check "wake during a hold changes no setting" '[[ $RC -eq 0 && "$OUT" == *"(held: display off)"* ]] && ! logged "settings put|svc power|input "'
+check "wake during a hold changes no setting" '[[ $RC -eq 0 && "$OUT" == *"(held: display off)"* ]] && ! logged "settings put|svc power|input (keyevent|tap|text|swipe)"'
 run sleep
 check "sleep during a hold keeps it" '[[ $RC -eq 0 && "$OUT" == held:* ]] && ! logged "settings put|svc power" && kill -0 "$held_pid"'
 run hold
 check "a second hold starts no second scrcpy" '[[ $RC -eq 0 && "$OUT" == "already held"* && "$(holder)" == "$held_pid" && $(grep -c . "$FAKE/scrcpy.log") -eq 1 ]]'
 run release
 check "release ends scrcpy and puts the phone to sleep" '[[ $RC -eq 0 && -z "$(holder)" ]] && ! kill -0 "$held_pid" 2>/dev/null && logged "svc power stayon false" && logged "KEYCODE_SLEEP"'
+# orient and wait (PRO-394): landscape rotation 1, portrait rotation 2; wait takes 1-60 s and prints nothing.
+echo 1 >"$FAKE/rotation"
+run orient
+check "orient prints landscape with its rotation" '[[ $RC -eq 0 && "$OUT" == "orientation=landscape rotation=1" ]]'
+echo 2 >"$FAKE/rotation"
+run orient
+check "orient reads rotation 2 as portrait" '[[ $RC -eq 0 && "$OUT" == "orientation=portrait rotation=2" ]]'
+run wake
+check "wake ends with the orientation line" '[[ $RC -eq 0 && "$(tail -n 1 <<<"$OUT")" == "orientation=portrait rotation=2" ]]'
+rm -f "$FAKE/rotation"
+run wait 0
+check "wait 0 is refused with a usage line and no sleep" '[[ $RC -eq 1 && -z "$OUT" && "$ERR" == *"usage: device.sh wait <seconds> (1-60)"* ]]'
+run wait 61
+check "wait 61 is refused" '[[ $RC -eq 1 && "$ERR" == *"usage: device.sh wait"* ]]'
+run wait 1
+check "wait 1 sleeps and prints nothing" '[[ $RC -eq 0 && -z "$OUT" && -z "$ERR" ]]'
+# A uiautomator dump that never ends is stopped at PROSTO_UIA_LIMIT and the message names the command (PRO-394).
+touch "$FAKE/uia_hang"
+export PROSTO_UIA_LIMIT=2
+uia_start=$SECONDS
+run dock
+uia_secs=$((SECONDS - uia_start))
+unset PROSTO_UIA_LIMIT
+rm -f "$FAKE/uia_hang"
+check "a hung uiautomator dump is stopped at its limit and the message names dock" '[[ $RC -eq 1 && "$ERR" == *"dock: uiautomator dump (full) did not finish in 2 s"* && $uia_secs -lt 15 ]]'
 : >"$FAKE/log"
 run release
 check "release with no hold touches nothing" '[[ $RC -eq 0 && "$OUT" == "no hold to release" && ! -s "$FAKE/log" ]]'

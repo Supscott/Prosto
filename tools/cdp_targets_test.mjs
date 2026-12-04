@@ -39,6 +39,19 @@ test('non-page targets and other URLs are ignored', () => {
     assert.equal(pickTarget(list, 'https://example.com/'), null);
 });
 
+test('several hidden example.com pages with one visible: the visible page is picked and the count is given (PRO-394)', () => {
+    const list = [
+        page('https://example.com/a', false),
+        page('https://example.com/b', false),
+        page('https://example.com/c', false),
+        page('https://example.com/d', true),
+    ];
+    const picked = pickTarget(list, 'https://example.com/');
+    assert.equal(picked.target.url, 'https://example.com/d');
+    assert.equal(picked.hidden, false);
+    assert.equal(picked.matches, 4);
+});
+
 test('a missing or empty description counts as hidden', () => {
     const list = [{ type: 'page', url: 'https://example.com/' }];
     assert.equal(pickTarget(list, 'https://example.com/').hidden, true);

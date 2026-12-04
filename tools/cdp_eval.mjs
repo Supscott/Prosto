@@ -30,6 +30,9 @@ async function fetchList() {
 const list = await fetchList();
 const picked = pickTarget(list, prefix);
 if (!picked) { console.error('no target'); process.exit(1); }
+if (picked.matches > 1) {
+    console.error(`cdp: ${picked.matches} pages match ${prefix}; using the ${picked.hidden ? 'hidden' : 'visible'} one: ${picked.target.url}`);
+}
 if (picked.hidden) console.error(`cdp: only hidden pages match ${prefix}; using ${picked.target.url}`);
 const ws = new WebSocket(picked.target.webSocketDebuggerUrl);
 ws.onerror = () => { console.error("cdp: the page's debug connection closed"); process.exit(1); };

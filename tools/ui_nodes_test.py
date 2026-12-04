@@ -283,5 +283,37 @@ class WebviewFromDumpsysTest(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
 
 
+class OnScreenListTest(unittest.TestCase):
+    """`list` drops nodes with zero area or entirely outside the window (PRO-394)."""
+
+    DUMP = (
+        '<hierarchy rotation="0">'
+        '<node bounds="[0,0][1080,2400]" class="android.widget.FrameLayout">'
+        '<node text="Shown" bounds="[10,10][200,80]" />'
+        '<node text="Zero width" bounds="[300,10][300,80]" />'
+        '<node text="Zero height" bounds="[10,500][200,500]" />'
+        '<node text="Scrolled above" bounds="[10,-300][200,-200]" />'
+        '<node text="Below" bounds="[10,2500][200,2600]" />'
+        '<node text="Partly shown" bounds="[10,2380][200,2450]" />'
+        '<node text="Checked" checkable="true" checked="true" bounds="[0,0][0,0]" />'
+        '</node>'
+        '</hierarchy>'
+    )
+
+    def test_only_visible_nodes_with_area_are_listed(self):
+        listed = [text for text, *_ in ui_nodes.listed_nodes(ET.fromstring(self.DUMP))]
+        self.assertEqual(listed, ["Shown", "Partly shown"])
+
+    def test_cli_list_prints_no_empty_bounds(self):
+        done = subprocess.run(
+            [sys.executable, str(SCRIPT), "list"], input=self.DUMP, capture_output=True, text=True,
+        )
+        self.assertEqual(done.returncode, 0)
+        self.assertEqual(
+            done.stdout.splitlines(),
+            ["Shown |  | [10,10][200,80]", "Partly shown |  | [10,2380][200,2450]"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

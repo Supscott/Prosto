@@ -53,11 +53,28 @@ def _test_tag(node):
     return "" if ":id/" in ident else ident
 
 
-def _listed(element, native, outside=True):
+def on_screen(box, screen):
+    """True when `box` has area and overlaps `screen` (both (l, t, r, b)); False for no box.
+
+    A node with zero width or height, or one entirely off the screen (a WebView row scrolled away),
+    is not something a person can see or tap, so `list` drops it.
+    """
+    if box is None:
+        return False
+    left, top, right, bottom = box
+    if right <= left or bottom <= top:
+        return False
+    if screen is None:
+        return True
+    return right > screen[0] and left < screen[2] and bottom > screen[1] and top < screen[3]
+
+
+def _listed(element, native, outside=True, screen=None):
     """(text, desc, bounds, checked, tag) per node `list` prints, in document order.
 
     `tag` is the node's test tag when it is outside every WebView and is not the WebView itself, else "".
     A tagged node is listed even without a label. With `native`, the nodes inside a WebView are skipped.
+    Nodes that are not on `screen` (see on_screen) are skipped; their children are still visited.
     """
     for child in element:
         if child.tag != "node":
@@ -66,15 +83,21 @@ def _listed(element, native, outside=True):
         text, desc = child.get("text", ""), child.get("content-desc", "")
         checkable = child.get("checkable") == "true"
         tag = _test_tag(child) if outside and not webview else ""
-        if (outside or not native) and (text or desc or checkable or tag):
+        drawn = on_screen(parse_bounds(child.get("bounds", "")), screen)
+        if drawn and (outside or not native) and (text or desc or checkable or tag):
             checked = child.get("checked", "false") if checkable else None
             yield text, desc, child.get("bounds", ""), checked, tag
-        yield from _listed(child, native, outside and not webview)
+        yield from _listed(child, native, outside and not webview, screen)
 
 
 def listed_nodes(root, native=False):
-    """The lines of `list`: labelled or checkable nodes, plus the tagged native nodes (see _listed)."""
-    return _listed(root, native)
+    """The lines of `list`: labelled or checkable nodes, plus the tagged native nodes (see _listed).
+
+    The screen is the bounds of the dump's first node (the whole window); a dump without one skips the check.
+    """
+    window = root.find("node")
+    screen = parse_bounds(window.get("bounds", "")) if window is not None else None
+    return _listed(root, native, screen=screen)
 
 
 def parse_bounds(bounds):
