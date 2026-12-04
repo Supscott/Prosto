@@ -63,6 +63,12 @@ import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.ui.theme.ProstoPaleBlue
 import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.theme.prostoFloatingSurface
+import com.jestk.browser.ui.viewmodel.BrowserUiState
+
+/** Whether the switcher row stands above the dock, over the bottom of a search results page. */
+internal val BrowserUiState.isSearchEngineSwitcherShown: Boolean
+    get() = searchPageMatch != null && !isHome && !isMenuExpanded &&
+        (visibleSearchPageEngines.isNotEmpty() || isSearchEngineSwitcherEditExpanded)
 
 @Composable
 internal fun SearchEngineSwitcherRow(

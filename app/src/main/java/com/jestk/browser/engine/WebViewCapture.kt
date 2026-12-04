@@ -20,7 +20,7 @@ import com.jestk.browser.util.findActivity
 internal enum class PageCover {
     None,
 
-    /** Notification pills: they float clear of the page's top and bottom rows. */
+    /** Notification pills and the search engine switcher: they float clear of the page's top and bottom rows. */
     Pills,
 
     /** Anything else, or not known. */
@@ -127,12 +127,28 @@ internal object WebViewCapture {
             (view.rootView.getTag(R.id.page_cover) as? PageCover)?.let { it > tolerated } == true
 
     /**
-     * Reads a page that has just loaded into [into], its width fitted to the bitmap's. [onRead]
-     * gets false when the page cannot be read.
+     * A check that stays true while [view] holds the document it holds now, for work that reads the
+     * page later. A reload or a navigation to the same URL is a new document.
      */
-    fun readLoadedPage(view: View, into: Bitmap, onRead: (Boolean) -> Unit) {
+    fun sameDocumentCheck(view: View): () -> Boolean {
+        val nested = view as? NestedWebView
+        val count = nested?.documentCount
+        return { nested?.documentCount == count }
+    }
+
+    /**
+     * Reads a page that has just loaded into [into], its width fitted to the bitmap's. [onRead]
+     * gets false when the page cannot be read, or when [isSameDocument] turned false meanwhile:
+     * what is on screen then is a blank or half-loaded next page.
+     */
+    fun readLoadedPage(
+        view: View,
+        into: Bitmap,
+        isSameDocument: () -> Boolean = sameDocumentCheck(view),
+        onRead: (Boolean) -> Unit,
+    ) {
         val scale = into.width / view.width.coerceAtLeast(1).toFloat()
-        val draw = { onRead(drawFromTop(view, scale, into)) }
+        val draw = { onRead(isSameDocument() && drawFromTop(view, scale, into)) }
         // A bitmap taller than the viewport takes content below the screen, which only draw() has.
         if (into.height > view.height * scale + 1) {
             draw()
@@ -140,8 +156,8 @@ internal object WebViewCapture {
         }
         whenCopyable(view, PageCover.None) { isCopyable ->
             val area = Rect(0, 0, view.width, view.height)
-            val isAsked = isCopyable && !area.isEmpty &&
-                copyFromScreen(view, area, into, PageCover.None) { copied -> if (copied) onRead(true) else draw() }
+            val isAsked = isCopyable && !area.isEmpty && isSameDocument() &&
+                copyFromScreen(view, area, into, PageCover.None) { copied -> if (copied) onRead(isSameDocument()) else draw() }
             if (!isAsked) draw()
         }
     }

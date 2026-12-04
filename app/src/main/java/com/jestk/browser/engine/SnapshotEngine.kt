@@ -137,20 +137,23 @@ object SnapshotEngine {
         }
 
         val requestId = requestIdGenerator.incrementAndGet()
+        // Taken now: a document started from here on is neither sampled nor stored.
+        val isSameDocument = WebViewCapture.sameDocumentCheck(webView)
+        val capture = {
+            processCanvasCapture(webView, tabId, context, isSameDocument, onDrawn, persist, onComplete)
+        }
 
         // Use postVisualStateCallback so Blink has rendered pending frames before drawing
         try {
             webView.postVisualStateCallback(requestId, object : WebView.VisualStateCallback() {
                 override fun onComplete(requestId: Long) {
-                    processCanvasCapture(webView, tabId, context, onDrawn, persist, onComplete)
+                    capture()
                 }
             })
         } catch (e: Exception) {
             // Fallback with small delay if visual state callback throws
             Log.w(TAG, "Visual state callback failed for tab $tabId, retrying with delay", e)
-            mainHandler.postDelayed({
-                processCanvasCapture(webView, tabId, context, onDrawn, persist, onComplete)
-            }, 100)
+            mainHandler.postDelayed({ capture() }, 100)
         }
     }
 
@@ -158,11 +161,12 @@ object SnapshotEngine {
         webView: WebView,
         tabId: String,
         context: Context,
+        isSameDocument: () -> Boolean,
         onDrawn: (() -> Unit)?,
         persist: Boolean,
         onComplete: (String?) -> Unit
     ) {
-        if (onDrawn != null) mainHandler.post(onDrawn)
+        if (onDrawn != null) mainHandler.post { if (isSameDocument()) onDrawn() }
         if (!persist) {
             onComplete(null)
             return
@@ -182,7 +186,7 @@ object SnapshotEngine {
             return
         }
 
-        WebViewCapture.readLoadedPage(webView, thumbnailBitmap) { isRead ->
+        WebViewCapture.readLoadedPage(webView, thumbnailBitmap, isSameDocument) { isRead ->
             if (isRead) saveSnapshotBitmap(thumbnailBitmap, tabId, context, onComplete) else onComplete(null)
         }
     }

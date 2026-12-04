@@ -35,22 +35,25 @@ internal object EdgeColorSampler {
     /**
      * [onColors] runs on the main thread: at once for a page that is not on screen, a frame or two
      * later for one that is (up to a second later while something over it is leaving). It never runs when [url] keeps its fixed bar colour, the view has no size,
-     * neither edge has a majority colour, or another page was loaded meanwhile. Main thread only.
+     * neither edge has a majority colour, or another document was started meanwhile (a reload
+     * too). Main thread only.
      */
     fun sample(webView: WebView, url: String, onColors: (EdgeColors) -> Unit) {
         if (SiteThemeOverride.ignoresSampledColors(url)) return
         if (webView.width <= 0 || webView.height <= 2 * EDGE_INSET_PX) return
         val pageUrl = webView.url
+        val isSameDocument = WebViewCapture.sameDocumentCheck(webView)
+        // The URL covers a history step inside one document, which starts no new one.
+        val isSamePage = { webView.url == pageUrl && isSameDocument() }
         WebViewCapture.whenCopyable(webView, PageCover.Pills) { isCopyable ->
-            if (webView.url != pageUrl || webView.height <= 2 * EDGE_INSET_PX) return@whenCopyable
-            if (isCopyable) copyEdges(webView, onColors) else drawEdges(webView, onColors)
+            if (!isSamePage() || webView.height <= 2 * EDGE_INSET_PX) return@whenCopyable
+            if (isCopyable) copyEdges(webView, isSamePage, onColors) else drawEdges(webView, onColors)
         }
     }
 
     /** The main thread only queues the copies; the pixels are read on [reader]'s thread. */
-    private fun copyEdges(webView: WebView, onColors: (EdgeColors) -> Unit) {
+    private fun copyEdges(webView: WebView, isSamePage: () -> Boolean, onColors: (EdgeColors) -> Unit) {
         val startNanos = System.nanoTime()
-        val pageUrl = webView.url
         val areas = edgeAreas(webView)
         val strips = areas.map { newStrip(webView) }
         // Both are touched on the reader's thread only.
@@ -62,7 +65,7 @@ internal object EdgeColorSampler {
                 val colors = if (isCopied) EdgeColors(top = majority(strips[0]), bottom = majority(strips[1])) else null
                 strips.forEach { it.recycle() }
                 mainHandler.post {
-                    if (webView.url != pageUrl) return@post
+                    if (!isSamePage()) return@post
                     if (colors != null) report(colors, onColors) else drawEdges(webView, onColors)
                 }
             }

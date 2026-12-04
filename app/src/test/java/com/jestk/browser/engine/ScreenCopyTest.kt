@@ -1,10 +1,10 @@
 package com.jestk.browser.engine
 
 import android.app.Activity
+import android.graphics.Bitmap
 import android.graphics.drawable.ColorDrawable
 import android.os.Looper
 import android.view.View
-import android.webkit.WebView
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -21,12 +21,12 @@ import java.time.Duration
 class ScreenCopyTest {
     private val pageColor = 0xFF2E7D32.toInt()
     private val samples = mutableListOf<EdgeColors>()
-    private lateinit var webView: WebView
+    private lateinit var webView: NestedWebView
 
     @Before
     fun setup() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
-        webView = WebView(activity)
+        webView = NestedWebView(activity)
         activity.setContentView(webView)
         advance(100)
         // Robolectric's WebView ignores layout(), so the edges are set one by one.
@@ -107,5 +107,81 @@ class ScreenCopyTest {
         sample()
 
         assertThat(samples).containsExactly(EdgeColors(top = pageColor, bottom = pageColor))
+    }
+
+    /** What a reload of the same URL does to the WebView as soon as its document starts. */
+    private fun reload() = object : LoadFailureWebViewClient() {}.onPageStarted(webView, "https://example.com/", null)
+
+    private fun deliver() {
+        advance(500)
+        shadowOf(EdgeColorSampler.readerLooper).idle()
+        advance(100)
+    }
+
+    @Test
+    fun aReloadDropsASampleStillWaitingForItsFrame() {
+        cover(PageCover.None)
+
+        sample()
+        reload()
+        deliver()
+
+        assertThat(samples).isEmpty()
+    }
+
+    @Test
+    fun aReloadDropsASampleWhosePixelsAreStillBeingRead() {
+        cover(PageCover.None)
+
+        sample()
+        advance(500)
+        reload()
+        shadowOf(EdgeColorSampler.readerLooper).idle()
+        advance(100)
+
+        assertThat(samples).isEmpty()
+    }
+
+    @Test
+    fun aReloadDropsASampleWaitingForACoverToLeave() {
+        cover(PageCover.Full)
+
+        sample()
+        reload()
+        advance(WebViewCapture.COVER_RETRY_MS * WebViewCapture.COVER_RETRIES)
+
+        assertThat(samples).isEmpty()
+    }
+
+    private fun readPage(meanwhile: () -> Unit = {}): Boolean? {
+        var isRead: Boolean? = null
+        val thumbnail = Bitmap.createBitmap(90, 200, Bitmap.Config.ARGB_8888)
+        WebViewCapture.readLoadedPage(webView, thumbnail) { isRead = it }
+        meanwhile()
+        advance(WebViewCapture.COVER_RETRY_MS * WebViewCapture.COVER_RETRIES + 500)
+        return isRead
+    }
+
+    @Test
+    fun aLoadedPageIsReadFromTheScreenOrDrawn() {
+        cover(PageCover.None)
+        assertThat(readPage()).isTrue()
+
+        cover(PageCover.Full)
+        assertThat(readPage()).isTrue()
+    }
+
+    @Test
+    fun aPageReplacedBeforeItsFrameIsNotRead() {
+        cover(PageCover.None)
+
+        assertThat(readPage(meanwhile = ::reload)).isFalse()
+    }
+
+    @Test
+    fun aPageReplacedWhileACoverLeavesIsNotRead() {
+        cover(PageCover.Full)
+
+        assertThat(readPage(meanwhile = ::reload)).isFalse()
     }
 }

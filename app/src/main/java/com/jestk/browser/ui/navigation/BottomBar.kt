@@ -176,9 +176,8 @@ fun UnifiedBottomBar(
             // 2. Quick Search Engine Switcher (visible on search results page)
             val searchMatch = uiState.searchPageMatch
             val isEditExpanded = uiState.isSearchEngineSwitcherEditExpanded
-            val hasVisibleEngines = uiState.visibleSearchPageEngines.isNotEmpty()
             AnimatedVisibility(
-                visible = searchMatch != null && !isHome && !uiState.isMenuExpanded && (hasVisibleEngines || isEditExpanded),
+                visible = uiState.isSearchEngineSwitcherShown,
                 enter = fadeIn(animationSpec = tween(200)) + slideInVertically(animationSpec = tween(200)) { it / 2 },
                 exit = fadeOut(animationSpec = tween(150)) + slideOutVertically(animationSpec = tween(150)) { it / 2 },
                 modifier = Modifier

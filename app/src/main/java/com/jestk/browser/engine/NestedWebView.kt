@@ -185,7 +185,15 @@ class NestedWebView @JvmOverloads constructor(
         if (isShown) (webViewClient as? JestkWebViewClient)?.sampleEdgeColors(this)
     }
 
-    internal fun dropPendingEdgeSample() = scrollSettle.cancel()
+    /** How many documents started loading, see [WebViewCapture.sameDocumentCheck]. Main thread only. */
+    internal var documentCount = 0
+        private set
+
+    /** A new document started: a sample scheduled or still being read is of the old one. */
+    internal fun dropPendingEdgeSample() {
+        documentCount++
+        scrollSettle.cancel()
+    }
 
     override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
         super.onScrollChanged(left, top, oldLeft, oldTop)
