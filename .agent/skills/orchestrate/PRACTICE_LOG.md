@@ -19,6 +19,9 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
   Wrong device-check premises (architect's evidence): a Stop control that no UI offers; Back resets to Home
   only for the only tab; neverssl.com answers over https now (httpforever.com refuses it). One `cd` into an
   agent worktree moved the session there for the rest of the run: the step 4 rule is right.
+  After the phone came back: 392 PASS; 399 option A missed 0.15 into DeepL, option B (69k coder, 2 device
+  runs) gained nothing, was returned and reverted by the architect (spec error: the limit allowed no dropped
+  frame; the architect changed its own skill). A `--all` started on a returned ticket's merge was wasted.
 - 2026-12-04 (evening) — PRO-365/370/361/363/356/372/373/344 (3 added mid-run): coders 387k Haiku (365),
   136k (370), 474k (361), 186k (363), 410k (356), 197k (372), 484k (373), 83k (344 fix); reviews 175–249k, no
   blocking finding; no fix-up; one planned return (344 probe: logging 174k, phone 213k, a fresh agent read the
