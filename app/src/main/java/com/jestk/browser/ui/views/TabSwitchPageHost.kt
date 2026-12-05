@@ -55,7 +55,6 @@ internal fun TabSwitchPageHost(
                     homeLayer = homeLayer,
                     homeVisible = uiState.isHomeContentVisible,
                     homeOffset = viewportOffset,
-                    incomingPage = { incomingTabSwitchPage(uiState, webViewPool::getWebView) },
                 )
             }
         }

@@ -3,8 +3,11 @@ package com.jestk.browser.ui.views
 import android.content.Context
 import android.graphics.Bitmap
 import android.provider.Settings
-import android.webkit.WebView
+import android.util.Log
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -13,8 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
@@ -24,6 +27,7 @@ import androidx.compose.ui.unit.IntSize
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import java.util.Locale
 
 /**
  * A frame of the outgoing page and how it leaves. [bitmap] is a captured WebView; null means the
@@ -124,7 +128,6 @@ internal fun rememberTabSwitchPageTransition(
  * Plays the captured frame above the incoming page as a card leaving over a scrim, then drops it.
  * [homeVisible] and [homeOffset] serve a Home frame: it is dropped when Home is shown again (the
  * layer is recorded anew then) and [homeOffset] is where this overlay's origin sits in Home's space.
- * [incomingPage] is the WebView the card reveals, see [runTabSwitchClock].
  */
 @Composable
 internal fun TabSwitchPageOverlay(
@@ -132,16 +135,14 @@ internal fun TabSwitchPageOverlay(
     homeLayer: GraphicsLayer,
     homeVisible: Boolean,
     homeOffset: Offset,
-    incomingPage: () -> WebView?,
     modifier: Modifier = Modifier,
 ) {
-    val currentIncomingPage by rememberUpdatedState(incomingPage)
     val frame = state.frame ?: return
     key(frame) {
         val time = remember { Animatable(0f) }
         val image = remember { frame.bitmap?.asImageBitmap() }
         LaunchedEffect(Unit) {
-            time.runTabSwitchClock { currentIncomingPage() }
+            time.runTabSwitchClock()
             if (state.frame === frame) state.frame = null
         }
         LaunchedEffect(homeVisible) {
@@ -153,6 +154,26 @@ internal fun TabSwitchPageOverlay(
             TabSwitchPageOverlayFrame({ time.value }, frame.direction, modifier) { pageModifier ->
                 HomeLayerPage(homeLayer, homeOffset, pageModifier)
             }
+        }
+    }
+}
+
+/**
+ * Runs the exit's clock, and only once the card is on screen at its start: the first frame (capture
+ * and page swap) is heavy, and a clock running meanwhile would swallow the start of the motion.
+ * The first wait resumes on the frame after the one that composed the card, so that one has been
+ * drawn; the second leaves a frame for the render thread to put it on screen.
+ */
+private suspend fun Animatable<Float, AnimationVector1D>.runTabSwitchClock() {
+    repeat(2) { withFrameNanos { } }
+    var hasMoved = false
+    animateTo(
+        targetValue = 1f,
+        animationSpec = tween(TabSwitchTransitionSpec.DURATION_MS, easing = LinearEasing),
+    ) {
+        if (!hasMoved && value > 0f) {
+            hasMoved = true
+            Log.d(TAB_SWITCH_LOG_TAG, String.format(Locale.US, "first motion at fraction=%.3f", value))
         }
     }
 }
