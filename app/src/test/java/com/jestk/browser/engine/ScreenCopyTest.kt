@@ -132,14 +132,21 @@ class ScreenCopyTest {
     @Test
     fun aReloadDropsASampleWhosePixelsAreStillBeingRead() {
         cover(PageCover.None)
+        // The reader is a real thread: unpaused, it can deliver the sample before the reload.
+        val reader = shadowOf(EdgeColorSampler.readerLooper)
+        reader.pause()
+        try {
+            sample()
+            advance(500)
+            assertThat(reader.isIdle).isFalse()
+            reload()
+            reader.idle()
+            advance(100)
 
-        sample()
-        advance(500)
-        reload()
-        shadowOf(EdgeColorSampler.readerLooper).idle()
-        advance(100)
-
-        assertThat(samples).isEmpty()
+            assertThat(samples).isEmpty()
+        } finally {
+            reader.unPause()
+        }
     }
 
     @Test
