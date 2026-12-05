@@ -44,7 +44,7 @@ Do not paraphrase or extend the design in the brief.
 3. A finding inside the ticket's design → fix-up (SendMessage to the same agent if small, else a fresh agent with the finding). An agent that left the notes' *Proposed* design, kept every *Fixed* decision and meets the acceptance criteria: accept it and log the deviation and its reason. Return the ticket (step 6) only when a *Fixed* decision or the acceptance would change.
 4. `git -C <worktree> rebase main`; resolve doc conflicts keeping both edits. Uncommitted user work in the same files: `git stash push -m <tag> -- <files>`, drop by tag after the merge. Another live session editing them: wait for a clean file instead.
 5. `git merge --ff-only <branch>`, then `rtk tools/verify.sh --changed --base ORIG_HEAD` (rebases can break the 500-line cap or tests).
-6. After the last merge, with no agent running: `tools/worktrees.sh prune-merged --yes`, then `rtk tools/verify.sh --all` once.
+6. After the last merge, with no agent running: `tools/worktrees.sh prune-merged --yes`, then `caffeinate -i rtk tools/verify.sh --all` once, in the background (on battery the Mac sleeps mid-build).
 Your own edits: merge-conflict resolution only. Code fixes go to agents.
 Never `cd` into an agent's worktree: it becomes your primary directory, and pruning then skips it. Use `git -C <worktree>`.
 
@@ -54,6 +54,7 @@ Never `cd` into an agent's worktree: it becomes your primary directory, and prun
 - Launch `prosto-device` (no `isolation`, background) with the list; one run at a time, under ~8 checks per run (13 checks took 187 turns). Don't run `device.sh` yourself meanwhile.
 - A before/after fps comparison goes in no held run: measure both builds together, released, at the end of the run (check the older commit out detached, then `git switch main`).
 - A probe ticket: `prosto-device` saves each run's log to a file without reading it; a fresh Sonnet agent reads the logs and the probe code and names the cause.
+- A coding ticket that measures on the phone is the phone's only user: brief it to stay off the phone until you send "phone free" (it does the rest meanwhile and stops if that is all that is left).
 - PASS → *Done*. FAIL with a cause inside the ticket's design → fix-up, then recheck only that item. FAIL that needs a decision → return the ticket (step 6). BLOCKED → ask the user (a locked phone: the queue above). Frame-rate and lock-screen checks need `release` first. No UI ticket is Done without a PASS from the phone or the user, nor a phone-driving harness tool without one real run.
 
 ## 6. Return a ticket to the architect

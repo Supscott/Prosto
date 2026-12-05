@@ -9,6 +9,16 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-05 — PRO-378/391/382/385/388/392/394/399 (Sonnet orchestrator 2137k/95 at measurement, all agents
+  ~8.9M): coders 834k with a fix-up (378), 619k with a fix-up (391), 280k (382), 160k (385), 564k with a
+  fix-up (388), 1959k/105 + 470k fix-up (392), 845k Haiku (394), 140k probe + 348k (399), 414k flaky-test
+  fix. Reviews 139–314k: all four (378, 388, 391, 392) found real bugs. One planned return (399 probe,
+  analysis 352k), re-specified and merged in the same run. Device runs 99–375k. 392 was too big: a coder
+  that measures on the phone and then builds. It was told to stay off the phone until "phone free", stopped
+  and was resumed cleanly (→ step 5). `--all` took 44 min on battery with the Mac sleeping (→ step 4.6).
+  Wrong device-check premises (architect's evidence): a Stop control that no UI offers; Back resets to Home
+  only for the only tab; neverssl.com answers over https now (httpforever.com refuses it). One `cd` into an
+  agent worktree moved the session there for the rest of the run: the step 4 rule is right.
 - 2026-12-04 (evening) — PRO-365/370/361/363/356/372/373/344 (3 added mid-run): coders 387k Haiku (365),
   136k (370), 474k (361), 186k (363), 410k (356), 197k (372), 484k (373), 83k (344 fix); reviews 175–249k, no
   blocking finding; no fix-up; one planned return (344 probe: logging 174k, phone 213k, a fresh agent read the
