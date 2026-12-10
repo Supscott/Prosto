@@ -4,9 +4,11 @@ import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.WebViewStateStore
 import com.jestk.browser.engine.ProfileCleanup
+import com.jestk.browser.engine.applyWorkspaceWebPrefs
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -125,7 +127,7 @@ internal class Workspaces(
         }
     }
 
-    fun createWorkspace(name: String, color: Int) {
+    fun createWorkspace(name: String, color: Int, webPrefs: WebPrefs = WebPrefs()) {
         scope.launch(ioDispatcher) {
             val currentWorkspaces = workspaceRepository?.getAllWorkspacesSync() ?: getCurrentState().workspaces
             val id = "ws_${System.currentTimeMillis()}_${java.util.UUID.randomUUID().toString().take(6)}"
@@ -137,6 +139,7 @@ internal class Workspaces(
                 position = position,
                 profileName = id,
                 createdAt = System.currentTimeMillis(),
+                webPrefs = webPrefs,
             )
             workspaceRepository?.insertWorkspace(workspace)
         }
@@ -144,8 +147,18 @@ internal class Workspaces(
 
     fun updateWorkspace(workspace: Workspace) {
         scope.launch(ioDispatcher) {
+            val previous = getCurrentState().workspaces.find { it.id == workspace.id }
             workspaceRepository?.updateWorkspace(workspace)
+            if (previous != null && previous.webPrefs != workspace.webPrefs) followNewWebPrefs(workspace)
         }
+    }
+
+    private suspend fun followNewWebPrefs(workspace: Workspace) {
+        // The state first: an attach composed before the repository emits would undo the change.
+        updateUiState { state -> state.copy(workspaces = state.workspaces.map { if (it.id == workspace.id) workspace else it }) }
+        val allTabs = cachedAllTabs.ifEmpty { tabRepository.getInitialTabs() }
+        val tabIds = allTabs.filter { it.workspaceId == workspace.id }.map { it.id }
+        webViewPool?.applyWorkspaceWebPrefs(tabIds, workspace.webPrefs)
     }
 
     fun deleteWorkspace(workspaceId: String) {

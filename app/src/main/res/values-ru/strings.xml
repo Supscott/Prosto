@@ -311,6 +311,8 @@
     <string name="workspace_delete_confirm">Удалить</string>
     <string name="workspace_cannot_delete_last">Нельзя удалить последнее пространство</string>
     <string name="workspace_options">Параметры пространства</string>
+    <string name="workspace_javascript">JavaScript</string>
+    <string name="workspace_desktop_user_agent">User-Agent компьютера</string>
     <string name="workspace_no_tabs">Нет открытых вкладок</string>
     <plurals name="workspace_tabs_count">
         <item quantity="one">%d вкладка</item>

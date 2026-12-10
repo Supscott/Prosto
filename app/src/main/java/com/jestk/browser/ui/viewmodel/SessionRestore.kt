@@ -33,6 +33,9 @@ internal suspend fun restoreSession(
 ) {
     Log.d(TAG, "Restoring session")
     workspaceRepository?.ensureDefaultWorkspaces()
+    // Before any tab shows: its first load must already follow its workspace's switches.
+    val storedWorkspaces = workspaceRepository?.getAllWorkspacesSync().orEmpty()
+    if (storedWorkspaces.isNotEmpty()) state.update { it.copy(workspaces = storedWorkspaces) }
     val initialSettings = settingsRepository.getCurrentSettings()
     state.update { it.copy(isFeedbackCardVisible = calculateFeedbackCardVisible(initialSettings, currentTimeProvider)) }
     val currentEngines =

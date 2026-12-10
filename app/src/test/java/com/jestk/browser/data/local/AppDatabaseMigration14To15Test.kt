@@ -89,14 +89,15 @@ class AppDatabaseMigration14To15Test {
         v14.close()
 
         val room = Room.databaseBuilder(context, AppDatabase::class.java, dbFile.name)
-            .addMigrations(AppDatabase.MIGRATION_14_15)
+            // Room opens only at the current version, so the later migrations run too.
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
         try {
             // Opening runs the migration and then Room's schema validation; a mismatch throws here.
             val db = room.openHelper.writableDatabase
 
-            assertThat(db.version).isEqualTo(15)
+            assertThat(db.version).isEqualTo(AppDatabase.VERSION)
             val tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { c ->
                 buildList { while (c.moveToNext()) add(c.getString(0)) }
             }

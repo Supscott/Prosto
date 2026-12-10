@@ -34,6 +34,7 @@ import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.profileNameFor
+import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.findActivity
 import com.jestk.browser.ui.theme.DarkSurface
@@ -231,7 +232,8 @@ fun WebViewContainer(
 
                     val initialWorkspaceId = currentTab?.workspaceId ?: currentUiState.activeWorkspaceId
                     val initialProfileName = profileNameFor(currentTab, currentUiState.workspaces, initialWorkspaceId)
-                    val initialWebView = webViewPool.getOrCreateWebView(tabId, act, profileName = initialProfileName)
+                    val initialWebPrefs = webPrefsFor(currentUiState.workspaces, initialWorkspaceId)
+                    val initialWebView = webViewPool.getOrCreateWebView(tabId, act, initialProfileName, initialWebPrefs)
                     (initialWebView.parent as? ViewGroup)?.removeView(initialWebView)
                     configureWebView(initialWebView, tabId, act)
                     tabsContainer.addView(
@@ -290,7 +292,8 @@ fun WebViewContainer(
                     val updateTab = uiState.tabs.find { it.id == tabId }
                     val targetWorkspaceId = updateTab?.workspaceId ?: uiState.activeWorkspaceId
                     val targetProfileName = profileNameFor(updateTab, uiState.workspaces, targetWorkspaceId)
-                    val targetWebView = webViewPool.getOrCreateWebView(tabId, act, profileName = targetProfileName)
+                    val targetWebPrefs = webPrefsFor(uiState.workspaces, targetWorkspaceId)
+                    val targetWebView = webViewPool.getOrCreateWebView(tabId, act, targetProfileName, targetWebPrefs)
 
                     if (targetWebView.parent !== tabsContainer) {
                         (targetWebView.parent as? ViewGroup)?.removeView(targetWebView)

@@ -8,6 +8,7 @@ data class Workspace(
     val position: Int = 0,
     val profileName: String = id,
     val createdAt: Long = System.currentTimeMillis(),
+    val webPrefs: WebPrefs = WebPrefs(),
 ) {
     companion object {
         const val DEFAULT_PERSONAL_ID = "default_personal"

@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -30,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.workspaceDisplayName
 import com.jestk.browser.ui.theme.DarkOnSurface
@@ -77,7 +81,7 @@ fun WorkspaceEditBottomSheet(
     workspace: Workspace?,
     isLastWorkspace: Boolean,
     onDismiss: () -> Unit,
-    onSave: (name: String, color: Int) -> Unit,
+    onSave: (name: String, color: Int, webPrefs: WebPrefs) -> Unit,
     onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -87,6 +91,9 @@ fun WorkspaceEditBottomSheet(
     }
     var selectedColor by remember(workspace) {
         mutableIntStateOf(workspace?.color ?: TabFolder.PALETTE.first())
+    }
+    var webPrefs by remember(workspace) {
+        mutableStateOf(workspace?.webPrefs ?: WebPrefs())
     }
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -102,6 +109,8 @@ fun WorkspaceEditBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // Half height would hide the switches and buttons.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = sheetBg,
         dragHandle = { FolderDragHandle() },
         modifier = modifier,
@@ -109,6 +118,8 @@ fun WorkspaceEditBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // With the keyboard open the sheet may not fit.
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp),
@@ -230,7 +241,7 @@ fun WorkspaceEditBottomSheet(
                             onDone = {
                                 keyboardController?.hide()
                                 if (name.isNotBlank()) {
-                                    onSave(name.trim(), selectedColor)
+                                    onSave(name.trim(), selectedColor, webPrefs)
                                 }
                             },
                         ),
@@ -308,7 +319,11 @@ fun WorkspaceEditBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
+
+            WorkspaceWebPrefsSwitches(isDark = isDark, webPrefs = webPrefs, onChange = { webPrefs = it })
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Action Buttons: Save/Create + Delete (if editing)
             Column(
@@ -321,7 +336,7 @@ fun WorkspaceEditBottomSheet(
                         // Keep a default name blank so it stays localized; store only what the user typed.
                         val typed = name.trim()
                         val finalName = if (workspace?.name?.isBlank() == true && typed == initialName) "" else typed
-                        onSave(finalName, selectedColor)
+                        onSave(finalName, selectedColor, webPrefs)
                     },
                     modifier = Modifier
                         .fillMaxWidth()

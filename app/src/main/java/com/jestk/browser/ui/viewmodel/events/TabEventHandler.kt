@@ -107,7 +107,7 @@ internal class TabEventHandler(
 
             is BrowserUiEvent.CreateWorkspace -> {
                 Log.d(TAG, "Workspace command: create workspace ${event.name}")
-                tabCoordinator.workspaces.createWorkspace(event.name, event.color)
+                tabCoordinator.workspaces.createWorkspace(event.name, event.color, event.webPrefs)
             }
 
             is BrowserUiEvent.UpdateWorkspace -> {

@@ -6,6 +6,7 @@ import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 
 sealed interface BrowserUiEvent {
@@ -474,6 +475,7 @@ sealed interface BrowserUiEvent {
     data class CreateWorkspace(
         val name: String,
         val color: Int,
+        val webPrefs: WebPrefs = WebPrefs(),
     ) : TabUiEvent
 
     data class UpdateWorkspace(

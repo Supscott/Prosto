@@ -9,6 +9,7 @@ import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.profileNameFor
+import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.engine.adblock.BlockPageAction
 import com.jestk.browser.ui.FileChooserHandler
 import com.jestk.browser.ui.viewmodel.AllowBlockedDocument
@@ -144,6 +145,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
                 openerTabId = tabId,
                 profileName = profileName,
                 openerWorkspaceId = openerWorkspaceId,
+                webPrefs = webPrefsFor(state.workspaces, openerWorkspaceId),
                 isUserGesture = isUserGesture,
                 isAdBlockerEnabled = { deps.uiState().settings.isAdBlockerEnabled },
                 // The popup is a tab of its own: unpublished, its hidden WebView would never be released.

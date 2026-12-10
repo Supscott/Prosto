@@ -35,4 +35,11 @@ object UserAgentSanitizer {
         sanitized = CHROME_VERSION_REDUCTION_PATTERN.replace(sanitized, "Chrome/$1.0.0.0")
         return sanitized
     }
+
+    private val PLATFORM_PAREN_PATTERN = Regex("""\([^)]*\)""")
+    private val MOBILE_TOKEN_PATTERN = Regex("""\s+Mobile(?:/\S+)?(?=\s|$)""")
+
+    /** The Chrome on Linux form of the [sanitize]d [userAgent], as Chrome's "Desktop site" sends. */
+    fun desktop(userAgent: String): String =
+        MOBILE_TOKEN_PATTERN.replace(PLATFORM_PAREN_PATTERN.replaceFirst(userAgent, "(X11; Linux x86_64)"), "")
 }

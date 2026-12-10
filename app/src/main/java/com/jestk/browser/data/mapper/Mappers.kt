@@ -14,6 +14,7 @@ import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 
 fun TabEntity.toDomain(): Tab =
@@ -104,6 +105,7 @@ fun WorkspaceEntity.toDomain(): Workspace =
         position = position,
         profileName = profileName,
         createdAt = createdAt,
+        webPrefs = WebPrefs(javaScript = javaScriptEnabled, desktopUa = desktopUserAgent),
     )
 
 fun Workspace.toEntity(): WorkspaceEntity =
@@ -114,6 +116,8 @@ fun Workspace.toEntity(): WorkspaceEntity =
         position = position,
         profileName = profileName,
         createdAt = createdAt,
+        javaScriptEnabled = webPrefs.javaScript,
+        desktopUserAgent = webPrefs.desktopUa,
     )
 
 fun FavoriteEntity.toDomain(): FavoriteItem =

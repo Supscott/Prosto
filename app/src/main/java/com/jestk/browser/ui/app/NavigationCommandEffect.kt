@@ -8,6 +8,7 @@ import com.jestk.browser.engine.JestkWebChromeClient
 import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.profileNameFor
+import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.engine.adblock.goBackPastBlockPages
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.viewmodel.NavigationCommand
@@ -46,7 +47,7 @@ internal fun NavigationCommandEffect(
                 val failedUrl = state.certificateErrorsByTab[command.tabId]?.failedUrl
                 reloadTab(webViewPool, command.tabId, tab.url, isActive = command.tabId == state.activeTabId, failedUrl = failedUrl) {
                     val profile = profileNameFor(tab, state.workspaces, tab.workspaceId)
-                    webViewPool.getOrCreateWebView(command.tabId, context, profileName = profile)
+                    webViewPool.getOrCreateWebView(command.tabId, context, profile, webPrefsFor(state.workspaces, tab.workspaceId))
                 }
                 return@collectLatest
             }
@@ -56,7 +57,9 @@ internal fun NavigationCommandEffect(
             val profileName = profileNameFor(currentTab, viewModel.uiState.value.workspaces, activeWorkspaceId)
             when (command) {
                 is NavigationCommand.LoadUrl -> {
-                    val webView = webViewPool.getWebView(activeId) ?: webViewPool.getOrCreateWebView(activeId, context, profileName = profileName)
+                    val webView = webViewPool.getWebView(activeId) ?: webViewPool.getOrCreateWebView(
+                        activeId, context, profileName, webPrefsFor(viewModel.uiState.value.workspaces, activeWorkspaceId),
+                    )
                     val isFresh = (webView as? com.jestk.browser.engine.NestedWebView)?.loadedUrl.isNullOrEmpty()
                     if (!(isFresh && webViewPool.restoreSavedState(activeId, webView, command.url))) {
                         com.jestk.browser.engine.JestkWebViewClient.loadUrlOrHandleExternal(webView, command.url)

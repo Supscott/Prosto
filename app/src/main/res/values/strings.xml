@@ -305,6 +305,8 @@
     <string name="workspace_delete_confirm">Delete</string>
     <string name="workspace_cannot_delete_last">Cannot delete the last workspace</string>
     <string name="workspace_options">Workspace options</string>
+    <string name="workspace_javascript">JavaScript</string>
+    <string name="workspace_desktop_user_agent">Desktop User-Agent</string>
     <string name="workspace_no_tabs">No open tabs</string>
     <plurals name="workspace_tabs_count">
         <item quantity="one">%d tab</item>

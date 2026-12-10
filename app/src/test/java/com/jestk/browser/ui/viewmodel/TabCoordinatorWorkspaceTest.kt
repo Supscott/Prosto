@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.viewmodel
 
 import android.content.Context
+import android.os.Looper
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
@@ -14,10 +15,13 @@ import com.jestk.browser.data.repository.TabFolderRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.webPrefsFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -31,6 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -357,6 +362,40 @@ class TabCoordinatorWorkspaceTest {
             val found = uiState.workspaces.find { it.id == Workspace.DEFAULT_PERSONAL_ID }
             assertThat(found?.name).isEqualTo("Personal Renamed")
             assertThat(found?.color).isEqualTo(0xFFFF6F61.toInt())
+        }
+
+    @Test
+    fun updateWorkspace_withOtherSwitches_appliesThemToItsLiveTabsOnly() =
+        runTest(testDispatcher) {
+            db.tabDao().insertTab(TabEntity(id = "p1", url = "https://p.com", title = "P", workspaceId = Workspace.DEFAULT_PERSONAL_ID))
+            db.tabDao().insertTab(TabEntity(id = "w1", url = "https://w.com", title = "W", workspaceId = Workspace.DEFAULT_WORK_ID))
+            coordinator.sessionSync.observeDatabaseFlows()
+            advanceUntilIdle()
+            val personalView = webViewPool.getOrCreateWebView("p1")
+            val workView = webViewPool.getOrCreateWebView("w1")
+
+            val work = uiState.workspaces.first { it.id == Workspace.DEFAULT_WORK_ID }
+            coordinator.workspaces.updateWorkspace(work.copy(webPrefs = WebPrefs(javaScript = false)))
+            advanceUntilIdle()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertThat(workView.settings.javaScriptEnabled).isFalse()
+            assertThat(personalView.settings.javaScriptEnabled).isTrue()
+            assertThat(uiState.workspaces.first { it.id == work.id }.webPrefs.javaScript).isFalse()
+        }
+
+    @Test
+    fun restoreSession_publishesStoredSwitchesBeforeTheDatabaseFlowsStart() =
+        runTest(testDispatcher) {
+            val noJs = Workspace.DEFAULT_PERSONAL.copy(webPrefs = WebPrefs(javaScript = false))
+            workspaceRepo.ensureDefaultWorkspaces()
+            workspaceRepo.updateWorkspace(noJs)
+            val state = MutableStateFlow(BrowserUiState())
+            val settings = SettingsRepositoryImpl(db.settingDao(), testDispatcher)
+
+            restoreSession(workspaceRepo, settings, null, state, { 0L }, coordinator.sessionSync)
+
+            assertThat(webPrefsFor(state.value.workspaces, noJs.id)).isEqualTo(noJs.webPrefs)
         }
 
     @Test

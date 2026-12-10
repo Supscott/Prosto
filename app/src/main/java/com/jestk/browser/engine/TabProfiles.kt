@@ -1,6 +1,7 @@
 package com.jestk.browser.engine
 
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 
 /**
@@ -43,3 +44,10 @@ fun profileNameFor(tab: Tab?, workspaces: List<Workspace>, workspaceId: String):
     } else {
         workspaces.find { it.id == workspaceId }?.profileName ?: workspaceId
     }
+
+/**
+ * The [WebPrefs] a tab of the workspace [workspaceId] must use. Unlike the profile this holds for
+ * incognito tabs too: they share one profile but follow their own workspace.
+ */
+fun webPrefsFor(workspaces: List<Workspace>, workspaceId: String): WebPrefs =
+    workspaces.find { it.id == workspaceId }?.webPrefs ?: WebPrefs()

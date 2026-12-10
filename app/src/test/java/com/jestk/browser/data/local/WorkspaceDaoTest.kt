@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.data.local.dao.WorkspaceDao
 import com.jestk.browser.data.local.entity.WorkspaceEntity
+import com.jestk.browser.domain.model.Workspace
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -88,6 +89,30 @@ class WorkspaceDaoTest {
         val retrieved = workspaceDao.getWorkspaceById("ws-to-update")
         assertThat(retrieved?.name).isEqualTo("New Name")
         assertThat(retrieved?.color).isEqualTo(200)
+    }
+
+    @Test
+    fun webSwitches_defaultToJavaScriptOnAndDesktopOff_andSurviveAnUpdate() = runTest {
+        workspaceDao.insertWorkspace(WorkspaceEntity(id = "ws-web", name = "Web", color = 1))
+        val inserted = workspaceDao.getWorkspaceById("ws-web")!!
+        assertThat(inserted.javaScriptEnabled).isTrue()
+        assertThat(inserted.desktopUserAgent).isFalse()
+
+        workspaceDao.updateWorkspace(inserted.copy(javaScriptEnabled = false, desktopUserAgent = true))
+
+        val updated = workspaceDao.getWorkspaceById("ws-web")!!
+        assertThat(updated.javaScriptEnabled).isFalse()
+        assertThat(updated.desktopUserAgent).isTrue()
+    }
+
+    @Test
+    fun seededDefaultWorkspaces_haveTheDefaultSwitches() = runTest {
+        AppDatabase.seedDefaultWorkspaces(db.openHelper.writableDatabase)
+
+        val personal = workspaceDao.getWorkspaceById(Workspace.DEFAULT_PERSONAL_ID)!!
+
+        assertThat(personal.javaScriptEnabled).isTrue()
+        assertThat(personal.desktopUserAgent).isFalse()
     }
 
     @Test

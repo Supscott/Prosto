@@ -20,6 +20,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.jestk.browser.domain.model.DownloadItem
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.engine.adblock.ContentBlockingHooks
 import com.jestk.browser.engine.adblock.ContentBlockingSetup
@@ -216,7 +217,7 @@ class WebViewPool(
         return true
     }
 
-    private fun hasPage(webView: WebView): Boolean {
+    internal fun hasPage(webView: WebView): Boolean {
         val url = (webView as? NestedWebView)?.loadedUrl ?: webView.url
         return !url.isNullOrBlank() && url != "about:blank"
     }
@@ -407,7 +408,8 @@ class WebViewPool(
     fun getOrCreateWebView(
         tabId: String,
         context: Context? = null,
-        profileName: String? = null
+        profileName: String? = null,
+        webPrefs: WebPrefs? = null, // null keeps what the WebView has
     ): WebView {
         touchLru(tabId)
         val activity = context?.findActivity()
@@ -427,6 +429,7 @@ class WebViewPool(
                     if (wrapper != null && wrapper.baseContext != targetContext) {
                         wrapper.baseContext = targetContext
                     }
+                    webPrefs?.let { followWebPrefs(existing, it) }
                     return existing
                 } catch (t: Throwable) {
                     Log.w(TAG, "Failed to reuse existing WebView for tab $tabId, recreating", t)
@@ -452,6 +455,7 @@ class WebViewPool(
         }
 
         currentIsDark?.let { applyThemeMode(webView, it) }
+        webPrefs?.let { applyWebPrefs(webView, it) }
         webView.tag = tabId
         pool[tabId] = webView
         markAwaitingFirstPaint(tabId)
@@ -513,7 +517,7 @@ class WebViewPool(
             }
             setupDownloadListener(webView)
             setupAdBlocker(webView)
-            applyUserAgentMetadata(webView.settings, rawUserAgent)
+            recordWebDefaults(webView, rawUserAgent)
             return webView
         } catch (t: Throwable) {
             runCatching { webView.destroy() }
@@ -531,22 +535,6 @@ class WebViewPool(
                 onCleanPlayerRequested = onCleanPlayerRequested,
             ),
         )
-    }
-
-    internal fun applyUserAgentMetadata(settings: WebSettings, rawUserAgent: String? = null) {
-        if (isUserAgentMetadataSupported()) {
-            try {
-                val currentMetadata = userAgentMetadataGetter(settings)
-                val metadata = UserAgentMetadataProvider.buildOrUpdateMetadata(
-                    currentMetadata = currentMetadata,
-                    userAgent = settings.userAgentString,
-                    rawUserAgent = rawUserAgent
-                )
-                userAgentMetadataApplier(settings, metadata)
-            } catch (t: Throwable) {
-                Log.w(TAG, "Failed to apply user agent metadata", t)
-            }
-        }
     }
 
     fun handleDownload(

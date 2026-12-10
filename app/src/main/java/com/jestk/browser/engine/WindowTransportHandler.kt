@@ -8,6 +8,7 @@ import android.os.Message
 import android.os.SystemClock
 import android.util.Log
 import android.webkit.WebView
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.engine.adblock.NavigationGuard
 import com.jestk.browser.engine.adblock.PopunderDetector
 import com.jestk.browser.engine.adblock.PopupGate
@@ -96,6 +97,7 @@ object WindowTransportHandler {
         openerWorkspaceId: String? = null,
         isUserGesture: Boolean = true,
         isAdBlockerEnabled: () -> Boolean = { true },
+        webPrefs: WebPrefs? = null,
         onPopupOpened: (tabId: String) -> Unit
     ): Boolean {
         if (resultMsg == null) return false
@@ -108,7 +110,7 @@ object WindowTransportHandler {
         PopupHostList.warm(context)
         val newTabId = UUID.randomUUID().toString()
         val newWv = try {
-            webViewPool.getOrCreateWebView(newTabId, context, profileName = profileName)
+            webViewPool.getOrCreateWebView(newTabId, context, profileName = profileName, webPrefs = webPrefs)
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to create popup WebView", t)
             return false

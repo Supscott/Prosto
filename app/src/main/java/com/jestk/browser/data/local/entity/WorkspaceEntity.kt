@@ -1,5 +1,6 @@
 package com.jestk.browser.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -18,5 +19,9 @@ data class WorkspaceEntity(
     val color: Int,
     val position: Int = 0,
     val profileName: String = id,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "1")
+    val javaScriptEnabled: Boolean = true,
+    @ColumnInfo(defaultValue = "0")
+    val desktopUserAgent: Boolean = false,
 )

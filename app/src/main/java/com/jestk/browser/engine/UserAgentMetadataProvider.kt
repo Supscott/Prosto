@@ -90,6 +90,17 @@ object UserAgentMetadataProvider {
         return buildFallbackMetadata(userAgent, rawUserAgent)
     }
 
+    /** [mobile] as a Linux desktop reports it; brands and browser versions stay as they are. */
+    fun toDesktop(mobile: UserAgentMetadata): UserAgentMetadata =
+        UserAgentMetadata.Builder(mobile)
+            .setMobile(false)
+            .setPlatform("Linux")
+            .setPlatformVersion("")
+            .setArchitecture("x86")
+            .setBitness(64)
+            .setModel("")
+            .build()
+
     /**
      * Fallback metadata builder when native metadata is unavailable (e.g. Robolectric unit tests).
      */
