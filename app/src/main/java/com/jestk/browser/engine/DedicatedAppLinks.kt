@@ -30,16 +30,13 @@ internal object DedicatedAppLinks {
         val excluded = ExternalAppResolver.getGenericBrowserPackages(pm, context.packageName)
         val match = findExactPathHandler(pm, uri, excluded) ?: return null
         val pkg = match.activityInfo.packageName
-        return ExternalAppPrompt(
+        return promptFor(
+            match = match,
+            packageManager = pm,
             tabId = tabId,
-            appName = match.loadLabel(pm).toString(),
-            appPackage = pkg,
-            appIcon = match.loadIcon(pm)?.toAppIcon(),
             intentUri = Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).toUri(Intent.URI_INTENT_SCHEME),
             domain = uri.host?.removePrefix("www.")?.lowercase().orEmpty(),
-            requiresConfirmation = true,
-            webFallbackUrl = url,
-        )
+        ).copy(requiresConfirmation = true, webFallbackUrl = url)
     }
 
     /** Shows the confirmation for [url] through [deliver]; `true` when the navigation must stop. */
