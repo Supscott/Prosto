@@ -134,6 +134,11 @@ class TabRepositoryImpl(
 
     override suspend fun closeAllTabs() = deleteAllTabs()
 
+    override suspend fun deleteTabsInWorkspace(workspaceId: String) =
+        withContext(ioDispatcher) {
+            tabDao.deleteTabsInWorkspace(workspaceId)
+        }
+
     override suspend fun reorderTabs(orderedTabs: List<Tab>) =
         withContext(ioDispatcher) {
             tabDao.reorderTabs(orderedTabs.map { it.toEntity() })

@@ -31,6 +31,7 @@ interface TabRepository {
     suspend fun closeTab(id: String)
     suspend fun deleteAllTabs()
     suspend fun closeAllTabs()
+    suspend fun deleteTabsInWorkspace(workspaceId: String)
     suspend fun reorderTabs(orderedTabs: List<Tab>)
     suspend fun updateFolderId(tabId: String, folderId: String?)
     suspend fun clearFolderId(folderId: String)

@@ -34,8 +34,8 @@ internal class TabClosing(
     private val tabBottomThemeColors = ctx.tabBottomThemeColors
     private val recentlyClosedTabsByWorkspace = ctx.recentlyClosedTabsByWorkspace
 
-    fun closeTab(tabId: String) {
-        Log.d(TAG, "Closing tab $tabId")
+    /** Drops what the coordinator holds in memory about a closed tab. */
+    private fun forgetTabCaches(tabId: String) {
         tabThemeColors.remove(tabId)
         tabBottomThemeColors.remove(tabId)
         ctx.endTabLoad(tabId)
@@ -43,6 +43,11 @@ internal class TabClosing(
         dismissedExternalAppDomains.remove(tabId)
         pendingExternalAppPrompts.remove(tabId)
         timedOutExternalAppDomains.remove(tabId)
+    }
+
+    fun closeTab(tabId: String) {
+        Log.d(TAG, "Closing tab $tabId")
+        forgetTabCaches(tabId)
         val isIncognito = getCurrentState().allTabs.find { it.id == tabId }?.isIncognito == true
         val isLastIncognito = isIncognito && getCurrentState().allTabs.none { it.isIncognito && it.id != tabId }
         // An incognito state is never saved. The last incognito tab clears the session's HTTP cache
@@ -252,27 +257,47 @@ internal class TabClosing(
         }
     }
 
+    /** Closes the tabs of the active workspace, its incognito tabs included; others stay. */
     fun closeAllTabs() {
-        Log.d(TAG, "Closing all tabs")
-        val hadIncognito = getCurrentState().allTabs.any { it.isIncognito }
-        val closedTabIds = getCurrentState().let { state -> (state.allTabs + state.tabs).map { it.id }.toSet() }
-        closedTabIds.forEach { ctx.endTabLoad(it) }
-        tabThemeColors.clear()
-        ctx.tabBottomThemeColors.clear()
-        tabLoadingProgress.clear()
-        dismissedExternalAppDomains.clear()
-        pendingExternalAppPrompts.clear()
-        timedOutExternalAppDomains.clear()
-        webViewPool?.clearAll()
-        if (hadIncognito) IncognitoProfile.endSession()
-        ctx.forgetTabSafetyState()
-        WebViewStateStore.deleteAll()
+        val state = getCurrentState()
+        val workspaceId = state.activeWorkspaceId
+        Log.d(TAG, "Closing all tabs of workspace $workspaceId")
+        val knownTabs = (state.tabs + state.allTabs).distinctBy { it.id }
+        val closedTabs = knownTabs.filter { it.workspaceId == workspaceId }
+        val closedTabIds = closedTabs.mapTo(HashSet()) { it.id }
+        val endsIncognito =
+            closedTabs.any { it.isIncognito } && knownTabs.none { it.isIncognito && it.id !in closedTabIds }
+        // A popup still waiting for its tab was opened by a page that is closing now.
+        val pendingPopupIds =
+            webViewPool?.loadedTabIds?.value.orEmpty().filter { WindowTransportHandler.isPopupPending(it) }
+        // The last incognito tabs clear the session's HTTP cache through a WebView, as in closeTab.
+        if (endsIncognito) {
+            closedTabs.filter { it.isIncognito }
+                .firstNotNullOfOrNull { webViewPool?.getWebView(it.id) }
+                ?.clearCache(true)
+        }
+        (closedTabIds + pendingPopupIds).forEach { tabId ->
+            forgetTabCaches(tabId)
+            webViewPool?.removeWebView(tabId, keepState = false)
+            WindowTransportHandler.releasePopup(tabId)
+            ctx.forgetTabSafetyState(tabId)
+            WebViewStateStore.delete(tabId)
+        }
+        // Failures kept for popups that have no tab yet go with their openers.
+        ctx.unpublishedCertificateErrors.clear()
+        if (endsIncognito) IncognitoProfile.endSession()
+        updateUiState { it.copy(externalAppTabIds = it.externalAppTabIds - closedTabIds) }
+        closedTabs.mapNotNull { it.folderId }.distinct().forEach { folderId ->
+            ctx.checkAndPruneEmptyFolder(folderId, remainingTabs = emptyList())
+        }
         scope.launch(ioDispatcher) {
-            SnapshotEngine.deleteAllSnapshots()
-            FaviconManager.deleteAllFavicons()
+            closedTabIds.forEach { tabId ->
+                SnapshotEngine.deleteTabSnapshot(tabId)
+                FaviconManager.deleteTabFavicons(tabId)
+            }
             tabOperationMutex.withLock {
-                tabRepository.closeAllTabs()
-                val newTab = tabRepository.createTab(url = "", title = "", workspaceId = getCurrentState().activeWorkspaceId)
+                tabRepository.deleteTabsInWorkspace(workspaceId)
+                val newTab = tabRepository.createTab(url = "", title = "", workspaceId = workspaceId)
                 tabRepository.setActiveTab(newTab.id)
                 webViewPool?.onTabActivated(newTab.id, false)
                 tabLoadingProgress[newTab.id] = 100

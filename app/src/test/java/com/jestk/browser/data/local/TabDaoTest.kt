@@ -168,6 +168,21 @@ class TabDaoTest {
     }
 
     @Test
+    fun deleteTabsInWorkspace_removesOnlyThatWorkspacesTabs() = runTest {
+        tabDao.insertTabs(
+            listOf(
+                TabEntity(id = "a-1", workspaceId = "a"),
+                TabEntity(id = "a-2", workspaceId = "a"),
+                TabEntity(id = "b-1", workspaceId = "b"),
+            ),
+        )
+
+        tabDao.deleteTabsInWorkspace("a")
+
+        assertThat(tabDao.getAllTabs().map { it.id }).containsExactly("b-1")
+    }
+
+    @Test
     fun updateThemeColor_updatesTargetTabThemeColor() = runTest {
         val tab = TabEntity(id = "tab-theme-1", url = "https://theme.test", themeColor = null)
         tabDao.insertTab(tab)

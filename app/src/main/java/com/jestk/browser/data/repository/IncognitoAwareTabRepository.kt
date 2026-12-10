@@ -126,6 +126,11 @@ class IncognitoAwareTabRepository(
 
     override suspend fun closeAllTabs() = deleteAllTabs()
 
+    override suspend fun deleteTabsInWorkspace(workspaceId: String) {
+        incognitoTabs.update { tabs -> tabs.filter { it.workspaceId != workspaceId } }
+        delegate.deleteTabsInWorkspace(workspaceId)
+    }
+
     override suspend fun reorderTabs(orderedTabs: List<Tab>) {
         val incognitoIds = incognitoTabs.value.mapTo(HashSet()) { it.id }
         val (incognito, stored) = orderedTabs.partition { it.id in incognitoIds }
