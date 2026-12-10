@@ -5,16 +5,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.lerp
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -51,19 +48,18 @@ internal fun ornamentShapeFor(seed: Int): OrnamentShape {
 /** The chip's centre in units: every shape below is drawn in a 38 x 38 unit square (dp at the default chip). */
 private val Center38 = Offset(19f, 19f)
 
-/** Outline that keeps white parts visible on the light background. */
-private val TrimEdge = OrnamentHookColor.copy(alpha = 0.8f)
-
-private val RimStroke = Stroke(width = 1.2f)
 private val HookStroke = Stroke(width = 1f)
-private val TrimStroke = Stroke(width = 0.7f)
 private val LoopStroke = Stroke(width = 1.1f)
+private val LidStroke = Stroke(width = 1.2f)
 
 /**
  * The draw pass of a non-ball [shape] centred in a chip of [chipSize], with the light inner disc on
- * top. Paths and brushes are built here, once, so call it from a draw cache block. [capAngle] leans
- * only the hangers (star's hook, bell's cap and hook); bodies never rotate. The ball is drawn by
+ * top. Paths are built here, once, so call it from a draw cache block. [capAngle] leans only the
+ * hangers (star's hook, bell's cap and hook); bodies never rotate. The ball is drawn by
  * [ornamentDecoration] itself.
+ *
+ * Every part is a flat fill: the body takes [FestiveColors.ornamentBody], the trim and hangers
+ * [FestiveColors.ornamentAccent] (PRO-465).
  */
 internal fun ornamentShapeDrawing(
     chipSize: Size,
@@ -73,15 +69,15 @@ internal fun ornamentShapeDrawing(
     capAngle: Float,
 ): DrawScope.() -> Unit {
     val unit = chipSize.minDimension / 38f
-    val base = FestiveColors.ornamentColor(colorIndex, isDark)
-    val brushes = BodyBrushes(base, isDark)
+    val body = FestiveColors.ornamentBody(colorIndex, isDark)
+    val accent = FestiveColors.ornamentAccent(colorIndex, isDark)
     val ornament: DrawScope.() -> Unit =
         when (shape) {
             OrnamentShape.BALL -> ({})
-            OrnamentShape.STAR -> starDrawing(brushes, capAngle)
-            OrnamentShape.BELL -> bellDrawing(base, brushes, capAngle)
-            OrnamentShape.GIFT -> giftDrawing(brushes, isDark, colorIndex)
-            OrnamentShape.STOCKING -> stockingDrawing(brushes, isDark)
+            OrnamentShape.STAR -> starDrawing(body, accent, capAngle)
+            OrnamentShape.BELL -> bellDrawing(body, accent, capAngle)
+            OrnamentShape.GIFT -> giftDrawing(body, accent)
+            OrnamentShape.STOCKING -> stockingDrawing(body, accent)
         }
     val discColor = ornamentDiscColor(isDark)
     return {
@@ -94,43 +90,11 @@ internal fun ornamentShapeDrawing(
     }
 }
 
-/** The ball's radial shading, lit from the upper left, and its light rim. */
-private class BodyBrushes(base: Color, isDark: Boolean) {
-    val fill: Brush =
-        Brush.radialGradient(
-            colorStops =
-                arrayOf(
-                    0f to lerp(base, Color.White, if (isDark) 0.38f else 0.5f),
-                    0.5f to base,
-                    1f to lerp(base, Color.Black, if (isDark) 0.5f else 0.38f),
-                ),
-            center = Offset(Center38.x - 16.5f * 0.3f, Center38.y - 16.5f * 0.38f),
-            radius = 16.5f * 1.45f,
-        )
-    val rim: Brush =
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent), startY = 0f, endY = 38f)
+private fun DrawScope.drawHook(center: Offset, color: Color) {
+    drawCircle(color, radius = 1.8f, center = center, style = HookStroke)
 }
 
-private fun DrawScope.drawBody(path: Path, brushes: BodyBrushes) {
-    drawPath(path, brushes.fill)
-    drawPath(path, brushes.rim, style = RimStroke)
-}
-
-private fun DrawScope.drawHighlight(center: Offset, size: Size) {
-    rotate(-38f, pivot = center) {
-        drawOval(
-            Color.White.copy(alpha = 0.78f),
-            topLeft = Offset(center.x - size.width / 2f, center.y - size.height / 2f),
-            size = size,
-        )
-    }
-}
-
-private fun DrawScope.drawHook(center: Offset) {
-    drawCircle(OrnamentHookColor, radius = 1.8f, center = center, style = HookStroke)
-}
-
-private fun starDrawing(brushes: BodyBrushes, capAngle: Float): DrawScope.() -> Unit {
+private fun starDrawing(body: Color, accent: Color, capAngle: Float): DrawScope.() -> Unit {
     val outer = 18.4f
     val inner = 12.2f // the valleys stay outside the 10.5 disc
     val vertices =
@@ -155,18 +119,17 @@ private fun starDrawing(brushes: BodyBrushes, capAngle: Float): DrawScope.() -> 
 
     return {
         rotate(capAngle, pivot = Offset(Center38.x, tipY + 0.5f)) {
-            drawHook(Offset(Center38.x, tipY - 1.5f))
+            drawHook(Offset(Center38.x, tipY - 1.5f), accent)
         }
-        drawBody(path, brushes)
-        drawHighlight(Offset(6.6f, 15.2f), Size(5f, 2.2f))
+        drawPath(path, body)
     }
 }
 
-private fun bellDrawing(base: Color, brushes: BodyBrushes, capAngle: Float): DrawScope.() -> Unit {
+private fun bellDrawing(body: Color, accent: Color, capAngle: Float): DrawScope.() -> Unit {
     // The dome is a half circle, so the cap stays on its surface when it leans around the dome's centre.
     val domeCenter = Offset(19f, 15f)
     val domeRadius = 12.5f
-    val body =
+    val bodyPath =
         Path().apply {
             arcTo(Rect(domeCenter, domeRadius), startAngleDegrees = 180f, sweepAngleDegrees = 180f, forceMoveTo = true)
             cubicTo(31.5f, 23f, 32f, 27f, 34.4f, 29.3f)
@@ -177,39 +140,34 @@ private fun bellDrawing(base: Color, brushes: BodyBrushes, capAngle: Float): Dra
             close()
         }
     val top = domeCenter.y - domeRadius
-    val clapper = lerp(base, Color.Black, 0.3f)
-    val capBrush = ornamentCapBrush(19f - 4.2f, 19f + 4.2f)
     return {
-        rotate(capAngle, pivot = domeCenter) { drawHook(Offset(19f, top - 3.3f)) }
-        drawCircle(clapper, radius = 3f, center = Offset(19f, 33.6f))
-        drawBody(body, brushes)
+        rotate(capAngle, pivot = domeCenter) { drawHook(Offset(19f, top - 3.3f), accent) }
+        drawCircle(accent, radius = 3f, center = Offset(19f, 33.6f))
+        // The cap sits behind the dome, as the hanger does in the mock: only its top shows.
         rotate(capAngle, pivot = domeCenter) {
             drawRoundRect(
-                capBrush,
+                accent,
                 topLeft = Offset(19f - 4.2f, top - 2.2f),
                 size = Size(8.4f, 4.2f),
                 cornerRadius = CornerRadius(1.5f),
             )
         }
-        drawHighlight(Offset(10.8f, 9.4f), Size(8f, 4f))
+        drawPath(bodyPath, body)
     }
 }
 
-private fun giftDrawing(brushes: BodyBrushes, isDark: Boolean, colorIndex: Int): DrawScope.() -> Unit {
-    val onGold = Math.floorMod(colorIndex, 5) == 1
-    val ribbon = if (onGold) FestiveColors.ornamentColor(0, isDark) else Color.White.copy(alpha = if (isDark) 0.88f else 0.95f)
+private fun giftDrawing(body: Color, accent: Color): DrawScope.() -> Unit {
     val box = Path().apply { addRoundRect(RoundRect(Rect(4.5f, 9f, 33.5f, 34.5f), CornerRadius(3.5f))) }
     val lid = Path().apply { addRoundRect(RoundRect(Rect(3f, 5.5f, 35f, 12f), CornerRadius(2f))) }
     val loops = bowLoops()
     return {
-        drawBody(box, brushes)
-        // The lid's shadow separates it from the box.
-        drawRect(Color.Black.copy(alpha = 0.18f), topLeft = Offset(4.5f, 12f), size = Size(29f, 1.2f))
-        drawBody(lid, brushes)
-        drawRect(ribbon, topLeft = Offset(16.8f, 5.5f), size = Size(4.4f, 29f))
-        drawRect(ribbon, topLeft = Offset(4.5f, 19.5f), size = Size(29f, 4f))
-        drawBow(loops, ribbon)
-        drawHighlight(Offset(9f, 9f), Size(6f, 2.6f))
+        drawPath(box, body)
+        drawPath(lid, body)
+        drawPath(lid, accent, style = LidStroke)
+        drawRect(accent, topLeft = Offset(16.8f, 5.5f), size = Size(4.4f, 29f))
+        drawRect(accent, topLeft = Offset(4.5f, 19.5f), size = Size(29f, 4f))
+        drawPath(loops, accent)
+        drawCircle(accent, radius = 2.4f, center = Offset(19f, 5f))
     }
 }
 
@@ -226,17 +184,9 @@ private fun bowLoops(): Path =
         close()
     }
 
-/** The loops and a knot sitting on the gift's lid. */
-private fun DrawScope.drawBow(loops: Path, color: Color) {
-    drawPath(loops, color)
-    drawPath(loops, TrimEdge, style = TrimStroke)
-    drawCircle(color, radius = 2.4f, center = Offset(19f, 5f))
-    drawCircle(TrimEdge, radius = 2.4f, center = Offset(19f, 5f), style = TrimStroke)
-}
-
-private fun stockingDrawing(brushes: BodyBrushes, isDark: Boolean): DrawScope.() -> Unit {
+private fun stockingDrawing(body: Color, accent: Color): DrawScope.() -> Unit {
     // A wide leg (it has to hold the disc) with the heel on the right and the toe pointing left.
-    val body =
+    val bodyPath =
         Path().apply {
             moveTo(7.5f, 6f)
             lineTo(32f, 6f)
@@ -252,23 +202,9 @@ private fun stockingDrawing(brushes: BodyBrushes, isDark: Boolean): DrawScope.()
     val cuffTopLeft = Offset(6f, 3f)
     val cuffSize = Size(27.5f, 6.6f)
     val cuffCorner = CornerRadius(2.8f)
-    val cuffBrush =
-        Brush.verticalGradient(
-            if (isDark) listOf(Color(0xFFE6EAEE), Color(0xFFC6CFD7)) else listOf(Color.White, Color(0xFFDDE5EC)),
-            startY = cuffTopLeft.y,
-            endY = cuffTopLeft.y + cuffSize.height,
-        )
     return {
-        drawCircle(OrnamentHookColor, radius = 2.6f, center = Offset(28f, 1.2f), style = LoopStroke) // hanging loop
-        drawBody(body, brushes)
-        // Heel and toe patches in a deeper tone make the silhouette read as a stocking.
-        clipPath(body) {
-            val patch = Color.Black.copy(alpha = 0.18f)
-            drawCircle(patch, radius = 6f, center = Offset(3f, 31.5f))
-            drawCircle(patch, radius = 5.5f, center = Offset(34f, 32.5f))
-        }
-        drawRoundRect(cuffBrush, cuffTopLeft, cuffSize, cuffCorner)
-        drawRoundRect(TrimEdge, cuffTopLeft, cuffSize, cuffCorner, style = TrimStroke)
-        drawHighlight(Offset(6.6f, 29f), Size(5.4f, 2.6f))
+        drawCircle(accent, radius = 2.6f, center = Offset(28f, 1.2f), style = LoopStroke) // hanging loop
+        drawPath(bodyPath, body)
+        drawRoundRect(accent, cuffTopLeft, cuffSize, cuffCorner)
     }
 }
