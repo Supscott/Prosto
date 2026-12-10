@@ -6,7 +6,9 @@ Beyond static files it provides:
 - `/fixture-filters.txt` with `{{HOST}}` replaced by the host name of the request;
 - `/fx-block/*` and `/fx-important/*`: generated resources the blocking rules target;
 - `/__hits`: JSON list of the request paths seen (what a blocker stopped never appears), and
-  `/__hits/reset` to clear it.
+  `/__hits/reset` to clear it;
+- `/slow.bin`: 20 MiB at about 640 KiB/s with Range support, Referer and User-Agent in the log;
+  `/slow.bin?fail-once` breaks off halfway the first time (retry checks; links on downloads.html).
 
 Usage:
     python3 tools/fixture_server.py [--port 8765]    # serve on all interfaces
@@ -19,6 +21,7 @@ import re
 import socket
 import sys
 import threading
+import time
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -27,6 +30,10 @@ SITE = Path(__file__).resolve().parent / "fixtures" / "adblock"
 CSP = "default-src 'self'; script-src 'self'; style-src 'self'"
 GIF = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
 
+SLOW_SIZE = 20 * 1024 * 1024
+SLOW_CHUNK = 64 * 1024
+
+FAILED_ONCE: set = set()
 HITS: list = []
 HITS_LOCK = threading.Lock()
 
@@ -51,6 +58,30 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_slow(self):
+        start = 0
+        match = re.match(r"bytes=(\d+)-", self.headers.get("Range", ""))
+        if match:
+            start = min(int(match.group(1)), SLOW_SIZE - 1)
+        sys.stderr.write("slow.bin from %d referer=%r agent=%r\n" % (start, self.headers.get("Referer"), self.headers.get("User-Agent")))
+        self.send_response(206 if match else 200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Disposition", 'attachment; filename="slow.bin"')
+        self.send_header("Content-Length", str(SLOW_SIZE - start))
+        if match:
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (start, SLOW_SIZE - 1, SLOW_SIZE))
+        self.end_headers()
+        fails = self.path.endswith("?fail-once") and self.path not in FAILED_ONCE
+        FAILED_ONCE.add(self.path)
+        end = SLOW_SIZE // 2 if fails else SLOW_SIZE
+        try:
+            for offset in range(start, end, SLOW_CHUNK):
+                self.wfile.write(bytes(min(SLOW_CHUNK, end - offset)))
+                time.sleep(0.1)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # paused or cancelled on the phone
+        self.close_connection = True
+
     def do_GET(self):
         path = self.path.split("?", 1)[0]
         if path == "/__hits":
@@ -63,6 +94,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_bytes(b"reset\n", "text/plain")
         with HITS_LOCK:
             HITS.append(self.path)
+        if path == "/slow.bin":
+            return self.send_slow()
         if path == "/fixture-filters.txt":
             host = re.sub(r":\d+$", "", self.headers.get("Host", "localhost"))
             text = (SITE / "fixture-filters.txt").read_text(encoding="utf-8").replace("{{HOST}}", host)
