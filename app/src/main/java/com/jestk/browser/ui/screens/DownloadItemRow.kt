@@ -58,6 +58,7 @@ internal fun DownloadItemRow(
     val isDownloading = currentStatus == DownloadStatus.DOWNLOADING || currentStatus == DownloadStatus.PENDING
     val isPaused = currentStatus == DownloadStatus.PAUSED
     val isFailed = currentStatus == DownloadStatus.FAILED
+    val isCancelled = currentStatus == DownloadStatus.CANCELLED
     val bytesDownloaded = progressInfo?.bytesDownloaded ?: item.bytesDownloaded
     val totalBytes = progressInfo?.totalBytes ?: item.totalBytes
 
@@ -79,6 +80,8 @@ internal fun DownloadItemRow(
                 )
 
             isFailed -> stringResource(R.string.downloads_failed)
+
+            isCancelled -> stringResource(R.string.downloads_cancelled)
 
             else ->
                 listOf(
@@ -130,7 +133,7 @@ internal fun DownloadItemRow(
                     DownloadAction(Icons.Default.Close, R.string.a11y_cancel_download, onCancel)
                 }
 
-                isFailed -> {
+                isFailed || isCancelled -> {
                     DownloadAction(Icons.Default.Refresh, R.string.a11y_retry_download, onRetry)
                     DownloadAction(Icons.Default.DeleteOutline, R.string.a11y_delete_download, onDelete)
                 }

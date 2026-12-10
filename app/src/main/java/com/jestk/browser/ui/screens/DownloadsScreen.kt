@@ -44,7 +44,10 @@ import com.jestk.browser.util.DownloadFileOpener
 
 /** Statuses of the "In progress" section; every other download is listed under "Completed". */
 private val UNFINISHED_STATUSES =
-    setOf(DownloadStatus.PENDING, DownloadStatus.DOWNLOADING, DownloadStatus.PAUSED, DownloadStatus.FAILED)
+    setOf(
+        DownloadStatus.PENDING, DownloadStatus.DOWNLOADING, DownloadStatus.PAUSED,
+        DownloadStatus.FAILED, DownloadStatus.CANCELLED,
+    )
 
 /** Full screen for managing file downloads: unfinished ones first, then the completed ones. */
 @Composable
@@ -109,7 +112,7 @@ fun DownloadsScreen(
                                 Toast.makeText(context, R.string.downloads_in_progress_hint, Toast.LENGTH_SHORT).show()
                             } else if (currentStatus == DownloadStatus.FAILED) {
                                 Toast.makeText(context, R.string.downloads_failed_retry_hint, Toast.LENGTH_SHORT).show()
-                            } else {
+                            } else if (currentStatus != DownloadStatus.CANCELLED) {
                                 DownloadFileOpener.openDownloadedFile(context, item)
                             }
                         },

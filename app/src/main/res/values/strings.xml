@@ -250,6 +250,7 @@
     <string name="downloads_speed">%1$s/s</string>
     <string name="downloads_paused">Paused · %1$s</string>
     <string name="downloads_failed">Download failed</string>
+    <string name="downloads_cancelled">Cancelled</string>
     <string name="downloads_section_in_progress">In progress</string>
     <string name="downloads_section_completed">Completed</string>
     <plurals name="downloads_count">

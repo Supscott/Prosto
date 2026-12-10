@@ -200,7 +200,7 @@ private fun PromptActions(stacked: Boolean, modifier: Modifier = Modifier, conte
         val share = (constraints.maxWidth - gap * (count - 1)) / count
         if (!stacked && measurables.all { it.maxIntrinsicWidth(constraints.maxHeight) <= share }) {
             val height = measurables.maxOf { it.maxIntrinsicHeight(share) }
-            val placeables = measurables.map { it.measure(Constraints(share, share, height, constraints.maxHeight)) }
+            val placeables = measurables.map { it.measure(Constraints(share, share, minOf(height, constraints.maxHeight), constraints.maxHeight)) }
             layout(constraints.maxWidth, placeables.maxOf { it.height }) {
                 placeables.forEachIndexed { index, p -> p.placeRelative(index * (share + gap), 0) }
             }

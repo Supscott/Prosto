@@ -112,7 +112,8 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_tab_folders_workspaceId` ON `tab_folders` (`workspaceId`)")
                 db.execSQL("ALTER TABLE `history` ADD COLUMN `workspaceId` TEXT NOT NULL DEFAULT 'default_personal'")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_history_workspaceId` ON `history` (`workspaceId`)")
-                seedDefaultWorkspaces(db)
+                // An existing install keeps the blue it had; only a new one starts with the wallpaper colour.
+                seedDefaultWorkspaces(db, personalColor = Workspace.FALLBACK_COLOR)
             }
         }
 
@@ -207,11 +208,11 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_15_16,
         )
 
-        fun seedDefaultWorkspaces(db: SupportSQLiteDatabase) {
+        fun seedDefaultWorkspaces(db: SupportSQLiteDatabase, personalColor: Int = Workspace.DEFAULT_PERSONAL.color) {
             db.execSQL(
                 """
                 INSERT OR IGNORE INTO `workspaces` (`id`, `name`, `color`, `position`, `profileName`, `createdAt`)
-                VALUES ('${Workspace.DEFAULT_PERSONAL_ID}', '', ${Workspace.FALLBACK_COLOR}, 0, '${Workspace.DEFAULT_PERSONAL_ID}', 0)
+                VALUES ('${Workspace.DEFAULT_PERSONAL_ID}', '', $personalColor, 0, '${Workspace.DEFAULT_PERSONAL_ID}', 0)
                 """.trimIndent()
             )
             db.execSQL(
