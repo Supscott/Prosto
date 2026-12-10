@@ -8,7 +8,7 @@ Beyond static files it provides:
 - `/__hits`: JSON list of the request paths seen (what a blocker stopped never appears), and
   `/__hits/reset` to clear it;
 - `/slow.bin`: 20 MiB at about 640 KiB/s with Range support, Referer and User-Agent in the log;
-  `/slow.bin?fail-once` breaks off halfway the first time (retry checks; links on downloads.html).
+  `/slow.bin?fail-once` breaks off the download itself halfway, once (retry checks; links on downloads.html).
 
 Usage:
     python3 tools/fixture_server.py [--port 8765]    # serve on all interfaces
@@ -33,7 +33,7 @@ GIF = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c000
 SLOW_SIZE = 20 * 1024 * 1024
 SLOW_CHUNK = 64 * 1024
 
-FAILED_ONCE: set = set()
+FAIL_REQUESTS: list = []
 HITS: list = []
 HITS_LOCK = threading.Lock()
 
@@ -71,8 +71,12 @@ class Handler(SimpleHTTPRequestHandler):
         if match:
             self.send_header("Content-Range", "bytes %d-%d/%d" % (start, SLOW_SIZE - 1, SLOW_SIZE))
         self.end_headers()
-        fails = self.path.endswith("?fail-once") and self.path not in FAILED_ONCE
-        FAILED_ONCE.add(self.path)
+        # The WebView asks first and drops the body; the download itself is the second request.
+        fails = False
+        if self.path.endswith("?fail-once"):
+            with HITS_LOCK:
+                FAIL_REQUESTS.append(self.path)
+                fails = len(FAIL_REQUESTS) == 2
         end = SLOW_SIZE // 2 if fails else SLOW_SIZE
         try:
             for offset in range(start, end, SLOW_CHUNK):
