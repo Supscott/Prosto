@@ -49,7 +49,7 @@ Non-obvious traps no test or lint rule catches yet. At most 10–12; add with `p
 
 ## 10. Extra Gradle script plugins go in `gradle/`
 - **Cause:** Lint parses every `*.gradle.kts` in a module as a build script and crashed on top-level `val`/`fun` (PRO-180).
-- **Do:** put `apply(from = ...)` scripts in `gradle/`, without top-level properties; verify Gradle changes with `verify.sh --changed`.
+- **Do:** put `apply(from = ...)` scripts in `gradle/`, without top-level properties; verify Gradle changes with `verify.sh --all` (it runs Lint).
 
 ## 11. Coil `execute()` inside `runBlocking` deadlocks on the Robolectric main thread
 - **Cause:** Coil completes on `Dispatchers.Main`, which the blocked main looper never runs.
