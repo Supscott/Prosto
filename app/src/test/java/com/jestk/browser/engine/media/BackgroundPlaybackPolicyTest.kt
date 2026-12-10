@@ -1,5 +1,6 @@
 package com.jestk.browser.engine.media
 
+import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,5 +49,14 @@ class BackgroundPlaybackPolicyTest {
         assertFalse(shouldStopBackgroundSession(MediaPageState.PAUSED, PAUSED_SESSION_TIMEOUT_MS - 1))
         assertTrue(shouldStopBackgroundSession(MediaPageState.PAUSED, PAUSED_SESSION_TIMEOUT_MS))
         assertTrue(shouldStopBackgroundSession(MediaPageState.NONE, 0))
+    }
+
+    @Test
+    fun theScanAndPlaySkipMediaThatCannotBeHeard() {
+        for (script in listOf(MediaPageScripts.PROBE, MediaPageScripts.PLAY)) {
+            assertThat(script).contains("!e.muted&&e.volume>0&&e.duration>=5")
+            assertThat(script).contains("a(e)")
+            assertThat(script).doesNotContain("window.")
+        }
     }
 }
