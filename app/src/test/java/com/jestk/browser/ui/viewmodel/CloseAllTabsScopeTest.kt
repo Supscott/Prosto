@@ -24,6 +24,8 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -83,12 +85,25 @@ class CloseAllTabsScopeTest {
 
     @After
     fun teardown() {
+        finishCoroutines()
         webViewPool.clearAll()
         SnapshotEngine.deleteAllSnapshots()
         FaviconManager.deleteAllFavicons()
         WebViewStateStore.deleteAll()
         Dispatchers.resetMain()
         db.close()
+    }
+
+    /** The database observers never end by themselves, and Room runs their queries on its own threads. */
+    private fun finishCoroutines() {
+        val job = testScope.coroutineContext.job
+        job.cancelChildren()
+        val deadline = System.currentTimeMillis() + 10_000
+        while (job.children.any()) {
+            check(System.currentTimeMillis() < deadline) { "the coroutines did not finish" }
+            testDispatcher.scheduler.advanceUntilIdle()
+            Thread.sleep(2)
+        }
     }
 
     private fun snapshot(tabId: String) = File(context.filesDir, "snapshots/tab_$tabId.jpg")

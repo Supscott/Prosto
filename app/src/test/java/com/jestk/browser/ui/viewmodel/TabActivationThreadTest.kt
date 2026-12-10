@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import org.junit.After
@@ -38,7 +39,8 @@ import java.util.concurrent.Executors
 @RunWith(RobolectricTestRunner::class)
 class TabActivationThreadTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val ioDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val ioExecutor = Executors.newSingleThreadExecutor()
+    private val ioDispatcher = ioExecutor.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val tabMutex = Mutex()
     private val personal = Workspace.DEFAULT_PERSONAL_ID
@@ -92,8 +94,11 @@ class TabActivationThreadTest {
 
     @After
     fun teardown() {
+        // A write still running when the database closes fails a later test with its exception.
         scope.cancel()
+        idleMainUntil("the coroutines did not finish") { scope.coroutineContext.job.isCompleted }
         ioDispatcher.close()
+        idleMainUntil("the IO thread did not stop") { ioExecutor.isTerminated }
         pool.clearAll()
         FaviconManager.deleteAllFavicons()
         db.close()
@@ -103,9 +108,13 @@ class TabActivationThreadTest {
         TabEntity(id = id, url = "https://$id.test", title = id, position = position, workspaceId = workspaceId, isActive = isActive)
 
     private fun awaitActive(tabId: String) {
+        idleMainUntil("$tabId did not become active") { uiState.activeTabId == tabId && !tabMutex.isLocked }
+    }
+
+    private fun idleMainUntil(failure: String, done: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 10_000
-        while (uiState.activeTabId != tabId || tabMutex.isLocked) {
-            check(System.currentTimeMillis() < deadline) { "$tabId did not become active" }
+        while (!done()) {
+            check(System.currentTimeMillis() < deadline) { failure }
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(2)
         }
