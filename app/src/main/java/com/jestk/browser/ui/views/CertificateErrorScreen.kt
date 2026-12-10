@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -28,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
 import com.jestk.browser.ui.theme.ProstoShapes
 
 /**
@@ -86,7 +84,7 @@ fun CertificateErrorScreen(
             Button(
                 onClick = onGoBack,
                 shape = ProstoShapes.Pill,
-                colors = ButtonDefaults.buttonColors(containerColor = ProstoBrandPrimary, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
                 modifier = Modifier.widthIn(min = 200.dp, max = 280.dp),
             ) {
                 Text(text = stringResource(R.string.certificate_error_go_back), style = typography.bodyMd)

@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.ThemeMode
 
 val LocalIsDarkTheme = compositionLocalOf { false }
-val LocalActiveWorkspaceColor = compositionLocalOf<Color?> { null }
 val LocalWorkspaceColorValue = compositionLocalOf<Int?> { null }
 
 @Composable
@@ -49,7 +48,6 @@ fun JestkBrowserTheme(
     CompositionLocalProvider(
         LocalIsDarkTheme provides darkTheme,
         LocalProstoTypography provides ProstoTextStyles,
-        LocalActiveWorkspaceColor provides colorScheme.primary,
         LocalWorkspaceColorValue provides workspaceColor,
     ) {
         MaterialTheme(
@@ -110,14 +108,6 @@ object ProstoBorders {
     }
 
     /**
-     * Hairline micro-border: 1px subtle boundary for Prosto Canvas surfaces and stat chips.
-     */
-    fun hairlineBorder(
-        isDark: Boolean = false,
-        width: Dp = 1.dp,
-    ): BorderStroke = cardBorder(isDark = isDark, width = width)
-
-    /**
      * Level 2 floating rim highlight: 1px solid rgba(255, 255, 255, 0.8) vertical gradient in light mode,
      * subtle slate rim in dark mode, with adaptive workspace color tint when provided.
      */
@@ -166,13 +156,6 @@ object ProstoBorders {
             }
         return BorderStroke(width, brush)
     }
-
-    fun frostedBorder(
-        isDark: Boolean,
-        alpha: Float? = null,
-        width: Dp = 1.dp,
-    ): BorderStroke = cardBorder(isDark = isDark, width = width)
-
 }
 
 // ==========================================
@@ -204,37 +187,4 @@ fun Modifier.prostoFloatingSurface(
         ).background(color = bg, shape = shape)
         .border(border = resolvedBorder, shape = shape)
     return if (clip) base.clip(shape) else base
-}
-
-/**
- * Solid surface modifier with zero blur and no haze dependencies.
- * Used for translucent tiles that must let the content behind them show through.
- */
-fun Modifier.prostoSolidSurface(
-    shape: Shape = ProstoShapes.Card,
-    isDark: Boolean = false,
-    tintColor: Color? = null,
-    alpha: Float? = null,
-    borderColor: Color? = null,
-    borderBrush: Brush? = null,
-    borderWidth: Dp = 1.dp,
-): Modifier {
-    val bg = tintColor ?: if (isDark) DarkSurface else ProstoCardSurface
-    val resolvedBg = if (alpha != null) bg.copy(alpha = alpha) else bg
-    val resolvedBorder =
-        when {
-            borderBrush != null -> BorderStroke(borderWidth, borderBrush)
-            borderColor != null -> BorderStroke(borderWidth, borderColor)
-            else -> ProstoBorders.cardBorder(isDark = isDark, width = borderWidth)
-        }
-    return this
-        .shadow(
-            elevation = 3.dp,
-            shape = shape,
-            clip = false,
-            ambientColor = if (isDark) Color.Black.copy(alpha = 0.35f) else Color(0x0F0F172A),
-            spotColor = if (isDark) Color.Black.copy(alpha = 0.25f) else Color(0x0A0F172A),
-        ).background(color = resolvedBg, shape = shape)
-        .border(border = resolvedBorder, shape = shape)
-        .clip(shape)
 }

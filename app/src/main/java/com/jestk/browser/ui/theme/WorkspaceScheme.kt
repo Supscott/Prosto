@@ -72,10 +72,7 @@ fun workspaceAccentColor(workspaceColor: Int): Color = rememberWorkspaceColorSch
 @Composable
 fun DockTheme(isIncognito: Boolean, content: @Composable () -> Unit) {
     val scheme = if (isIncognito) rememberIncognitoColorScheme() else MaterialTheme.colorScheme
-    CompositionLocalProvider(
-        LocalIsDarkTheme provides (LocalIsDarkTheme.current || isIncognito),
-        LocalActiveWorkspaceColor provides scheme.primary,
-    ) {
+    CompositionLocalProvider(LocalIsDarkTheme provides (LocalIsDarkTheme.current || isIncognito)) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }

@@ -26,7 +26,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -39,11 +38,8 @@ import com.jestk.browser.engine.warmUp
 import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.findActivity
-import com.jestk.browser.ui.theme.DarkSurface
 import com.jestk.browser.ui.theme.DynamicBarColors
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.ProstoAccent
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.FirstPaintPlaceholder
@@ -70,8 +66,8 @@ fun WebViewContainer(
     val targetUrl = currentTab?.url ?: (if (uiState.activeTabId == tabId) uiState.currentUrl else "")
 
     val scope = rememberCoroutineScope()
-    val primaryColor = ProstoBrandPrimary.toArgb()
-    val surfaceColor = (if (isDark) DarkSurface else Color.White).toArgb()
+    val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh.toArgb()
 
     val bottomPadding = rememberPageViewportBottomPadding(uiState)
 
@@ -189,15 +185,9 @@ fun WebViewContainer(
                         visibility = initialVisibility
                     }
 
-                    val brandColors = intArrayOf(
-                        primaryColor,
-                        ProstoAccent.toArgb(),
-                        android.graphics.Color.parseColor("#93C5FD"),
-                        android.graphics.Color.parseColor("#38BDF8")
-                    )
 
                     val swipeRefresh = JestkSwipeRefreshLayout(ctx).apply {
-                        setColorSchemeColors(*brandColors)
+                        setColorSchemeColors(primaryColor)
                         setProgressBackgroundColorSchemeColor(surfaceColor)
                         descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                         setOnPullRefreshListener {
@@ -274,13 +264,7 @@ fun WebViewContainer(
                     (swipeRefresh as? JestkSwipeRefreshLayout)?.syncWithPageLoading(uiState.isLoading)
                     swipeRefresh.isEnabled = !isBlocked && !isHome && uiState.shownCertificateError == null
 
-                    val brandColors = intArrayOf(
-                        primaryColor,
-                        ProstoAccent.toArgb(),
-                        android.graphics.Color.parseColor("#93C5FD"),
-                        android.graphics.Color.parseColor("#38BDF8")
-                    )
-                    swipeRefresh.setColorSchemeColors(*brandColors)
+                    swipeRefresh.setColorSchemeColors(primaryColor)
                     swipeRefresh.setProgressBackgroundColorSchemeColor(surfaceColor)
                     (swipeRefresh as? JestkSwipeRefreshLayout)?.onRefreshTriggerReached = { vibration.confirm() }
 

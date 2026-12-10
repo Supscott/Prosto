@@ -2,12 +2,9 @@ package com.jestk.browser.ui.theme
 
 import org.robolectric.RobolectricTestRunner
 import org.junit.runner.RunWith
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,21 +60,5 @@ class ProstoCanvasBackgroundTest {
         // Continuous pill shapes resolve to 50% of the smaller dimension.
         assertEquals(100f, ProstoShapes.ButtonPill.topStart.toPx(testSize, testDensity), 0.01f)
         assertEquals(100f, ProstoShapes.Capsule.topStart.toPx(testSize, testDensity), 0.01f)
-    }
-
-    @Test
-    fun prostoBorders_lightAndDark_produceCorrectStrokes() {
-        val lightBorder = ProstoBorders.frostedBorder(isDark = false)
-        val darkBorder = ProstoBorders.frostedBorder(isDark = true)
-        assertEquals(1.dp, lightBorder.width)
-        assertEquals(1.dp, darkBorder.width)
-    }
-
-    @Test
-    fun prostoSolidSurface_createsNonNullModifiers() {
-        val lightGlass = Modifier.prostoSolidSurface(shape = ProstoShapes.Card, isDark = false)
-        val darkGlass = Modifier.prostoSolidSurface(shape = ProstoShapes.Dock, isDark = true)
-        assertNotNull(lightGlass)
-        assertNotNull(darkGlass)
     }
 }
