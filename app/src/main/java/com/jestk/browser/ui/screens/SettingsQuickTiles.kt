@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessAuto
@@ -23,28 +25,24 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.ThemeMode
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.SetBackgroundPlaybackEnabled
@@ -59,7 +57,6 @@ internal fun ThemeMode.next(): ThemeMode =
 internal fun SettingsQuickTiles(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val vibration = LocalVibrationFeedback.current
@@ -68,9 +65,9 @@ internal fun SettingsQuickTiles(
     val off = stringResource(R.string.settings_tile_off)
     val themeMode = settings.themeMode
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.height(IntrinsicSize.Min),
         ) {
             QuickTile(
@@ -78,7 +75,6 @@ internal fun SettingsQuickTiles(
                 title = stringResource(R.string.background_playback_title),
                 state = if (settings.isBackgroundPlaybackEnabled) on else off,
                 active = settings.isBackgroundPlaybackEnabled,
-                isDark = isDark,
                 onClick = {
                     vibration.tick()
                     onEvent(SetBackgroundPlaybackEnabled(!settings.isBackgroundPlaybackEnabled))
@@ -90,7 +86,6 @@ internal fun SettingsQuickTiles(
                 title = stringResource(R.string.clean_player_setting_title),
                 state = if (settings.isCleanYouTubePlayerEnabled) on else off,
                 active = settings.isCleanYouTubePlayerEnabled,
-                isDark = isDark,
                 onClick = {
                     vibration.tick()
                     onEvent(BrowserUiEvent.SetCleanYouTubePlayerEnabled(!settings.isCleanYouTubePlayerEnabled))
@@ -99,7 +94,7 @@ internal fun SettingsQuickTiles(
             )
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.height(IntrinsicSize.Min),
         ) {
             QuickTile(
@@ -107,7 +102,6 @@ internal fun SettingsQuickTiles(
                 title = stringResource(R.string.ad_blocker_title),
                 state = if (settings.isAdBlockerEnabled) on else off,
                 active = settings.isAdBlockerEnabled,
-                isDark = isDark,
                 onClick = {
                     vibration.tick()
                     onEvent(BrowserUiEvent.SetAdBlockerEnabled(!settings.isAdBlockerEnabled))
@@ -131,7 +125,6 @@ internal fun SettingsQuickTiles(
                         },
                     ),
                 active = false,
-                isDark = isDark,
                 onClick = {
                     vibration.tick()
                     onEvent(BrowserUiEvent.SetThemeMode(themeMode.next()))
@@ -149,37 +142,33 @@ private fun QuickTile(
     title: String,
     state: String,
     active: Boolean,
-    isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     role: Role = Role.Switch,
 ) {
+    val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        targetValue = if (active) ProstoBrandPrimary else if (isDark) DarkSurface else Color.White,
+        targetValue = if (active) colors.primary else colors.surfaceContainerHigh,
         animationSpec = tween(220),
         label = "tileContainer",
     )
-    val primary by animateColorAsState(
-        targetValue = if (active) Color.White else if (isDark) DarkOnSurface else ProstoDarkText,
+    val content by animateColorAsState(
+        targetValue = if (active) colors.onPrimary else colors.onSurface,
         animationSpec = tween(220),
-        label = "tilePrimary",
+        label = "tileContent",
     )
     val secondary by animateColorAsState(
-        targetValue = if (active) Color.White.copy(alpha = 0.85f) else ProstoMutedSlate,
+        targetValue = if (active) colors.onPrimary else colors.onSurfaceVariant,
         animationSpec = tween(220),
         label = "tileSecondary",
     )
-    val iconTint by animateColorAsState(
-        targetValue = if (active) Color.White else ProstoBrandPrimary,
-        animationSpec = tween(220),
-        label = "tileIcon",
-    )
-    val shape = RoundedCornerShape(24.dp)
+    val corner by animateDpAsState(if (active) 36.dp else 24.dp, tween(220), label = "tileCorner")
+    // The larger corner of an active tile would crowd the labels at its bottom left.
+    val textInset by animateDpAsState(if (active) 6.dp else 0.dp, tween(220), label = "tileInset")
 
     Surface(
-        shape = shape,
+        shape = RoundedCornerShape(corner),
         color = container,
-        border = if (active) null else ProstoBorders.cardBorder(isDark),
         // A minimum, not a fixed height: at a large font scale a two-line title plus the state
         // line needs more room, and a fixed height clipped the state line.
         modifier = modifier.heightIn(min = 112.dp),
@@ -189,21 +178,27 @@ private fun QuickTile(
                 Modifier
                     .fillMaxWidth()
                     .clickable(role = role, onClick = onClick)
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(26.dp),
+                tint = content,
+                modifier = Modifier.padding(bottom = 8.dp).size(24.dp),
             )
-            Column {
+            Column(modifier = Modifier.padding(start = textInset)) {
                 Text(
                     text = title,
-                    style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.SemiBold),
-                    color = primary,
-                    maxLines = 2,
+                    // The Russian "background playback" does not fit two lines of a tile at a large font scale.
+                    style =
+                        LocalProstoTypography.current.bodyMd.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            hyphens = Hyphens.Auto,
+                            lineBreak = LineBreak.Paragraph,
+                        ),
+                    color = content,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -217,16 +212,16 @@ private fun QuickTile(
     }
 }
 
-/** Prominent full-width "Send feedback" button at the bottom of the main Settings screen. */
+/** Full-width tonal "Send feedback" button at the bottom of the main Settings screen. */
 @Composable
 internal fun SettingsFeedbackButton(
-    isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = if (isDark) ProstoBrandPrimary.copy(alpha = 0.18f) else ProstoBrandPrimary.copy(alpha = 0.10f),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
@@ -234,20 +229,19 @@ internal fun SettingsFeedbackButton(
                 Modifier
                     .fillMaxWidth()
                     .clickable(role = Role.Button, onClick = onClick)
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         ) {
             Icon(
                 imageVector = Icons.Default.Feedback,
                 contentDescription = null,
-                tint = ProstoBrandPrimary,
                 modifier = Modifier.size(22.dp),
             )
             Text(
                 text = stringResource(R.string.settings_send_feedback),
                 style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.SemiBold),
-                color = ProstoBrandPrimary,
             )
         }
     }

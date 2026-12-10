@@ -17,18 +17,18 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.WinterThemeButton
+import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.DefaultBrowserHelper
 import com.jestk.browser.util.LocalVibrationFeedback
 
-/** Scrollable body of one Settings category, built from the existing section composables. */
+/** Scrollable body of one Settings category: its title and the section composables. */
 @Composable
 internal fun SettingsCategoryContent(
     category: SettingsCategory,
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -47,42 +47,42 @@ internal fun SettingsCategoryContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 36.dp),
+                .padding(bottom = 36.dp),
     ) {
+        ScreenTitle(title = stringResource(category.titleRes))
         when (category) {
             SettingsCategory.GENERAL -> {
-                SettingsAppearanceSection(uiState = uiState, onEvent = onEvent, isDark = isDark)
-                Spacer(modifier = Modifier.height(24.dp))
+                SettingsAppearanceSection(uiState = uiState, onEvent = onEvent)
                 if (!LocalFestiveState.current.inSeason) {
                     SettingsSectionHeader(title = stringResource(R.string.settings_group_themes))
-                    WinterThemeButton(onEvent = onEvent, isDark = isDark)
-                    Spacer(modifier = Modifier.height(24.dp))
+                    WinterThemeButton(onEvent = onEvent, isDark = LocalIsDarkTheme.current)
                 }
                 SettingsGeneralSection(
                     uiState = uiState,
                     onEvent = onEvent,
-                    isDark = isDark,
                     context = context,
                     vibration = vibration,
                     defaultBrowserLauncher = defaultBrowserLauncher,
                 )
             }
-            SettingsCategory.SEARCH -> SettingsSearchSection(uiState = uiState, onEvent = onEvent, isDark = isDark)
+            SettingsCategory.SEARCH -> {
+                Spacer(modifier = Modifier.height(18.dp))
+                SettingsSearchSection(uiState = uiState, onEvent = onEvent)
+            }
             SettingsCategory.PROTECTION -> {
-                SettingsPrivacySection(uiState = uiState, onEvent = onEvent, isDark = isDark)
-                Spacer(modifier = Modifier.height(24.dp))
-                SettingsContentBlockingSection(uiState = uiState, onEvent = onEvent, isDark = isDark)
+                SettingsPrivacySection(uiState = uiState, onEvent = onEvent)
+                SettingsContentBlockingSection(uiState = uiState, onEvent = onEvent)
             }
             SettingsCategory.ABOUT -> {
+                Spacer(modifier = Modifier.height(18.dp))
                 SettingsAboutSection(
                     uiState = uiState,
                     onEvent = onEvent,
-                    isDark = isDark,
                     context = context,
                     appVersion = appVersion,
                 )
                 Spacer(modifier = Modifier.height(28.dp))
-                SettingsFooter(isDark = isDark, appVersion = appVersion)
+                SettingsFooter(appVersion = appVersion)
             }
         }
     }

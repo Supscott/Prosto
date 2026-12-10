@@ -9,46 +9,25 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.jestk.browser.R
 import com.jestk.browser.domain.model.ThemeMode
-import com.jestk.browser.ui.theme.DarkBackground
-import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoDarkText
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /**
- * Settings destination: a root list of categories, each opening a sub-screen of grouped cards.
+ * Settings destination: a root list of categories, each opening a sub-screen of grouped lists.
  * Back returns from a sub-screen to the root before the Settings overlay itself is dismissed.
  */
 @Composable
@@ -58,7 +37,6 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     initialCategory: SettingsCategory? = null,
 ) {
-    val isDark = LocalIsDarkTheme.current
     var selected by rememberSaveable { mutableStateOf(initialCategory) }
 
     BackHandler(enabled = selected != null) { selected = null }
@@ -67,7 +45,7 @@ fun SettingsScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(if (isDark) DarkBackground else ProstoCanvasFloor)
+                .background(MaterialTheme.colorScheme.surface)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
     ) {
@@ -84,71 +62,24 @@ fun SettingsScreen(
         ) { category ->
             Column(modifier = Modifier.fillMaxSize()) {
                 if (category == null) {
-                    SettingsTopBar(
-                        title = stringResource(R.string.settings),
-                        isDark = isDark,
-                        onBackClick = { onEvent(BrowserUiEvent.DismissOverlay) },
-                    )
+                    ScreenBackButton(onClick = { onEvent(BrowserUiEvent.DismissOverlay) })
                     SettingsCategoryList(
                         uiState = uiState,
                         onEvent = onEvent,
-                        isDark = isDark,
                         onSelect = { selected = it },
                         modifier = Modifier.weight(1f),
                     )
                 } else {
-                    SettingsTopBar(
-                        title = stringResource(category.titleRes),
-                        isDark = isDark,
-                        onBackClick = { selected = null },
-                    )
+                    ScreenBackButton(onClick = { selected = null })
                     SettingsCategoryContent(
                         category = category,
                         uiState = uiState,
                         onEvent = onEvent,
-                        isDark = isDark,
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-fun SettingsTopBar(
-    title: String,
-    isDark: Boolean,
-    onBackClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(
-            onClick = onBackClick,
-            modifier = Modifier.size(40.dp),
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
-                contentDescription = stringResource(R.string.action_back),
-                tint = ProstoBrandPrimary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-
-        Text(
-            text = title,
-            style = LocalProstoTypography.current.headlineSm,
-            color = if (isDark) DarkOnSurface else ProstoDarkText,
-        )
-
-        Spacer(modifier = Modifier.size(40.dp))
     }
 }
 

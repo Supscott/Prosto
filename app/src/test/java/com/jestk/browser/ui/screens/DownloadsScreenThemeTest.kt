@@ -4,14 +4,15 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.ThemeMode
-import com.jestk.browser.ui.theme.DarkBackground
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,12 +30,12 @@ import org.robolectric.annotation.GraphicsMode
 class DownloadsScreenThemeTest {
     @Test
     fun darkAppThemeWithSystemSettingRendersDarkBackground() {
-        assertThat(backgroundPixel(appTheme = ThemeMode.DARK)).isEqualTo(DarkBackground.toArgb())
+        assertThat(Color(backgroundPixel(appTheme = ThemeMode.DARK)).luminance()).isLessThan(0.1f)
     }
 
     @Test
     fun lightAppThemeRendersLightBackground() {
-        assertThat(backgroundPixel(appTheme = ThemeMode.LIGHT)).isEqualTo(ProstoCanvasFloor.toArgb())
+        assertThat(Color(backgroundPixel(appTheme = ThemeMode.LIGHT)).luminance()).isGreaterThan(0.8f)
     }
 
     private fun backgroundPixel(appTheme: ThemeMode): Int {
@@ -42,10 +43,12 @@ class DownloadsScreenThemeTest {
         // The setting stays at its default (System); only the resolved app theme changes.
         val state = BrowserUiState(activeScreen = ScreenType.DOWNLOADS)
         assertThat(state.settings.themeMode).isEqualTo(ThemeMode.SYSTEM)
+        var surface = 0
         val view =
             ComposeView(activity).apply {
                 setContent {
                     JestkBrowserTheme(themeMode = appTheme) {
+                        surface = MaterialTheme.colorScheme.surface.toArgb()
                         DownloadsScreen(uiState = state, onEvent = {})
                     }
                 }
@@ -59,6 +62,8 @@ class DownloadsScreenThemeTest {
         view.layout(0, 0, size, size)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
-        return bitmap.getPixel(2, size - 2)
+        val pixel = bitmap.getPixel(2, size - 2)
+        assertThat(pixel).isEqualTo(surface)
+        return pixel
     }
 }

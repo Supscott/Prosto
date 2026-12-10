@@ -3,6 +3,7 @@ package com.jestk.browser.ui.screens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,9 +17,7 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.adblock.ContentBlockingStatus
 import com.jestk.browser.testing.renderComposePreview
-import com.jestk.browser.ui.theme.DarkBackground
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.RemoveSiteAllowlistEntry
@@ -59,7 +58,7 @@ class SettingsContentBlockingPreviewTest {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 Column(Modifier.padding(16.dp)) {
-                    SettingsContentBlockingSection(uiState = state, onEvent = onEvent, isDark = false)
+                    SettingsContentBlockingSection(uiState = state, onEvent = onEvent)
                 }
             }
         }
@@ -121,7 +120,7 @@ class SettingsContentBlockingPreviewTest {
     fun licencesRowExpandsToTheAttributions() {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                Column { LicensesRows(isDark = false, context = androidx.compose.ui.platform.LocalContext.current) }
+                Column { LicensesRows(context = androidx.compose.ui.platform.LocalContext.current) }
             }
         }
 
@@ -139,7 +138,6 @@ class SettingsContentBlockingPreviewTest {
     fun renderContentBlockingSectionDarkPreview() = render(ThemeMode.DARK, "settings_content_blocking_dark_preview.png")
 
     private fun render(mode: ThemeMode, fileName: String) {
-        val isDark = mode == ThemeMode.DARK
         renderComposePreview(
             fileName = fileName,
             width = 440,
@@ -148,10 +146,10 @@ class SettingsContentBlockingPreviewTest {
                 JestkBrowserTheme(themeMode = mode) {
                     Column(
                         Modifier
-                            .background(if (isDark) DarkBackground else ProstoCanvasFloor)
+                            .background(MaterialTheme.colorScheme.surface)
                             .padding(20.dp),
                     ) {
-                        SettingsContentBlockingSection(uiState = sampleState, onEvent = {}, isDark = isDark)
+                        SettingsContentBlockingSection(uiState = sampleState, onEvent = {})
                     }
                 }
             },

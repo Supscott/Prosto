@@ -4,12 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -19,9 +18,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,19 +28,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
+import com.jestk.browser.ui.components.GroupedRow
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoPaleBlue
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
@@ -50,161 +43,139 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 internal fun SettingsSearchSection(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
-    isDark: Boolean,
 ) {
     var showProvidersDialog by remember { mutableStateOf(false) }
 
-    InsetGroupedCard(isDark = isDark) {
-        // Preferred Search Engine Row with Dropdown Menu
-        var searchMenuExpanded by remember { mutableStateOf(false) }
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { searchMenuExpanded = true }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                Box(
-                    modifier = Modifier.width(24.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                        tint = ProstoBrandPrimary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = stringResource(R.string.search_engine_title),
-                        style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.Medium),
-                        color = if (isDark) DarkOnSurface else ProstoDarkText,
-                    )
-                    Text(
-                        text = stringResource(R.string.search_engine_summary),
-                        style = LocalProstoTypography.current.bodySm,
-                        color = ProstoMutedSlate,
-                    )
-                }
-            }
-
-            Box {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isDark) DarkSurfaceVariant else ProstoPaleBlue,
-                    modifier = Modifier.clickable { searchMenuExpanded = true },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = uiState.settings.searchEngine.displayName,
-                            style = LocalProstoTypography.current.labelSm.copy(fontWeight = FontWeight.SemiBold),
-                            color = ProstoBrandPrimary,
-                        )
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = null,
-                            tint = ProstoBrandPrimary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-
-                DropdownMenu(
-                    expanded = searchMenuExpanded,
-                    onDismissRequest = { searchMenuExpanded = false },
-                    modifier = Modifier.background(if (isDark) DarkSurface else Color.White),
-                ) {
-                    uiState.searchEngines.forEach { engine ->
-                        val isSelected = uiState.settings.searchEngine.id == engine.id
-                        DropdownMenuItem(
-                            text = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        text = engine.displayName,
-                                        style = LocalProstoTypography.current.bodyMd,
-                                        color = if (isDark) DarkOnSurface else ProstoDarkText,
-                                    )
-                                    if (engine.shortcut != null) {
-                                        Text(
-                                            text = stringResource(R.string.search_engine_shortcut_compact, engine.shortcut),
-                                            style = LocalProstoTypography.current.labelSm,
-                                            color = ProstoMutedSlate,
-                                        )
-                                    }
-                                    if (isSelected) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = stringResource(R.string.a11y_selected),
-                                            tint = ProstoBrandPrimary,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    }
-                                }
-                            },
-                            onClick = {
-                                onEvent(BrowserUiEvent.SetSearchEngine(engine))
-                                searchMenuExpanded = false
-                            },
-                        )
-                    }
-                }
-            }
-        }
-
-        HorizontalDivider(
-            color = if (isDark) DarkSurfaceVariant else Color(0xFFF1F5F9),
-            modifier = Modifier.padding(start = 56.dp),
-        )
+    SettingsGroup {
+        row { SearchEngineRow(uiState = uiState, onEvent = onEvent) }
 
         // Add Search Engine Row
-        SettingClickableRow(
-            icon = Icons.Default.Add,
-            title = stringResource(R.string.add_search_engine_title),
-            summary = stringResource(R.string.add_search_engine_summary),
-            onClick = { onEvent(BrowserUiEvent.ShowAddSearchEnginePrompt()) },
-            isDark = isDark,
-        )
-
-        HorizontalDivider(
-            color = if (isDark) DarkSurfaceVariant else Color(0xFFF1F5F9),
-            modifier = Modifier.padding(start = 56.dp),
-        )
+        row {
+            SettingClickableRow(
+                icon = Icons.Default.Add,
+                title = stringResource(R.string.add_search_engine_title),
+                summary = stringResource(R.string.add_search_engine_summary),
+                onClick = { onEvent(BrowserUiEvent.ShowAddSearchEnginePrompt()) },
+            )
+        }
 
         // Search Page Providers Row
-        SettingClickableRow(
-            icon = Icons.Default.Tune,
-            title = stringResource(R.string.search_providers_title),
-            summary = stringResource(R.string.search_providers_summary),
-            onClick = { showProvidersDialog = true },
-            isDark = isDark,
-        )
+        row {
+            SettingClickableRow(
+                icon = Icons.Default.Tune,
+                title = stringResource(R.string.search_providers_title),
+                summary = stringResource(R.string.search_providers_summary),
+                onClick = { showProvidersDialog = true },
+            )
+        }
     }
 
     if (showProvidersDialog) {
         SearchPageProvidersDialog(
             engines = uiState.searchEngines,
             hiddenEngineIds = uiState.settings.hiddenSearchPageEngineIds,
-            isDark = isDark,
             onToggleEngine = { engineId, isVisible ->
                 onEvent(BrowserUiEvent.ToggleSearchPageEngineVisibility(engineId, isVisible))
             },
             onDismiss = { showProvidersDialog = false },
         )
+    }
+}
+
+/** Preferred search engine, picked from a drop-down menu. */
+@Composable
+private fun SearchEngineRow(
+    uiState: BrowserUiState,
+    onEvent: (BrowserUiEvent) -> Unit,
+) {
+    var searchMenuExpanded by remember { mutableStateOf(false) }
+    val position = LocalRowPosition.current
+    GroupedRow(index = position.index, count = position.count, onClick = { searchMenuExpanded = true }) {
+        SettingsRowIcon(Icons.Default.Search)
+        SettingsRowTexts(
+            title = stringResource(R.string.search_engine_title),
+            summary = stringResource(R.string.search_engine_summary),
+            modifier = Modifier.weight(1f),
+        )
+
+        Box {
+            Row(
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .clickable { searchMenuExpanded = true }
+                        .heightIn(min = 36.dp)
+                        .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = uiState.settings.searchEngine.displayName,
+                    style = LocalProstoTypography.current.bodySm.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+
+            DropdownMenu(
+                expanded = searchMenuExpanded,
+                onDismissRequest = { searchMenuExpanded = false },
+                shape = RoundedCornerShape(24.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                uiState.searchEngines.forEach { engine ->
+                    val isSelected = uiState.settings.searchEngine.id == engine.id
+                    val content =
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    DropdownMenuItem(
+                        modifier =
+                            Modifier.background(
+                                if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            ),
+                        text = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = engine.displayName,
+                                    style = LocalProstoTypography.current.bodyMd,
+                                    color = content,
+                                )
+                                if (engine.shortcut != null) {
+                                    Text(
+                                        text = stringResource(R.string.search_engine_shortcut_compact, engine.shortcut),
+                                        style = LocalProstoTypography.current.labelSm,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = stringResource(R.string.a11y_selected),
+                                        tint = content,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        },
+                        onClick = {
+                            onEvent(BrowserUiEvent.SetSearchEngine(engine))
+                            searchMenuExpanded = false
+                        },
+                    )
+                }
+            }
+        }
     }
 }

@@ -9,9 +9,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.R
 import com.jestk.browser.domain.model.SiteResource
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.renderComposePreview
@@ -56,24 +58,26 @@ class SitePermissionsListPreviewTest {
         val outputFile = renderComposePreview(
             fileName = fileName,
             width = 320 * 3,
-            height = 2400,
+            height = 3600,
             content = {
                 CompositionLocalProvider(LocalDensity provides Density(3f, fontScale)) {
                     JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
-                        // A dialog's content width (a 280dp dialog minus its 24dp padding) plus a margin.
+                        // The dialog over its scrim.
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(if (isDark) Color(0xFF0F172A) else Color(0xFFE2E8F0))
+                                .background(Color(0xFF6B6B6B))
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            val card = Modifier.background(if (isDark) Color(0xFF1E293B) else Color.White).padding(24.dp)
-                            Column(card) {
-                                SitePermissionsList(grants, isDark = isDark, onRemove = {}, onRemoveAll = {})
-                            }
-                            Column(card) {
-                                SitePermissionsList(emptyMap(), isDark = isDark, onRemove = {}, onRemoveAll = {})
+                            listOf(grants, emptyMap()).forEach { sample ->
+                                SettingsDialogCard(
+                                    title = stringResource(R.string.site_permissions_settings_title),
+                                    buttonText = stringResource(R.string.site_permissions_settings_close),
+                                    onButtonClick = {},
+                                ) {
+                                    SitePermissionsList(sample, onRemove = {}, onRemoveAll = {})
+                                }
                             }
                         }
                     }

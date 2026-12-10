@@ -1,48 +1,118 @@
 package com.jestk.browser.ui.screens
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
-import com.jestk.browser.ui.components.ProstoSwitchRow
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
-import com.jestk.browser.ui.theme.LocalIsDarkTheme
+import com.jestk.browser.ui.components.GroupedListGap
+import com.jestk.browser.ui.components.GroupedRow
+import com.jestk.browser.ui.components.ProstoToggleSwitch
+import com.jestk.browser.ui.components.groupedShape
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoPaleBlue
-import com.jestk.browser.ui.theme.ProstoShapes
 
-/**
- * Standard toggle row with a sleek outline icon, title, summary, and switch control.
- */
+/** Place of a row inside its grouped list; a row outside a [SettingsGroup] is a list of one. */
+internal data class RowPosition(val index: Int, val count: Int)
+
+internal val LocalRowPosition = compositionLocalOf { RowPosition(0, 1) }
+
+internal class SettingsGroupScope {
+    val rows = mutableListOf<@Composable () -> Unit>()
+
+    fun row(content: @Composable () -> Unit) {
+        rows += content
+    }
+}
+
+/** One grouped list. Every [SettingsGroupScope.row] learns its place through [LocalRowPosition]. */
+@Composable
+internal fun SettingsGroup(
+    modifier: Modifier = Modifier,
+    content: SettingsGroupScope.() -> Unit,
+) {
+    val rows = SettingsGroupScope().apply(content).rows
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GroupedListGap)) {
+        rows.forEachIndexed { index, row ->
+            CompositionLocalProvider(LocalRowPosition provides RowPosition(index, rows.size), content = row)
+        }
+    }
+}
+
+@Composable
+internal fun SettingsRowIcon(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.size(22.dp),
+    )
+}
+
+/** Title of a settings row and, when given, its secondary line. */
+@Composable
+internal fun SettingsRowTexts(
+    title: String,
+    summary: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = title,
+            style = LocalProstoTypography.current.bodyMd.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (summary != null) {
+            Text(
+                text = summary,
+                // A trailing control can leave less than a long Russian word: hyphenate, do not chop.
+                style = LocalProstoTypography.current.bodySm.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** A row that only says something, such as "no sites yet". */
+@Composable
+internal fun SettingsRowNote(text: String) {
+    Text(
+        text = text,
+        style = LocalProstoTypography.current.bodySm,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Toggle row: the whole row is one `Role.Switch` target, the switch is display-only. */
 @Composable
 fun SettingToggleRow(
     icon: ImageVector,
@@ -50,104 +120,40 @@ fun SettingToggleRow(
     summary: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    ProstoSwitchRow(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    val position = LocalRowPosition.current
+    GroupedRow(
+        index = position.index,
+        count = position.count,
+        modifier =
+            modifier
+                .clip(groupedShape(position.index, position.count))
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.weight(1f),
-        ) {
-            Box(
-                modifier = Modifier.width(24.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = ProstoBrandPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            Column {
-                Text(
-                    text = title,
-                    style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.Medium),
-                    color = if (isDark) DarkOnSurface else ProstoDarkText,
-                )
-                Text(
-                    text = summary,
-                    style = LocalProstoTypography.current.bodySm,
-                    color = ProstoMutedSlate,
-                )
-            }
-        }
+        SettingsRowIcon(icon)
+        SettingsRowTexts(title, summary, Modifier.weight(1f))
+        ProstoToggleSwitch(checked = checked, onCheckedChange = null)
     }
 }
 
-/**
- * Standard clickable row with an outline icon, title, summary, and chevron indicator.
- */
+/** Row with a chevron that opens something. */
 @Composable
 fun SettingClickableRow(
     icon: ImageVector,
     title: String,
     summary: String,
     onClick: () -> Unit,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.weight(1f),
-        ) {
-            Box(
-                modifier = Modifier.width(24.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = ProstoBrandPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            Column {
-                Text(
-                    text = title,
-                    style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.Medium),
-                    color = if (isDark) DarkOnSurface else ProstoDarkText,
-                )
-                Text(
-                    text = summary,
-                    style = LocalProstoTypography.current.bodySm,
-                    color = ProstoMutedSlate,
-                )
-            }
-        }
-
+    val position = LocalRowPosition.current
+    GroupedRow(index = position.index, count = position.count, modifier = modifier, onClick = onClick) {
+        SettingsRowIcon(icon)
+        SettingsRowTexts(title, summary, Modifier.weight(1f))
         Icon(
             imageVector = Icons.Default.ChevronRight,
             contentDescription = null,
-            tint = ProstoMutedSlate,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )
     }
@@ -160,84 +166,28 @@ fun SettingsSectionHeader(
 ) {
     Text(
         text = title,
-        style = LocalProstoTypography.current.labelMd.copy(fontWeight = FontWeight.SemiBold),
-        color = ProstoMutedSlate,
-        modifier = modifier.padding(bottom = 8.dp, start = 4.dp),
+        style = LocalProstoTypography.current.bodySm.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 18.dp, bottom = 8.dp),
     )
 }
 
-@Composable
-fun InsetGroupedCard(
-    isDark: Boolean,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        shape = ProstoShapes.Card,
-        color = if (isDark) DarkSurface else Color.White,
-        border = ProstoBorders.cardBorder(isDark),
-        shadowElevation = 2.dp,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column {
-            content()
-        }
-    }
-}
-
-
+/** Row that leaves the screen: a link, a sheet or a one-off action. */
 @Composable
 fun HyperlinkRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-    isDark: Boolean = LocalIsDarkTheme.current,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.weight(1f),
-        ) {
-            Box(
-                modifier = Modifier.width(24.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = ProstoBrandPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            Column {
-                Text(
-                    text = title,
-                    style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.Medium),
-                    color = if (isDark) DarkOnSurface else ProstoDarkText,
-                )
-                Text(
-                    text = subtitle,
-                    style = LocalProstoTypography.current.bodySm,
-                    color = ProstoMutedSlate,
-                )
-            }
-        }
-
+    val position = LocalRowPosition.current
+    GroupedRow(index = position.index, count = position.count, onClick = onClick) {
+        SettingsRowIcon(icon)
+        SettingsRowTexts(title, subtitle, Modifier.weight(1f))
         Icon(
             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
             contentDescription = null,
-            tint = ProstoMutedSlate,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
         )
     }
@@ -245,71 +195,31 @@ fun HyperlinkRow(
 
 @Composable
 fun DefaultBrowserSettingTile(
-    isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+    val position = LocalRowPosition.current
+    GroupedRow(index = position.index, count = position.count, modifier = modifier, onClick = onClick) {
+        SettingsRowIcon(Icons.Default.Public)
+        SettingsRowTexts(
+            title = stringResource(R.string.default_browser_tile_title),
+            summary = stringResource(R.string.default_browser_tile_desc),
             modifier = Modifier.weight(1f),
+        )
+        Box(
+            modifier =
+                Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .heightIn(min = 36.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier.width(24.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Public,
-                    contentDescription = null,
-                    tint = ProstoBrandPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            Column {
-                Text(
-                    text = stringResource(R.string.default_browser_tile_title),
-                    style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.Medium),
-                    color = if (isDark) DarkOnSurface else ProstoDarkText,
-                )
-                Text(
-                    text = stringResource(R.string.default_browser_tile_desc),
-                    style = LocalProstoTypography.current.bodySm,
-                    color = ProstoMutedSlate,
-                )
-            }
-        }
-
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = if (isDark) DarkSurfaceVariant else ProstoPaleBlue,
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.default_browser_tile_action),
-                    style = LocalProstoTypography.current.labelSm.copy(fontWeight = FontWeight.SemiBold),
-                    color = ProstoBrandPrimary,
-                )
-                Icon(
-                    imageVector = Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = ProstoBrandPrimary,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
+            Text(
+                text = stringResource(R.string.default_browser_tile_action),
+                style = LocalProstoTypography.current.bodySm.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
         }
     }
 }

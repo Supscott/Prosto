@@ -26,7 +26,7 @@ class OpenInAppExclusionPreviewTest {
         val outputFile = renderComposePreview(
             "outputs/roborazzi/open_in_app_exclusion.png",
             width = 420,
-            height = 560,
+            height = 700,
             content = {
                 Column(
                     modifier = Modifier.fillMaxWidth().background(Color(0xFFE2E8F0)).padding(16.dp),
@@ -35,13 +35,13 @@ class OpenInAppExclusionPreviewTest {
                     JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                         OpenInAppExclusionPill("reddit.com", false, "k", null, {}, {})
                         Column(Modifier.background(Color.White).padding(16.dp)) {
-                            OpenInAppExcludedSitesList(sites, isDark = false, onRemove = {})
+                            OpenInAppExcludedSitesList(sites, onRemove = {})
                         }
                     }
                     JestkBrowserTheme(themeMode = ThemeMode.DARK) {
                         OpenInAppExclusionPill("very-long-site-name-example.co.uk", true, "k", null, {}, {})
                         Column(Modifier.background(Color(0xFF1E293B)).padding(16.dp)) {
-                            OpenInAppExcludedSitesList(sites, isDark = true, onRemove = {})
+                            OpenInAppExcludedSitesList(sites, onRemove = {})
                         }
                     }
                 }

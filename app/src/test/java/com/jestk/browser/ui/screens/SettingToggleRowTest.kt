@@ -40,7 +40,6 @@ class SettingToggleRowTest {
                     changes++
                     checked = it
                 },
-                isDark = false,
             )
         }
     }

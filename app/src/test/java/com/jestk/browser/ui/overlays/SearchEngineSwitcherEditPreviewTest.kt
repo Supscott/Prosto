@@ -198,7 +198,6 @@ class SearchEngineSwitcherEditPreviewTest {
                     SearchPageProvidersDialogContent(
                         engines = sampleEngines,
                         hiddenEngineIds = setOf("yahoo", "ecosia"),
-                        isDark = false,
                         onToggleEngine = { _, _ -> },
                         onDismiss = {}
                     )

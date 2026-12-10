@@ -256,6 +256,8 @@
     <string name="downloads_speed">%1$s/с</string>
     <string name="downloads_paused">Приостановлено · %1$s</string>
     <string name="downloads_failed">Не удалось скачать</string>
+    <string name="downloads_section_in_progress">В процессе</string>
+    <string name="downloads_section_completed">Завершённые</string>
     <plurals name="downloads_count">
         <item quantity="one">%d файл</item>
         <item quantity="few">%d файла</item>
