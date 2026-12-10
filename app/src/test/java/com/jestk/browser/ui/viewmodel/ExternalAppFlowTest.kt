@@ -18,6 +18,7 @@ import com.jestk.browser.data.repository.SettingsRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.engine.ExternalAppResolver
 import com.jestk.browser.engine.JestkWebViewClient
+import com.jestk.browser.engine.WebViewClientHooks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -91,17 +92,19 @@ class ExternalAppFlowTest {
     private fun createClient(viewModel: BrowserViewModel, tabId: String): JestkWebViewClient =
         JestkWebViewClient(
             tabId = tabId,
-            isAdBlockerEnabled = { false },
-            onPageStarted = { id, url -> viewModel.onEvent(BrowserUiEvent.OnPageStarted(id, url)) },
-            onPageFinished = { id, url, title -> viewModel.onEvent(BrowserUiEvent.OnPageFinished(id, url, title)) },
-            onNavigationStateChanged = { id, back, forward ->
-                viewModel.onEvent(BrowserUiEvent.OnNavigationStateChanged(id, back, forward))
-            },
-            onSnapshotReady = { _, _ -> },
-            isOpenInAppsEnabled = { viewModel.uiState.value.settings.isOpenInAppsEnabled },
-            onExternalAppOffered = { id, prompt, userInitiated ->
-                viewModel.onEvent(BrowserUiEvent.OnExternalAppOffered(id, prompt, userInitiated))
-            },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { id, url -> viewModel.onEvent(BrowserUiEvent.OnPageStarted(id, url)) },
+                onPageFinished = { id, url, title -> viewModel.onEvent(BrowserUiEvent.OnPageFinished(id, url, title)) },
+                onNavigationStateChanged = { id, back, forward ->
+                    viewModel.onEvent(BrowserUiEvent.OnNavigationStateChanged(id, back, forward))
+                },
+                onSnapshotReady = { _, _ -> },
+                isOpenInAppsEnabled = { viewModel.uiState.value.settings.isOpenInAppsEnabled },
+                onExternalAppOffered = { id, prompt, userInitiated ->
+                    viewModel.onEvent(BrowserUiEvent.OnExternalAppOffered(id, prompt, userInitiated))
+                },
+            ),
             externalAppExecutor = { it.run() },
         )
 

@@ -49,13 +49,15 @@ class NestedWebViewEdgeColorTest {
         activity.setContentView(webView)
         client = JestkWebViewClient(
             tabId = "tab",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onThemeColorDetected = { _, color -> themeAnswers.add(color) },
-            onThemeColorsDetected = { _, top, bottom, isSampled -> reports.add(Report(top, bottom, isSampled)) },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onThemeColorDetected = { _, color -> themeAnswers.add(color) },
+                onThemeColorsDetected = { _, top, bottom, isSampled -> reports.add(Report(top, bottom, isSampled)) },
+            ),
         )
         webView.webViewClient = client
         advance(100)

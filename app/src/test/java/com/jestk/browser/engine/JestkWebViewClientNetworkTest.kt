@@ -47,15 +47,17 @@ class JestkWebViewClientNetworkTest {
 
     private fun client(adsOn: Boolean = true, trackersOn: Boolean = true) = JestkWebViewClient(
         tabId = "tab_1",
-        isAdBlockerEnabled = { adsOn },
-        onPageStarted = { _, _ -> },
-        onPageFinished = { _, _, _ -> },
-        onNavigationStateChanged = { _, _, _ -> },
-        onSnapshotReady = { _, _ -> },
-        onBlockedResource = { url, tracker -> blockedResources += url to tracker },
-        isTrackingProtectionEnabled = { trackersOn },
-        isDocumentAllowed = { url -> allowedHost?.let { url.contains(it) } == true },
-        onBlockPageAction = { id, action, url -> blockPageActions += Triple(id, action, url) },
+        hooks = WebViewClientHooks(
+            isAdBlockerEnabled = { adsOn },
+            onPageStarted = { _, _ -> },
+            onPageFinished = { _, _, _ -> },
+            onNavigationStateChanged = { _, _, _ -> },
+            onSnapshotReady = { _, _ -> },
+            onBlockedResource = { url, tracker -> blockedResources += url to tracker },
+            isTrackingProtectionEnabled = { trackersOn },
+            isDocumentAllowed = { url -> allowedHost?.let { url.contains(it) } == true },
+            onBlockPageAction = { id, action, url -> blockPageActions += Triple(id, action, url) },
+        ),
     )
 
     private fun request(url: String, mainFrame: Boolean = false) = object : android.webkit.WebResourceRequest {

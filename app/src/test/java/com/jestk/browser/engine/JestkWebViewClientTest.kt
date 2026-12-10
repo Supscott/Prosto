@@ -19,11 +19,13 @@ class JestkWebViewClientTest {
         var startedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, url -> startedUrl = url },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, url -> startedUrl = url },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
 
         client.onPageStarted(null, "", null)
@@ -41,11 +43,13 @@ class JestkWebViewClientTest {
         var finishedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, url, _ -> finishedUrl = url },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, url, _ -> finishedUrl = url },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
 
         client.onPageFinished(null, "")
@@ -65,15 +69,17 @@ class JestkWebViewClientTest {
 
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedResource = { url, isTracker ->
-                interceptedUrl = url
-                interceptedTracker = isTracker
-            }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedResource = { url, isTracker ->
+                    interceptedUrl = url
+                    interceptedTracker = isTracker
+                }
+            ),
         )
 
         val adRequest = object : android.webkit.WebResourceRequest {
@@ -111,12 +117,14 @@ class JestkWebViewClientTest {
         var receivedTitle: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, url -> startedUrl = url },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onTitleReceived = { _, title -> receivedTitle = title }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, url -> startedUrl = url },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onTitleReceived = { _, title -> receivedTitle = title }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -133,11 +141,13 @@ class JestkWebViewClientTest {
         var startedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, url -> startedUrl = url },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, url -> startedUrl = url },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
 
         client.doUpdateVisitedHistory(null, "", false)
@@ -151,11 +161,13 @@ class JestkWebViewClientTest {
     fun shouldOverrideUrlLoading_withUnresolvableCustomScheme_returnsTrue() {
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -170,12 +182,14 @@ class JestkWebViewClientTest {
     fun shouldOverrideUrlLoading_whenDisabled_allowsHttp() {
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            isOpenInAppsEnabled = { false }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                isOpenInAppsEnabled = { false }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -190,13 +204,15 @@ class JestkWebViewClientTest {
         var warnedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onInsecureHttpWarning = { _, url, _ -> warnedUrl = url },
-            isInsecureHostAllowed = { false },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onInsecureHttpWarning = { _, url, _ -> warnedUrl = url },
+                isInsecureHostAllowed = { false },
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -221,13 +237,15 @@ class JestkWebViewClientTest {
         var warnedGesture: Boolean? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onInsecureHttpWarning = { _, _, hasGesture -> warnedGesture = hasGesture },
-            isInsecureHostAllowed = { false },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onInsecureHttpWarning = { _, _, hasGesture -> warnedGesture = hasGesture },
+                isInsecureHostAllowed = { false },
+            ),
         )
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val request = object : android.webkit.WebResourceRequest {
@@ -271,14 +289,16 @@ class JestkWebViewClientTest {
 
     private fun insecureWarningClient(onWarned: (hasGesture: Boolean) -> Unit) = JestkWebViewClient(
         tabId = "tab_1",
-        isAdBlockerEnabled = { false },
-        onPageStarted = { _, _ -> },
-        onPageFinished = { _, _, _ -> },
-        onNavigationStateChanged = { _, _, _ -> },
-        onSnapshotReady = { _, _ -> },
-        isOpenInAppsEnabled = { false },
-        onInsecureHttpWarning = { _, _, hasGesture -> onWarned(hasGesture) },
-        isInsecureHostAllowed = { false },
+        hooks = WebViewClientHooks(
+            isAdBlockerEnabled = { false },
+            onPageStarted = { _, _ -> },
+            onPageFinished = { _, _, _ -> },
+            onNavigationStateChanged = { _, _, _ -> },
+            onSnapshotReady = { _, _ -> },
+            isOpenInAppsEnabled = { false },
+            onInsecureHttpWarning = { _, _, hasGesture -> onWarned(hasGesture) },
+            isInsecureHostAllowed = { false },
+        ),
     )
 
     @Test
@@ -286,13 +306,15 @@ class JestkWebViewClientTest {
         var warnedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onInsecureHttpWarning = { _, url, _ -> warnedUrl = url },
-            isInsecureHostAllowed = { host -> host == "insecure-site.org" },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onInsecureHttpWarning = { _, url, _ -> warnedUrl = url },
+                isInsecureHostAllowed = { host -> host == "insecure-site.org" },
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -333,12 +355,14 @@ class JestkWebViewClientTest {
         var offeredPrompt: ExternalAppPrompt? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt },
+            ),
             externalAppExecutor = { it.run() },
         )
 
@@ -370,12 +394,14 @@ class JestkWebViewClientTest {
         var offeredPrompt: ExternalAppPrompt? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt },
+            ),
             externalAppExecutor = { it.run() },
         )
 
@@ -390,11 +416,13 @@ class JestkWebViewClientTest {
     fun onRenderProcessGone_cleansUpViewAndReturnsTrue() {
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -452,12 +480,14 @@ class JestkWebViewClientTest {
         var offeredPrompt: ExternalAppPrompt? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt }
+            ),
         )
         val webView = android.webkit.WebView(context)
 
@@ -475,12 +505,14 @@ class JestkWebViewClientTest {
         var offeredPrompt: ExternalAppPrompt? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt }
+            ),
         )
 
         val handled = client.shouldOverrideUrlLoading(
@@ -498,11 +530,13 @@ class JestkWebViewClientTest {
         ExternalAppResolver.clearBrowserPackagesCache()
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
         val webView = android.webkit.WebView(context)
 
@@ -528,12 +562,14 @@ class JestkWebViewClientTest {
         var offeredPrompt: ExternalAppPrompt? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt }
+            ),
         )
         val webView = android.webkit.WebView(context)
 
@@ -552,12 +588,14 @@ class JestkWebViewClientTest {
         val gestures = mutableListOf<Boolean>()
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onExternalAppOffered = { _, _, userInitiated -> gestures += userInitiated }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onExternalAppOffered = { _, _, userInitiated -> gestures += userInitiated }
+            ),
         )
         val webView = android.webkit.WebView(context)
 
@@ -583,12 +621,14 @@ class JestkWebViewClientTest {
 
         fun newClient(confirmations: MutableList<Boolean>) = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onExternalAppOffered = { _, prompt, _ -> confirmations += prompt.requiresConfirmation },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onExternalAppOffered = { _, prompt, _ -> confirmations += prompt.requiresConfirmation },
+            ),
         )
         val webView = android.webkit.WebView(context)
 
@@ -622,12 +662,14 @@ class JestkWebViewClientTest {
         var offers = 0
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onExternalAppOffered = { _, _, _ -> offers++ },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onExternalAppOffered = { _, _, _ -> offers++ },
+            ),
             externalAppExecutor = { queued += it },
         )
         val webView = android.webkit.WebView(context)
@@ -662,12 +704,14 @@ class JestkWebViewClientTest {
         val gestures = mutableListOf<Boolean>()
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onExternalAppOffered = { _, _, userInitiated -> gestures += userInitiated },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onExternalAppOffered = { _, _, userInitiated -> gestures += userInitiated },
+            ),
             externalAppExecutor = { it.run() },
         )
         val webView = android.webkit.WebView(context)
@@ -682,16 +726,18 @@ class JestkWebViewClientTest {
         var requestedCleanPlayerUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            isCleanPlayerEnabled = { true },
-            onCleanPlayerRequested = { url ->
-                requestedCleanPlayerUrl = url
-                true
-            }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                isCleanPlayerEnabled = { true },
+                onCleanPlayerRequested = { url ->
+                    requestedCleanPlayerUrl = url
+                    true
+                }
+            ),
         )
 
         val request = object : android.webkit.WebResourceRequest {
@@ -714,15 +760,17 @@ class JestkWebViewClientTest {
         var blockedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedAdNavigation = { id, url ->
-                blockedTabId = id
-                blockedUrl = url
-            }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedAdNavigation = { id, url ->
+                    blockedTabId = id
+                    blockedUrl = url
+                }
+            ),
         )
 
         fun mainFrameRequest(url: String, mainFrame: Boolean = true) = object : android.webkit.WebResourceRequest {
@@ -757,12 +805,14 @@ class JestkWebViewClientTest {
         var invoked = false
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedAdNavigation = { _, _ -> invoked = true }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedAdNavigation = { _, _ -> invoked = true }
+            ),
         )
         val request = object : android.webkit.WebResourceRequest {
             override fun getUrl(): android.net.Uri = android.net.Uri.parse("https://doubleclick.net/click")
@@ -783,16 +833,18 @@ class JestkWebViewClientTest {
         var blockedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            isAdRedirectProtectionEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedAdNavigation = { id, url ->
-                blockedTabId = id
-                blockedUrl = url
-            }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                isAdRedirectProtectionEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedAdNavigation = { id, url ->
+                    blockedTabId = id
+                    blockedUrl = url
+                }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -850,16 +902,18 @@ class JestkWebViewClientTest {
         var blockedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_popup",
-            isAdBlockerEnabled = { true },
-            isAdRedirectProtectionEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedAdNavigation = { id, url ->
-                blockedTabId = id
-                blockedUrl = url
-            }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                isAdRedirectProtectionEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedAdNavigation = { id, url ->
+                    blockedTabId = id
+                    blockedUrl = url
+                }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -901,14 +955,16 @@ class JestkWebViewClientTest {
         var invoked = false
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            isAdRedirectProtectionEnabled = { true },
-            isAllowedAdNavigation = { url -> allowedUrls.contains(url) },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedAdNavigation = { _, _ -> invoked = true }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                isAdRedirectProtectionEnabled = { true },
+                isAllowedAdNavigation = { url -> allowedUrls.contains(url) },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedAdNavigation = { _, _ -> invoked = true }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -936,13 +992,15 @@ class JestkWebViewClientTest {
         var invoked = false
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            isAdRedirectProtectionEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedAdNavigation = { _, _ -> invoked = true }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                isAdRedirectProtectionEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedAdNavigation = { _, _ -> invoked = true }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -970,16 +1028,18 @@ class JestkWebViewClientTest {
         var blockedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            isAdRedirectProtectionEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedAdNavigation = { id, url ->
-                blockedTabId = id
-                blockedUrl = url
-            }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                isAdRedirectProtectionEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedAdNavigation = { id, url ->
+                    blockedTabId = id
+                    blockedUrl = url
+                }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -1008,13 +1068,15 @@ class JestkWebViewClientTest {
         var blockedCount = 0
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            isAdRedirectProtectionEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedAdNavigation = { _, _ -> blockedCount++ }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                isAdRedirectProtectionEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedAdNavigation = { _, _ -> blockedCount++ }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -1048,16 +1110,18 @@ class JestkWebViewClientTest {
         var blockedUrl: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            isAdRedirectProtectionEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onBlockedAdNavigation = { id, url ->
-                blockedTabId = id
-                blockedUrl = url
-            }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                isAdRedirectProtectionEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onBlockedAdNavigation = { id, url ->
+                    blockedTabId = id
+                    blockedUrl = url
+                }
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -1084,11 +1148,13 @@ class JestkWebViewClientTest {
     fun shouldInterceptRequest_permitsFirstPartyTelemetryWhileBlockingThirdPartyAndAds() {
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+            ),
         )
 
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -1136,12 +1202,14 @@ class JestkWebViewClientTest {
 
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            isAutoConsentEnabled = { true },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                isAutoConsentEnabled = { true },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
 
         client.onPageFinished(webView, "https://example.com")
@@ -1161,12 +1229,14 @@ class JestkWebViewClientTest {
 
         val client = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            isAutoConsentEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                isAutoConsentEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
 
         client.onPageFinished(webView, "https://example.com")
@@ -1186,12 +1256,14 @@ class JestkWebViewClientTest {
 
         val clientEnabled = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { true },
-            isAutoConsentEnabled = null,
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { true },
+                isAutoConsentEnabled = null,
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
 
         clientEnabled.onPageFinished(webView, "https://example.com")
@@ -1201,12 +1273,14 @@ class JestkWebViewClientTest {
 
         val clientDisabled = JestkWebViewClient(
             tabId = "tab_1",
-            isAdBlockerEnabled = { false },
-            isAutoConsentEnabled = null,
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> }
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                isAutoConsentEnabled = null,
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
         )
 
         clientDisabled.onPageFinished(webView, "https://example.com")
@@ -1217,13 +1291,15 @@ class JestkWebViewClientTest {
 
     private fun redirectProtectedClient(onBlocked: (String) -> Unit) = JestkWebViewClient(
         tabId = "tab_1",
-        isAdBlockerEnabled = { true },
-        isAdRedirectProtectionEnabled = { true },
-        onPageStarted = { _, _ -> },
-        onPageFinished = { _, _, _ -> },
-        onNavigationStateChanged = { _, _, _ -> },
-        onSnapshotReady = { _, _ -> },
-        onBlockedAdNavigation = { _, url -> onBlocked(url) },
+        hooks = WebViewClientHooks(
+            isAdBlockerEnabled = { true },
+            isAdRedirectProtectionEnabled = { true },
+            onPageStarted = { _, _ -> },
+            onPageFinished = { _, _, _ -> },
+            onNavigationStateChanged = { _, _, _ -> },
+            onSnapshotReady = { _, _ -> },
+            onBlockedAdNavigation = { _, url -> onBlocked(url) },
+        ),
     )
 
     private fun navigation(url: String, gesture: Boolean, redirect: Boolean) = object : android.webkit.WebResourceRequest {
@@ -1266,12 +1342,14 @@ class JestkWebViewClientTest {
         var crashedTab: String? = null
         val client = JestkWebViewClient(
             tabId = "tab_crash",
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onRenderProcessGone = { crashedTab = it },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onRenderProcessGone = { crashedTab = it },
+            ),
         )
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
 

@@ -30,12 +30,14 @@ class DownloadFirstPaintHoldTest {
         webView = pool.getOrCreateWebView(tabId, activity) as NestedWebView
         client = JestkWebViewClient(
             tabId = tabId,
-            isAdBlockerEnabled = { false },
-            onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
-            onNavigationStateChanged = { _, _, _ -> },
-            onSnapshotReady = { _, _ -> },
-            onFirstVisibleFrame = { pool.markFirstPaint(it) },
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, _, _ -> },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> },
+                onFirstVisibleFrame = { pool.markFirstPaint(it) },
+            ),
         )
     }
 

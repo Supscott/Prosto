@@ -2,16 +2,11 @@ package com.jestk.browser.engine
 
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import com.jestk.browser.domain.model.ExternalAppPrompt
-import com.jestk.browser.domain.repository.SettingsRepository
-import com.jestk.browser.engine.adblock.BlockPageAction
 import com.jestk.browser.engine.adblock.BlockPageActions
 import com.jestk.browser.engine.adblock.GuardSettings
 import com.jestk.browser.engine.adblock.GuardVerdict
@@ -19,45 +14,16 @@ import com.jestk.browser.engine.adblock.GuardedNavigation
 import com.jestk.browser.engine.adblock.NetworkRequestInterceptor
 import com.jestk.browser.engine.adblock.canGoBackPastBlockPages
 import com.jestk.browser.util.UrlSecurityUtils
+import com.jestk.browser.util.YouTubeUrlHelper
 import java.util.concurrent.Executor
-import java.util.concurrent.Executors
 
 class JestkWebViewClient(
     private val tabId: String,
-    private val isAdBlockerEnabled: () -> Boolean,
-    private val onPageStarted: (tabId: String, url: String) -> Unit,
-    private val onPageFinished: (tabId: String, url: String, title: String) -> Unit,
-    private val onNavigationStateChanged: (tabId: String, canGoBack: Boolean, canGoForward: Boolean) -> Unit,
-    private val onSnapshotReady: (tabId: String, path: String) -> Unit,
-    private val onThemeColorDetected: (tabId: String, color: Int?) -> Unit = { _, _ -> },
-    private val onThemeColorsDetected: (tabId: String, topColor: Int?, bottomColor: Int?, isSampled: Boolean) -> Unit = { _, _, _, _ -> },
-    private val isDarkTheme: (() -> Boolean)? = null,
-    private val settingsRepository: SettingsRepository? = null,
-    private val onBlockedResource: ((url: String, isTracker: Boolean) -> Unit)? = null,
-    private val onTitleReceived: ((tabId: String, title: String) -> Unit)? = null,
-    private val isOpenInAppsEnabled: (() -> Boolean)? = null,
-    private val onExternalAppOffered: ((tabId: String, prompt: ExternalAppPrompt, userInitiated: Boolean) -> Unit)? = null,
-    private val isTrackingProtectionEnabled: (() -> Boolean)? = null,
-    private val onInsecureHttpWarning: ((tabId: String, url: String, hasGesture: Boolean) -> Unit)? = null,
-    private val isInsecureHostAllowed: ((host: String) -> Boolean)? = null,
-    private val isCleanPlayerEnabled: (() -> Boolean)? = null,
-    private val onCleanPlayerRequested: ((url: String) -> Boolean)? = null,
-    private val onBlockedAdNavigation: ((tabId: String, url: String) -> Unit)? = null,
-    /** `$document` rules: whether [url]'s host was allowed ("Proceed anyway") in this tab. */
-    private val isDocumentAllowed: ((url: String) -> Boolean)? = null,
-    /** A button of the block page was tapped; the URL is the blocked page. */
-    private val onBlockPageAction: ((tabId: String, action: BlockPageAction, blockedUrl: String) -> Unit)? = null,
-    private val isAdRedirectProtectionEnabled: (() -> Boolean)? = null,
-    /** A popunder was stopped: (tab, page the user tapped, destination). The popup pill reacts. */
-    private val onPopunderBlocked: ((tabId: String, openerUrl: String?, blockedUrl: String) -> Unit)? = null,
-    private val isAllowedAdNavigation: ((url: String) -> Boolean)? = null,
-    private val isAutoConsentEnabled: (() -> Boolean)? = null,
-    private val onRenderProcessGone: ((tabId: String) -> Unit)? = null,
-    /** The page shows its first visible frame, or finished loading without reporting one. */
-    private val onFirstVisibleFrame: ((tabId: String) -> Unit)? = null,
-    /** Runs the PackageManager lookups for web URLs; they must not block the UI thread. */
-    private val externalAppExecutor: Executor = EXTERNAL_APP_EXECUTOR,
+    private val hooks: WebViewClientHooks,
+    externalAppExecutor: Executor = ExternalNavigationHandler.DEFAULT_EXECUTOR,
 ) : LoadFailureWebViewClient() {
+
+    private val externalNavigation = ExternalNavigationHandler(tabId, hooks, externalAppExecutor)
 
     @Volatile
     private var lastGestureNavigationAtMs = Long.MIN_VALUE / 2
@@ -73,10 +39,10 @@ class JestkWebViewClient(
     private var blockPageToken: String? = null
 
     private val networkInterceptor = NetworkRequestInterceptor(
-        adsEnabled = isAdBlockerEnabled,
-        trackersEnabled = { isTrackingProtectionEnabled?.invoke() ?: true },
-        isDocumentAllowed = { isDocumentAllowed?.invoke(it) == true },
-        onBlockedResource = onBlockedResource,
+        adsEnabled = hooks.isAdBlockerEnabled,
+        trackersEnabled = { hooks.isTrackingProtectionEnabled?.invoke() ?: true },
+        isDocumentAllowed = { hooks.isDocumentAllowed?.invoke(it) == true },
+        onBlockedResource = hooks.onBlockedResource,
         onBlockedDocument = { url, token ->
             blockPageUrl = url
             blockPageToken = token
@@ -90,7 +56,7 @@ class JestkWebViewClient(
         Log.e("JestkWebViewClient", "Chromium render process gone for tab $tabId (didCrash=${detail?.didCrash()})")
         // The WebView is unusable now. The pool destroys it and forgets it, so the next
         // activation of the tab creates a fresh WebView and reloads the tab URL.
-        val handler = onRenderProcessGone
+        val handler = hooks.onRenderProcessGone
         if (handler != null) {
             handler(tabId)
         } else {
@@ -110,19 +76,12 @@ class JestkWebViewClient(
 
         // The block page buttons; a forged or misplaced navigation to the scheme just does nothing.
         if (BlockPageActions.isActionUrl(url)) {
-            BlockPageActions.resolve(view, request, blockPageToken)?.let { (action, blockedUrl) -> onBlockPageAction?.invoke(tabId, action, blockedUrl) }
+            BlockPageActions.resolve(view, request, blockPageToken)?.let { (action, blockedUrl) -> hooks.onBlockPageAction?.invoke(tabId, action, blockedUrl) }
             return true
         }
 
         // YouTube Clean Player interceptor for main frame navigations
-        if (request.isForMainFrame && isCleanPlayerEnabled?.invoke() == true) {
-            val videoId =
-                com.jestk.browser.util.YouTubeUrlHelper
-                    .extractVideoId(url)
-            if (videoId != null && onCleanPlayerRequested?.invoke(url) == true) {
-                return true
-            }
-        }
+        if (request.isForMainFrame && openedInCleanPlayer(url)) return true
 
         // Subframe web navigations must load normally; subframe custom schemes are the classic
         // hidden-iframe "Open in app" technique and still need to reach the resolver.
@@ -152,13 +111,18 @@ class JestkWebViewClient(
         )
     }
 
+    private fun openedInCleanPlayer(url: String): Boolean =
+        hooks.isCleanPlayerEnabled?.invoke() == true &&
+            YouTubeUrlHelper.extractVideoId(url) != null &&
+            hooks.onCleanPlayerRequested?.invoke(url) == true
+
     private fun isBlockedAdNavigation(
         url: String,
         view: WebView?,
         hasGesture: Boolean,
         isServerRedirect: Boolean,
     ): Boolean {
-        if (isAllowedAdNavigation?.invoke(url) == true) return false
+        if (hooks.isAllowedAdNavigation?.invoke(url) == true) return false
         val nested = view as? NestedWebView
         val verdict = navigationGuard.evaluate(
             GuardedNavigation(
@@ -169,14 +133,14 @@ class JestkWebViewClient(
                 workspaceId = nested?.workspaceId(),
             ),
             GuardSettings(
-                adBlockActive = isAdBlockerEnabled(),
-                redirectProtectionActive = isAdRedirectProtectionEnabled?.invoke() ?: true,
+                adBlockActive = hooks.isAdBlockerEnabled(),
+                redirectProtectionActive = hooks.isAdRedirectProtectionEnabled?.invoke() ?: true,
             ),
         )
         when (verdict) {
             GuardVerdict.ALLOW -> return false
-            GuardVerdict.BLOCK_POPUNDER -> onPopunderBlocked?.invoke(tabId, nested?.loadedUrl ?: view?.url, url)
-            GuardVerdict.BLOCK_LISTED, GuardVerdict.BLOCK_REDIRECT -> onBlockedAdNavigation?.invoke(tabId, url)
+            GuardVerdict.BLOCK_POPUNDER -> hooks.onPopunderBlocked?.invoke(tabId, nested?.loadedUrl ?: view?.url, url)
+            GuardVerdict.BLOCK_LISTED, GuardVerdict.BLOCK_REDIRECT -> hooks.onBlockedAdNavigation?.invoke(tabId, url)
         }
         AdBlockerEngine.recordBlockedRequest(false)
         return true
@@ -185,80 +149,21 @@ class JestkWebViewClient(
     private fun checkInsecureHttpNavigation(url: String, hasGesture: Boolean): Boolean {
         if (!isHttpUrl(url)) return false
         val host = extractHost(url)
-        val isAllowed = isInsecureHostAllowed?.invoke(host) == true
+        val isAllowed = hooks.isInsecureHostAllowed?.invoke(host) == true
         if (!isAllowed) {
-            onInsecureHttpWarning?.invoke(tabId, url, hasGesture)
+            hooks.onInsecureHttpWarning?.invoke(tabId, url, hasGesture)
             return true
         }
         return false
     }
 
-    /**
-     * Resolves [url] and offers the native app when one can handle it.
-     *
-     * @param allowFallbackNavigation when `false` (e.g. a subframe request), the site-provided
-     *        `browser_fallback_url` is not loaded into the top-level WebView.
-     * @param userInitiated whether the navigation came from a user gesture (a tap on a link) as
-     *        opposed to a script redirect or a page load. A deliberate tap must be able to re-offer
-     *        the app even after an earlier hint timed out.
-     * @return `true` when the WebView must not navigate to [url] itself.
-     */
+    /** See [ExternalNavigationHandler.handle]. */
     fun handleExternalNavigation(
         view: WebView?,
         url: String,
         allowFallbackNavigation: Boolean = true,
         userInitiated: Boolean = false,
-    ): Boolean {
-        val isEnabled = isOpenInAppsEnabled?.invoke() ?: true
-        if (!isEnabled) {
-            return if (isWebUrl(url)) false else true
-        }
-
-        val context = view?.context ?: return false
-        if (isWebUrl(url)) {
-            // Tapped app-only links ask first (DedicatedAppLinks); other web URLs load, maybe with a hint.
-            if (userInitiated && allowFallbackNavigation && DedicatedAppLinks.offer(context, url, tabId, onExternalAppOffered)) return true
-            offerAppInBackground(context, url, userInitiated)
-            return false
-        }
-        return when (val resolution = ExternalAppResolver.resolve(context, url, tabId)) {
-            is ExternalAppResolution.Offer -> {
-                // A deliberate tap on the site's own "Open app" control asks for confirmation
-                // instead of showing the passive hint that disappears after a few seconds.
-                val prompt = if (isDeliberateAppHandoff(resolution, userInitiated)) {
-                    resolution.prompt.copy(requiresConfirmation = true)
-                } else {
-                    resolution.prompt
-                }
-                onExternalAppOffered?.invoke(tabId, prompt, userInitiated)
-                resolution.isCustomScheme
-            }
-
-            is ExternalAppResolution.BrowserFallback -> {
-                if (allowFallbackNavigation) {
-                    view?.loadUrl(resolution.url)
-                }
-                true
-            }
-
-            is ExternalAppResolution.UnresolvableScheme -> {
-                true
-            }
-
-            is ExternalAppResolution.NoApp -> {
-                false
-            }
-        }
-    }
-
-    private fun isDeliberateAppHandoff(
-        resolution: ExternalAppResolution.Offer,
-        userInitiated: Boolean,
-    ): Boolean =
-        userInitiated &&
-            resolution.isCustomScheme &&
-            resolution.prompt.isInstalled &&
-            !resolution.prompt.intentUri.startsWith("market:")
+    ): Boolean = externalNavigation.handle(view, url, allowFallbackNavigation, userInitiated)
 
     override fun shouldInterceptRequest(
         view: WebView?,
@@ -269,28 +174,6 @@ class JestkWebViewClient(
         val nested = view as? NestedWebView
         return PopupGateHooks.intercept(view, request) ?: networkInterceptor.interceptForTab(request, nested, view?.context)
             ?: super.shouldInterceptRequest(view, request)
-    }
-
-    private fun checkExternalAppOffer(
-        view: WebView?,
-        url: String,
-    ) {
-        if (isOpenInAppsEnabled?.invoke() == false) return
-        val context = view?.context ?: return
-        offerAppInBackground(context, url, userInitiated = false)
-    }
-
-    private fun offerAppInBackground(
-        context: android.content.Context,
-        url: String,
-        userInitiated: Boolean,
-    ) {
-        externalAppExecutor.execute {
-            val resolution = ExternalAppResolver.resolve(context, url, tabId)
-            if (resolution !is ExternalAppResolution.Offer) return@execute
-            val deliver = { onExternalAppOffered?.invoke(tabId, resolution.prompt, userInitiated) }
-            if (Looper.myLooper() == Looper.getMainLooper()) deliver() else mainHandler.post { deliver() }
-        }
     }
 
     override fun onPageStarted(
@@ -304,26 +187,21 @@ class JestkWebViewClient(
         navigationState = NavigationState.STARTED
         startedUrl = validUrl
 
-        if (isCleanPlayerEnabled?.invoke() == true) {
-            val videoId =
-                com.jestk.browser.util.YouTubeUrlHelper
-                    .extractVideoId(validUrl)
-            if (videoId != null && onCleanPlayerRequested?.invoke(validUrl) == true) {
-                view?.stopLoading()
-                return
-            }
+        if (openedInCleanPlayer(validUrl)) {
+            view?.stopLoading()
+            return
         }
 
         (view as? NestedWebView)?.loadedUrl = validUrl
         PageLoadTimer.onPageStarted(tabId, validUrl)
-        onPageStarted(tabId, validUrl)
+        hooks.onPageStarted(tabId, validUrl)
         view?.let { wv ->
-            checkExternalAppOffer(wv, validUrl)
-            onNavigationStateChanged(tabId, wv.canGoBackPastBlockPages(), wv.canGoForward())
-            val isDark = isDarkTheme?.invoke() ?: false
+            externalNavigation.checkExternalAppOffer(wv, validUrl)
+            hooks.onNavigationStateChanged(tabId, wv.canGoBackPastBlockPages(), wv.canGoForward())
+            val isDark = hooks.isDarkTheme?.invoke() ?: false
             val fixedBar = SiteThemeOverride.barColor(validUrl, isDark)
             if (fixedBar != null) {
-                onThemeColorsDetected(tabId, fixedBar, fixedBar, false)
+                hooks.onThemeColorsDetected(tabId, fixedBar, fixedBar, false)
             } else {
                 wv.post {
                     extractThemeColor(wv, isPageStarted = true)
@@ -340,7 +218,7 @@ class JestkWebViewClient(
         val validUrl = url.orEmpty()
         if (validUrl.isEmpty() || validUrl == "about:blank") return
         PageLoadTimer.onFirstVisibleFrame(tabId, validUrl)
-        onFirstVisibleFrame?.invoke(tabId)
+        hooks.onFirstVisibleFrame?.invoke(tabId)
     }
 
     /** Where the current navigation is; see [onProgressComplete]. */
@@ -389,20 +267,20 @@ class JestkWebViewClient(
         if (validUrl.isEmpty() || validUrl == "about:blank" || isFinishWithoutPage(view, validUrl)) return
         PageLoadTimer.onPageFinished(tabId, validUrl)
         // Some loads (errors, downloads, cached same-document pages) never report a commit.
-        onFirstVisibleFrame?.invoke(tabId)
+        hooks.onFirstVisibleFrame?.invoke(tabId)
         (view as? NestedWebView)?.loadedUrl = validUrl
         (view as? NestedWebView)?.hasOpenerUserGesture = false
         val title = view?.title.orEmpty()
-        onPageFinished(tabId, validUrl, title)
+        hooks.onPageFinished(tabId, validUrl, title)
         view?.let { wv ->
-            onNavigationStateChanged(tabId, wv.canGoBackPastBlockPages(), wv.canGoForward())
+            hooks.onNavigationStateChanged(tabId, wv.canGoBackPastBlockPages(), wv.canGoForward())
             injectPageScripts(wv, validUrl, title)
             wv.post {
                 extractThemeColor(wv, isPageStarted = false)
                 AdBlockerEngine.flushBlockedStats()
                 SnapshotEngine.captureSnapshot(wv, tabId, wv.context, { sampleEdgeColors(wv, validUrl) }) { path ->
                     if (path != null) {
-                        onSnapshotReady(tabId, path)
+                        hooks.onSnapshotReady(tabId, path)
                     }
                 }
             }
@@ -411,7 +289,7 @@ class JestkWebViewClient(
 
     /** Reports the colours under the page's edges, see [EdgeColorSampler]. Main thread only. */
     internal fun sampleEdgeColors(view: WebView, url: String = view.url.orEmpty()) {
-        EdgeColorSampler.sample(view, url) { onThemeColorsDetected(tabId, it.top, it.bottom, true) }
+        EdgeColorSampler.sample(view, url) { hooks.onThemeColorsDetected(tabId, it.top, it.bottom, true) }
     }
 
     /**
@@ -422,7 +300,7 @@ class JestkWebViewClient(
      */
     private fun injectPageScripts(webView: WebView, url: String, title: String) {
         if (isSecurityChallengePage(url, title)) return
-        if ((isAutoConsentEnabled ?: isAdBlockerEnabled).invoke()) {
+        if ((hooks.isAutoConsentEnabled ?: hooks.isAdBlockerEnabled).invoke()) {
             AdBlockerScript.injectAutoConsent(webView)
         }
     }
@@ -433,7 +311,7 @@ class JestkWebViewClient(
     ) {
         val js = ThemeColorScript.build(isPageStarted)
         webView.evaluateJavascript(js) { rawResult ->
-            parseCssColor(rawResult)?.let { onThemeColorDetected(tabId, it) }
+            parseCssColor(rawResult)?.let { hooks.onThemeColorDetected(tabId, it) }
         }
     }
 
@@ -446,19 +324,19 @@ class JestkWebViewClient(
         val validUrl = url.orEmpty()
         if (validUrl.isNotBlank() && validUrl != "about:blank") {
             (view as? NestedWebView)?.loadedUrl = validUrl
-            onPageStarted(tabId, validUrl)
-            checkExternalAppOffer(view, validUrl)
+            hooks.onPageStarted(tabId, validUrl)
+            externalNavigation.checkExternalAppOffer(view, validUrl)
             // Only a same-document (history API) navigation already has its own title here; a
             // cross-document one still reports the previous page's title. Its onPageStarted may
             // come just before or after this callback, so decide once both have run.
             view?.post {
                 val crossDocument = navigationState == NavigationState.STARTED && startedUrl == validUrl
                 val title = view.title
-                if (!crossDocument && !title.isNullOrBlank() && validUrl != blockPageUrl) onTitleReceived?.invoke(tabId, title)
+                if (!crossDocument && !title.isNullOrBlank() && validUrl != blockPageUrl) hooks.onTitleReceived?.invoke(tabId, title)
             }
         }
         view?.let { wv ->
-            onNavigationStateChanged(tabId, wv.canGoBackPastBlockPages(), wv.canGoForward())
+            hooks.onNavigationStateChanged(tabId, wv.canGoBackPastBlockPages(), wv.canGoForward())
         }
     }
 
@@ -468,14 +346,6 @@ class JestkWebViewClient(
 
         /** How long after a tap later main-frame hops still count as part of that tap. */
         private const val GESTURE_CHAIN_WINDOW_MS = 3_000L
-
-        private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
-
-        private val EXTERNAL_APP_EXECUTOR: Executor by lazy {
-            Executors.newSingleThreadExecutor { runnable ->
-                Thread(runnable, "external-app-resolver").apply { isDaemon = true }
-            }
-        }
 
         /**
          * Loads [url] into [webView], routing custom schemes and intent URLs through the

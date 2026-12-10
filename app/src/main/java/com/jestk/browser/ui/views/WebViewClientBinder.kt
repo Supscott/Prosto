@@ -6,6 +6,7 @@ import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.JestkWebChromeClient
 import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.NestedWebView
+import com.jestk.browser.engine.WebViewClientHooks
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.profileNameFor
@@ -60,49 +61,51 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
     }
     webView.webViewClient = JestkWebViewClient(
         tabId = tabId,
-        isAdBlockerEnabled = { deps.uiState().settings.isAdBlockerEnabled },
-        onPageStarted = { id, url -> onEvent(BrowserUiEvent.OnPageStarted(id, url)) },
-        onPageFinished = { id, url, title -> onEvent(BrowserUiEvent.OnPageFinished(id, url, title)) },
-        onNavigationStateChanged = { id, canBack, canForward ->
-            onEvent(BrowserUiEvent.OnNavigationStateChanged(id, canBack, canForward))
-        },
-        onSnapshotReady = { id, path -> onEvent(BrowserUiEvent.OnSnapshotCaptured(id, path)) },
-        onThemeColorDetected = { id, color -> onEvent(BrowserUiEvent.OnThemeColorReceived(id, color)) },
-        onThemeColorsDetected = { id, topColor, bottomColor, isSampled ->
-            onEvent(BrowserUiEvent.OnThemeColorsReceived(id, topColor, bottomColor, isSampled))
-        },
-        isDarkTheme = deps.isDark,
-        onTitleReceived = { id, title -> onEvent(BrowserUiEvent.OnTitleReceived(id, title)) },
-        isOpenInAppsEnabled = { deps.uiState().settings.isOpenInAppsEnabled },
-        onExternalAppOffered = { id, prompt, userInitiated ->
-            onEvent(BrowserUiEvent.OnExternalAppOffered(id, prompt, userInitiated))
-        },
-        isTrackingProtectionEnabled = { deps.uiState().settings.isTrackingProtectionEnabled },
-        onInsecureHttpWarning = { id, url, tap -> onEvent(BrowserUiEvent.ShowInsecureHttpWarning(url = url, tabId = id, hasGesture = tap)) },
-        isInsecureHostAllowed = { urlOrHost ->
-            UrlSecurityUtils.isInsecureHostAllowed(urlOrHost, deps.uiState().allowedInsecureHosts)
-        },
-        isCleanPlayerEnabled = { deps.uiState().settings.isCleanYouTubePlayerEnabled },
-        onCleanPlayerRequested = { url -> !isDropped() && openCleanPlayerIfIntercepted(url, deps) },
-        onBlockedAdNavigation = { id, url -> onEvent(BrowserUiEvent.ShowBlockedAdNavigation(url = url, tabId = id)) },
-        isAdRedirectProtectionEnabled = { deps.uiState().settings.isAdRedirectProtectionEnabled },
-        onPopunderBlocked = { _, openerUrl, _ -> openerUrl?.let { onEvent(ShowPopupBlocked(it)) } },
-        isDocumentAllowed = { url -> deps.uiState().documentAllowedHostsByTab.allowsDocument(tabId, url) },
-        onBlockPageAction = { id, action, url ->
-            onEvent(
-                when (action) {
-                    BlockPageAction.PROCEED -> AllowBlockedDocument(tabId = id, url = url)
-                    BlockPageAction.GO_BACK -> GoBackFromBlockedDocument(tabId = id)
-                },
-            )
-        },
-        isAllowedAdNavigation = { url ->
-            val host = UrlSecurityUtils.extractHost(url)
-            deps.uiState().allowedAdNavigationUrls.any { it == url || (host.isNotEmpty() && UrlSecurityUtils.extractHost(it) == host) }
-        },
-        isAutoConsentEnabled = { deps.uiState().settings.autoConsentEnabled },
-        onRenderProcessGone = { id -> deps.webViewPool.discardCrashedWebView(id) },
-        onFirstVisibleFrame = { id -> if (!isDropped()) deps.webViewPool.markFirstPaint(id) },
+        hooks = WebViewClientHooks(
+            isAdBlockerEnabled = { deps.uiState().settings.isAdBlockerEnabled },
+            onPageStarted = { id, url -> onEvent(BrowserUiEvent.OnPageStarted(id, url)) },
+            onPageFinished = { id, url, title -> onEvent(BrowserUiEvent.OnPageFinished(id, url, title)) },
+            onNavigationStateChanged = { id, canBack, canForward ->
+                onEvent(BrowserUiEvent.OnNavigationStateChanged(id, canBack, canForward))
+            },
+            onSnapshotReady = { id, path -> onEvent(BrowserUiEvent.OnSnapshotCaptured(id, path)) },
+            onThemeColorDetected = { id, color -> onEvent(BrowserUiEvent.OnThemeColorReceived(id, color)) },
+            onThemeColorsDetected = { id, topColor, bottomColor, isSampled ->
+                onEvent(BrowserUiEvent.OnThemeColorsReceived(id, topColor, bottomColor, isSampled))
+            },
+            isDarkTheme = deps.isDark,
+            onTitleReceived = { id, title -> onEvent(BrowserUiEvent.OnTitleReceived(id, title)) },
+            isOpenInAppsEnabled = { deps.uiState().settings.isOpenInAppsEnabled },
+            onExternalAppOffered = { id, prompt, userInitiated ->
+                onEvent(BrowserUiEvent.OnExternalAppOffered(id, prompt, userInitiated))
+            },
+            isTrackingProtectionEnabled = { deps.uiState().settings.isTrackingProtectionEnabled },
+            onInsecureHttpWarning = { id, url, tap -> onEvent(BrowserUiEvent.ShowInsecureHttpWarning(url = url, tabId = id, hasGesture = tap)) },
+            isInsecureHostAllowed = { urlOrHost ->
+                UrlSecurityUtils.isInsecureHostAllowed(urlOrHost, deps.uiState().allowedInsecureHosts)
+            },
+            isCleanPlayerEnabled = { deps.uiState().settings.isCleanYouTubePlayerEnabled },
+            onCleanPlayerRequested = { url -> !isDropped() && openCleanPlayerIfIntercepted(url, deps) },
+            onBlockedAdNavigation = { id, url -> onEvent(BrowserUiEvent.ShowBlockedAdNavigation(url = url, tabId = id)) },
+            isAdRedirectProtectionEnabled = { deps.uiState().settings.isAdRedirectProtectionEnabled },
+            onPopunderBlocked = { _, openerUrl, _ -> openerUrl?.let { onEvent(ShowPopupBlocked(it)) } },
+            isDocumentAllowed = { url -> deps.uiState().documentAllowedHostsByTab.allowsDocument(tabId, url) },
+            onBlockPageAction = { id, action, url ->
+                onEvent(
+                    when (action) {
+                        BlockPageAction.PROCEED -> AllowBlockedDocument(tabId = id, url = url)
+                        BlockPageAction.GO_BACK -> GoBackFromBlockedDocument(tabId = id)
+                    },
+                )
+            },
+            isAllowedAdNavigation = { url ->
+                val host = UrlSecurityUtils.extractHost(url)
+                deps.uiState().allowedAdNavigationUrls.any { it == url || (host.isNotEmpty() && UrlSecurityUtils.extractHost(it) == host) }
+            },
+            isAutoConsentEnabled = { deps.uiState().settings.autoConsentEnabled },
+            onRenderProcessGone = { id -> deps.webViewPool.discardCrashedWebView(id) },
+            onFirstVisibleFrame = { id -> if (!isDropped()) deps.webViewPool.markFirstPaint(id) },
+        ),
     ).apply {
         onLoadFailureChanged = { url, errorCode -> onEvent(OnLoadFailureChanged(tabId, url, errorCode)) }
         onPageCommitted = { url -> onEvent(OnPageCommitted(tabId, url)) }

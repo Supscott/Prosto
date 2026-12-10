@@ -26,11 +26,13 @@ class CertificateFailureClientTest {
     private val finished = mutableListOf<String>()
     private val client = JestkWebViewClient(
         tabId = "t",
-        isAdBlockerEnabled = { false },
-        onPageStarted = { _, _ -> },
-        onPageFinished = { _, url, _ -> finished.add(url) },
-        onNavigationStateChanged = { _, _, _ -> },
-        onSnapshotReady = { _, _ -> },
+        hooks = WebViewClientHooks(
+            isAdBlockerEnabled = { false },
+            onPageStarted = { _, _ -> },
+            onPageFinished = { _, url, _ -> finished.add(url) },
+            onNavigationStateChanged = { _, _, _ -> },
+            onSnapshotReady = { _, _ -> },
+        ),
     ).apply {
         onCertificateError = { url, page, backStep ->
             failures.add(url to page)
