@@ -298,6 +298,9 @@ internal class TabClosing(
             tabOperationMutex.withLock {
                 tabRepository.deleteTabsInWorkspace(workspaceId)
                 val newTab = tabRepository.createTab(url = "", title = "", workspaceId = workspaceId)
+                // A workspace switch may have taken the lock first. setActiveTab deactivates the
+                // tabs of every workspace, so the new tab is then neither activated nor shown.
+                if (getCurrentState().activeWorkspaceId != workspaceId) return@withLock
                 tabRepository.setActiveTab(newTab.id)
                 webViewPool?.onTabActivated(newTab.id, false)
                 tabLoadingProgress[newTab.id] = 100

@@ -13,6 +13,7 @@ import com.jestk.browser.data.repository.IncognitoAwareTabRepository
 import com.jestk.browser.data.repository.TabFolderRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
+import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.IncognitoProfile
@@ -156,6 +157,27 @@ class CloseAllTabsScopeTest {
         assertThat(ids.filter { favicon(it).exists() }).containsExactly("w1", "w2")
         assertThat(ids.filter { WebViewStateStore.takeReloadPending(it) }).containsExactly("w1", "w2")
         assertThat(db.tabFolderDao().getAllFoldersSync().map { it.id }).containsExactly("f_work")
+    }
+
+    @Test
+    fun closeAll_doesNotTouchTheWorkspaceSwitchedToMeanwhile() = runTest(testDispatcher) {
+        insert("p1", personal)
+        insert("w1", work)
+        coordinator.sessionSync.observeDatabaseFlows()
+        advanceUntilIdle()
+
+        // The switch is queued first, so it takes the tab operation lock before Close All does.
+        coordinator.workspaces.switchWorkspace(work)
+        coordinator.closing.closeAllTabs()
+        advanceUntilIdle()
+
+        assertThat(uiState.activeWorkspaceId).isEqualTo(work)
+        assertThat(uiState.tabs.map { it.id }).containsExactly("w1")
+        assertThat(uiState.activeTabId).isEqualTo("w1")
+        assertThat(uiState.activeOverlay).isNotEqualTo(OverlayType.HOME)
+        val stored = db.tabDao().getAllTabs()
+        assertThat(stored.filter { it.isActive }.map { it.id }).containsExactly("w1")
+        assertThat(stored.single { it.workspaceId == personal }.url).isEmpty()
     }
 
     @Test
