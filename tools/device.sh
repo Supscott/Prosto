@@ -30,7 +30,8 @@
 #   tools/device.sh reset           wipe the app's data (tabs, settings) and pre-grant notifications
 #   tools/device.sh perms reset [perm...]  revoke runtime permissions and clear their "don't ask again"
 #                                   flags (default CAMERA RECORD_AUDIO; names without android.permission.)
-#   tools/device.sh open <url>      open a link the way another app does (ACTION_VIEW)
+#   tools/device.sh open <url>      open a link the way another app does (ACTION_VIEW). The app reuses a tab that
+#                                   already shows the same URL (it does not open a second one; PRO-407)
 #   tools/device.sh caller          open Settings on its main page: a stand-in for "the app the link came from"
 #   tools/device.sh back | home     press Back | Home
 #   tools/device.sh enter           press Enter (KEYCODE_ENTER). A loaded page may receive it (PRO-397: it
@@ -56,17 +57,23 @@
 #                                   --native drops the nodes inside a WebView (page content), so only the dock,
 #                                   pills and prompts remain (PRO-186). When the debug app is in the dump but
 #                                   no node is labelled, it retries 3 times 0.5 s apart, then exits 1 with
-#                                   "no labelled nodes" instead of printing nothing (PRO-371). Nodes with zero
+#                                   "no labelled nodes" instead of printing nothing (PRO-371). With --native an
+#                                   empty list means the dock is hidden (it auto-hides on a scrolled page): exit 1
+#                                   at once with that message, no retry (PRO-407). Nodes with zero
 #                                   area or outside the screen are not listed (PRO-394). uiautomator gets 45 s
-#                                   (PROSTO_UIA_LIMIT); past that it is stopped and the command exits 1 naming it
+#                                   (PROSTO_UIA_LIMIT); past that it is stopped (and the phone's uiautomator
+#                                   killed) and the command exits 1 naming it
 #   tools/device.sh dock            one line: "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px
 #                                   usable=[l,t][r,b]" (the dock's tab strip, the active pill, pill centre x
 #                                   minus strip centre x, and the usable strip area: strip left to the "+"
 #                                   button's left, or the whole strip when the "+" button is not in the dump);
 #                                   exit 1 with a message when either is not on screen
-#   tools/device.sh tapui [--compressed] <label>  tap the node whose text or content-desc is exactly
+#   tools/device.sh tapui [--compressed] [--desc] <label>  tap the node whose text or content-desc is exactly
 #                                   <label>; exit 1 with a message when it is not on screen (dock tabs scroll
-#                                   out of view). --compressed reads the same dump as "ui --compressed"
+#                                   out of view). When more than one node matches (e.g. a button text "Clear"
+#                                   and the omnibox content-desc "Clear") nothing is tapped: exit 1 lists the
+#                                   candidates. --desc matches content-desc only (PRO-407): tapui --desc "Clear".
+#                                   --compressed reads the same dump as "ui --compressed"
 #   tools/device.sh type <text>     type into the focused field (adb input text): printable ASCII only;
 #                                   "%" and non-ASCII are refused, nothing is sent. Waits up to 1.5 s for the
 #                                   keyboard to show (mInputShown in dumpsys input_method, PRO-367); on timeout
@@ -125,6 +132,8 @@
 # are printed; the mp4 is kept); a failing
 # recorded subcommand exits with its own status instead.
 # PROSTO_PKG picks the package (default com.jestk.browser.debug), ANDROID_SERIAL the device.
+# Every adb call is bounded (tools/lib/device_adb.sh): 20 s by default, ADB_LIMIT=<s> overrides one call; an
+# adb that gives no answer in time prints "adb: no answer in N s" (or BLOCKED: no device for get-state, 10 s).
 # PROSTO_ALLOW_MAIN_APP=1 turns the foreground guard (exit 5) off. PROSTO_STATE_DIR and PROSTO_SHOT_DIR
 # move the saved state and the screenshot folder (the tests use temporary folders).
 set -euo pipefail
@@ -151,6 +160,9 @@ die() { echo "$*" >&2; exit 1; }
 # Records the installed build and warns when the working tree is newer (see the helper).
 # shellcheck source=lib/install_stamp.sh
 source "$ROOT/tools/lib/install_stamp.sh"
+# Defines adb with a time limit (PRO-407): every adb call below is bounded (ADB_LIMIT, default 20 s).
+# shellcheck source=lib/device_adb.sh
+source "$ROOT/tools/lib/device_adb.sh"
 
 # Captured first: under pipefail a "grep -q" that exits early makes adb fail (SIGPIPE) and reads as unlocked.
 is_locked() {
@@ -199,7 +211,7 @@ record_wait_for_recorder() {
 # Starts screenrecord into the local log; true when it is still alive 0.3 s later. Sets record_start and record_pid.
 record_start_screenrecord() {
     record_start="$(python3 "$ROOT/tools/device_record.py" now)"
-    adb shell screenrecord --time-limit "$record_limit" --size "$record_size" "$record_remote" >"$record_srlog" 2>&1 &
+    ADB_LIMIT=$((record_limit + 30)) adb shell screenrecord --time-limit "$record_limit" --size "$record_size" "$record_remote" >"$record_srlog" 2>&1 &
     record_pid=$!
     sleep 0.3
     kill -0 "$record_pid" 2>/dev/null
@@ -207,13 +219,15 @@ record_start_screenrecord() {
 
 # Exits 4 with one BLOCKED line when adb sees no device at all (unplugged, or wireless debugging
 # dropped), so "gone" is not mistaken for "locked" (exit 3). Other adb errors (more than one device,
-# offline, unauthorized) are left to the command, which reports them itself.
+# offline, unauthorized) are left to the command, which reports them itself. An adb that gives no answer
+# within 10 s (the adb server or the phone hangs) is the same BLOCKED line, not a silent pass (PRO-407).
 require_device() {
-    local err
-    if err="$(adb get-state 2>&1 >/dev/null)"; then
+    local err status=0
+    err="$(ADB_LIMIT=10 adb get-state 2>&1 >/dev/null)" || status=$?
+    if [[ $status -eq 0 ]]; then
         return 0
     fi
-    if [[ "$err" == *"no devices/emulators found"* ]]; then
+    if [[ "$err" == *"no devices/emulators found"* || $status -eq 124 ]]; then
         echo "BLOCKED: no device (adb devices is empty: reconnect USB or re-pair wireless debugging)" >&2
         exit 4
     fi
@@ -267,6 +281,8 @@ uia_run() {
         if (( i >= UIA_LIMIT * 2 )); then
             kill "$job" 2>/dev/null || true
             wait "$job" 2>/dev/null || true
+            # Killing the client leaves uiautomator running on the phone (PRO-407); its error is not a result.
+            adb shell pkill -f uiautomator >/dev/null 2>&1 || true
             return 124
         fi
         sleep 0.5
@@ -282,7 +298,7 @@ ui_dump_try() {
     [[ "$mode" == compressed ]] && args=(uiautomator dump --compressed /dev/tty)
     errfile="$(mktemp)"
     outfile="$(mktemp)"
-    uia_run "$outfile" "$errfile" adb exec-out "${args[@]}" || status=$?
+    ADB_LIMIT=$((UIA_LIMIT + 5)) uia_run "$outfile" "$errfile" adb exec-out "${args[@]}" || status=$?
     raw="$(cat "$outfile")"
     err="$(tr '\r\n' '  ' < "$errfile" | sed -E 's/ +/ /g; s/^ //; s/ $//')"
     rm -f "$errfile" "$outfile"
@@ -741,7 +757,7 @@ case "$cmd" in
         [[ "$fps_seconds" =~ ^[1-9][0-9]*$ ]] || die "usage: device.sh fps [seconds]"
         if hold_active; then echo "WARNING: the display is held off: frame rates are unverified this way (release, wake, rerun)" >&2; fi
         adb shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1 || die "could not reset gfxinfo for $PKG"
-        adb shell sleep "$fps_seconds"
+        ADB_LIMIT=$((fps_seconds + 20)) adb shell sleep "$fps_seconds"
         adb shell dumpsys gfxinfo "$PKG" framestats | python3 "$ROOT/tools/device_fps.py" "$fps_seconds"
         ;;
     sleep)
@@ -802,7 +818,9 @@ case "$cmd" in
         echo "installed $PKG"
         ;;
     start)
-        adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+        # A dropped phone fails here with adb's "no answer" line (PRO-407), not after 120 s with no message.
+        adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null \
+            || die "start: $PKG was not started (adb failed or got no answer; the phone may have dropped off adb)"
         ;;
     stop)
         adb shell am force-stop "$PKG"
@@ -897,6 +915,9 @@ case "$cmd" in
             dump="$(ui_dump_or_die ui "$mode")" || exit 1
             listing="$(printf '%s\n' "$dump" | python3 "$ROOT/tools/ui_nodes.py" list $native)"
             [[ -n "$listing" || "$dump" != *"package=\"$PKG\""* ]] && break
+            # --native lists only the dock, pills and prompts: none in the dump means the dock auto-hid on a
+            # scrolled page. That is not animation, so no retry (PRO-407).
+            [[ -z "$native" ]] || die "ui --native: the dock is hidden (no native node in the dump; it auto-hides on a scrolled page)"
             (( tries < 3 )) || die "ui: no labelled nodes in the dump (the screen may still be animating)"
             sleep 0.5
         done
@@ -909,18 +930,21 @@ case "$cmd" in
         ;;
     tapui)
         mode=full
-        if [[ "${1:-}" == "--compressed" ]]; then
-            mode=compressed
+        desc_only=""
+        while [[ "${1:-}" == --compressed || "${1:-}" == --desc ]]; do
+            if [[ "$1" == --compressed ]]; then mode=compressed; else desc_only=1; fi
             shift
-        fi
-        [[ $# -ge 1 ]] || die "usage: device.sh tapui [--compressed] <label>"
+        done
+        [[ $# -ge 1 ]] || die "usage: device.sh tapui [--compressed] [--desc] <label>"
         # Exit 1 (die) when the label is missing: with 5 tabs open the dock scrolls Home out of view.
         dump="$(ui_dump_or_die tapui "$mode")" || exit 1
         status=0
-        xy="$(printf '%s\n' "$dump" | python3 "$ROOT/tools/ui_nodes.py" find "$1")" || status=$?
+        # The candidates of an ambiguous label go to stderr (exit 3) from ui_nodes.py (PRO-407).
+        xy="$(printf '%s\n' "$dump" | python3 "$ROOT/tools/ui_nodes.py" find ${desc_only:+--desc} "$1")" || status=$?
         case "$status" in
             0) ;;
             1) die "tapui: '$1' is not on screen; it may be scrolled out of view (for example a dock tab)" ;;
+            3) die "tapui: '$1' matches more than one node (listed above); pick one with --desc (content-desc) or a more exact label" ;;
             # Still reachable: ui_dump_try only checks for "<hierarchy", so a truncated dump gets here (ui_nodes exit 2).
             *) die "tapui: could not read the UI dump (it is not valid XML)" ;;
         esac
@@ -1110,7 +1134,7 @@ case "$cmd" in
         wait "$record_pid" || rec_status=$?
         record_pulled=0
         # An empty file is a failed recording: screenrecord leaves one when the screen is off or locked.
-        if adb pull "$record_remote" "$record_mp4" >/dev/null 2>&1 && [[ -s "$record_mp4" ]]; then
+        if ADB_LIMIT=120 adb pull "$record_remote" "$record_mp4" >/dev/null 2>&1 && [[ -s "$record_mp4" ]]; then
             record_pulled=1
             echo "$record_mp4"
         else

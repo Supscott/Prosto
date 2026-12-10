@@ -7,8 +7,10 @@
                                 a tagged node is listed even without a label; only the dock sets tags
     ui_nodes.py list --native   the same without the nodes inside a WebView (page content): only
                                 the native views (dock, pills, prompts) stay (PRO-186)
-    ui_nodes.py find <label>    centre "x y" of the first node whose text or content-desc
-                                equals <label>; exit 1 when there is none
+    ui_nodes.py find [--desc] <label>
+                                centre "x y" of the node whose text or content-desc equals <label>
+                                (--desc: content-desc only); exit 1 when there is none; exit 3 when
+                                several nodes match, listing them on stderr (PRO-407)
     ui_nodes.py dock            "strip=[l,t][r,b] pill=tab_<id> [l,t][r,b] offset=<n>px usable=[l,t][r,b]":
                                 the dock's tab strip, its active pill, the pill's centre minus the strip's
                                 centre, and the usable strip area (strip left to the "+" button's left,
@@ -135,6 +137,22 @@ def dock_line(root):
     usable = (left, top, plus[0] if plus else right, bottom)
     rect = "[{},{}][{},{}]".format
     return f"strip={rect(*strip)} pill={ident} {rect(*pill)} offset={offset}px usable={rect(*usable)}"
+
+
+def find_matches(root, label, by_desc=False):
+    """Distinct (text, desc, bounds) of the labelled nodes that match `label` exactly, in document order.
+
+    The label matches a text or a content-desc, or only a content-desc with `by_desc` (PRO-407). Nodes
+    with the same bounds are one target (a clickable parent and its label child). An empty label matches nothing.
+    """
+    found, seen_bounds = [], set()
+    for text, desc, bounds, _checked in nodes(root):
+        hit = label and (desc == label if by_desc else label in (text, desc))
+        if not hit or bounds in seen_bounds:
+            continue
+        seen_bounds.add(bounds)
+        found.append((text, desc, bounds))
+    return found
 
 
 def webview_bounds(root):
@@ -290,14 +308,20 @@ def main() -> int:
             return 1
         print(*box)
         return 0
-    if len(argv) == 2 and argv[0] == "find":
-        # An empty label would match every unlabelled (checkable) node, so it never matches.
-        for text, desc, bounds, _checked in nodes(root):
-            if argv[1] and argv[1] in (text, desc):
-                x1, y1, x2, y2 = map(int, re.findall(r"\d+", bounds))
-                print((x1 + x2) // 2, (y1 + y2) // 2)
-                return 0
-        return 1
+    if argv[:1] == ["find"] and len(argv) in (2, 3) and argv[1:-1] in ([], ["--desc"]):
+        # An empty label would match every unlabelled (checkable) node, so it never matches (find_matches).
+        found = find_matches(root, argv[-1], by_desc=len(argv) == 3)
+        if not found:
+            return 1
+        if len(found) > 1:
+            # Exit 3: more than one node; the candidates go to stderr so the caller can show them (PRO-407).
+            print(f"find: {len(found)} nodes match '{argv[-1]}' (text | content-desc | bounds):", file=sys.stderr)
+            for text, desc, bounds in found:
+                print(f"  {text} | {desc} | {bounds}", file=sys.stderr)
+            return 3
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", found[0][2]))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        return 0
     print(__doc__, file=sys.stderr)
     return 2
 

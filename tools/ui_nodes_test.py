@@ -315,5 +315,58 @@ class OnScreenListTest(unittest.TestCase):
         )
 
 
+CLEAR_DUMP = (
+    '<hierarchy rotation="0">'
+    '<node text="" content-desc="" bounds="[0,0][1080,2400]">'
+    '<node text="Clear" content-desc="" bounds="[100,300][400,380]" />'
+    '<node text="Clear History" content-desc="Clear" bounds="[100,500][900,600]" />'
+    '<node text="Clear" content-desc="" bounds="[100,500][900,600]" />'
+    '</node></hierarchy>'
+)
+
+
+class FindTest(unittest.TestCase):
+    """find: exact text or content-desc, one target per bounds, exit 3 for several targets (PRO-407)."""
+
+    def root(self, dump=CLEAR_DUMP):
+        return ET.fromstring(dump)
+
+    def test_one_text_match_taps_its_centre(self):
+        dump = '<hierarchy><node text="Home" bounds="[0,0][100,50]" /></hierarchy>'
+        self.assertEqual(ui_nodes.find_matches(self.root(dump), "Home"), [("Home", "", "[0,0][100,50]")])
+
+    def test_partial_text_does_not_match(self):
+        self.assertEqual(ui_nodes.find_matches(self.root(), "Clea"), [])
+
+    def test_same_bounds_is_one_target(self):
+        matches = ui_nodes.find_matches(self.root(), "Clear")
+        self.assertEqual(len(matches), 2)  # the node at y=300, and the 500 row once (its two nodes share bounds)
+        self.assertEqual(matches[1][2], "[100,500][900,600]")
+
+    def test_desc_only_picks_the_content_desc_node(self):
+        matches = ui_nodes.find_matches(self.root(), "Clear", by_desc=True)
+        self.assertEqual(matches, [("Clear History", "Clear", "[100,500][900,600]")])
+
+    def test_cli_ambiguous_label_exits_3_and_lists_candidates(self):
+        done = subprocess.run(
+            [sys.executable, str(SCRIPT), "find", "Clear"], input=CLEAR_DUMP, capture_output=True, text=True,
+        )
+        self.assertEqual(done.returncode, 3)
+        self.assertEqual(done.stdout, "")
+        self.assertIn("Clear History | Clear | [100,500][900,600]", done.stderr)
+
+    def test_cli_desc_exits_0_with_the_centre(self):
+        done = subprocess.run(
+            [sys.executable, str(SCRIPT), "find", "--desc", "Clear"], input=CLEAR_DUMP, capture_output=True, text=True,
+        )
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, "500 550"))
+
+    def test_cli_missing_label_exits_1(self):
+        done = subprocess.run(
+            [sys.executable, str(SCRIPT), "find", "Nope"], input=CLEAR_DUMP, capture_output=True, text=True,
+        )
+        self.assertEqual(done.returncode, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
