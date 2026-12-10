@@ -230,6 +230,8 @@ fun com.jestk.browser.data.local.entity.DownloadEntity.toDomain(): com.jestk.bro
         totalBytes = if (totalBytes > 0L) totalBytes else contentLength,
         errorMessage = errorMessage,
         etag = etag,
+        referer = referer,
+        userAgent = userAgent,
     )
 
 fun com.jestk.browser.domain.model.DownloadItem.toEntity(): com.jestk.browser.data.local.entity.DownloadEntity =
@@ -247,6 +249,8 @@ fun com.jestk.browser.domain.model.DownloadItem.toEntity(): com.jestk.browser.da
         totalBytes = totalBytes,
         errorMessage = errorMessage,
         etag = etag,
+        referer = referer,
+        userAgent = userAgent,
     )
 
 fun com.jestk.browser.data.local.entity.SearchEngineEntity.toDomain(): com.jestk.browser.domain.model.SearchEngine =

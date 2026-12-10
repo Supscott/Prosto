@@ -75,14 +75,14 @@ class AppDatabaseMigration15To16Test {
         v15.close()
 
         val room = Room.databaseBuilder(context, AppDatabase::class.java, dbFile.name)
-            .addMigrations(AppDatabase.MIGRATION_15_16)
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
         try {
             // Opening runs the migration and then Room's schema validation; a mismatch throws here.
             val db = room.openHelper.writableDatabase
 
-            assertThat(db.version).isEqualTo(16)
+            assertThat(db.version).isEqualTo(AppDatabase.VERSION)
             db.query("SELECT name, javaScriptEnabled, desktopUserAgent FROM workspaces WHERE id = 'ws-old'").use {
                 assertThat(it.moveToFirst()).isTrue()
                 assertThat(it.getString(0)).isEqualTo("Old")

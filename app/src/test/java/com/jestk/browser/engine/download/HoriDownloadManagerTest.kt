@@ -6,11 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.DownloadStatus
-import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.util.FileSizeFormatter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -23,8 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -103,7 +98,8 @@ class HoriDownloadManagerTest {
         assertThat(serviceIntent).isNotNull()
         assertThat(serviceIntent.action).isEqualTo(HoriDownloadService.ACTION_START_DOWNLOAD)
         assertThat(serviceIntent.getLongExtra(HoriDownloadService.EXTRA_DOWNLOAD_ID, -1L)).isEqualTo(downloadId)
-        assertThat(serviceIntent.getStringExtra(HoriDownloadService.EXTRA_USER_AGENT)).isEqualTo(userAgent)
+        assertThat(recordedItem?.userAgent).isEqualTo(userAgent)
+        assertThat(recordedItem?.referer).isEqualTo("https://example.com")
     }
 
     @Test
@@ -322,7 +318,7 @@ class HoriDownloadManagerTest {
     @Test
     fun handleDataUrl_decodesUrlEncodedPlaintextAndCompletesSuccessfully() = testScope.runTest {
         val rawText = "Hello Plaintext URL World!"
-        val encodedText = java.net.URLEncoder.encode(rawText, "UTF-8")
+        val encodedText = android.net.Uri.encode(rawText)
         val dataUrl = "data:text/plain,$encodedText"
 
         val downloadId = downloadManager.handleDataUrl(
@@ -415,8 +411,6 @@ class HoriDownloadManagerTest {
         var completedItem: DownloadItem? = null
         downloadManagerWithMock.performDownload(
             id = downloadId,
-            referer = null,
-            userAgent = null,
             onProgress = {},
             onComplete = { item -> completedItem = item },
             onError = { _, _ -> }
@@ -502,125 +496,5 @@ class HoriDownloadManagerTest {
         assertThat(completedItem?.status).isEqualTo(DownloadStatus.COMPLETED)
         assertThat(File(completedItem!!.filePath).readText()).isEqualTo(fullContent)
         File(completedItem!!.filePath).delete()
-    }
-
-    /**
-     * In-memory fake implementation of [DownloadRepository] for unit testing.
-     */
-    class FakeDownloadRepository : DownloadRepository {
-        private val idGenerator = AtomicLong(1L)
-        private val storage = ConcurrentHashMap<Long, DownloadItem>()
-        private val _downloadsFlow = MutableStateFlow<List<DownloadItem>>(emptyList())
-
-        private fun notifyChange() {
-            _downloadsFlow.value = storage.values.sortedByDescending { it.timestamp }
-        }
-
-        override fun getAllDownloads(): Flow<List<DownloadItem>> = _downloadsFlow
-
-        override suspend fun getDownloadById(id: Long): DownloadItem? = storage[id]
-
-        override suspend fun getActiveOrPendingDownloads(): List<DownloadItem> {
-            return storage.values.filter {
-                it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.PENDING
-            }
-        }
-
-        override suspend fun findCompletedByUrl(url: String): List<DownloadItem> =
-            storage.values.filter { it.url == url && it.status == DownloadStatus.COMPLETED }
-                .sortedByDescending { it.timestamp }
-
-        override suspend fun recordDownload(
-            url: String,
-            fileName: String,
-            filePath: String,
-            mimeType: String?,
-            contentLength: Long,
-            downloadId: Long,
-            status: DownloadStatus,
-            bytesDownloaded: Long,
-            totalBytes: Long,
-            etag: String?
-        ): Long {
-            val id = idGenerator.getAndIncrement()
-            val item = DownloadItem(
-                id = id,
-                url = url,
-                fileName = fileName,
-                filePath = filePath,
-                mimeType = mimeType,
-                contentLength = contentLength,
-                downloadId = downloadId,
-                status = status,
-                bytesDownloaded = bytesDownloaded,
-                totalBytes = totalBytes,
-                etag = etag,
-                timestamp = System.currentTimeMillis()
-            )
-            storage[id] = item
-            notifyChange()
-            return id
-        }
-
-        override suspend fun updateProgress(
-            id: Long,
-            bytesDownloaded: Long,
-            totalBytes: Long,
-            status: DownloadStatus
-        ) {
-            val existing = storage[id] ?: return
-            storage[id] = existing.copy(
-                bytesDownloaded = bytesDownloaded,
-                totalBytes = totalBytes,
-                status = status
-            )
-            notifyChange()
-        }
-
-        override suspend fun updateStatus(id: Long, status: DownloadStatus, errorMessage: String?) {
-            val existing = storage[id] ?: return
-            storage[id] = existing.copy(
-                status = status,
-                errorMessage = errorMessage
-            )
-            notifyChange()
-        }
-
-        override suspend fun updateFilePath(id: Long, fileName: String, filePath: String) {
-            val existing = storage[id] ?: return
-            storage[id] = existing.copy(
-                fileName = fileName,
-                filePath = filePath
-            )
-            notifyChange()
-        }
-
-        override suspend fun deleteDownload(id: Long, deleteFile: Boolean) {
-            val item = storage.remove(id)
-            if (deleteFile && item != null) {
-                try {
-                    val file = File(item.filePath)
-                    if (file.exists()) file.delete()
-                    val crdownload = File("${item.filePath}.crdownload")
-                    if (crdownload.exists()) crdownload.delete()
-                } catch (_: Throwable) {}
-            }
-            notifyChange()
-        }
-
-        override suspend fun clearAllDownloads(deleteFiles: Boolean) {
-            if (deleteFiles) {
-                storage.values.forEach { item ->
-                    try {
-                        val file = File(item.filePath)
-                        if (file.exists()) file.delete()
-                        val crdownload = File("${item.filePath}.crdownload")
-                        if (crdownload.exists()) crdownload.delete()
-                    } catch (_: Throwable) {}
-                }
-            }
-            storage.clear()
-            notifyChange()
-        }
     }
 }

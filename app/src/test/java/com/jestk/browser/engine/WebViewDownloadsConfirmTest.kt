@@ -5,7 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.DownloadConfirmRequest
 import com.jestk.browser.engine.download.HoriDownloadManager
-import com.jestk.browser.engine.download.HoriDownloadManagerTest.FakeDownloadRepository
+import com.jestk.browser.engine.download.FakeDownloadRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -171,6 +171,33 @@ class WebViewDownloadsConfirmTest {
 
         assertThat(duplicates).isEqualTo(1)
         assertThat(requests).isEmpty()
+    }
+
+    @Test
+    fun throwingDuplicateLookup_reportsAFailureInsteadOfCrashing() = scope.runTest {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val broken = object : com.jestk.browser.domain.repository.DownloadRepository by repository {
+            override suspend fun findCompletedByUrl(url: String) = throw IllegalStateException("db is broken")
+        }
+        var failure: Pair<String?, String>? = null
+        val manager = HoriDownloadManager(context, broken, dispatcher)
+        val failing = WebViewDownloads(
+            applicationContext = context,
+            pendingBlobDownloads = pendingBlobDownloads,
+            downloadRepository = { broken },
+            downloadManager = { manager },
+            activeScope = { engineScope },
+            onDownloadStarted = {},
+            onDownloadFailed = { name, message -> failure = name to message },
+        )
+
+        failing.handleDownload("https://example.com/files/report.pdf", null, null, "application/pdf", 10, null)
+        advanceUntilIdle()
+        shadowOf(Looper.getMainLooper()).idle()
+        advanceUntilIdle()
+
+        assertThat(failure).isEqualTo("report.pdf" to "db is broken")
+        assertThat(savedCount()).isEqualTo(0)
     }
 
     @Test

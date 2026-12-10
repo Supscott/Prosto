@@ -46,7 +46,9 @@ class DownloadRepositoryImpl(
         status: DownloadStatus,
         bytesDownloaded: Long,
         totalBytes: Long,
-        etag: String?
+        etag: String?,
+        referer: String?,
+        userAgent: String?
     ): Long = withContext(ioDispatcher) {
         val entity = DownloadEntity(
             url = url,
@@ -59,7 +61,9 @@ class DownloadRepositoryImpl(
             status = status.name,
             bytesDownloaded = bytesDownloaded,
             totalBytes = totalBytes,
-            etag = etag
+            etag = etag,
+            referer = referer,
+            userAgent = userAgent
         )
         downloadDao.insertDownload(entity)
     }

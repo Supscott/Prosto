@@ -10,9 +10,12 @@ import com.jestk.browser.domain.model.DownloadStatus
 import com.jestk.browser.domain.repository.DownloadRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -22,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -37,7 +41,11 @@ class HoriDownloadManager(
 
     internal val client = okHttpClient ?: createDownloadHttpClient()
 
+    /** The job writing each download's part file. A cancelled job stays until it has stopped writing. */
     internal val activeJobs = ConcurrentHashMap<Long, Job>()
+
+    /** The network call of each job, cancelled with it so that a blocked read returns. */
+    internal val activeCalls = ConcurrentHashMap<Job, Call>()
 
     internal val _activeDownloads = MutableStateFlow<Map<Long, DownloadProgressInfo>>(emptyMap())
     val activeDownloads: StateFlow<Map<Long, DownloadProgressInfo>> = _activeDownloads.asStateFlow()
@@ -87,7 +95,9 @@ class HoriDownloadManager(
             contentLength = contentLength,
             status = DownloadStatus.PENDING,
             bytesDownloaded = 0L,
-            totalBytes = if (contentLength > 0L) contentLength else 0L
+            totalBytes = if (contentLength > 0L) contentLength else 0L,
+            referer = referer,
+            userAgent = userAgent
         )
 
         _activeDownloads.update { current ->
@@ -102,7 +112,7 @@ class HoriDownloadManager(
             ))
         }
 
-        startServiceWithAction(HoriDownloadService.ACTION_START_DOWNLOAD, id, referer, userAgent)
+        startServiceWithAction(HoriDownloadService.ACTION_START_DOWNLOAD, id)
         Log.d(TAG, "Enqueued download $id for $url")
         id
     }
@@ -111,10 +121,12 @@ class HoriDownloadManager(
      * Pauses an ongoing download.
      */
     fun pauseDownload(id: Long) {
-        val job = activeJobs.remove(id)
-        job?.cancel()
+        val job = stopJob(id)
 
         coroutineScope.launch {
+            job?.join()
+            // Resumed while the old job was stopping: the new job owns the state now.
+            if (activeJobs[id]?.isActive == true) return@launch
             val item = downloadRepository.getDownloadById(id)
             val currentProgress = _activeDownloads.value[id]
             val bytes = currentProgress?.bytesDownloaded ?: item?.bytesDownloaded ?: 0L
@@ -148,11 +160,11 @@ class HoriDownloadManager(
      * Cancels an ongoing or paused download, deleting any partial .crdownload file.
      */
     fun cancelDownload(id: Long) {
-        val job = activeJobs.remove(id)
+        val job = stopJob(id)
         val wasActive = job != null || _activeDownloads.value.containsKey(id)
-        job?.cancel()
 
         coroutineScope.launch {
+            job?.join()
             val item = downloadRepository.getDownloadById(id)
             if (item != null) {
                 try {
@@ -207,24 +219,33 @@ class HoriDownloadManager(
         downloadRepository.deleteDownload(id, deleteFile)
     }
 
+    private fun stopJob(id: Long): Job? = activeJobs[id]?.also {
+        it.cancel()
+        activeCalls[it]?.cancel()
+    }
+
     /**
      * Called by HoriDownloadService to execute the actual download stream.
      */
     fun performDownload(
         id: Long,
-        referer: String? = null,
-        userAgent: String? = null,
         onProgress: (DownloadProgressInfo) -> Unit,
         onComplete: (DownloadItem) -> Unit,
         onError: (Long, String) -> Unit
     ) {
-        if (activeJobs[id]?.isActive == true) return
+        val previous = activeJobs[id]
+        if (previous?.isActive == true) return
 
-        val job = coroutineScope.launch {
-            runDownloadTransfer(id, referer, userAgent, onProgress, onComplete, onError)
+        val job = coroutineScope.launch(start = CoroutineStart.LAZY) {
+            // One writer per part file, even if this job is cancelled while it waits.
+            withContext(NonCancellable) { previous?.join() }
+            ensureActive()
+            runDownloadTransfer(id, onProgress, onComplete, onError)
         }
 
         activeJobs[id] = job
+        job.invokeOnCompletion { activeJobs.remove(id, job) }
+        job.start()
     }
 
     /**
@@ -236,12 +257,10 @@ class HoriDownloadManager(
         mimeType: String?
     ): Long = saveDataUrlDownload(url, contentDisposition, mimeType, context, downloadRepository, _completedDownloads, ioDispatcher)
 
-    private fun startServiceWithAction(action: String, downloadId: Long, referer: String? = null, userAgent: String? = null) {
+    private fun startServiceWithAction(action: String, downloadId: Long) {
         val intent = Intent(context, HoriDownloadService::class.java).apply {
             this.action = action
             putExtra(HoriDownloadService.EXTRA_DOWNLOAD_ID, downloadId)
-            if (referer != null) putExtra(HoriDownloadService.EXTRA_REFERER, referer)
-            if (userAgent != null) putExtra(HoriDownloadService.EXTRA_USER_AGENT, userAgent)
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

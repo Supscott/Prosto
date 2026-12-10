@@ -26,5 +26,7 @@ data class DownloadEntity(
     val bytesDownloaded: Long = 0L,
     val totalBytes: Long = 0L,
     val errorMessage: String? = null,
-    val etag: String? = null
+    val etag: String? = null,
+    val referer: String? = null,
+    val userAgent: String? = null
 )

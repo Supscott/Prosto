@@ -21,7 +21,9 @@ interface DownloadRepository {
         status: DownloadStatus = DownloadStatus.DOWNLOADING,
         bytesDownloaded: Long = 0L,
         totalBytes: Long = contentLength,
-        etag: String? = null
+        etag: String? = null,
+        referer: String? = null,
+        userAgent: String? = null
     ): Long
     suspend fun updateProgress(
         id: Long,

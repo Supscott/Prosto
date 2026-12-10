@@ -7,7 +7,11 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.DownloadStatus
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
@@ -24,8 +28,6 @@ private const val DB_UPDATE_INTERVAL_MS = 1000L
  */
 internal suspend fun HoriDownloadManager.runDownloadTransfer(
     id: Long,
-    referer: String?,
-    userAgent: String?,
     onProgress: (DownloadProgressInfo) -> Unit,
     onComplete: (DownloadItem) -> Unit,
     onError: (Long, String) -> Unit
@@ -55,6 +57,7 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
     _activeDownloads.update { it + (id to progressInfo) }
     onProgress(progressInfo)
 
+    val job = currentCoroutineContext().job
     // Closed in the outer finally, so no error path leaks the connection.
     var openResponse: okhttp3.Response? = null
     var restartFromScratch = false
@@ -62,11 +65,9 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
         val requestBuilder = Request.Builder().url(item.url)
 
         val defaultUserAgent = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
-        val effectiveUserAgent = if (!userAgent.isNullOrBlank()) userAgent else defaultUserAgent
+        val effectiveUserAgent = item.userAgent?.takeIf { it.isNotBlank() } ?: defaultUserAgent
         requestBuilder.header("User-Agent", effectiveUserAgent)
-        if (!referer.isNullOrBlank()) {
-            requestBuilder.header("Referer", referer)
-        }
+        item.referer?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("Referer", it) }
         requestBuilder.header("Accept", "*/*")
         requestBuilder.header("Accept-Language", Locale.getDefault().toLanguageTag().ifEmpty { "en-US,en;q=0.9" })
         requestBuilder.header("Connection", "keep-alive")
@@ -80,7 +81,11 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
             isResume = true
         }
 
-        val response = client.newCall(requestBuilder.build()).execute()
+        val call = client.newCall(requestBuilder.build())
+        activeCalls[job] = call
+        // Paused before the call was registered: nothing else would cancel it.
+        job.ensureActive()
+        val response = call.execute()
         openResponse = response
         val responseCode = response.code
 
@@ -148,6 +153,7 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
 
         try {
             while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                job.ensureActive()
                 outputStream.write(buffer, 0, bytesRead)
                 downloadedBytes += bytesRead
                 speedBytesAccumulator += bytesRead
@@ -232,6 +238,8 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
         // Task was paused or cancelled intentionally
         Log.d(TAG, "Download $id was cancelled or paused")
     } catch (t: Throwable) {
+        // Cancelling the call makes the blocked read throw: that is a pause or cancel, not a failure.
+        if (!job.isActive) return
         Log.e(TAG, "Download $id failed", t)
         val errorMsg = t.message ?: context.getString(R.string.downloads_failed)
         downloadRepository.updateStatus(id, DownloadStatus.FAILED, errorMsg)
@@ -247,9 +255,10 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
         onError(id, errorMsg)
     } finally {
         openResponse?.let { runCatching { it.close() } }
-        activeJobs.remove(id)
-        if (restartFromScratch) {
-            performDownload(id, referer, userAgent, onProgress, onComplete, onError)
+        activeCalls.remove(job)
+        if (restartFromScratch && job.isActive) {
+            activeJobs.remove(id, job)
+            performDownload(id, onProgress, onComplete, onError)
         }
     }
 }

@@ -13,5 +13,7 @@ data class DownloadItem @JvmOverloads constructor(
     val bytesDownloaded: Long = 0L,
     val totalBytes: Long = contentLength,
     val errorMessage: String? = null,
-    val etag: String? = null
+    val etag: String? = null,
+    val referer: String? = null,
+    val userAgent: String? = null
 )

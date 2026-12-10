@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 
@@ -39,7 +40,7 @@ internal suspend fun saveDataUrlDownload(
     val bytes = if (isBase64) {
         Base64.decode(rawData, Base64.DEFAULT)
     } else {
-        java.net.URLDecoder.decode(rawData, "UTF-8").toByteArray(Charsets.UTF_8)
+        percentDecode(rawData)
     }
 
     val metaMime = metadata.substringBefore(';').trim().ifEmpty { null }
@@ -86,4 +87,23 @@ internal suspend fun saveDataUrlDownload(
     }
 
     id
+}
+
+/** RFC 3986 percent-decoding to bytes: `+` and a `%` without two hex digits stay as they are. */
+private fun percentDecode(data: String): ByteArray {
+    val source = data.toByteArray(Charsets.UTF_8)
+    val out = ByteArrayOutputStream(source.size)
+    var i = 0
+    while (i < source.size) {
+        val high = source.getOrNull(i + 1)?.let { Character.digit(it.toInt().toChar(), 16) } ?: -1
+        val low = source.getOrNull(i + 2)?.let { Character.digit(it.toInt().toChar(), 16) } ?: -1
+        if (source[i] == '%'.code.toByte() && high >= 0 && low >= 0) {
+            out.write(high * 16 + low)
+            i += 3
+        } else {
+            out.write(source[i].toInt())
+            i++
+        }
+    }
+    return out.toByteArray()
 }

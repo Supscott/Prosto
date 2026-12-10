@@ -48,9 +48,6 @@ class HoriDownloadService : Service() {
         const val ACTION_UPDATE_NOTIFICATION = "com.jestk.browser.action.UPDATE_NOTIFICATION"
 
         const val EXTRA_DOWNLOAD_ID = "extra_download_id"
-        const val EXTRA_REFERER = "extra_referer"
-        const val EXTRA_USER_AGENT = "extra_user_agent"
-
     }
 
     override fun onCreate() {
@@ -81,18 +78,16 @@ class HoriDownloadService : Service() {
 
         val action = intent?.action
         val downloadId = intent?.getLongExtra(EXTRA_DOWNLOAD_ID, -1L) ?: -1L
-        val referer = intent?.getStringExtra(EXTRA_REFERER)
-        val userAgent = intent?.getStringExtra(EXTRA_USER_AGENT)
 
         when (action) {
             ACTION_START_DOWNLOAD, ACTION_RESUME -> {
                 Log.d(TAG, "Starting download $downloadId (action=$action)")
                 if (downloadId != -1L) {
                     activeDownloadIds.add(downloadId)
+                    // A retry started in the app leaves the failure notification behind otherwise.
+                    notificationManager.cancel(DownloadNotificationIds.failed(downloadId))
                     downloadManager.performDownload(
                         id = downloadId,
-                        referer = referer,
-                        userAgent = userAgent,
                         onProgress = { progress ->
                             updateOngoingNotification(progress)
                         },
@@ -128,7 +123,7 @@ class HoriDownloadService : Service() {
                 if (downloadId != -1L) {
                     activeDownloadIds.remove(downloadId)
                     downloadManager.cancelDownload(downloadId)
-                    notificationManager.cancel(downloadId.toInt())
+                    notificationManager.cancel(DownloadNotificationIds.failed(downloadId))
                     checkFinishService()
                 } else {
                     checkFinishService()
@@ -138,7 +133,7 @@ class HoriDownloadService : Service() {
             ACTION_RETRY -> {
                 Log.d(TAG, "Retrying download $downloadId")
                 if (downloadId != -1L) {
-                    notificationManager.cancel(downloadId.toInt())
+                    notificationManager.cancel(DownloadNotificationIds.failed(downloadId))
                     downloadManager.retryDownload(downloadId)
                 } else {
                     checkFinishService()
@@ -291,8 +286,7 @@ class HoriDownloadService : Service() {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setContentIntent(openPendingIntent)
 
-        val notifId = (item.id + 10000).toInt()
-        notificationManager.notify(notifId, builder.build())
+        notificationManager.notify(DownloadNotificationIds.completed(item.id), builder.build())
     }
 
     private fun showFailedNotification(
@@ -325,7 +319,7 @@ class HoriDownloadService : Service() {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .addAction(0, getString(R.string.download_action_retry), retryPendingIntent)
 
-        notificationManager.notify((id + 20000).toInt(), builder.build())
+        notificationManager.notify(DownloadNotificationIds.failed(id), builder.build())
     }
 
     private fun checkFinishService() {

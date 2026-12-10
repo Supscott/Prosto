@@ -111,7 +111,14 @@ internal class WebViewDownloads(
                     }
                 }
                 activeScope().launch {
-                    val existing = downloadRepository()?.let { findExistingDownload(it, url) }
+                    val existing = try {
+                        downloadRepository()?.let { findExistingDownload(it, url) }
+                    } catch (t: Throwable) {
+                        if (t is kotlinx.coroutines.CancellationException) throw t
+                        Log.e(TAG, "Duplicate lookup failed", t)
+                        withContext(Dispatchers.Main) { onDownloadFailed(fileName, t.message.orEmpty()) }
+                        return@launch
+                    }
                     val prompt = onDuplicateDownload
                     if (existing != null && prompt != null) {
                         withContext(Dispatchers.Main) {

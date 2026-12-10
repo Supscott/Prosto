@@ -2,7 +2,7 @@ package com.jestk.browser.engine
 
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.DownloadStatus
-import com.jestk.browser.engine.download.HoriDownloadManagerTest.FakeDownloadRepository
+import com.jestk.browser.engine.download.FakeDownloadRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
