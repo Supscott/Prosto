@@ -33,6 +33,8 @@ fun TabEntity.toDomain(): Tab =
         canGoForward = canGoForward,
         folderId = folderId,
         workspaceId = workspaceId,
+        javaScriptOverride = javaScriptOverride,
+        desktopUaOverride = desktopUaOverride,
     )
 
 fun Tab.toEntity(): TabEntity =
@@ -51,6 +53,8 @@ fun Tab.toEntity(): TabEntity =
         canGoForward = canGoForward,
         folderId = folderId,
         workspaceId = workspaceId,
+        javaScriptOverride = javaScriptOverride,
+        desktopUaOverride = desktopUaOverride,
     )
 
 fun TabFolderEntity.toDomain(): TabFolder =

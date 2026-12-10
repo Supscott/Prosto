@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.navigation.tabMenuSiteActions
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -382,8 +383,11 @@ fun TabOverviewGrid(
             val targetWorkspaces = remember(uiState.workspaces, contextTab.workspaceId) {
                 uiState.workspaces.filter { it.id != contextTab.workspaceId }
             }
+            val siteActions = tabMenuSiteActions(contextTab, uiState, onEvent)
             TabGridContextMenuBottomSheet(
                 tab = contextTab,
+                webPrefs = siteActions.webPrefs,
+                onWebPrefsChange = siteActions.onWebPrefsChange,
                 availableWorkspaces = targetWorkspaces,
                 onMoveToWorkspace = { targetWsId ->
                     onEvent(BrowserUiEvent.MoveTabToWorkspace(contextTab.id, targetWsId))

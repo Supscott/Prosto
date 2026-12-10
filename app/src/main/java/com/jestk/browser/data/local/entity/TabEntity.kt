@@ -30,5 +30,7 @@ data class TabEntity(
     val canGoForward: Boolean = false,
     val folderId: String? = null,
     @ColumnInfo(defaultValue = "'default_personal'")
-    val workspaceId: String = "default_personal"
+    val workspaceId: String = "default_personal",
+    val javaScriptOverride: Boolean? = null,
+    val desktopUaOverride: Boolean? = null,
 )

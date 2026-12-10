@@ -27,13 +27,14 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.workspaceDisplayName
 
 /**
  * Contextual dropdown menu on tabs (active or inactive); every action applies to that tab.
  * Layout, top to bottom: an icon row (Copy link, Share, Favorite toggle, Reload), the Site group
- * (blocking toggle), the Organize group (folders, workspace) and Close tab in red.
+ * (blocking, JavaScript and User-Agent toggles), the Organize group (folders, workspace) and Close tab in red.
  * A null callback hides its item (Reload on home pages, Favorite and blocking on non-web URLs).
  * Flat tonal groups ([GroupedMenu]), 48dp touch targets for menu rows and icon buttons, NO BLUR.
  */
@@ -56,6 +57,8 @@ fun TabContextMenu(
     onRemoveFromFolder: (() -> Unit)? = null,
     availableWorkspaces: List<Workspace> = emptyList(),
     onMoveToWorkspace: ((workspaceId: String) -> Unit)? = null,
+    webPrefs: WebPrefs = WebPrefs(),
+    onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
 ) {
     if (!expanded) return
 
@@ -86,6 +89,8 @@ fun TabContextMenu(
             onRemoveFromFolder = onRemoveFromFolder,
             availableWorkspaces = availableWorkspaces,
             onMoveToWorkspace = onMoveToWorkspace,
+            webPrefs = webPrefs,
+            onWebPrefsChange = onWebPrefsChange,
         )
     }
 }
@@ -109,6 +114,8 @@ internal fun TabContextMenuCard(
     onRemoveFromFolder: (() -> Unit)?,
     availableWorkspaces: List<Workspace>,
     onMoveToWorkspace: ((workspaceId: String) -> Unit)?,
+    webPrefs: WebPrefs = WebPrefs(),
+    onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
 ) {
     var showFolderPicker by remember { mutableStateOf(false) }
     var showWorkspacePicker by remember { mutableStateOf(false) }
@@ -175,19 +182,27 @@ internal fun TabContextMenuCard(
                 )
             }
 
-            if (onToggleBlocking != null) {
+            if (onToggleBlocking != null || onWebPrefsChange != null) {
                 group {
-                    PopupMenuItem(
-                        icon = Icons.Default.Shield,
-                        label = stringResource(if (isSiteAllowlisted) R.string.menu_enable_blocking else R.string.menu_disable_blocking),
-                        isActive = isSiteAllowlisted,
-                        activeTile = false,
-                        onClick = {
+                    if (onToggleBlocking != null) {
+                        PopupMenuItem(
+                            icon = Icons.Default.Shield,
+                            label = stringResource(if (isSiteAllowlisted) R.string.menu_enable_blocking else R.string.menu_disable_blocking),
+                            isActive = isSiteAllowlisted,
+                            activeTile = false,
+                            onClick = {
+                                onDismissRequest()
+                                onToggleBlocking()
+                            },
+                            modifier = Modifier.testTag("tab_context_blocking"),
+                        )
+                    }
+                    if (onWebPrefsChange != null) {
+                        TabMenuWebPrefsRows(webPrefs) {
                             onDismissRequest()
-                            onToggleBlocking()
-                        },
-                        modifier = Modifier.testTag("tab_context_blocking"),
-                    )
+                            onWebPrefsChange(it)
+                        }
+                    }
                 }
             }
 

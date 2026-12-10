@@ -340,6 +340,8 @@ fun ActiveTabPill(
                 onToggleBlocking = siteActions.onToggleBlocking,
                 onShareLink = { onShare(url) },
                 onReload = siteActions.onReload,
+                webPrefs = siteActions.webPrefs,
+                onWebPrefsChange = siteActions.onWebPrefsChange,
                 folderId = folderId,
                 availableFolders = availableFolders,
                 onCreateFolder = onCreateFolder,

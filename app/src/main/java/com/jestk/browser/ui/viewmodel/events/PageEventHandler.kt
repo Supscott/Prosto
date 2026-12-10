@@ -6,6 +6,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.ui.viewmodel.PageUiEvent
 import com.jestk.browser.ui.viewmodel.ReloadTab
+import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.TabCoordinator
 import com.jestk.browser.ui.viewmodel.OnCertificateError
@@ -52,6 +53,8 @@ internal class PageEventHandler(
             }
 
             is ReloadTab -> emitNavigation(NavigationCommand.ReloadTab(event.tabId))
+
+            is SetTabWebPrefs -> tabCoordinator.workspaces.setTabWebPrefs(event.tabId, event.prefs)
 
             is BrowserUiEvent.StopLoading -> {
                 Log.d(TAG, "Navigation command: stop loading")

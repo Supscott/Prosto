@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
@@ -33,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.WebPrefs
 
 /**
  * Icon-only quick actions on top of the tab menu: Copy link, Share, Favorite toggle, Reload.
@@ -129,4 +133,28 @@ internal fun TabMenuPickerRow(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/** The tab's JavaScript and desktop User-Agent switches; each row names what a tap does. */
+@Composable
+internal fun TabMenuWebPrefsRows(
+    prefs: WebPrefs,
+    onChange: (WebPrefs) -> Unit,
+) {
+    PopupMenuItem(
+        icon = Icons.Default.Code,
+        label = stringResource(if (prefs.javaScript) R.string.menu_disable_javascript else R.string.menu_enable_javascript),
+        isActive = !prefs.javaScript,
+        activeTile = false,
+        onClick = { onChange(prefs.copy(javaScript = !prefs.javaScript)) },
+        modifier = Modifier.testTag("tab_context_javascript"),
+    )
+    PopupMenuItem(
+        icon = if (prefs.desktopUa) Icons.Default.Smartphone else Icons.Default.Computer,
+        label = stringResource(if (prefs.desktopUa) R.string.menu_mobile_user_agent else R.string.menu_desktop_user_agent),
+        isActive = prefs.desktopUa,
+        activeTile = false,
+        onClick = { onChange(prefs.copy(desktopUa = !prefs.desktopUa)) },
+        modifier = Modifier.testTag("tab_context_user_agent"),
+    )
 }

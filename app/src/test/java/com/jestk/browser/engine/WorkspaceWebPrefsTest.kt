@@ -8,6 +8,7 @@ import android.webkit.WebView
 import androidx.test.core.app.ApplicationProvider
 import androidx.webkit.UserAgentMetadata
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import org.junit.After
@@ -135,7 +136,7 @@ class WorkspaceWebPrefsTest {
         live.loadUrl("https://example.com/")
         val blank = pool.getOrCreateWebView("blank", activity)
 
-        pool.applyWorkspaceWebPrefs(listOf("live", "blank", "unloaded"), desktopNoJs)
+        pool.applyTabWebPrefs(listOf("live", "blank", "unloaded").associateWith { desktopNoJs })
         shadowOf(Looper.getMainLooper()).idle()
 
         assertDesktopWithoutJs(live)
@@ -178,8 +179,16 @@ class WorkspaceWebPrefsTest {
         val work = Workspace.DEFAULT_WORK.copy(webPrefs = desktopNoJs)
         val workspaces = listOf(Workspace.DEFAULT_PERSONAL, work)
 
-        assertThat(webPrefsFor(workspaces, work.id)).isEqualTo(desktopNoJs)
-        assertThat(webPrefsFor(workspaces, Workspace.DEFAULT_PERSONAL_ID)).isEqualTo(WebPrefs())
-        assertThat(webPrefsFor(workspaces, "ghost")).isEqualTo(WebPrefs())
+        assertThat(webPrefsFor(null, workspaces, work.id)).isEqualTo(desktopNoJs)
+        assertThat(webPrefsFor(null, workspaces, Workspace.DEFAULT_PERSONAL_ID)).isEqualTo(WebPrefs())
+        assertThat(webPrefsFor(null, workspaces, "ghost")).isEqualTo(WebPrefs())
+    }
+
+    @Test
+    fun aTabsOwnSwitchWinsOverItsWorkspaces() {
+        val work = Workspace.DEFAULT_WORK.copy(webPrefs = desktopNoJs)
+        val tab = Tab(id = "t", workspaceId = work.id, javaScriptOverride = true)
+
+        assertThat(webPrefsFor(tab, listOf(work), work.id)).isEqualTo(WebPrefs(javaScript = true, desktopUa = true))
     }
 }

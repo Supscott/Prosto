@@ -33,12 +33,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.GroupedMenu
 import com.jestk.browser.ui.components.tabDisplayTitle
 import com.jestk.browser.ui.components.workspaceDisplayName
 import com.jestk.browser.ui.navigation.PopupMenuItem
 import com.jestk.browser.ui.navigation.TabMenuPickerRow
+import com.jestk.browser.ui.navigation.TabMenuWebPrefsRows
 import com.jestk.browser.ui.theme.workspaceSwatchColor
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +52,8 @@ fun TabGridContextMenuBottomSheet(
     onCloseTab: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    webPrefs: WebPrefs = WebPrefs(),
+    onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
 ) {
     var showWorkspacePicker by remember { mutableStateOf(false) }
 
@@ -114,6 +118,14 @@ fun TabGridContextMenuBottomSheet(
                         }
                     }
                 } else {
+                    if (onWebPrefsChange != null) {
+                        group {
+                            TabMenuWebPrefsRows(webPrefs) {
+                                onWebPrefsChange(it)
+                                onDismiss()
+                            }
+                        }
+                    }
                     // Move to Workspace (if other workspaces exist)
                     if (availableWorkspaces.isNotEmpty()) {
                         group {

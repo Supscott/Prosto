@@ -46,8 +46,11 @@ fun profileNameFor(tab: Tab?, workspaces: List<Workspace>, workspaceId: String):
     }
 
 /**
- * The [WebPrefs] a tab of the workspace [workspaceId] must use. Unlike the profile this holds for
- * incognito tabs too: they share one profile but follow their own workspace.
+ * The [WebPrefs] [tab] of the workspace [workspaceId] must use: its own switches over the
+ * workspace's, which a null [tab] (a popup not listed yet) takes as they are. Unlike the profile
+ * this holds for incognito tabs too: they share one profile but follow their own workspace.
  */
-fun webPrefsFor(workspaces: List<Workspace>, workspaceId: String): WebPrefs =
-    workspaces.find { it.id == workspaceId }?.webPrefs ?: WebPrefs()
+fun webPrefsFor(tab: Tab?, workspaces: List<Workspace>, workspaceId: String): WebPrefs {
+    val workspacePrefs = workspaces.find { it.id == workspaceId }?.webPrefs ?: WebPrefs()
+    return tab?.webPrefs(workspacePrefs) ?: workspacePrefs
+}

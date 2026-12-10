@@ -17,7 +17,9 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.EnableBlockingForSite
 import com.jestk.browser.ui.viewmodel.OpenDisableBlockingPrompt
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.ui.viewmodel.ReloadTab
+import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
 import com.jestk.browser.ui.viewmodel.ToggleTabFavorite
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +55,8 @@ class TabContextMenuSiteActionsTest {
                     onToggleBlocking = actions.onToggleBlocking,
                     onShareLink = {},
                     onReload = actions.onReload,
+                    webPrefs = actions.webPrefs,
+                    onWebPrefsChange = actions.onWebPrefsChange,
                 )
             }
         }
@@ -229,5 +233,16 @@ class TabContextMenuSiteActionsTest {
             assertThat(actions.onToggleBlocking).isNull()
             assertThat(actions.onReload).isNull()
         }
+    }
+
+    @Test
+    fun theWebRowsSwitchThatTab() {
+        val (state, tabs) = stateOf("https://a.com/")
+        show(state, tabs.first())
+
+        composeRule.onNodeWithText(string(R.string.menu_disable_javascript)).performClick()
+
+        assertThat(events).containsExactly(SetTabWebPrefs("a", WebPrefs(javaScript = false)))
+        assertThat(dismissed).isTrue()
     }
 }

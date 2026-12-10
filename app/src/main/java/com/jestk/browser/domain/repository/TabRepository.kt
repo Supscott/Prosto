@@ -26,6 +26,7 @@ interface TabRepository {
     suspend fun updateSnapshot(id: String, snapshotPath: String)
     suspend fun updateFavicon(id: String, faviconUrl: String?)
     suspend fun updateThemeColor(id: String, themeColor: Int?)
+    suspend fun updateWebOverrides(id: String, javaScript: Boolean?, desktopUa: Boolean?)
     suspend fun setActiveTab(id: String)
     suspend fun deleteTab(id: String)
     suspend fun closeTab(id: String)

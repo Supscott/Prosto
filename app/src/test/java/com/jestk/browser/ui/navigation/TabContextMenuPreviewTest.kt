@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
@@ -52,7 +53,7 @@ class TabContextMenuPreviewTest {
                     modifier =
                         Modifier
                             .width(250.dp)
-                            .height(420.dp)
+                            .height(520.dp)
                             .background(if (dark) Color(0xFF0E1513) else Color(0xFFE9F6F2))
                             .padding(10.dp),
                     contentAlignment = Alignment.BottomStart,
@@ -74,6 +75,8 @@ class TabContextMenuPreviewTest {
                         onRemoveFromFolder = if (inFolder) ({}) else null,
                         availableWorkspaces = workspaces,
                         onMoveToWorkspace = {},
+                        webPrefs = WebPrefs(javaScript = !inFolder, desktopUa = inFolder),
+                        onWebPrefsChange = if (web) ({}) else null,
                     )
                 }
             }
@@ -84,7 +87,7 @@ class TabContextMenuPreviewTest {
         fileName: String,
         frames: @Composable () -> Unit,
     ) {
-        renderComposePreview(fileName, width = 1500, height = 840) {
+        renderComposePreview(fileName, width = 1500, height = 1040) {
             Row(modifier = Modifier.fillMaxSize()) { frames() }
         }
     }

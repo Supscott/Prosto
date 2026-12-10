@@ -113,6 +113,14 @@ class TabRepositoryImpl(
         tabDao.updateThemeColor(id, themeColor)
     }
 
+    override suspend fun updateWebOverrides(
+        id: String,
+        javaScript: Boolean?,
+        desktopUa: Boolean?,
+    ) = withContext(ioDispatcher) {
+        tabDao.updateWebOverrides(id, javaScript, desktopUa)
+    }
+
     override suspend fun setActiveTab(id: String) =
         withContext(ioDispatcher) {
             tabDao.setActiveTab(id)

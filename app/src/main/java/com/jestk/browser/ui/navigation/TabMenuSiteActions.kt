@@ -1,11 +1,14 @@
 package com.jestk.browser.ui.navigation
 
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.domain.model.WebPrefs
+import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.EnableBlockingForSite
 import com.jestk.browser.ui.viewmodel.OpenDisableBlockingPrompt
 import com.jestk.browser.ui.viewmodel.ReloadTab
+import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
 import com.jestk.browser.ui.viewmodel.ToggleTabFavorite
 import com.jestk.browser.ui.viewmodel.favoriteOf
 import com.jestk.browser.ui.viewmodel.favoritablePageUrl
@@ -13,7 +16,7 @@ import com.jestk.browser.ui.viewmodel.isSiteAllowlisted
 import com.jestk.browser.ui.viewmodel.webPageUrl
 
 /**
- * The state and callbacks behind the reload and favorite buttons and the blocking row of a tab's long-tap menu.
+ * The state and callbacks behind the reload and favorite buttons and the site rows of a tab's long-tap menu.
  * A null callback hides its item: all are for http(s) pages only, and the star is never offered on incognito tabs.
  */
 data class TabMenuSiteActions(
@@ -22,6 +25,8 @@ data class TabMenuSiteActions(
     val isSiteAllowlisted: Boolean = false,
     val onToggleBlocking: (() -> Unit)? = null,
     val onReload: (() -> Unit)? = null,
+    val webPrefs: WebPrefs = WebPrefs(),
+    val onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
 ) {
     companion object {
         val None = TabMenuSiteActions()
@@ -47,5 +52,7 @@ fun tabMenuSiteActions(
             )
         },
         onReload = { onEvent(ReloadTab(tab.id)) },
+        webPrefs = webPrefsFor(tab, uiState.workspaces, tab.workspaceId),
+        onWebPrefsChange = { onEvent(SetTabWebPrefs(tab.id, it)) },
     )
 }

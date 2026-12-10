@@ -386,6 +386,39 @@ class TabCoordinatorWorkspaceTest {
         }
 
     @Test
+    fun setTabWebPrefs_switchesThatTabOnlyAndSurvivesAWorkspaceChange() =
+        runTest(testDispatcher) {
+            db.tabDao().insertTab(TabEntity(id = "w1", url = "https://w.com", title = "W", workspaceId = Workspace.DEFAULT_WORK_ID))
+            db.tabDao().insertTab(TabEntity(id = "w2", url = "https://x.com", title = "X", workspaceId = Workspace.DEFAULT_WORK_ID))
+            coordinator.sessionSync.observeDatabaseFlows()
+            advanceUntilIdle()
+            val switched = webViewPool.getOrCreateWebView("w1")
+            val other = webViewPool.getOrCreateWebView("w2")
+
+            coordinator.workspaces.setTabWebPrefs("w1", WebPrefs(javaScript = false))
+            advanceUntilIdle()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertThat(switched.settings.javaScriptEnabled).isFalse()
+            assertThat(other.settings.javaScriptEnabled).isTrue()
+            assertThat(db.tabDao().getTabById("w1")?.javaScriptOverride).isFalse()
+            assertThat(db.tabDao().getTabById("w1")?.desktopUaOverride).isNull()
+
+            val work = uiState.workspaces.first { it.id == Workspace.DEFAULT_WORK_ID }
+            coordinator.workspaces.updateWorkspace(work.copy(webPrefs = WebPrefs(desktopUa = true)))
+            advanceUntilIdle()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertThat(switched.settings.javaScriptEnabled).isFalse()
+            assertThat(switched.settings.userAgentString).contains("X11; Linux x86_64")
+
+            // Back to the workspace's value: the tab follows the workspace again.
+            coordinator.workspaces.setTabWebPrefs("w1", WebPrefs(desktopUa = true))
+            advanceUntilIdle()
+            assertThat(db.tabDao().getTabById("w1")?.javaScriptOverride).isNull()
+        }
+
+    @Test
     fun updateWorkspace_keepsTheReloadMarkOfAnIncognitoTabOffDisk() =
         runTest(testDispatcher) {
             val context = ApplicationProvider.getApplicationContext<Context>()
@@ -418,7 +451,7 @@ class TabCoordinatorWorkspaceTest {
 
             restoreSession(workspaceRepo, settings, null, state, { 0L }, coordinator.sessionSync)
 
-            assertThat(webPrefsFor(state.value.workspaces, noJs.id)).isEqualTo(noJs.webPrefs)
+            assertThat(webPrefsFor(null, state.value.workspaces, noJs.id)).isEqualTo(noJs.webPrefs)
         }
 
     @Test

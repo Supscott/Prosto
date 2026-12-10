@@ -85,6 +85,13 @@ interface TabDao {
         themeColor: Int?,
     )
 
+    @Query("UPDATE tabs SET javaScriptOverride = :javaScript, desktopUaOverride = :desktopUa WHERE id = :id")
+    suspend fun updateWebOverrides(
+        id: String,
+        javaScript: Boolean?,
+        desktopUa: Boolean?,
+    )
+
     @Query("UPDATE tabs SET url = :url, title = :title, canGoBack = :canGoBack, canGoForward = :canGoForward WHERE id = :id")
     suspend fun updateTabDetails(
         id: String,

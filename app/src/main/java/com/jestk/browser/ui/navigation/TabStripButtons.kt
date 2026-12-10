@@ -205,6 +205,8 @@ fun InactiveTabButton(
                     shareWebpageUrl(context, tab.url)
                 },
                 onReload = siteActions.onReload,
+                webPrefs = siteActions.webPrefs,
+                onWebPrefsChange = siteActions.onWebPrefsChange,
                 folderId = folderId,
                 availableFolders = availableFolders,
                 onCreateFolder = onCreateFolder,

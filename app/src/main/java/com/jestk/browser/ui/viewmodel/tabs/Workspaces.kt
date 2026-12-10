@@ -8,7 +8,7 @@ import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.WebViewStateStore
 import com.jestk.browser.engine.ProfileCleanup
-import com.jestk.browser.engine.applyWorkspaceWebPrefs
+import com.jestk.browser.engine.applyTabWebPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -154,17 +154,38 @@ internal class Workspaces(
         scope.launch(ioDispatcher) {
             val previous = getCurrentState().workspaces.find { it.id == workspace.id }
             workspaceRepository?.updateWorkspace(workspace)
-            if (previous != null && previous.webPrefs != workspace.webPrefs) followNewWebPrefs(workspace)
+            if (previous != null && previous.webPrefs != workspace.webPrefs) followNewWebPrefs(previous.webPrefs, workspace)
         }
     }
 
-    private suspend fun followNewWebPrefs(workspace: Workspace) {
+    private suspend fun followNewWebPrefs(previous: WebPrefs, workspace: Workspace) {
         // The state first: an attach composed before the repository emits would undo the change.
         updateUiState { state -> state.copy(workspaces = state.workspaces.map { if (it.id == workspace.id) workspace else it }) }
         val allTabs = cachedAllTabs.ifEmpty { tabRepository.getInitialTabs() }
-        val tabs = allTabs.filter { it.workspaceId == workspace.id }
+        // A tab with its own switch for the changed value keeps its page.
+        val tabs = allTabs.filter { it.workspaceId == workspace.id && it.webPrefs(previous) != it.webPrefs(workspace.webPrefs) }
         val incognitoTabIds = tabs.filter { it.isIncognito }.mapTo(HashSet()) { it.id }
-        webViewPool?.applyWorkspaceWebPrefs(tabs.map { it.id }, workspace.webPrefs, incognitoTabIds)
+        webViewPool?.applyTabWebPrefs(tabs.associate { it.id to it.webPrefs(workspace.webPrefs) }, incognitoTabIds)
+    }
+
+    /** A value equal to the workspace's is not stored, so the tab follows the workspace again. */
+    fun setTabWebPrefs(tabId: String, prefs: WebPrefs) {
+        scope.launch(ioDispatcher) {
+            tabOperationMutex.withLock {
+                val tab = tabRepository.getTabById(tabId) ?: return@withLock
+                val workspacePrefs = getCurrentState().workspaces.find { it.id == tab.workspaceId }?.webPrefs ?: WebPrefs()
+                val javaScript = prefs.javaScript.takeIf { it != workspacePrefs.javaScript }
+                val desktopUa = prefs.desktopUa.takeIf { it != workspacePrefs.desktopUa }
+                tabRepository.updateWebOverrides(tabId, javaScript, desktopUa)
+                fun List<Tab>.switched() =
+                    map { if (it.id == tabId) it.copy(javaScriptOverride = javaScript, desktopUaOverride = desktopUa) else it }
+                cachedAllTabs = cachedAllTabs.switched()
+                // The state first: an attach composed before the repository emits would undo the change.
+                updateUiState { it.copy(tabs = it.tabs.switched(), allTabs = it.allTabs.switched()) }
+                val incognitoTabIds = if (tab.isIncognito) setOf(tabId) else emptySet()
+                webViewPool?.applyTabWebPrefs(mapOf(tabId to prefs), incognitoTabIds)
+            }
+        }
     }
 
     fun deleteWorkspace(workspaceId: String) {

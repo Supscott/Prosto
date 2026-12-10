@@ -48,7 +48,7 @@ internal fun NavigationCommandEffect(
                 val isActive = command.tabId == state.activeTabId
                 reloadTab(webViewPool, command.tabId, tab.url, isActive, failedUrl, isIncognito = tab.isIncognito) {
                     val profile = profileNameFor(tab, state.workspaces, tab.workspaceId)
-                    webViewPool.getOrCreateWebView(command.tabId, context, profile, webPrefsFor(state.workspaces, tab.workspaceId))
+                    webViewPool.getOrCreateWebView(command.tabId, context, profile, webPrefsFor(tab, state.workspaces, tab.workspaceId))
                 }
                 return@collectLatest
             }
@@ -59,7 +59,7 @@ internal fun NavigationCommandEffect(
             when (command) {
                 is NavigationCommand.LoadUrl -> {
                     val webView = webViewPool.getWebView(activeId) ?: webViewPool.getOrCreateWebView(
-                        activeId, context, profileName, webPrefsFor(viewModel.uiState.value.workspaces, activeWorkspaceId),
+                        activeId, context, profileName, webPrefsFor(currentTab, viewModel.uiState.value.workspaces, activeWorkspaceId),
                     )
                     val isFresh = (webView as? com.jestk.browser.engine.NestedWebView)?.loadedUrl.isNullOrEmpty()
                     if (!(isFresh && webViewPool.restoreSavedState(activeId, webView, command.url))) {

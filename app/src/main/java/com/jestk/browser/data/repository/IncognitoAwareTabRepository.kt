@@ -103,6 +103,14 @@ class IncognitoAwareTabRepository(
         if (isIncognitoId(id)) updateIncognito(id) { it.copy(themeColor = themeColor) } else delegate.updateThemeColor(id, themeColor)
     }
 
+    override suspend fun updateWebOverrides(id: String, javaScript: Boolean?, desktopUa: Boolean?) {
+        if (isIncognitoId(id)) {
+            updateIncognito(id) { it.copy(javaScriptOverride = javaScript, desktopUaOverride = desktopUa) }
+        } else {
+            delegate.updateWebOverrides(id, javaScript, desktopUa)
+        }
+    }
+
     override suspend fun setActiveTab(id: String) {
         val incognito = isIncognitoId(id)
         incognitoTabs.update { tabs -> tabs.map { it.copy(isActive = incognito && it.id == id) } }

@@ -148,7 +148,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
                 openerTabId = tabId,
                 profileName = profileName,
                 openerWorkspaceId = openerWorkspaceId,
-                webPrefs = webPrefsFor(state.workspaces, openerWorkspaceId),
+                webPrefs = webPrefsFor(tab = null, state.workspaces, openerWorkspaceId), // the popup's tab has no switches of its own
                 isUserGesture = isUserGesture,
                 isAdBlockerEnabled = { deps.uiState().settings.isAdBlockerEnabled },
                 // The popup is a tab of its own: unpublished, its hidden WebView would never be released.

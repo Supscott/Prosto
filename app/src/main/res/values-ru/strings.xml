@@ -150,6 +150,10 @@
     <string name="open_in_app_excluded_sites_remove">Снова предлагать приложение для %1$s</string>
     <string name="open_in_app_excluded_sites_close">Закрыть</string>
     <string name="menu_disable_blocking">Отключить блокировку</string>
+    <string name="menu_disable_javascript">Отключить JavaScript</string>
+    <string name="menu_enable_javascript">Включить JavaScript</string>
+    <string name="menu_desktop_user_agent">User-Agent компьютера</string>
+    <string name="menu_mobile_user_agent">User-Agent телефона</string>
     <string name="menu_enable_blocking">Включить блокировку</string>
     <string name="menu_add_to_favorites">В избранное</string>
     <string name="menu_remove_from_favorites">Убрать из избранного</string>

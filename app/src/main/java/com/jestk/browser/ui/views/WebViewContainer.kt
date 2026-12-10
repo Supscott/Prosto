@@ -224,7 +224,7 @@ fun WebViewContainer(
 
                     val initialWorkspaceId = currentTab?.workspaceId ?: currentUiState.activeWorkspaceId
                     val initialProfileName = profileNameFor(currentTab, currentUiState.workspaces, initialWorkspaceId)
-                    val initialWebPrefs = webPrefsFor(currentUiState.workspaces, initialWorkspaceId)
+                    val initialWebPrefs = webPrefsFor(currentTab, currentUiState.workspaces, initialWorkspaceId)
                     val initialWebView = webViewPool.getOrCreateWebView(tabId, act, initialProfileName, initialWebPrefs)
                     (initialWebView.parent as? ViewGroup)?.removeView(initialWebView)
                     configureWebView(initialWebView, tabId, act)
@@ -278,7 +278,7 @@ fun WebViewContainer(
                     val updateTab = uiState.tabs.find { it.id == tabId }
                     val targetWorkspaceId = updateTab?.workspaceId ?: uiState.activeWorkspaceId
                     val targetProfileName = profileNameFor(updateTab, uiState.workspaces, targetWorkspaceId)
-                    val targetWebPrefs = webPrefsFor(uiState.workspaces, targetWorkspaceId)
+                    val targetWebPrefs = webPrefsFor(updateTab, uiState.workspaces, targetWorkspaceId)
                     val targetWebView = webViewPool.getOrCreateWebView(tabId, act, targetProfileName, targetWebPrefs)
 
                     // Hidden tabs are paused like DuckDuckGo's onTabHidden(); the shown tab resumes.
