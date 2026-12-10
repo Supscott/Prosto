@@ -53,4 +53,16 @@ class TabDisplayInfoTest {
         assertThat(info.domain).isEmpty()
         assertThat(info.isCertificateError).isFalse()
     }
+
+    @Test
+    fun aPillThatIsNotActiveKeepsItsOwnTitleAndDomain() {
+        val newTab = state.copy(activeTabId = "b", currentUrl = "https://example.com/", pageTitle = "Example Domain")
+
+        val own = resolve(newTab, isActive = false)
+        val active = resolve(newTab, isActive = true)
+
+        assertThat(own.domain).isEqualTo("wrong.host.badssl.com")
+        assertThat(active.domain).isEqualTo("example.com")
+        assertThat(active.title).isEqualTo("Example Domain")
+    }
 }

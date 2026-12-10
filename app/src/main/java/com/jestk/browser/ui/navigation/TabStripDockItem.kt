@@ -172,7 +172,7 @@ internal fun LazyItemScope.TabStripDockItem(
                 contentAlignment = Alignment.Center,
             ) {
                 if (isPill) {
-                    val displayInfo = resolveTabDisplayInfo(tab = tab, isActive = true, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
+                    val displayInfo = resolveTabDisplayInfo(tab = tab, isActive = tab.id == uiState.activeTabId, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
 
                     ActiveTabPill(
                         title = displayInfo.title,
