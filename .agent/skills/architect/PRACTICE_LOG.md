@@ -7,6 +7,10 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-10 (Todo sweep, 47 issues) — 30 agent findings from code review clustered on four files over the
+  cap (WebViewPool, ExternalAppResolver, HoriDownloadManager, JestkWebViewClient); fixes there would fail the
+  ratchet → 4 split tickets first, fixes blocked by them; 14 findings merged as Duplicate into 7 tickets by
+  file → step 4 rule. A parallel PRO-442 session was found only through `ListAgents` (status In Progress, no log).
 - 2026-12-10 (answers) — Fast lane merged on a piped verify: exit 0 was `tail`'s; verify.sh had stopped before
   the unit tests (Node 24), 4 tests were red on main for some minutes → step 4: unpiped, require the pass line.
   A parallel design session (PRO-442) set an order for new dock tickets; read inbox notes numbered mid-run.
