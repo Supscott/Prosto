@@ -44,15 +44,15 @@ class DomainGroupSuggestionPillPreviewTest {
                 ) {
                     Text("Light", fontSize = 12.sp, color = Color.Black)
                     JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                        DomainGroupSuggestionPill(suggestion, isDark = false, accent = null, onCreate = {}, onDismiss = {})
+                        DomainGroupSuggestionPill(suggestion, onCreate = {}, onDismiss = {})
                     }
                     Text("Light, long domain", fontSize = 12.sp, color = Color.Black)
                     JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                        DomainGroupSuggestionPill(longSuggestion, isDark = false, accent = null, onCreate = {}, onDismiss = {})
+                        DomainGroupSuggestionPill(longSuggestion, onCreate = {}, onDismiss = {})
                     }
                     Text("Dark", fontSize = 12.sp, color = Color.Black)
                     JestkBrowserTheme(themeMode = ThemeMode.DARK) {
-                        DomainGroupSuggestionPill(suggestion, isDark = true, accent = null, onCreate = {}, onDismiss = {})
+                        DomainGroupSuggestionPill(suggestion, onCreate = {}, onDismiss = {})
                     }
                 }
             },

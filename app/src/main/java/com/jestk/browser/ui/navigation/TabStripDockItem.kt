@@ -111,7 +111,6 @@ internal fun LazyItemScope.TabStripDockItem(
                     folder = folder,
                     expanded = contextMenuFolderId == folder.id,
                     onDismissRequest = { contextMenuFolderId = null },
-                    isDark = isDark,
                     onNewTabInFolder = {
                         onEvent(BrowserUiEvent.CreateTabInFolder(folder.id))
                     },

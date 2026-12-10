@@ -45,7 +45,6 @@ class TabContextMenuSiteActionsTest {
                 TabContextMenu(
                     expanded = true,
                     onDismissRequest = { dismissed = true },
-                    isDark = false,
                     onCloseTab = {},
                     onCopyUrl = {},
                     isFavorite = actions.isFavorite,

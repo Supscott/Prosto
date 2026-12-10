@@ -3,12 +3,7 @@ package com.jestk.browser.ui.navigation
 import com.jestk.browser.ui.components.DockCardBottom
 import com.jestk.browser.ui.components.dockPopupGapPx
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -42,31 +37,5 @@ internal class TabContextMenuPositionProvider(
         val y = (targetBottomY - popupContentSize.height).coerceAtLeast(marginPx)
 
         return IntOffset(x, y)
-    }
-}
-
-/**
- * Clipping shape that allows shadow to spread outwards on top, left, and right,
- * but clips at the bottom boundary (size.height + dockGapPx) so the modal's downward
- * elevation shadow does not overlay onto the dock surface, keeping the shadow
- * visually underneath the dock capsule.
- */
-internal class DockShadowUnderClipShape(
-    val dockGapPx: Float,
-    val overflowPx: Float,
-) : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        val rect =
-            Rect(
-                left = -overflowPx,
-                top = -overflowPx,
-                right = size.width + overflowPx,
-                bottom = size.height + dockGapPx,
-            )
-        return Outline.Rectangle(rect)
     }
 }

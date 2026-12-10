@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.app
 
+import com.jestk.browser.ui.components.PillAction
+import com.jestk.browser.ui.components.NoticePill
 import com.jestk.browser.ui.components.DockNoticeBottom
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -11,10 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,13 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,12 +41,6 @@ import com.jestk.browser.ui.overlays.BlockedAdNavigationBanner
 import com.jestk.browser.ui.overlays.ExternalAppNotificationPill
 import com.jestk.browser.ui.overlays.PopupBlockedPill
 import com.jestk.browser.ui.overlays.UpdateNotificationCard
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.viewmodel.AllowPopupsForSite
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -62,8 +53,6 @@ import com.jestk.browser.util.DownloadFileOpener
 internal fun BoxScope.AppNotificationPills(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
-    isDark: Boolean,
-    activeWorkspaceColor: Color?,
     isBottomBarVisible: Boolean,
 ) {
     val context = LocalContext.current
@@ -73,12 +62,10 @@ internal fun BoxScope.AppNotificationPills(
         label = "SnackbarBaseBottomOffset",
     )
 
-    DomainGroupSuggestionHost(uiState, onEvent, isDark, activeWorkspaceColor, isBottomBarVisible, snackbarBaseBottomOffset)
+    DomainGroupSuggestionHost(uiState, onEvent, isBottomBarVisible, snackbarBaseBottomOffset)
     LastTabPillHost(
         uiState = uiState,
         onEvent = onEvent,
-        isDark = isDark,
-        activeWorkspaceColor = activeWorkspaceColor,
         isBottomBarVisible = isBottomBarVisible,
         bottomOffset = snackbarBaseBottomOffset +
             (if (uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null) 56.dp else 0.dp) +
@@ -112,41 +99,21 @@ internal fun BoxScope.AppNotificationPills(
             onDismiss = { onEvent(BrowserUiEvent.DismissUndoTabCloseSnackbar) },
         )
 
-        Surface(
-            shape = ProstoShapes.Pill,
-            color = if (isDark) DarkSurface else Color.White,
-            border = ProstoBorders.floatingBorder(isDark, workspaceColor = activeWorkspaceColor),
-            shadowElevation = 8.dp,
+        NoticePill(
             modifier =
                 Modifier
                     .wrapContentSize()
                     .swipeToDismissPill(tab?.id, onDismiss = { onEvent(BrowserUiEvent.DismissUndoTabCloseSnackbar) }),
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                val closedMessage = "$closedText: $tabTitle"
-                Text(
-                    text = closedMessage,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = if (isDark) DarkOnSurface else ProstoDarkText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                val undoAccent = activeWorkspaceColor ?: ProstoBrandPrimary
-                Text(
-                    text = undoText,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, color = undoAccent),
-                    modifier =
-                        Modifier
-                            .clickable {
-                                onEvent(BrowserUiEvent.UndoCloseTab)
-                            }.padding(horizontal = 4.dp, vertical = 2.dp),
-                )
-            }
+            val closedMessage = "$closedText: $tabTitle"
+            Text(
+                text = closedMessage,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            PillAction(undoText) { onEvent(BrowserUiEvent.UndoCloseTab) }
         }
     }
 
@@ -184,65 +151,44 @@ internal fun BoxScope.AppNotificationPills(
             onDismiss = { onEvent(BrowserUiEvent.DismissDownloadSnackbar) },
         )
 
-        val downloadAccent = activeWorkspaceColor ?: ProstoBrandPrimary
-        Surface(
-            shape = ProstoShapes.Pill,
-            color = if (isDark) DarkSurface else Color.White,
-            border = ProstoBorders.floatingBorder(isDark, workspaceColor = activeWorkspaceColor),
-            shadowElevation = 8.dp,
+        NoticePill(
             modifier =
                 Modifier
                     .wrapContentSize()
                     .swipeToDismissPill(download?.id, onDismiss = { onEvent(BrowserUiEvent.DismissDownloadSnackbar) }),
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Download,
-                    contentDescription = null,
-                    tint = downloadAccent,
-                    modifier = Modifier.size(18.dp),
-                )
-                val isCompleted = download?.status == com.jestk.browser.domain.model.DownloadStatus.COMPLETED
-                Text(
-                    text = if (isCompleted) {
-                        stringResource(R.string.download_completed_notification, fileName)
-                    } else {
-                        stringResource(R.string.download_in_progress_notification, fileName)
-                    },
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = if (isDark) DarkOnSurface else ProstoDarkText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Text(
-                    text = if (isCompleted) {
-                        stringResource(R.string.download_action_open)
-                    } else {
-                        stringResource(R.string.download_action_details)
-                    },
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, color = downloadAccent),
-                    modifier =
-                        Modifier
-                            .clickable {
-                                if (isCompleted) {
-                                    download?.let { DownloadFileOpener.openDownloadedFile(context, it) }
-                                } else {
-                                    onEvent(BrowserUiEvent.OpenDownloads)
-                                }
-                                onEvent(BrowserUiEvent.DismissDownloadSnackbar)
-                            }.padding(horizontal = 4.dp, vertical = 2.dp),
-                )
+            Icon(
+                imageVector = Icons.Default.Download,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            val isCompleted = download?.status == com.jestk.browser.domain.model.DownloadStatus.COMPLETED
+            Text(
+                text = if (isCompleted) {
+                    stringResource(R.string.download_completed_notification, fileName)
+                } else {
+                    stringResource(R.string.download_in_progress_notification, fileName)
+                },
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            val action = if (isCompleted) R.string.download_action_open else R.string.download_action_details
+            PillAction(stringResource(action)) {
+                if (isCompleted) {
+                    download?.let { DownloadFileOpener.openDownloadedFile(context, it) }
+                } else {
+                    onEvent(BrowserUiEvent.OpenDownloads)
+                }
+                onEvent(BrowserUiEvent.DismissDownloadSnackbar)
             }
         }
     }
 
-    DownloadFailedPill(uiState, onEvent, isDark, activeWorkspaceColor, snackbarBaseBottomOffset)
-    FavoriteNoticePillHost(uiState, onEvent, isDark, activeWorkspaceColor, snackbarBaseBottomOffset)
+    DownloadFailedPill(uiState, onEvent, snackbarBaseBottomOffset)
+    FavoriteNoticePillHost(uiState, onEvent, snackbarBaseBottomOffset)
 
     // External App Floating Notification Pill
     AnimatedVisibility(
@@ -282,7 +228,7 @@ internal fun BoxScope.AppNotificationPills(
         }
     }
 
-    OpenInAppExclusionPillHost(uiState, onEvent, isDark, activeWorkspaceColor, snackbarBaseBottomOffset)
+    OpenInAppExclusionPillHost(uiState, onEvent, snackbarBaseBottomOffset)
 
     // Update Floating Notification Banner
     AnimatedVisibility(
@@ -306,7 +252,6 @@ internal fun BoxScope.AppNotificationPills(
             onRedirect = { onEvent(BrowserUiEvent.RedirectToUpdate) },
             onDismiss = { onEvent(BrowserUiEvent.DismissUpdate) },
             onSkip = { onEvent(BrowserUiEvent.SkipUpdate) },
-            isDark = isDark,
         )
     }
 
@@ -329,9 +274,7 @@ internal fun BoxScope.AppNotificationPills(
     ) {
         if (popupBlocked != null) {
             PopupBlockedPill(
-                isDark = isDark,
                 promptKey = popupBlocked,
-                accent = activeWorkspaceColor,
                 onAllow = { onEvent(AllowPopupsForSite) },
                 onDismiss = { onEvent(DismissPopupBlocked) },
             )
@@ -367,7 +310,6 @@ internal fun BoxScope.AppNotificationPills(
     ) {
         if (blockedNav != null) {
             BlockedAdNavigationBanner(
-                isDark = isDark,
                 url = blockedNav.url,
                 onDismiss = { onEvent(BrowserUiEvent.DismissBlockedAdNavigation) },
                 onConfirm = { onEvent(BrowserUiEvent.AllowBlockedAdNavigation) },

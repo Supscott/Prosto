@@ -63,7 +63,7 @@ class ClearHistoryConfirmPromptTest {
                             onInsertQuery = {},
                             onClearHistory = { onEvent(RequestClearHistory) },
                         )
-                        DockPromptHost(state, onEvent, isDark = false)
+                        DockPromptHost(state, onEvent)
                     }
                 }
             }

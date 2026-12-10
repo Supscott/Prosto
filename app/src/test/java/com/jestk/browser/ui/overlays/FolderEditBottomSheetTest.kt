@@ -34,7 +34,6 @@ class FolderEditBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = false,
                     initialTitle = "",
                     initialColor = TabFolder.PALETTE.first(),
@@ -69,7 +68,6 @@ class FolderEditBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = false,
                     initialTitle = "",
                     initialColor = TabFolder.PALETTE.first(),
@@ -108,7 +106,6 @@ class FolderEditBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = true,
                     initialTitle = "12345678901234567890",
                     initialColor = TabFolder.PALETTE.first(),
@@ -132,7 +129,6 @@ class FolderEditBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = false,
                     initialTitle = "",
                     initialColor = TabFolder.PALETTE.first(),
@@ -161,7 +157,6 @@ class FolderEditBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = false,
                     initialTitle = "",
                     initialColor = TabFolder.PALETTE[3],
@@ -190,7 +185,6 @@ class FolderEditBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = false,
                     initialTitle = "OldTitle",
                     initialColor = TabFolder.PALETTE.first(),

@@ -59,7 +59,6 @@ class TabContextMenuPreviewTest {
                 ) {
                     TabContextMenuCard(
                         onDismissRequest = {},
-                        isDark = dark,
                         onCloseTab = {},
                         onCopyUrl = {},
                         isFavorite = inFolder,

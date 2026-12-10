@@ -37,7 +37,7 @@ internal fun hasDockPrompt(uiState: BrowserUiState): Boolean =
  * while a prompt is shown).
  */
 @Composable
-internal fun DockPromptHost(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit, isDark: Boolean) {
+internal fun DockPromptHost(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit) {
     val context = LocalContext.current
     val insecure = uiState.insecureHttpPrompt
     val blockingHost = uiState.siteBlockingPromptHost
@@ -45,7 +45,6 @@ internal fun DockPromptHost(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -
     when {
         // Forms come first so a prompt arriving meanwhile does not tear down what the user typed.
         uiState.showAddFavoritePrompt -> AddFavoritePrompt(
-            isDark = isDark,
             onDismiss = { onEvent(BrowserUiEvent.DismissAddFavoritePrompt) },
             onConfirm = { title, url ->
                 onEvent(BrowserUiEvent.AddFavorite(title, url))
@@ -53,7 +52,6 @@ internal fun DockPromptHost(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -
             },
         )
         uiState.showAddEditSearchEnginePrompt -> AddEditSearchEnginePrompt(
-            isDark = isDark,
             existingEngines = uiState.searchEngines,
             engineToEdit = uiState.editingSearchEngine,
             onDismiss = { onEvent(BrowserUiEvent.DismissAddSearchEnginePrompt) },
@@ -62,29 +60,25 @@ internal fun DockPromptHost(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -
             },
         )
         uiState.showClearHistoryPrompt -> ClearHistoryConfirmPrompt(
-            isDark = isDark,
             onDismiss = { onEvent(DismissClearHistoryPrompt) },
             onConfirm = { onEvent(BrowserUiEvent.ClearAllHistory) },
         )
         // Ahead of every other confirmation: the page waits on this answer, so it must never sit hidden.
-        uiState.sitePermissionPrompt != null -> SitePermissionHost(uiState, isDark, onEvent)
+        uiState.sitePermissionPrompt != null -> SitePermissionHost(uiState, onEvent)
         insecure != null -> InsecureHttpWarningPrompt(
-            isDark = isDark,
             url = insecure.url,
             onDismiss = { onEvent(BrowserUiEvent.DismissInsecureHttpWarning) },
             onConfirm = { onEvent(BrowserUiEvent.ConfirmInsecureHttpNavigation) },
         )
         blockingHost != null -> DisableBlockingPrompt(
-            isDark = isDark,
             host = blockingHost,
             onDismiss = { onEvent(DismissDisableBlockingPrompt) },
             onConfirm = { allWorkspaces -> onEvent(ConfirmDisableBlocking(allWorkspaces)) },
         )
-        uiState.duplicateDownloadPrompt != null -> DuplicateDownloadHost(uiState, isDark, onEvent)
-        uiState.downloadConfirmPrompt != null -> DownloadConfirmHost(uiState, isDark, onEvent)
+        uiState.duplicateDownloadPrompt != null -> DuplicateDownloadHost(uiState, onEvent)
+        uiState.downloadConfirmPrompt != null -> DownloadConfirmHost(uiState, onEvent)
         // Cancel and Close tab dismiss transiently so a later tap is offered again.
         external != null -> ExternalAppConfirmPrompt(
-            isDark = isDark,
             onOpen = {
                 onEvent(BrowserUiEvent.OpenExternalApp(external))
                 context.launchExternalApp(external)

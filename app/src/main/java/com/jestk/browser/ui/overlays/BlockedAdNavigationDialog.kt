@@ -1,19 +1,19 @@
 package com.jestk.browser.ui.overlays
 
+import com.jestk.browser.ui.components.FloatingMenuElevation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,13 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.app.rememberPillTimeoutMillis
 import com.jestk.browser.ui.components.swipeToDismissPill
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.util.UrlSecurityUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -53,7 +45,7 @@ import kotlinx.coroutines.flow.first
  * when an unwanted ad redirect is intercepted.
  *
  * Requirements:
- * - 100% solid, opaque background (zero blur, zero transparency).
+ * - Flat tonal capsule, opaque (zero blur, zero transparency).
  * - Floats above the dock with a spring overshoot bump on enter.
  * - Auto-dismisses after 5 seconds.
  * - Horizontal swipe-to-dismiss gesture.
@@ -61,7 +53,6 @@ import kotlinx.coroutines.flow.first
  */
 @Composable
 fun BlockedAdNavigationBanner(
-    isDark: Boolean,
     url: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
@@ -87,39 +78,37 @@ fun BlockedAdNavigationBanner(
         currentOnDismiss()
     }
 
-    val bannerBg = if (isDark) DarkSurface else Color.White
-    val textColor = if (isDark) DarkOnSurface else ProstoDarkText
-    val mutedColor = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
+    val colors = MaterialTheme.colorScheme
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 56.dp)
             .swipeToDismissPill(url, onDismiss = { currentOnDismiss() }, onInteraction = { isDragging = it }),
-        shape = RoundedCornerShape(16.dp),
-        color = bannerBg,
-        border = ProstoBorders.floatingBorder(isDark),
-        shadowElevation = 8.dp,
+        shape = CircleShape,
+        color = colors.surfaceContainerHigh,
+        shadowElevation = FloatingMenuElevation,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start,
         ) {
             Icon(
                 imageVector = Icons.Default.Shield,
                 contentDescription = null,
-                tint = ProstoBrandPrimary,
+                tint = colors.primary,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = host,
-                color = textColor,
+                color = colors.onSurface,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                maxLines = 1,
+                // Two lines, so the host stays readable at a large font.
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
@@ -131,7 +120,7 @@ fun BlockedAdNavigationBanner(
             ) {
                 Text(
                     text = stringResource(R.string.blocked_ad_navigation_proceed),
-                    color = mutedColor,
+                    color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                 )
             }
@@ -139,11 +128,7 @@ fun BlockedAdNavigationBanner(
             // "Stay" (right, accent background)
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = ProstoBrandPrimary,
-                    contentColor = Color.White,
-                ),
-                shape = RoundedCornerShape(10.dp),
+                shape = CircleShape,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 elevation = null,
             ) {

@@ -39,7 +39,7 @@ class PillAccessibilityTest {
     fun favoriteAddedPillIsALiveRegionWithItsText() {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                FavoriteNoticePill(added = true, isDark = false, accent = null, swipeKey = 1, onDismiss = {})
+                FavoriteNoticePill(added = true, swipeKey = 1, onDismiss = {})
             }
         }
 
@@ -50,7 +50,7 @@ class PillAccessibilityTest {
     fun favoriteRemovedPillIsALiveRegionWithItsText() {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                FavoriteNoticePill(added = false, isDark = false, accent = null, swipeKey = 1, onDismiss = {})
+                FavoriteNoticePill(added = false, swipeKey = 1, onDismiss = {})
             }
         }
 
@@ -61,7 +61,7 @@ class PillAccessibilityTest {
     fun pillWithAButtonAnnouncesTheMessageAndKeepsTheButtonReachable() {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                PopupBlockedPill(isDark = false, promptKey = 1, accent = null, onAllow = {}, onDismiss = {})
+                PopupBlockedPill(promptKey = 1, onAllow = {}, onDismiss = {})
             }
         }
 

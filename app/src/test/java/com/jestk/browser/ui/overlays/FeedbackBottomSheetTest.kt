@@ -48,7 +48,6 @@ class FeedbackBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackBottomSheet(
-                    isDark = false,
                     onDismiss = {},
                     onFeedbackSubmitted = {},
                 )
@@ -74,7 +73,6 @@ class FeedbackBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackBottomSheet(
-                    isDark = false,
                     onDismiss = {},
                     onFeedbackSubmitted = {},
                 )
@@ -93,7 +91,6 @@ class FeedbackBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackBottomSheet(
-                    isDark = false,
                     onDismiss = { dismissed = true },
                     onFeedbackSubmitted = {},
                 )
@@ -113,7 +110,6 @@ class FeedbackBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackBottomSheet(
-                    isDark = false,
                     onDismiss = {},
                     onFeedbackSubmitted = {},
                 )
@@ -136,7 +132,6 @@ class FeedbackBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackBottomSheet(
-                    isDark = false,
                     onDismiss = {},
                     onFeedbackSubmitted = { feedbackSubmitted = true },
                 )
@@ -163,7 +158,6 @@ class FeedbackBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackBottomSheet(
-                    isDark = false,
                     onDismiss = {},
                     onFeedbackSubmitted = { feedbackSubmitted = true },
                 )
@@ -190,7 +184,6 @@ class FeedbackBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackBottomSheet(
-                    isDark = false,
                     onDismiss = {},
                     onFeedbackSubmitted = { feedbackSubmitted = true },
                 )
@@ -218,7 +211,6 @@ class FeedbackBottomSheetTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.DARK) {
                 FeedbackBottomSheet(
-                    isDark = true,
                     onDismiss = {},
                     onFeedbackSubmitted = { feedbackSubmitted = true },
                 )

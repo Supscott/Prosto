@@ -16,9 +16,11 @@ import androidx.compose.material.icons.automirrored.filled.ShortText
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,13 +44,6 @@ import com.jestk.browser.ui.components.DockPromptAction
 import com.jestk.browser.ui.components.DockPromptCard
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.components.SiteLetterTile
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoPaleBlue
 
 /**
  * Form for adding or editing a custom search provider, shown on the shared [DockPromptCard] (it rides
@@ -57,7 +52,6 @@ import com.jestk.browser.ui.theme.ProstoPaleBlue
  */
 @Composable
 fun AddEditSearchEnginePrompt(
-    isDark: Boolean,
     existingEngines: List<SearchEngine>,
     engineToEdit: SearchEngine? = null,
     onDismiss: () -> Unit,
@@ -95,7 +89,7 @@ fun AddEditSearchEnginePrompt(
         title = stringResource(
             if (engineToEdit != null) R.string.search_engine_dialog_edit_title else R.string.search_engine_dialog_add_title,
         ),
-        isDark = isDark,
+        icon = Icons.Default.Search,
         onDismiss = onDismiss,
         modifier = modifier,
         actions = listOf(
@@ -111,7 +105,6 @@ fun AddEditSearchEnginePrompt(
             PromptTextField(
                 value = title,
                 onValueChange = { title = it },
-                isDark = isDark,
                 label = stringResource(R.string.search_engine_title_label),
                 placeholder = stringResource(R.string.search_engine_title_hint),
                 leadingIcon = {
@@ -123,7 +116,7 @@ fun AddEditSearchEnginePrompt(
                             placeholder = { SiteLetterTile(site = trimmedUrl, size = 22.dp, shape = CircleShape) },
                         )
                     } else {
-                        Icon(Icons.Default.Title, null, tint = ProstoMutedSlate, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Title, null, modifier = Modifier.size(20.dp))
                     }
                 },
                 trailingIcon = { if (title.isNotEmpty()) ClearButton { title = "" } },
@@ -134,11 +127,10 @@ fun AddEditSearchEnginePrompt(
             PromptTextField(
                 value = shortcut,
                 onValueChange = { shortcut = it.filter { char -> !char.isWhitespace() } },
-                isDark = isDark,
                 label = stringResource(R.string.search_engine_shortcut_label),
                 placeholder = stringResource(R.string.search_engine_shortcut_hint),
                 leadingIcon = {
-                    Icon(Icons.AutoMirrored.Filled.ShortText, null, tint = ProstoMutedSlate, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.ShortText, null, modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = { if (shortcut.isNotEmpty()) ClearButton { shortcut = "" } },
                 errorText = if (isShortcutDuplicate) stringResource(R.string.search_engine_shortcut_in_use, trimmedShortcut) else null,
@@ -149,11 +141,10 @@ fun AddEditSearchEnginePrompt(
             PromptTextField(
                 value = urlTemplate,
                 onValueChange = { urlTemplate = it },
-                isDark = isDark,
                 label = stringResource(R.string.search_engine_url_template_label),
                 placeholder = stringResource(R.string.search_engine_url_template_hint),
                 leadingIcon = {
-                    Icon(Icons.Default.Link, null, tint = ProstoMutedSlate, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Link, null, modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = {
                     if (urlTemplate.length > 8) {
@@ -163,7 +154,6 @@ fun AddEditSearchEnginePrompt(
                             Icon(
                                 imageVector = Icons.Default.ContentPaste,
                                 contentDescription = stringResource(R.string.paste_action),
-                                tint = ProstoBrandPrimary,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -175,7 +165,7 @@ fun AddEditSearchEnginePrompt(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(12.dp))
-            TemplateHint(isDark)
+            TemplateHint()
         },
     )
 }
@@ -191,11 +181,11 @@ internal fun isUrlTemplatePlaceholderMissing(trimmedUrl: String): Boolean =
     trimmedUrl.isNotBlank() && trimmedUrl != URL_TEMPLATE_PREFILL && !trimmedUrl.contains("%s")
 
 @Composable
-private fun TemplateHint(isDark: Boolean) {
-    val textColor = if (isDark) DarkOnSurface else ProstoDarkText
+private fun TemplateHint() {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (isDark) DarkSurfaceVariant.copy(alpha = 0.5f) else ProstoPaleBlue.copy(alpha = 0.5f),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -206,13 +196,13 @@ private fun TemplateHint(isDark: Boolean) {
             Icon(
                 imageVector = Icons.Default.Info,
                 contentDescription = null,
-                tint = ProstoBrandPrimary,
+                tint = colors.primary,
                 modifier = Modifier.size(18.dp).padding(top = 2.dp),
             )
             Text(
                 text = stringResource(R.string.search_engine_template_hint),
-                style = LocalProstoTypography.current.bodySm,
-                color = textColor.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
             )
         }
     }

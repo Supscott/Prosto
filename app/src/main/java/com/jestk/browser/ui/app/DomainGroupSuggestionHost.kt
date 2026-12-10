@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.DomainGroupSuggestion
@@ -73,8 +72,6 @@ internal fun BrowserUiState.shouldShowDomainGroupChip(isBottomBarVisible: Boolea
 internal fun BoxScope.DomainGroupSuggestionHost(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
-    isDark: Boolean,
-    activeWorkspaceColor: Color?,
     isBottomBarVisible: Boolean,
     bottomOffset: Dp,
 ) {
@@ -97,8 +94,6 @@ internal fun BoxScope.DomainGroupSuggestionHost(
         (suggestion ?: lastSuggestion)?.let { shown ->
             DomainGroupSuggestionPill(
                 suggestion = shown,
-                isDark = isDark,
-                accent = activeWorkspaceColor,
                 onCreate = { onEvent(CreateDomainGroup(shown.domain)) },
                 onDismiss = { onEvent(DismissDomainGroup(shown.domain, shown.tabIds.size)) },
             )

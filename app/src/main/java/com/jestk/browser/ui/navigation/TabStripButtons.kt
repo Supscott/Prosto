@@ -193,7 +193,6 @@ fun InactiveTabButton(
             TabContextMenu(
                 expanded = menuExpanded,
                 onDismissRequest = onMenuDismiss,
-                isDark = isDark,
                 onCloseTab = onClose,
                 onCopyUrl = {
                     copyUrlToClipboard(context, tab.url)

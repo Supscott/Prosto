@@ -6,28 +6,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoDestructive
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-
-private val FieldErrorColor = ProstoDestructive
 
 /** Returns a callback that reads the clipboard text and passes the trimmed, non-blank text to [onText]. */
 @Composable
@@ -45,15 +35,11 @@ internal fun rememberPasteFromClipboard(onText: (String) -> Unit): () -> Unit {
     }
 }
 
-/**
- * Single-line field used by the forms on the dock prompt card. Label, placeholder and text colours
- * are set explicitly so they stay readable on the dark card surface.
- */
+/** Single-line tonal field of the forms on the dock prompt card and the bottom sheets. */
 @Composable
 internal fun PromptTextField(
     value: String,
     onValueChange: (String) -> Unit,
-    isDark: Boolean,
     placeholder: String,
     modifier: Modifier = Modifier,
     label: String? = null,
@@ -63,44 +49,39 @@ internal fun PromptTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
-    val typography = LocalProstoTypography.current
-    val inputBg = if (isDark) DarkSurfaceVariant else ProstoCanvasFloor
-    val textColor = if (isDark) DarkOnSurface else ProstoDarkText
-    val hintColor = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
-    val borderColor = if (isDark) Color(0xFF475569) else Color(0xFFE2E8F0)
+    val colors = MaterialTheme.colorScheme
+    val container = colors.surfaceContainerHigh
     Column(modifier = Modifier.fillMaxWidth()) {
-    if (label != null) {
-        Text(
-            text = label,
-            style = typography.bodySm,
-            color = hintColor,
-            modifier = Modifier.padding(start = 4.dp, bottom = 5.dp),
+        if (label != null) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 5.dp),
+            )
+        }
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            placeholder = { Text(text = placeholder, style = MaterialTheme.typography.bodyMedium) },
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            isError = errorText != null,
+            supportingText = errorText?.let { { Text(text = it, style = MaterialTheme.typography.labelSmall) } },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = container,
+                unfocusedContainerColor = container,
+                errorContainerColor = container,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                errorIndicatorColor = Color.Transparent,
+            ),
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            modifier = modifier,
         )
-    }
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        textStyle = typography.bodyMd,
-        placeholder = { Text(text = placeholder, style = typography.bodyMd, color = hintColor) },
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        isError = errorText != null,
-        supportingText = errorText?.let { { Text(text = it, color = FieldErrorColor, style = typography.labelSm) } },
-        singleLine = true,
-        shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = inputBg,
-            unfocusedContainerColor = inputBg,
-            focusedBorderColor = ProstoBrandPrimary,
-            unfocusedBorderColor = borderColor,
-            focusedTextColor = textColor,
-            unfocusedTextColor = textColor,
-            focusedPlaceholderColor = hintColor,
-            unfocusedPlaceholderColor = hintColor,
-        ),
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        modifier = modifier,
-    )
     }
 }

@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -17,15 +19,14 @@ import com.jestk.browser.util.DownloadFileOpener
 @Composable
 internal fun DuplicateDownloadPrompt(
     fileName: String,
-    isDark: Boolean,
     onOpen: () -> Unit,
     onDownloadAgain: () -> Unit,
     onCancel: () -> Unit,
 ) {
     DockPromptCard(
         title = stringResource(R.string.duplicate_download_title),
-        content = { DownloadPromptFileInfo(fileName, isDark) },
-        isDark = isDark,
+        icon = Icons.Default.Download,
+        content = { DownloadPromptFileInfo(fileName) },
         onDismiss = onCancel,
         actions = listOf(
             DockPromptAction(stringResource(R.string.download_action_open), onOpen, primary = true),
@@ -37,12 +38,11 @@ internal fun DuplicateDownloadPrompt(
 
 /** Shows [DuplicateDownloadPrompt] while the state holds a prompt; Open launches the existing file. */
 @Composable
-internal fun DuplicateDownloadHost(uiState: BrowserUiState, isDark: Boolean, onEvent: (BrowserUiEvent) -> Unit) {
+internal fun DuplicateDownloadHost(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit) {
     val existing: DownloadItem = uiState.duplicateDownloadPrompt ?: return
     val context = LocalContext.current
     DuplicateDownloadPrompt(
         fileName = existing.fileName,
-        isDark = isDark,
         onOpen = {
             DownloadFileOpener.openDownloadedFile(context, existing)
             onEvent(DismissDuplicateDownload)

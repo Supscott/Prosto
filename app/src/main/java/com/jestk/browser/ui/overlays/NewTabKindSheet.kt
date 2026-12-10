@@ -1,22 +1,19 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.material3.MaterialTheme
+import com.jestk.browser.ui.components.GroupedMenu
 import com.jestk.browser.ui.components.dockPopupGapPx
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,10 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -43,13 +36,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.webkit.WebViewFeature
 import com.jestk.browser.R
-import com.jestk.browser.ui.navigation.DockShadowUnderClipShape
 import com.jestk.browser.ui.navigation.PopupMenuItem
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCardSurface
-import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.OpenIncognitoTab
 
@@ -66,7 +53,6 @@ internal var isIncognitoSupported: () -> Boolean = {
  */
 @Composable
 fun NewTabKindHost(
-    isDark: Boolean,
     onEvent: (BrowserUiEvent) -> Unit,
     onChosen: () -> Unit = {},
     aboveDock: Boolean = true,
@@ -80,7 +66,6 @@ fun NewTabKindHost(
         content(if (supported) ({ showMenu = true }) else null)
         if (showMenu) {
             NewTabKindMenu(
-                isDark = isDark,
                 aboveDock = aboveDock,
                 onIncognito = {
                     showMenu = false
@@ -110,28 +95,25 @@ fun GridNewTabButton(
             modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(ProstoBrandPrimary)
+                .background(MaterialTheme.colorScheme.primary)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Default.Add,
             contentDescription = stringResource(R.string.action_new_tab),
-            tint = Color.White,
+            tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(22.dp),
         )
     }
 }
 
 /**
- * The new-tab choice as a floating card like the dock's Menu popup ([PopupMenuItem] rows on a
- * Card surface). [aboveDock]: the card sits above the dock's "+" and its shadow is clipped
- * [DOCK_GAP] below the card, so it falls under the dock (as in TabContextMenu); otherwise (the
- * tab grid header) it opens below the button with its full shadow.
+ * The new-tab choice as a floating menu like the dock's Menu popup. [aboveDock]: the menu sits above
+ * the dock's "+"; otherwise (the tab grid header) it opens below the button.
  */
 @Composable
 fun NewTabKindMenu(
-    isDark: Boolean,
     aboveDock: Boolean,
     onIncognito: () -> Unit,
     onRegular: () -> Unit,
@@ -145,76 +127,29 @@ fun NewTabKindMenu(
         popupPositionProvider = positionProvider,
         properties = PopupProperties(focusable = true, dismissOnClickOutside = true, dismissOnBackPress = true),
     ) {
-        val card = @Composable {
-            NewTabKindSheetContent(isDark = isDark, onIncognito = onIncognito, onRegular = onRegular)
-        }
-        if (!aboveDock) {
-            card()
-            return@Popup
-        }
-        val dockGapPx = with(density) { DOCK_GAP.toPx() }
-        val overflowPx = with(density) { SHADOW_OVERFLOW.toPx() }
-        Box(
-            modifier =
-                Modifier
-                    .graphicsLayer {
-                        shape = DockShadowUnderClipShape(dockGapPx, overflowPx)
-                        clip = true
-                    }
-                    .drawWithContent {
-                        clipRect(
-                            left = -overflowPx,
-                            top = -overflowPx,
-                            right = size.width + overflowPx,
-                            bottom = size.height + dockGapPx,
-                        ) {
-                            this@drawWithContent.drawContent()
-                        }
-                    },
-        ) {
-            card()
-        }
+        NewTabKindSheetContent(onIncognito = onIncognito, onRegular = onRegular)
     }
 }
 
-// The same clip as TabContextMenu: the shadow may spread 32dp up and sideways but stops 10dp
-// below the card, at the dock's top edge.
-private val DOCK_GAP = 10.dp
-private val SHADOW_OVERFLOW = 32.dp
-
-/** The menu card, apart from the popup window so previews can render it. */
+/** The menu, apart from the popup window so previews can render it. */
 @Composable
 internal fun NewTabKindSheetContent(
-    isDark: Boolean,
     onIncognito: () -> Unit,
     onRegular: () -> Unit,
 ) {
-    val dividerColor = if (isDark) Color(0xFF334155) else Color(0xFFF1F5F9)
-    Surface(
-        shape = ProstoShapes.Card,
-        color = if (isDark) DarkSurface else ProstoCardSurface,
-        shadowElevation = 12.dp,
-        border = ProstoBorders.floatingBorder(isDark),
-        modifier = Modifier.width(200.dp).testTag("new_tab_kind_sheet"),
-    ) {
-        Column(
-            modifier = Modifier.padding(4.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
+    GroupedMenu(modifier = Modifier.width(200.dp).testTag("new_tab_kind_sheet")) {
+        group {
             PopupMenuItem(
                 icon = Icons.Outlined.VisibilityOff,
                 label = stringResource(R.string.new_tab_incognito),
                 isActive = false,
-                isDark = isDark,
                 onClick = onIncognito,
                 modifier = Modifier.testTag("new_tab_kind_incognito"),
             )
-            HorizontalDivider(color = dividerColor, thickness = 1.dp)
             PopupMenuItem(
                 icon = Icons.Default.Add,
                 label = stringResource(R.string.new_tab_regular),
                 isActive = false,
-                isDark = isDark,
                 onClick = onRegular,
                 modifier = Modifier.testTag("new_tab_kind_regular"),
             )

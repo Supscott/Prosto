@@ -82,7 +82,6 @@ class WorkspaceEditSheetPreviewTest {
             JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 Box(Modifier.fillMaxSize().background(if (isDark) DarkSurfaceVariant else Color.White))
                 WorkspaceEditBottomSheet(
-                    isDark = isDark,
                     workspace = workspace,
                     isLastWorkspace = false,
                     onDismiss = {},

@@ -1,67 +1,43 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import com.jestk.browser.ui.navigation.PopupMenuItem
+import com.jestk.browser.ui.components.GroupedMenu
 import android.content.Context
 import android.net.Uri
 import com.jestk.browser.util.ClipboardHelper
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.ThemeMode
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoAccent
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoPaleBlue
-import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 
 /**
- * Image Context Menu Floating Modal - Prosto Canvas design system.
+ * Image Context Menu Floating Modal.
  * Anchored directly under/near the user's finger touch position on images.
- * Crisp Level 2 solid surface with NO BLUR.
+ * Flat tonal groups, NO BLUR.
  *
  * Actions:
  * 1. "Copy image address" (copies the image URL to the clipboard).
@@ -105,13 +81,7 @@ fun ImageContextMenuContent(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val isDark = LocalIsDarkTheme.current
-
     val imageUrlCopiedMessage = stringResource(R.string.image_url_copied)
-
-    val textColor = if (isDark) DarkOnSurface else ProstoDarkText
-    val headerBg = if (isDark) DarkSurfaceVariant else ProstoCanvasFloor
-    val dividerColor = if (isDark) DarkSurfaceVariant else Color(0xFFF1F5F9)
 
     val displayHost =
         remember(imageUrl) {
@@ -121,191 +91,104 @@ fun ImageContextMenuContent(
             }.getOrDefault(imageUrl)
         }
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-    ) {
-        // Image Header Card (Thumbnail Preview + URL)
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = headerBg,
-            border = ProstoBorders.cardBorder(isDark),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // Image Thumbnail Container
-                Box(
-                    modifier =
-                        Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isDark) DarkSurface else ProstoPaleBlue),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Image,
+    GroupedMenu(modifier = modifier.fillMaxWidth(), elevation = 0.dp) {
+        group {
+            // Thumbnail over a placeholder icon, with the address
+            ContextMenuHeader(title = displayHost, subtitle = imageUrl) {
+                Icon(
+                    imageVector = Icons.Default.Image,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
+                if (imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model =
+                            ImageRequest.Builder(context)
+                                .data(imageUrl)
+                                .crossfade(true)
+                                .build(),
                         contentDescription = null,
-                        tint = ProstoBrandPrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
-
-                    if (imageUrl.isNotBlank()) {
-                        AsyncImage(
-                            model =
-                                ImageRequest.Builder(context)
-                                    .data(imageUrl)
-                                    .crossfade(true)
-                                    .build(),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(10.dp)),
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = displayHost,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = LocalProstoTypography.current.bodyMd.copy(
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = textColor,
-                    )
-                    Text(
-                        text = imageUrl,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = LocalProstoTypography.current.bodySm,
-                        color = ProstoMutedSlate,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
                     )
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        HorizontalDivider(
-            color = dividerColor,
-            thickness = 1.dp,
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Optional: Open image link in new tab if image was inside <a>
-        if (!linkUrl.isNullOrBlank()) {
-            ContextMenuActionRow(
-                icon = Icons.AutoMirrored.Filled.OpenInNew,
-                iconTint = ProstoBrandPrimary,
-                iconBg = if (isDark) DarkSurfaceVariant else ProstoPaleBlue,
-                title = stringResource(R.string.open_in_new_tab),
-                titleColor = textColor,
+        group {
+            // Optional: Open image link in new tab if image was inside <a>
+            if (!linkUrl.isNullOrBlank()) {
+                PopupMenuItem(
+                    icon = Icons.AutoMirrored.Filled.OpenInNew,
+                    label = stringResource(R.string.open_in_new_tab),
+                    isActive = false,
+                    onClick = {
+                        onEvent(BrowserUiEvent.DismissImageContextMenu)
+                        onEvent(BrowserUiEvent.OpenNewTab(linkUrl))
+                    },
+                )
+            }
+            // Action 1: preview (open in a new tab)
+            PopupMenuItem(
+                icon = Icons.Default.Image,
+                label = stringResource(R.string.preview_image),
+                isActive = false,
                 onClick = {
                     onEvent(BrowserUiEvent.DismissImageContextMenu)
-                    onEvent(BrowserUiEvent.OpenNewTab(linkUrl))
+                    onEvent(BrowserUiEvent.PreviewImageInNewTab(imageUrl))
                 },
             )
-
-            Spacer(modifier = Modifier.height(2.dp))
+            // Action 2: copy image address
+            PopupMenuItem(
+                icon = Icons.Default.ContentCopy,
+                label = stringResource(R.string.copy_image_url),
+                isActive = false,
+                onClick = {
+                    ClipboardHelper.copyToClipboard(
+                        context = context,
+                        text = imageUrl,
+                        label = "Image URL",
+                        toastMessage = imageUrlCopiedMessage,
+                    )
+                    onEvent(BrowserUiEvent.CopyImageUrl(imageUrl))
+                    onEvent(BrowserUiEvent.DismissImageContextMenu)
+                },
+            )
+            // Action 3: download image
+            PopupMenuItem(
+                icon = Icons.Default.Download,
+                label = stringResource(R.string.download_image),
+                isActive = false,
+                onClick = {
+                    onDownloadImage?.invoke(imageUrl)
+                    onEvent(BrowserUiEvent.DownloadImage(imageUrl))
+                    onEvent(BrowserUiEvent.DismissImageContextMenu)
+                },
+            )
         }
-
-        // Action 1: preview (open in a new tab)
-        ContextMenuActionRow(
-            icon = Icons.Default.Image,
-            iconTint = ProstoBrandPrimary,
-            iconBg = if (isDark) DarkSurfaceVariant else ProstoPaleBlue,
-            title = stringResource(R.string.preview_image),
-            titleColor = textColor,
-            onClick = {
-                onEvent(BrowserUiEvent.DismissImageContextMenu)
-                onEvent(BrowserUiEvent.PreviewImageInNewTab(imageUrl))
-            },
-        )
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        // Action 2: copy image address
-        ContextMenuActionRow(
-            icon = Icons.Default.ContentCopy,
-            iconTint = ProstoMutedSlate,
-            iconBg = if (isDark) DarkSurfaceVariant else Color(0xFFF1F5F9),
-            title = stringResource(R.string.copy_image_url),
-            titleColor = textColor,
-            onClick = {
-                ClipboardHelper.copyToClipboard(
-                    context = context,
-                    text = imageUrl,
-                    label = "Image URL",
-                    toastMessage = imageUrlCopiedMessage,
-                )
-                onEvent(BrowserUiEvent.CopyImageUrl(imageUrl))
-                onEvent(BrowserUiEvent.DismissImageContextMenu)
-            },
-        )
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        // Action 3: download image
-        ContextMenuActionRow(
-            icon = Icons.Default.Download,
-            iconTint = ProstoAccent,
-            iconBg = if (isDark) DarkSurfaceVariant else Color(0xFFDFF7F3),
-            title = stringResource(R.string.download_image),
-            titleColor = textColor,
-            onClick = {
-                onDownloadImage?.invoke(imageUrl)
-                onEvent(BrowserUiEvent.DownloadImage(imageUrl))
-                onEvent(BrowserUiEvent.DismissImageContextMenu)
-            },
-        )
     }
 }
 
-@Preview(name = "Image Context Menu Light", showBackground = true, backgroundColor = 0xFFE9F6F2)
+@Preview(name = "Image Context Menu Light", showBackground = true)
 @Composable
 fun ImageContextMenuLightPreview() {
     JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-        Surface(
-            shape = ProstoShapes.Card,
-            color = Color.White,
-            border = ProstoBorders.floatingBorder(isDark = false),
-            shadowElevation = 8.dp,
-            modifier = Modifier.width(310.dp),
-        ) {
-            ImageContextMenuContent(
-                imageUrl = "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=800&q=80",
-                onEvent = {},
-            )
-        }
+        ImageContextMenuContent(
+            imageUrl = "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=800&q=80",
+            onEvent = {},
+            modifier = Modifier.width(300.dp),
+        )
     }
 }
 
-@Preview(name = "Image Context Menu Dark", showBackground = true, backgroundColor = 0xFF0E1513)
+@Preview(name = "Image Context Menu Dark", showBackground = true)
 @Composable
 fun ImageContextMenuDarkPreview() {
     JestkBrowserTheme(themeMode = ThemeMode.DARK) {
-        Surface(
-            shape = ProstoShapes.Card,
-            color = DarkSurface,
-            border = ProstoBorders.floatingBorder(isDark = true),
-            shadowElevation = 8.dp,
-            modifier = Modifier.width(310.dp),
-        ) {
-            ImageContextMenuContent(
-                imageUrl = "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=800&q=80",
-                onEvent = {},
-            )
-        }
+        ImageContextMenuContent(
+            imageUrl = "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=800&q=80",
+            onEvent = {},
+            modifier = Modifier.width(300.dp),
+        )
     }
 }

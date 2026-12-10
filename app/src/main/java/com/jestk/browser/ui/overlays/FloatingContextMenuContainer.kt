@@ -10,59 +10,39 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoShapes
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
  * Floating contextual modal container that anchors near/under the user's touch location,
- * matching standard modern mobile browser interactions with Prosto Canvas design.
+ * matching standard modern mobile browser interactions. [content] is a [com.jestk.browser.ui.components.GroupedMenu].
  *
  * Positioning rules:
  * - Below the finger if vertical space allows, with smooth scale-down from touch anchor.
  * - Above the finger if close to screen bottom or bottom navigation bar.
  * - Horizontally clamped within safe margins, centered near the finger touch.
  * - Dismisses on tapping anywhere on the outside scrim.
- * - Crisp Level 2 solid surface with NO BLUR.
+ * - NO BLUR.
  */
 @Composable
 fun FloatingContextMenuContainer(
@@ -72,7 +52,6 @@ fun FloatingContextMenuContainer(
     animateIn: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val isDark = LocalIsDarkTheme.current
     val density = LocalDensity.current
 
     // animateIn = false shows the card fully opaque at once (a static preview draws one frame).
@@ -160,8 +139,6 @@ fun FloatingContextMenuContainer(
         val pivotY = if (fitsBelow) 0f else if (fitsAbove) 1f else 0.5f
         val transformOrigin = TransformOrigin(pivotX, pivotY)
 
-        val cardBg = if (isDark) DarkSurface else Color.White
-
         // 1. Outside dimming scrim - tapping dismisses
         Box(
             modifier =
@@ -175,12 +152,8 @@ fun FloatingContextMenuContainer(
                     ),
         )
 
-        // 2. Floating Context Menu Card (Level 2 solid surface)
-        Surface(
-            shape = ProstoShapes.Card,
-            color = cardBg,
-            border = ProstoBorders.floatingBorder(isDark),
-            shadowElevation = 8.dp,
+        // 2. The menu: its own groups are the surfaces.
+        Box(
             modifier =
                 Modifier
                     .offset { IntOffset(finalX.roundToInt(), finalY.roundToInt()) }
@@ -195,63 +168,10 @@ fun FloatingContextMenuContainer(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = {}, // Prevent dismissing when clicking the card itself
+                        onClick = {}, // Prevent dismissing when clicking the menu itself
                     ),
         ) {
             content()
         }
-    }
-}
-
-/**
- * Reusable compact action row for context menus with Prosto Canvas styling.
- */
-@Composable
-fun ContextMenuActionRow(
-    icon: ImageVector,
-    iconTint: Color,
-    iconBg: Color,
-    title: String,
-    titleColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(iconBg),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = iconTint,
-                modifier = Modifier.size(19.dp),
-            )
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Text(
-            text = title,
-            style = LocalProstoTypography.current.bodyMd.copy(
-                fontWeight = FontWeight.Medium,
-            ),
-            color = titleColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

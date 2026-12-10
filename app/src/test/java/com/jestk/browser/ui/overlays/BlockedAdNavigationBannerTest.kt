@@ -23,7 +23,6 @@ class BlockedAdNavigationBannerTest {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             BlockedAdNavigationBanner(
-                isDark = false,
                 url = "https://ads.example.com/click",
                 onDismiss = { dismissals++ },
                 onConfirm = {},

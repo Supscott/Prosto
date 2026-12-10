@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -22,14 +24,13 @@ internal fun DownloadConfirmPrompt(
     fileName: String,
     size: String?,
     host: String?,
-    isDark: Boolean,
     onDownload: () -> Unit,
     onCancel: () -> Unit,
 ) {
     DockPromptCard(
         title = stringResource(R.string.download_confirm_title),
-        content = { DownloadPromptFileInfo(fileName, isDark, size = size, host = host) },
-        isDark = isDark,
+        icon = Icons.Default.Download,
+        content = { DownloadPromptFileInfo(fileName, size = size, host = host) },
         onDismiss = onCancel,
         actions = listOf(
             DockPromptAction(stringResource(R.string.download_confirm_action), onDownload, primary = true),
@@ -40,7 +41,7 @@ internal fun DownloadConfirmPrompt(
 
 /** Shows [DownloadConfirmPrompt] while the state holds a request. */
 @Composable
-internal fun DownloadConfirmHost(uiState: BrowserUiState, isDark: Boolean, onEvent: (BrowserUiEvent) -> Unit) {
+internal fun DownloadConfirmHost(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit) {
     val request: DownloadConfirmRequest = uiState.downloadConfirmPrompt ?: return
     val resources = LocalContext.current.resources
     val size = request.sizeBytes?.let { FileSizeFormatter.formatFileSize(resources, it) }
@@ -48,7 +49,6 @@ internal fun DownloadConfirmHost(uiState: BrowserUiState, isDark: Boolean, onEve
         fileName = request.fileName,
         size = size,
         host = request.host,
-        isDark = isDark,
         onDownload = { onEvent(ConfirmDownloadPrompt) },
         onCancel = { onEvent(DismissDownloadPrompt) },
     )

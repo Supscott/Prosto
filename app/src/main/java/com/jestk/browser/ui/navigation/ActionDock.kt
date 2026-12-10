@@ -1,12 +1,11 @@
 package com.jestk.browser.ui.navigation
 
-import androidx.compose.foundation.layout.ColumnScope
+import com.jestk.browser.ui.components.GroupedMenu
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockPillHeight
 import com.jestk.browser.ui.components.DockTabSize
 import com.jestk.browser.ui.components.MenuGroupGap
-import com.jestk.browser.ui.components.groupedShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -21,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -94,16 +92,15 @@ fun ActionPopupMenu(
                 slideOutVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 3 },
         modifier = modifier,
     ) {
-        Column(
+        GroupedMenu(
             modifier =
                 Modifier
                     .padding(bottom = 8.dp, end = 16.dp)
                     // Follows the widest label (also at a large font scale), within the clamp.
                     .widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH)
                     .width(IntrinsicSize.Max),
-            verticalArrangement = Arrangement.spacedBy(MenuGroupGap),
         ) {
-            ActionMenuGroup(index = 0) {
+            group {
                 PopupMenuItem(
                     icon = Icons.Default.Home,
                     label = stringResource(R.string.tab_home_title),
@@ -124,7 +121,7 @@ fun ActionPopupMenu(
                     },
                 )
             }
-            ActionMenuGroup(index = 1) {
+            group {
                 PopupMenuItem(
                     icon = Icons.Default.History,
                     label = stringResource(R.string.menu_history),
@@ -144,7 +141,7 @@ fun ActionPopupMenu(
                     },
                 )
             }
-            ActionMenuGroup(index = 2) {
+            group {
                 PopupMenuItem(
                     icon = Icons.Default.Settings,
                     label = stringResource(R.string.settings),
@@ -156,21 +153,6 @@ fun ActionPopupMenu(
                 )
             }
         }
-    }
-}
-
-private const val ACTION_MENU_GROUPS = 3
-
-@Composable
-private fun ActionMenuGroup(index: Int, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        shape = groupedShape(index, ACTION_MENU_GROUPS, inner = 8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        // Floats over the page, which may have the menu's own colour.
-        shadowElevation = 3.dp,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(4.dp), content = content)
     }
 }
 
@@ -278,8 +260,6 @@ fun PopupMenuItem(
     icon: ImageVector,
     label: String,
     isActive: Boolean,
-    // The context menus still pass it; the colours come from the theme.
-    @Suppress("UNUSED_PARAMETER") isDark: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailingLabel: String? = null,

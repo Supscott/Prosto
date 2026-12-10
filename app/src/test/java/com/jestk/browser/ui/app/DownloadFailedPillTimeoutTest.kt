@@ -54,8 +54,6 @@ class DownloadFailedPillTimeoutTest {
                             events += it
                             if (it == DismissDownloadFailure) uiState = uiState.copy(downloadFailure = null)
                         },
-                        isDark = false,
-                        activeWorkspaceColor = null,
                         baseBottomOffset = 0.dp,
                     )
                 }

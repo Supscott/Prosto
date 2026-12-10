@@ -35,23 +35,23 @@ class SitePermissionPromptPreviewTest {
     @Test
     fun renderLightAndDark() {
         render("site_permission_camera_microphone_light.png", isDark = false) { d ->
-            SitePermissionConfirmPrompt("example.com", BOTH, canRemember = true, isDark = d) {}
+            SitePermissionConfirmPrompt("example.com", BOTH, canRemember = true) {}
         }
         render("site_permission_camera_dark.png", isDark = true) { d ->
-            SitePermissionConfirmPrompt("meet.example.org", setOf(SiteResource.CAMERA), canRemember = true, isDark = d) {}
+            SitePermissionConfirmPrompt("meet.example.org", setOf(SiteResource.CAMERA), canRemember = true) {}
         }
         render("site_permission_microphone_dark.png", isDark = true) { d ->
-            SitePermissionConfirmPrompt("voice.example.org", setOf(SiteResource.MICROPHONE), canRemember = true, isDark = d) {}
+            SitePermissionConfirmPrompt("voice.example.org", setOf(SiteResource.MICROPHONE), canRemember = true) {}
         }
     }
 
     @Test
     fun renderIncognitoTwoButtons() {
         render("site_permission_incognito_light.png", isDark = false) { d ->
-            SitePermissionConfirmPrompt("example.com", BOTH, canRemember = false, isDark = d) {}
+            SitePermissionConfirmPrompt("example.com", BOTH, canRemember = false) {}
         }
         render("site_permission_incognito_dark.png", isDark = true) { d ->
-            SitePermissionConfirmPrompt("example.com", BOTH, canRemember = false, isDark = d) {}
+            SitePermissionConfirmPrompt("example.com", BOTH, canRemember = false) {}
         }
     }
 
@@ -59,17 +59,17 @@ class SitePermissionPromptPreviewTest {
     @Config(qualifiers = "ru")
     fun renderRussianNarrowLargeFont() {
         render("site_permission_ru_narrow_large_font_light.png", isDark = false, fontScale = 1.3f, widthDp = 320) { d ->
-            SitePermissionConfirmPrompt("video-conference.example.com", BOTH, canRemember = true, isDark = d) {}
+            SitePermissionConfirmPrompt("video-conference.example.com", BOTH, canRemember = true) {}
         }
         render("site_permission_ru_narrow_large_font_dark.png", isDark = true, fontScale = 1.3f, widthDp = 320) { d ->
-            SitePermissionConfirmPrompt("video-conference.example.com", BOTH, canRemember = true, isDark = d) {}
+            SitePermissionConfirmPrompt("video-conference.example.com", BOTH, canRemember = true) {}
         }
     }
 
     @Test
     fun renderEnglishLargeFont() {
         render("site_permission_en_large_font_light.png", isDark = false, fontScale = 1.3f) { d ->
-            SitePermissionConfirmPrompt("video-conference.example.com", BOTH, canRemember = true, isDark = d) {}
+            SitePermissionConfirmPrompt("video-conference.example.com", BOTH, canRemember = true) {}
         }
     }
 

@@ -53,7 +53,7 @@ class NewTabKindSheetTest {
     private fun setPlusButton() {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                NewTabKindHost(isDark = false, onEvent = { events += it }) { onLongClick ->
+                NewTabKindHost(onEvent = { events += it }) { onLongClick ->
                     AddTabDockButton(
                         onClick = { events += BrowserUiEvent.OpenNewTab("") },
                         onLongClick = onLongClick,
@@ -140,7 +140,7 @@ class NewTabKindSheetTest {
         val outputFile = renderComposePreview(fileName, width = 1080, height = 640, fontScale = fontScale) {
             JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 Box(modifier = Modifier.width(360.dp).background(if (isDark) DarkSurface else Color.White)) {
-                    NewTabKindSheetContent(isDark = isDark, onIncognito = {}, onRegular = {})
+                    NewTabKindSheetContent(onIncognito = {}, onRegular = {})
                 }
             }
         }

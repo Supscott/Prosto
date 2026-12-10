@@ -165,7 +165,6 @@ internal fun TabOverviewSubHeader(
 
             // Solid "+" Add Tab Button
             NewTabKindHost(
-                isDark = isDark,
                 onEvent = onEvent,
                 onChosen = { onEvent(BrowserUiEvent.DismissOverlay) },
                 aboveDock = false,

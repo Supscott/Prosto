@@ -98,7 +98,6 @@ fun JestkApp(
         workspaceColor = uiState.activeWorkspace?.color,
     ) {
         val isDark = LocalIsDarkTheme.current
-        val activeWorkspaceColor = MaterialTheme.colorScheme.primary
         LaunchedEffect(isDark) {
             webViewPool.updateThemeMode(isDark)
         }
@@ -267,12 +266,12 @@ fun JestkApp(
             }
 
             if (!hasDockPrompt(uiState)) {
-                AppNotificationPills(uiState, handleUiEvent, isDark, activeWorkspaceColor, isBottomBarVisible)
+                AppNotificationPills(uiState, handleUiEvent, isBottomBarVisible)
             }
 
             AppDialogs(uiState, handleUiEvent, isDark, webViewPool)
 
-            DockPromptHost(uiState, handleUiEvent, isDark)
+            DockPromptHost(uiState, handleUiEvent)
 
             // Fullscreen Custom View (HTML5 Video Fullscreen)
             val customView = uiState.fullscreenCustomView

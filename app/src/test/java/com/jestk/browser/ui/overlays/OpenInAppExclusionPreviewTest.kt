@@ -33,13 +33,13 @@ class OpenInAppExclusionPreviewTest {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                        OpenInAppExclusionPill("reddit.com", false, "k", null, {}, {})
+                        OpenInAppExclusionPill("reddit.com", "k", {}, {})
                         Column(Modifier.background(Color.White).padding(16.dp)) {
                             OpenInAppExcludedSitesList(sites, onRemove = {})
                         }
                     }
                     JestkBrowserTheme(themeMode = ThemeMode.DARK) {
-                        OpenInAppExclusionPill("very-long-site-name-example.co.uk", true, "k", null, {}, {})
+                        OpenInAppExclusionPill("very-long-site-name-example.co.uk", "k", {}, {})
                         Column(Modifier.background(Color(0xFF1E293B)).padding(16.dp)) {
                             OpenInAppExcludedSitesList(sites, onRemove = {})
                         }

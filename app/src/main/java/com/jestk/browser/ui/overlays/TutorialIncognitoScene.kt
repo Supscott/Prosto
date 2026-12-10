@@ -27,9 +27,9 @@ import com.jestk.browser.ui.overlays.MockDockMetrics as M
 internal const val INCOGNITO_SCENE_DURATION_MS = 8000
 
 internal object IncognitoSceneMetrics {
-    /** Menu card of NewTabKindSheetContent: 200dp wide, two 48dp rows, a divider and 4dp padding. */
+    /** Menu card of NewTabKindSheetContent: 200dp wide, two 48dp rows and 4dp padding. */
     const val CARD_WIDTH = 200f
-    const val CARD_HEIGHT = 105f
+    const val CARD_HEIGHT = 104f
     const val CARD_ROW = 48f
     const val CARD_PAD = 4f
 
@@ -126,7 +126,7 @@ internal fun TutorialIncognitoScene(progress: Float, isDark: Boolean, modifier: 
                 IncognitoPageGlyph()
                 IncognitoPillMarks(frame, widths.last())
             }
-            NewTabMenuCard(frame.menu, sceneWidth, capsuleWidth, isDark)
+            NewTabMenuCard(frame.menu, sceneWidth, capsuleWidth)
             frame.touch?.let { TouchIndicator(it, isDark) }
         }
     }
@@ -173,7 +173,7 @@ private fun IncognitoPillMarks(frame: IncognitoSceneFrame, pillWidth: Float) {
 
 /** The real [NewTabKindSheetContent] card, popping up from the "+" above the dock. */
 @Composable
-private fun NewTabMenuCard(menu: Float, sceneWidth: Float, capsuleWidth: Float, isDark: Boolean) {
+private fun NewTabMenuCard(menu: Float, sceneWidth: Float, capsuleWidth: Float) {
     if (menu <= 0f) return
     val left = IncognitoSceneMetrics.cardLeft(sceneWidth, capsuleWidth)
     val originX = (IncognitoSceneMetrics.plusX(capsuleWidth) - left) / IncognitoSceneMetrics.CARD_WIDTH
@@ -194,7 +194,7 @@ private fun NewTabMenuCard(menu: Float, sceneWidth: Float, capsuleWidth: Float, 
                     transformOrigin = TransformOrigin(originX.coerceIn(0f, 1f), 1f)
                 },
         ) {
-            NewTabKindSheetContent(isDark = isDark, onIncognito = {}, onRegular = {})
+            NewTabKindSheetContent(onIncognito = {}, onRegular = {})
         }
     }
 }

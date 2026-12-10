@@ -88,7 +88,7 @@ class ActionPopupMenuFavoritePreviewTest {
                             .padding(8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    FavoriteNoticePill(added = added, isDark = dark, accent = null, swipeKey = added, onDismiss = {})
+                    FavoriteNoticePill(added = added, swipeKey = added, onDismiss = {})
                 }
             }
         }

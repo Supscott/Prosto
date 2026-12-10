@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -153,7 +151,6 @@ class TabContextMenuTest {
                     TabContextMenu(
                         expanded = true,
                         onDismissRequest = { dismissCalled = true },
-                        isDark = false,
                         onCloseTab = {},
                         onCopyUrl = {},
                         onReload = { reloadCalled = true },
@@ -177,7 +174,6 @@ class TabContextMenuTest {
                     TabContextMenu(
                         expanded = true,
                         onDismissRequest = {},
-                        isDark = false,
                         onCloseTab = {},
                         onCopyUrl = {},
                         onReload = null,
@@ -198,7 +194,6 @@ class TabContextMenuTest {
                     TabContextMenu(
                         expanded = true,
                         onDismissRequest = {},
-                        isDark = false,
                         onCloseTab = {},
                         onCopyUrl = {},
                     )
@@ -266,7 +261,6 @@ class TabContextMenuTest {
                     TabContextMenu(
                         expanded = true,
                         onDismissRequest = { dismissCalled = true },
-                        isDark = false,
                         onCloseTab = {},
                         onCopyUrl = {},
                     )
@@ -297,23 +291,6 @@ class TabContextMenuTest {
     }
 
     @Test
-    fun testDockShadowUnderClipShape_clipsExactlyAtDockTopAndAllowsHorizontalVerticalHeadroom() {
-        val shape = DockShadowUnderClipShape(dockGapPx = 30f, overflowPx = 96f)
-        val size = Size(516f, 600f)
-        val outline = shape.createOutline(size, LayoutDirection.Ltr, Density(3f))
-
-        assertTrue("Expected Outline.Rectangle", outline is Outline.Rectangle)
-        val rect = (outline as Outline.Rectangle).rect
-
-        assertEquals(-96f, rect.left, 0.001f)
-        assertEquals(-96f, rect.top, 0.001f)
-        assertEquals(516f + 96f, rect.right, 0.001f)
-        // Bottom must stop precisely at size.height + dockGapPx (600 + 30 = 630f)
-        // so no shadow overlays onto the dock surface below
-        assertEquals(630f, rect.bottom, 0.001f)
-    }
-
-    @Test
     fun tabContextMenu_whenWorkspacesAvailable_showsMoveToWorkspaceItem() {
         val targetWorkspace = com.jestk.browser.domain.model.Workspace(
             id = "work",
@@ -328,7 +305,6 @@ class TabContextMenuTest {
                     TabContextMenu(
                         expanded = true,
                         onDismissRequest = {},
-                        isDark = false,
                         onCloseTab = {},
                         onCopyUrl = {},
                         availableWorkspaces = listOf(targetWorkspace),
@@ -359,7 +335,6 @@ class TabContextMenuTest {
                     TabContextMenu(
                         expanded = true,
                         onDismissRequest = {},
-                        isDark = false,
                         onCloseTab = {},
                         onCopyUrl = {},
                         availableWorkspaces = emptyList(),

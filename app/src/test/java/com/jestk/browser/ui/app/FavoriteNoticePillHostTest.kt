@@ -54,8 +54,6 @@ class FavoriteNoticePillHostTest {
                             events += it
                             if (it == DismissFavoriteNotice) uiState = uiState.copy(favoriteNotice = null)
                         },
-                        isDark = false,
-                        activeWorkspaceColor = null,
                         baseBottomOffset = 0.dp,
                     )
                 }

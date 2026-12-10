@@ -53,7 +53,6 @@ internal fun AppDialogs(
     // Feedback Bottom Sheet Modal
     if (uiState.isFeedbackSheetVisible) {
         FeedbackBottomSheet(
-            isDark = isDark,
             onDismiss = { onEvent(BrowserUiEvent.CloseFeedbackSheet) },
             onFeedbackSubmitted = {
                 onEvent(BrowserUiEvent.DismissFeedbackPrompt)
@@ -77,7 +76,6 @@ internal fun AppDialogs(
     if (uiState.isFolderSheetVisible) {
         val editingFolder = uiState.folderSheetEditingFolderId?.let { id -> uiState.getFolder(id) }
         FolderEditBottomSheet(
-            isDark = isDark,
             initialTitle = editingFolder?.title ?: "",
             initialColor = editingFolder?.color ?: TabFolder.PALETTE.first(),
             isEditing = editingFolder != null,

@@ -43,7 +43,6 @@ class TabContextMenuWidthTest {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                         TabContextMenuCard(
                             onDismissRequest = {},
-                            isDark = false,
                             onCloseTab = {},
                             onCopyUrl = {},
                             isFavorite = false,

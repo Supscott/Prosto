@@ -490,7 +490,6 @@ fun WorkspacesOverviewScreen(
         val currentEditing = editingWorkspace
         if (currentEditing != null) {
             WorkspaceEditBottomSheet(
-                isDark = isDark,
                 workspace = currentEditing,
                 isLastWorkspace = workspaces.size <= 1,
                 onDismiss = { editingWorkspace = null },
@@ -507,7 +506,6 @@ fun WorkspacesOverviewScreen(
 
         if (isNewWorkspaceSheetVisible) {
             WorkspaceEditBottomSheet(
-                isDark = isDark,
                 workspace = null,
                 isLastWorkspace = false,
                 onDismiss = { isNewWorkspaceSheetVisible = false },
@@ -522,7 +520,6 @@ fun WorkspacesOverviewScreen(
         if (toDelete != null) {
             WorkspaceDeleteConfirmPrompt(
                 workspaceName = workspaceDisplayName(toDelete),
-                isDark = isDark,
                 onConfirm = {
                     onEvent(BrowserUiEvent.DeleteWorkspace(toDelete.id))
                     workspaceToDelete = null

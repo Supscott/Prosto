@@ -11,9 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -42,7 +41,6 @@ class FolderEditBottomSheetPreviewTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = false,
                     initialTitle = "",
                     initialColor = TabFolder.PALETTE.first(),
@@ -55,7 +53,6 @@ class FolderEditBottomSheetPreviewTest {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithText("New folder").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Preview").assertIsDisplayed()
         composeTestRule.onNodeWithText("Folder name").assertIsDisplayed()
         composeTestRule.onNodeWithText("Create").assertIsDisplayed()
     }
@@ -65,7 +62,6 @@ class FolderEditBottomSheetPreviewTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.DARK) {
                 FolderEditBottomSheetContent(
-                    isDark = true,
                     isEditing = true,
                     initialTitle = "Work",
                     initialColor = TabFolder.PALETTE[1],
@@ -79,8 +75,7 @@ class FolderEditBottomSheetPreviewTest {
 
         composeTestRule.onNodeWithText("Edit folder").assertIsDisplayed()
         composeTestRule.onNodeWithText("Save").assertIsDisplayed()
-        // Live preview chip and text field both show "Work"
-        assertThat(composeTestRule.onAllNodesWithText("Work").fetchSemanticsNodes().size).isAtLeast(1)
+        composeTestRule.onNodeWithText("Work").assertIsDisplayed()
     }
 
     @Test
@@ -88,7 +83,6 @@ class FolderEditBottomSheetPreviewTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = false,
                     initialTitle = "Temporary",
                     initialColor = TabFolder.PALETTE.first(),
@@ -116,7 +110,6 @@ class FolderEditBottomSheetPreviewTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = false,
                     initialTitle = "",
                     initialColor = TabFolder.PALETTE.first(),
@@ -135,11 +128,8 @@ class FolderEditBottomSheetPreviewTest {
         composeTestRule.waitForIdle()
 
         // Select the third color
-        val colorOptions = composeTestRule.onAllNodesWithContentDescription("Select color")
-        if (colorOptions.fetchSemanticsNodes().size >= 3) {
-            colorOptions[2].performClick()
-            composeTestRule.waitForIdle()
-        }
+        composeTestRule.onNodeWithTag("folder_color_picker_${TabFolder.PALETTE[2]}").performClick()
+        composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithText("Create").performClick()
         composeTestRule.waitForIdle()
@@ -155,7 +145,6 @@ class FolderEditBottomSheetPreviewTest {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FolderEditBottomSheetContent(
-                    isDark = false,
                     isEditing = false,
                     initialTitle = "",
                     initialColor = TabFolder.PALETTE.first(),

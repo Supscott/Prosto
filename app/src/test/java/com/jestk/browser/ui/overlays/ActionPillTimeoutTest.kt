@@ -38,9 +38,7 @@ class ActionPillTimeoutTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalAccessibilityManager provides FakeAccessibilityManager(20_000)) {
                 PopupBlockedPill(
-                    isDark = false,
                     promptKey = "k",
-                    accent = null,
                     onAllow = {},
                     onDismiss = { dismissed++ },
                 )

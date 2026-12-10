@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.overlays.OpenInAppExclusionPill
@@ -27,8 +26,6 @@ import com.jestk.browser.ui.viewmodel.ExcludeOpenInAppSite
 internal fun BoxScope.OpenInAppExclusionPillHost(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
-    isDark: Boolean,
-    activeWorkspaceColor: Color?,
     baseBottomOffset: Dp,
 ) {
     val prompt = uiState.openInAppExclusionPrompt?.takeIf { it.tabId == uiState.activeTabId }
@@ -50,9 +47,7 @@ internal fun BoxScope.OpenInAppExclusionPillHost(
         if (prompt != null) {
             OpenInAppExclusionPill(
                 domain = prompt.domain,
-                isDark = isDark,
                 promptKey = prompt,
-                accent = activeWorkspaceColor,
                 onExclude = { onEvent(ExcludeOpenInAppSite(prompt.domain)) },
                 onDismiss = { onEvent(DismissOpenInAppExclusionPrompt(prompt.domain)) },
             )

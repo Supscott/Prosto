@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.jestk.browser.R
@@ -14,15 +16,14 @@ import com.jestk.browser.ui.components.DockPromptCard
  */
 @Composable
 fun ExternalAppConfirmPrompt(
-    isDark: Boolean,
     onOpen: () -> Unit,
     onCloseTab: () -> Unit,
     onCancel: () -> Unit,
 ) {
     DockPromptCard(
         title = stringResource(R.string.external_app_confirm_title),
+        icon = Icons.AutoMirrored.Outlined.OpenInNew,
         message = stringResource(R.string.external_app_confirm_message),
-        isDark = isDark,
         onDismiss = onCancel,
         actions = listOf(
             DockPromptAction(

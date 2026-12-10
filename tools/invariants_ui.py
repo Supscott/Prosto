@@ -144,7 +144,7 @@ def check_no_border_on_modal_sheet_modifier():
                     errors.append(
                         f"{file.relative_to(ROOT)}:{lineno}: ModalBottomSheet(modifier = ...border(...)) draws "
                         "over the scrim, because the modifier sits outside draggableAnchors and does not move "
-                        "with the sheet; draw the border inside the content (BorderedSheetColumn)"
+                        "with the sheet; draw the border inside the sheet content"
                     )
     return errors
 

@@ -13,10 +13,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
+// Legacy graphics drops touches inside the unevenly rounded menu groups.
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LinkContextMenuBackgroundTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()

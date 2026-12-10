@@ -405,7 +405,6 @@ fun TabOverviewGrid(
             }
             TabGridContextMenuBottomSheet(
                 tab = contextTab,
-                isDark = isDark,
                 availableWorkspaces = targetWorkspaces,
                 onMoveToWorkspace = { targetWsId ->
                     onEvent(BrowserUiEvent.MoveTabToWorkspace(contextTab.id, targetWsId))

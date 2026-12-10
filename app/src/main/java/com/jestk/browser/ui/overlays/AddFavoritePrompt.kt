@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -29,8 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.components.DockPromptAction
 import com.jestk.browser.ui.components.DockPromptCard
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 
 /**
  * Form for adding a new site to Favorites, shown on the shared [DockPromptCard] (it rides above the
@@ -38,7 +37,6 @@ import com.jestk.browser.ui.theme.ProstoMutedSlate
  */
 @Composable
 fun AddFavoritePrompt(
-    isDark: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (title: String, url: String) -> Unit,
     initialUrl: String = "",
@@ -67,7 +65,7 @@ fun AddFavoritePrompt(
 
     DockPromptCard(
         title = stringResource(R.string.add_favorite_dialog_title),
-        isDark = isDark,
+        icon = Icons.Default.Star,
         onDismiss = onDismiss,
         modifier = modifier,
         actions = listOf(
@@ -83,23 +81,21 @@ fun AddFavoritePrompt(
             PromptTextField(
                 value = title,
                 onValueChange = { title = it },
-                isDark = isDark,
                 placeholder = stringResource(R.string.add_favorite_name_hint),
                 leadingIcon = {
-                    Icon(Icons.Default.BookmarkBorder, null, tint = ProstoMutedSlate, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.BookmarkBorder, null, modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = { if (title.isNotEmpty()) ClearButton { title = "" } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             PromptTextField(
                 value = url,
                 onValueChange = { url = it },
-                isDark = isDark,
                 placeholder = stringResource(R.string.add_favorite_url_hint),
                 leadingIcon = {
-                    Icon(Icons.Default.Language, null, tint = ProstoBrandPrimary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Language, null, modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = {
                     if (url.isNotEmpty()) {
@@ -109,7 +105,6 @@ fun AddFavoritePrompt(
                             Icon(
                                 imageVector = Icons.Default.ContentPaste,
                                 contentDescription = stringResource(R.string.paste_action),
-                                tint = ProstoBrandPrimary,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -124,12 +119,14 @@ fun AddFavoritePrompt(
 }
 
 @Composable
-internal fun ClearButton(onClick: () -> Unit) {
+internal fun ClearButton(
+    contentDescription: String = stringResource(R.string.clear_action),
+    onClick: () -> Unit,
+) {
     IconButton(onClick = onClick) {
         Icon(
             imageVector = Icons.Default.Clear,
-            contentDescription = stringResource(R.string.clear_action),
-            tint = ProstoMutedSlate,
+            contentDescription = contentDescription,
             modifier = Modifier.size(18.dp),
         )
     }

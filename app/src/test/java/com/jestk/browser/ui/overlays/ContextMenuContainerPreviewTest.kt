@@ -117,11 +117,11 @@ class ContextMenuContainerPreviewTest {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         composeView.draw(android.graphics.Canvas(bitmap))
 
-        // The light link card starts 14 dp under the anchor (y 54) with 12 dp of white padding: a
-        // scrim-only frame would be grey here.
+        // The light link menu starts 14 dp under the anchor (y 54) with its light tonal header group:
+        // a scrim-only frame would be grey here.
         val pixel = bitmap.getPixel(4 + 180, 4 + 58)
         val red = android.graphics.Color.red(pixel)
-        assertTrue("link card is not drawn at its anchor, pixel=#${Integer.toHexString(pixel)}", red >= 0xF0)
+        assertTrue("link card is not drawn at its anchor, pixel=#${Integer.toHexString(pixel)}", red >= 0xD0)
 
         val outputFile = File("build/context_menu_container_preview.png")
         outputFile.parentFile?.mkdirs()

@@ -37,7 +37,6 @@ class DisableBlockingPromptToggleTest {
             CompositionLocalProvider(LocalDockPromptAnimateEnter provides false) {
                 JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                     DisableBlockingPrompt(
-                        isDark = false,
                         host = "example.com",
                         onDismiss = {},
                         onConfirm = { confirmedAll = it },

@@ -495,7 +495,6 @@ class TabStripRowFolderTest {
                     folder = folder,
                     expanded = true,
                     onDismissRequest = {},
-                    isDark = false,
                     onNewTabInFolder = { newTabClicked = true },
                     onEditFolder = { editClicked = true },
                     onUngroupFolder = { ungroupClicked = true },
@@ -531,7 +530,6 @@ class TabStripRowFolderTest {
                 TabContextMenu(
                     expanded = true,
                     onDismissRequest = {},
-                    isDark = false,
                     onCloseTab = {},
                     onCopyUrl = {},
                     folderId = null,
@@ -560,7 +558,6 @@ class TabStripRowFolderTest {
                 TabContextMenu(
                     expanded = true,
                     onDismissRequest = {},
-                    isDark = false,
                     onCloseTab = {},
                     onCopyUrl = {},
                     folderId = "f1",

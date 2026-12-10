@@ -330,7 +330,6 @@ fun ActiveTabPill(
             TabContextMenu(
                 expanded = menuExpanded,
                 onDismissRequest = onMenuDismiss,
-                isDark = isDark,
                 onCloseTab = onClose,
                 onCopyUrl = {
                     copyUrlToClipboard(context, url)

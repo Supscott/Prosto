@@ -149,7 +149,6 @@ class SearchHomeMaterialPreviewTest {
                 onRedirect = {},
                 onDismiss = {},
                 onSkip = {},
-                isDark = isDark,
                 modifier = Modifier.padding(16.dp),
             )
         }

@@ -356,7 +356,6 @@ fun TabStripRow(
 
         // Pinned New Tab Button (absolute right-0 over tab strip)
         NewTabKindHost(
-            isDark = isDark,
             onEvent = onEvent,
             modifier = Modifier.align(Alignment.CenterEnd),
         ) { onLongClick ->

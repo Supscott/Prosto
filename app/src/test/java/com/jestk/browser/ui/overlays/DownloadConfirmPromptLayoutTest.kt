@@ -43,7 +43,6 @@ class DownloadConfirmPromptLayoutTest {
                         fileName = "quarterly-financial-report-final-version-with-all-appendices-2026-11-22.pdf",
                         size = size,
                         host = host,
-                        isDark = false,
                         onDownload = {},
                         onCancel = {},
                     )

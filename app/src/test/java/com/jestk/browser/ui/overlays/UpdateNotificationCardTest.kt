@@ -58,7 +58,6 @@ class UpdateNotificationCardTest {
                                 onRedirect = {},
                                 onDismiss = {},
                                 onSkip = {},
-                                isDark = isDark,
                                 modifier = Modifier.padding(16.dp),
                             )
                         }
@@ -134,7 +133,6 @@ class UpdateNotificationCardTest {
                     onRedirect = { redirectClicked = true },
                     onDismiss = { dismissClicked = true },
                     onSkip = { skipClicked = true },
-                    isDark = false,
                 )
             }
         }

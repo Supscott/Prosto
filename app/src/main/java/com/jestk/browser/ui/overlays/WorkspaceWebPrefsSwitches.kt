@@ -1,11 +1,12 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,39 +16,29 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.WebPrefs
+import com.jestk.browser.ui.components.GroupedListGap
 import com.jestk.browser.ui.components.ProstoSwitchRow
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoShapes
+import com.jestk.browser.ui.components.groupedShape
 
 /** The JavaScript and desktop User-Agent switches of the workspace sheet. */
 @Composable
 internal fun WorkspaceWebPrefsSwitches(
-    isDark: Boolean,
     webPrefs: WebPrefs,
     onChange: (WebPrefs) -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(ProstoShapes.Md)
-            .background(if (isDark) DarkSurfaceVariant.copy(alpha = 0.4f) else ProstoCanvasFloor)
-            .border(border = ProstoBorders.hairlineBorder(isDark), shape = ProstoShapes.Md)
-            .padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(GroupedListGap),
     ) {
         WebPrefSwitch(
-            isDark = isDark,
+            index = 0,
             label = stringResource(R.string.workspace_javascript),
             checked = webPrefs.javaScript,
             onCheckedChange = { onChange(webPrefs.copy(javaScript = it)) },
             tag = "workspace_javascript_switch",
         )
         WebPrefSwitch(
-            isDark = isDark,
+            index = 1,
             label = stringResource(R.string.workspace_desktop_user_agent),
             checked = webPrefs.desktopUa,
             onCheckedChange = { onChange(webPrefs.copy(desktopUa = it)) },
@@ -58,7 +49,7 @@ internal fun WorkspaceWebPrefsSwitches(
 
 @Composable
 private fun WebPrefSwitch(
-    isDark: Boolean,
+    index: Int,
     label: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -67,13 +58,16 @@ private fun WebPrefSwitch(
     ProstoSwitchRow(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = Modifier.testTag(tag),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier
+            .clip(groupedShape(index, 2))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .testTag(tag),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
             text = label,
-            style = LocalProstoTypography.current.bodyMd,
-            color = if (isDark) DarkOnSurface else ProstoDarkText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
                 .padding(end = 12.dp),
