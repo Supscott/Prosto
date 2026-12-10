@@ -1,66 +1,56 @@
 package com.jestk.browser.ui.overlays
 
-import com.jestk.browser.ui.theme.workspaceAccentColor
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.SnapshotImage
 import com.jestk.browser.ui.components.workspaceDisplayName
 import com.jestk.browser.ui.viewmodel.BrowserUiState
-import com.jestk.browser.ui.navigation.getContrastingFolderContentColor
 import com.jestk.browser.ui.components.SiteFavicon
-import com.jestk.browser.ui.theme.DarkBackground
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoPaleBlue
-import com.jestk.browser.ui.theme.ProstoShapes
+import com.jestk.browser.ui.theme.rememberWorkspaceColorScheme
 import com.jestk.browser.util.displayTitle
+
+/** Heights of the name chip row and the tab footer: the switcher geometry is computed from them. */
+internal const val CARD_HEADER_HEIGHT_DP = 56
+internal const val CARD_FOOTER_HEIGHT_DP = 56
 
 /**
  * Android Recents-style workspace overview card displaying workspace header, active tab
@@ -84,23 +74,19 @@ fun WorkspaceOverviewCard(
     onSelect: () -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
-    cornerRadiusDp: androidx.compose.ui.unit.Dp = 24.dp,
+    cornerRadiusDp: androidx.compose.ui.unit.Dp = WORKSPACE_CARD_CORNER_RADIUS_DP.dp,
     activeTabIndex: Int = 0,
     previewModifier: Modifier = Modifier,
     chromeAlpha: () -> Float = { 1f },
     isLiveCard: Boolean = false,
 ) {
     val typography = LocalProstoTypography.current
-    val cardBg = if (isDark) DarkSurface else Color.White
-    val workspaceColor = workspaceAccentColor(workspace.color)
+    val colors = MaterialTheme.colorScheme
+    // The chip, the border and the footer circle take the colours of this card's own workspace.
+    val workspaceColors = rememberWorkspaceColorScheme(workspace.color, isDark)
+    val border = if (isActive) BorderStroke(3.dp, workspaceColors.primary) else null
 
-    val border = if (isActive) {
-        androidx.compose.foundation.BorderStroke(2.dp, workspaceColor)
-    } else {
-        ProstoBorders.cardBorder(isDark)
-    }
-
-    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(cornerRadiusDp)
+    val cardShape = RoundedCornerShape(cornerRadiusDp)
 
     Column(
         modifier = modifier,
@@ -110,7 +96,7 @@ fun WorkspaceOverviewCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(CARD_HEADER_HEIGHT_DP.dp)
                     .graphicsLayer { alpha = chromeAlpha() }
                     .pointerInput(onSelect, onEdit) {
                         detectTapGestures(
@@ -123,34 +109,36 @@ fun WorkspaceOverviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Surface(
-                    shape = ProstoShapes.Pill,
-                    color = workspaceColor,
+                    shape = CircleShape,
+                    color = if (isActive) workspaceColors.primary else workspaceColors.primaryContainer,
+                    contentColor = if (isActive) workspaceColors.onPrimary else workspaceColors.onPrimaryContainer,
                     modifier = Modifier.weight(1f, fill = false),
                 ) {
-                    Text(
-                        text = workspaceDisplayName(workspace),
-                        style = typography.labelMd.copy(
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = getContrastingFolderContentColor(workspaceColor),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                    )
+                    Box(
+                        modifier = Modifier.heightIn(min = 40.dp).padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = workspaceDisplayName(workspace),
+                            style = typography.labelMd.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
 
                 // Options (Edit / Delete)
                 IconButton(
                     onClick = onEdit,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(40.dp)
                         .testTag("workspace_options_${workspace.id}"),
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.workspace_options),
-                        tint = ProstoMutedSlate,
-                        modifier = Modifier.size(18.dp),
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
@@ -167,7 +155,7 @@ fun WorkspaceOverviewCard(
                         .weight(1f)
                         .then(previewModifier)
                         .graphicsLayer { alpha = chromeAlpha() }
-                        .border(border, cardShape)
+                        .then(if (border != null) Modifier.border(border, cardShape) else Modifier)
                         .pointerInput(onSelect, onEdit) {
                             detectTapGestures(
                                 onTap = { onSelect() },
@@ -178,8 +166,7 @@ fun WorkspaceOverviewCard(
                 )
             } else Surface(
                 shape = cardShape,
-                color = cardBg,
-                shadowElevation = if (isActive) 8.dp else 3.dp,
+                color = workspaceColors.surfaceContainerHigh,
                 border = border,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -191,7 +178,6 @@ fun WorkspaceOverviewCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(if (isDark) DarkBackground else ProstoCanvasFloor)
                     .pointerInput(onSelect, onEdit) {
                         detectTapGestures(
                             onTap = { onSelect() },
@@ -200,10 +186,14 @@ fun WorkspaceOverviewCard(
                     },
             ) {
                 if (isHome) {
-                    HomePreview(
-                        uiState = uiState,
-                        workspaceId = workspace.id,
-                    )
+                    // Home paints its page with `surface`: here it takes the card tone of its own
+                    // workspace, so the card stands out from the flat backdrop.
+                    MaterialTheme(colorScheme = workspaceColors.copy(surface = workspaceColors.surfaceContainer)) {
+                        HomePreview(
+                            uiState = uiState,
+                            workspaceId = workspace.id,
+                        )
+                    }
                 } else {
                     SnapshotImage(
                         path = activeTab?.snapshotPath,
@@ -218,7 +208,7 @@ fun WorkspaceOverviewCard(
                         Icon(
                             imageVector = Icons.Default.Public,
                             contentDescription = null,
-                            tint = ProstoMutedSlate.copy(alpha = 0.35f),
+                            tint = colors.onSurfaceVariant.copy(alpha = 0.35f),
                             modifier = Modifier.size(48.dp),
                         )
                         }
@@ -230,7 +220,7 @@ fun WorkspaceOverviewCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
+                    .height(CARD_FOOTER_HEIGHT_DP.dp)
                     .graphicsLayer { alpha = chromeAlpha() }
                     .pointerInput(onSelect, onEdit) {
                         detectTapGestures(
@@ -240,139 +230,71 @@ fun WorkspaceOverviewCard(
                     }
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (isHome) {
+                val tabTitle = when {
+                    isHome -> stringResource(R.string.workspace_home_tab)
+                    activeTab != null && activeTab.url.isNotBlank() -> displayTitle(activeTab.title.ifEmpty { activeTab.url })
+                    else -> null
+                }
+                if (tabTitle != null) {
                     Box(
                         modifier = Modifier
-                            .size(18.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(if (isDark) DarkSurfaceVariant else ProstoPaleBlue),
+                            .background(workspaceColors.primaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Home,
-                            contentDescription = stringResource(R.string.workspace_home_tab),
-                            tint = workspaceColor,
-                            modifier = Modifier.size(12.dp),
+                        if (isHome) {
+                            Icon(
+                                imageVector = Icons.Default.Home,
+                                contentDescription = stringResource(R.string.workspace_home_tab),
+                                tint = workspaceColors.onPrimaryContainer,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        } else {
+                            SiteFavicon(
+                                faviconUrl = activeTab?.faviconUrl,
+                                imageSize = 22.dp,
+                                containerSize = 22.dp,
+                                shape = CircleShape,
+                                placeholder = {
+                                    Icon(
+                                        imageVector = Icons.Default.Language,
+                                        contentDescription = null,
+                                        tint = workspaceColors.onPrimaryContainer,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+
+                // The title over the counter, so a page title gets the card's width.
+                Column(modifier = Modifier.weight(1f)) {
+                    if (tabTitle != null) {
+                        Text(
+                            text = tabTitle,
+                            style = typography.bodyMd.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-
+                    // Open tab index / count, e.g. "Tab 2 of 5"
                     Text(
-                        text = stringResource(R.string.workspace_home_tab),
-                        style = typography.bodySm.copy(fontWeight = FontWeight.Medium),
-                        color = if (isDark) DarkOnSurface else ProstoDarkText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else if (activeTab != null && activeTab.url.isNotBlank()) {
-                    SiteFavicon(
-                        faviconUrl = activeTab.faviconUrl,
-                        imageSize = 16.dp,
-                        containerSize = 18.dp,
-                        shape = CircleShape,
-                        placeholder = {
-                            Box(
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isDark) DarkSurfaceVariant else ProstoPaleBlue),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Language,
-                                    contentDescription = null,
-                                    tint = workspaceColor,
-                                    modifier = Modifier.size(12.dp),
-                                )
-                            }
+                        text = if (tabCount > 0) {
+                            stringResource(R.string.workspace_tab_index_counter, activeTabIndex + 1, tabCount)
+                        } else {
+                            stringResource(R.string.workspace_no_tabs)
                         },
-                    )
-
-                    Text(
-                        text = displayTitle(activeTab.title.ifEmpty { activeTab.url }),
-                        style = typography.bodySm.copy(fontWeight = FontWeight.Medium),
-                        color = if (isDark) DarkOnSurface else ProstoDarkText,
+                        style = typography.labelSm,
+                        color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.workspace_no_tabs),
-                        style = typography.bodySm,
-                        color = ProstoMutedSlate,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
                     )
                 }
-
-                // Open tab index / count, e.g. "Tab 2 of 5"
-                val badgeText = if (tabCount > 0) {
-                    stringResource(R.string.workspace_tab_index_counter, activeTabIndex + 1, tabCount)
-                } else {
-                    stringResource(R.string.workspace_no_tabs)
-                }
-                Text(
-                    text = badgeText,
-                    style = typography.labelSm.copy(fontSize = 11.sp),
-                    color = ProstoMutedSlate,
-                )
             }
         }
-}
-
-/**
- * Trailing '+' card at the end of the carousel for creating a new workspace.
- */
-@Composable
-fun AddWorkspaceCard(
-    isDark: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val typography = LocalProstoTypography.current
-    val cardBg = if (isDark) DarkSurface.copy(alpha = 0.5f) else ProstoCanvasFloor.copy(alpha = 0.6f)
-
-    Surface(
-        shape = ProstoShapes.Card,
-        color = cardBg,
-        shadowElevation = 0.dp,
-        border = ProstoBorders.cardBorder(isDark),
-        modifier = modifier
-            .clip(ProstoShapes.Card)
-            .clickable(onClick = onClick)
-            .testTag("add_workspace_card"),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(54.dp)
-                    .clip(CircleShape)
-                    .background(ProstoBrandPrimary.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.workspace_add),
-                    tint = ProstoBrandPrimary,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Text(
-                text = stringResource(R.string.workspace_add),
-                style = typography.labelMd.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-                color = if (isDark) DarkOnSurface else ProstoDarkText,
-            )
-        }
-    }
 }

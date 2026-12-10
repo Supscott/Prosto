@@ -65,8 +65,7 @@ class WorkspacesOverviewScreenPreviewTest {
         composeTestRule.onNodeWithTag("workspace_card_${Workspace.DEFAULT_PERSONAL_ID}").assertIsDisplayed()
         composeTestRule.onNodeWithText("Personal").assertIsDisplayed()
 
-        // With 1 workspace, Add workspace card is page 1, immediately adjacent
-        composeTestRule.onNodeWithTag("add_workspace_card").assertExists()
+        composeTestRule.onNodeWithTag("add_workspace_button").assertIsDisplayed()
     }
 
     @Test
@@ -199,7 +198,7 @@ class WorkspacesOverviewScreenPreviewTest {
     }
 
     @Test
-    fun overview_clickingAddCard_opensNewWorkspaceSheet() {
+    fun overview_clickingNewWorkspaceButton_opensNewWorkspaceSheet() {
         val events = mutableListOf<BrowserUiEvent>()
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
@@ -213,7 +212,7 @@ class WorkspacesOverviewScreenPreviewTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("add_workspace_card").performClick()
+        composeTestRule.onNodeWithTag("add_workspace_button").performClick()
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("workspace_name_input").assertExists()

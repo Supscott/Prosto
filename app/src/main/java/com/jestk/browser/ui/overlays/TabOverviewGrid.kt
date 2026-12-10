@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -39,7 +40,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -52,14 +52,11 @@ import com.jestk.browser.util.LocalVibrationFeedback
 import kotlin.math.roundToInt
 
 /**
- * Tab Overview Grid - Prosto Canvas design system.
- * Features:
- * - Top navigation bar with back button, "Tabs Overview", and accent orb icon
- * - Sub-header with tab count, search in tabs, and gradient "+" add button
- * - 3-column grid with 9:16 preview cards and collapsed folder cards
- * - Active tab highlighted with multi-color gradient border (#7BA7D7 -> #F6B99D -> #D391A5)
- * - Direct-manipulation drag-and-drop tab grouping onto tabs and collapsed folders
- * - Floating bottom frosted "Done" pill button
+ * Tabs overview:
+ * - large "N tabs" heading
+ * - 3-column grid with 9:16 preview cards and collapsed folder cards; the active tab's card is filled
+ * - direct-manipulation drag-and-drop tab grouping onto tabs and collapsed folders
+ * - bottom capsule with back, search, close all (confirmed) and "New tab"
  */
 @Composable
 fun TabOverviewGrid(
@@ -132,40 +129,27 @@ fun TabOverviewGrid(
     var gridWidthPx by remember { mutableStateOf(0) }
     var bottomBarHeightPx by remember { mutableStateOf(0) }
 
+    var isCloseAllPromptVisible by remember { mutableStateOf(false) }
+    val closeSearch: () -> Unit = {
+        isSearchVisible = false
+        tabSearchQuery = ""
+        keyboardController?.hide()
+    }
+
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
     Box(
         modifier =
-            modifier
+            Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
                 .statusBarsPadding()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .imePadding(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TabOverviewTopBar(isDark, onEvent)
-
-            TabOverviewSubHeader(
+            TabOverviewHeading(
                 tabSearchQuery = tabSearchQuery,
                 overviewItems = overviewItems,
                 totalTabs = uiState.tabs.size,
-                isSearchVisible = isSearchVisible,
-                onToggleSearch = {
-                    isSearchVisible = !isSearchVisible
-                    if (!isSearchVisible) {
-                        tabSearchQuery = ""
-                        keyboardController?.hide()
-                    }
-                },
-                isDark = isDark,
-                onEvent = onEvent,
-            )
-
-            TabOverviewSearchBar(
-                visible = isSearchVisible,
-                query = tabSearchQuery,
-                onQueryChange = { tabSearchQuery = it },
-                focusRequester = searchFocusRequester,
-                onSearchAction = { keyboardController?.hide() },
-                isDark = isDark,
             )
 
             // 3. 3-Column Vertical Grid with 9:16 preview cards and drag-and-drop grouping
@@ -190,8 +174,8 @@ fun TabOverviewGrid(
                             top = TAB_OVERVIEW_GRID_TOP_PADDING,
                             bottom = with(density) { bottomBarHeightPx.toDp() } + TAB_OVERVIEW_BOTTOM_BAR_GAP,
                         ),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(TAB_OVERVIEW_GRID_SPACING),
+                    verticalArrangement = Arrangement.spacedBy(TAB_OVERVIEW_GRID_SPACING),
                     modifier =
                         Modifier
                             .fillMaxSize()
@@ -217,20 +201,11 @@ fun TabOverviewGrid(
                                         contentOriginY = TAB_OVERVIEW_GRID_TOP_PADDING.toPx(),
                                     ) ?: continue
 
-                                    val cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx())
-                                    val folderColor = Color(folder.color)
                                     drawRoundRect(
-                                        color = folderColor.copy(alpha = 0.15f),
+                                        color = Color(folder.color).copy(alpha = 0.18f),
                                         topLeft = Offset(bounds.minX, bounds.minY),
                                         size = Size(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY),
-                                        cornerRadius = cornerRadius,
-                                    )
-                                    drawRoundRect(
-                                        color = folderColor.copy(alpha = 0.35f),
-                                        topLeft = Offset(bounds.minX, bounds.minY),
-                                        size = Size(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY),
-                                        cornerRadius = cornerRadius,
-                                        style = Stroke(width = 1.5.dp.toPx()),
+                                        cornerRadius = CornerRadius(24.dp.toPx(), 24.dp.toPx()),
                                     )
                                 }
                             }
@@ -267,7 +242,6 @@ fun TabOverviewGrid(
                                     GridTabCard(
                                         tab = item.tab,
                                         isActive = item.tab.id == uiState.activeTabId,
-                                        isDark = isDark,
                                         isHovered = reorderState.hoverGroupingKey == item.key,
                                         onSelect = {
                                             onEvent(BrowserUiEvent.SelectTab(item.tab.id))
@@ -283,7 +257,6 @@ fun TabOverviewGrid(
                                     FolderOverviewGridCard(
                                         folder = item.folder,
                                         tabs = item.tabs,
-                                        isDark = isDark,
                                         isHovered = reorderState.hoverGroupingKey == item.key,
                                         onClick = {
                                             expandedFolderIds =
@@ -311,7 +284,6 @@ fun TabOverviewGrid(
                                     GridTabCard(
                                         tab = item.tab,
                                         isActive = item.tab.id == uiState.activeTabId,
-                                        isDark = isDark,
                                         isHovered = reorderState.hoverGroupingKey == item.key,
                                         onSelect = {
                                             onEvent(BrowserUiEvent.SelectTab(item.tab.id))
@@ -385,7 +357,6 @@ fun TabOverviewGrid(
                     reorderState = reorderState,
                     tabs = activeTabs,
                     folders = activeFolders,
-                    isDark = isDark,
                 )
             }
         }
@@ -393,8 +364,16 @@ fun TabOverviewGrid(
         // The bar and the grid share this Box, which already applies the navigation-bar inset, so
         // the measured bar height is all the grid needs to clear it at scroll end.
         TabOverviewBottomBar(
-            isDark,
-            onEvent,
+            isDark = isDark,
+            isSearchVisible = isSearchVisible,
+            query = tabSearchQuery,
+            onQueryChange = { tabSearchQuery = it },
+            focusRequester = searchFocusRequester,
+            onSearchAction = { keyboardController?.hide() },
+            onOpenSearch = { isSearchVisible = true },
+            onCloseSearch = closeSearch,
+            onCloseAll = { isCloseAllPromptVisible = true },
+            onEvent = onEvent,
             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBarHeightPx = it.height },
         )
 
@@ -417,6 +396,17 @@ fun TabOverviewGrid(
                 onDismiss = {
                     contextMenuTabId = null
                 },
+            )
+        }
+    }
+        // Outside the inset padding: the prompt places itself above the navigation bar.
+        if (isCloseAllPromptVisible) {
+            CloseAllTabsConfirmPrompt(
+                onConfirm = {
+                    isCloseAllPromptVisible = false
+                    onEvent(BrowserUiEvent.CloseAllTabs)
+                },
+                onDismiss = { isCloseAllPromptVisible = false },
             )
         }
     }

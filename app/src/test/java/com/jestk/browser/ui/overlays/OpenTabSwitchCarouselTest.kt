@@ -30,7 +30,6 @@ class OpenTabSwitchCarouselTest {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 OpenTabSwitchCarousel(
                     tabs = tabs,
-                    isDark = false,
                     onTabClick = { clickedTab = it },
                 )
             }

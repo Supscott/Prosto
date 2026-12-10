@@ -2,7 +2,6 @@ package com.jestk.browser.ui.overlays
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -20,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,11 +43,8 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.components.SnapshotImage
 import com.jestk.browser.ui.navigation.getContrastingFolderContentColor
-import com.jestk.browser.ui.theme.DarkSurface
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.util.displayTitle
 
 /**
@@ -64,7 +61,6 @@ import com.jestk.browser.util.displayTitle
 internal fun FolderOverviewGridCard(
     folder: TabFolder,
     tabs: List<Tab>,
-    isDark: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     isHovered: Boolean = false,
@@ -72,37 +68,30 @@ internal fun FolderOverviewGridCard(
 ) {
     val folderColor = Color(folder.color)
     val contentColor = getContrastingFolderContentColor(folderColor)
-    val borderStroke = if (isHovered) {
-        BorderStroke(2.5.dp, contentColor)
-    } else {
-        BorderStroke(1.dp, contentColor.copy(alpha = 0.25f))
-    }
-    val elevation = if (isHovered) 8.dp else 2.dp
+    val borderStroke = if (isHovered) BorderStroke(3.dp, contentColor) else null
 
     val displayTitle = folder.title.ifBlank {
         pluralStringResource(R.plurals.folder_tabs_count, tabs.size, tabs.size)
     }
 
     Surface(
-        shape = ProstoShapes.Card,
+        shape = TabCardShape,
         color = folderColor,
         border = borderStroke,
-        shadowElevation = elevation,
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(9f / 16f)
-            .clip(ProstoShapes.Card)
+            .clip(TabCardShape)
             .clickable(onClick = onClick)
             .testTag("folder_card_${folder.id}"),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Header Strip (Folder Color with subtle shade + Contrasting Title)
+        Column(modifier = Modifier.fillMaxSize().padding(TAB_CARD_PADDING)) {
+            // Header (contrasting title on the folder colour)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(38.dp)
-                    .background(Color.Black.copy(alpha = 0.08f))
-                    .padding(horizontal = 10.dp)
+                    .heightIn(min = TAB_CARD_HEADER_HEIGHT)
+                    .padding(horizontal = 6.dp)
                     .testTag("folder_header_${folder.id}"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -126,21 +115,19 @@ internal fun FolderOverviewGridCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .padding(6.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     FolderSlotPreview(
                         slotIndex = 0,
                         folder = folder,
                         tabs = tabs,
-                        isDark = isDark,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize(),
@@ -149,7 +136,6 @@ internal fun FolderOverviewGridCard(
                         slotIndex = 1,
                         folder = folder,
                         tabs = tabs,
-                        isDark = isDark,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize(),
@@ -159,13 +145,12 @@ internal fun FolderOverviewGridCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     FolderSlotPreview(
                         slotIndex = 2,
                         folder = folder,
                         tabs = tabs,
-                        isDark = isDark,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize(),
@@ -174,7 +159,6 @@ internal fun FolderOverviewGridCard(
                         slotIndex = 3,
                         folder = folder,
                         tabs = tabs,
-                        isDark = isDark,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize(),
@@ -190,13 +174,11 @@ private fun FolderSlotPreview(
     slotIndex: Int,
     folder: TabFolder,
     tabs: List<Tab>,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val slotShape = RoundedCornerShape(6.dp)
+    val slotShape = RoundedCornerShape(10.dp)
     val folderColor = Color(folder.color)
     val contentColor = getContrastingFolderContentColor(folderColor)
-    val slotBorder = BorderStroke(1.dp, contentColor.copy(alpha = 0.20f))
 
     if (slotIndex < tabs.size) {
         val tab = tabs[slotIndex]
@@ -205,8 +187,7 @@ private fun FolderSlotPreview(
         Box(
             modifier = modifier
                 .clip(slotShape)
-                .background(if (isDark) DarkSurface else Color.White)
-                .border(slotBorder, slotShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                 .testTag("folder_slot_${folder.id}_$slotIndex"),
             contentAlignment = Alignment.Center,
         ) {
@@ -216,7 +197,7 @@ private fun FolderSlotPreview(
                 Icon(
                     imageVector = Icons.Default.Home,
                     contentDescription = null,
-                    tint = ProstoMutedSlate.copy(alpha = 0.45f),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                     modifier = Modifier.size(18.dp),
                 )
             } else {
@@ -236,7 +217,7 @@ private fun FolderSlotPreview(
                                 Icon(
                                     imageVector = Icons.Default.Public,
                                     contentDescription = null,
-                                    tint = ProstoMutedSlate.copy(alpha = 0.40f),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f),
                                     modifier = Modifier.size(12.dp),
                                 )
                             },
@@ -245,7 +226,7 @@ private fun FolderSlotPreview(
                         Icon(
                             imageVector = Icons.Default.Public,
                             contentDescription = null,
-                            tint = ProstoMutedSlate.copy(alpha = 0.40f),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f),
                             modifier = Modifier.size(14.dp),
                         )
                     }
@@ -284,7 +265,6 @@ private fun FolderSlotPreview(
             modifier = modifier
                 .clip(slotShape)
                 .background(emptySlotBg)
-                .border(slotBorder, slotShape)
                 .testTag("folder_empty_slot_${folder.id}_$slotIndex"),
         )
     }
@@ -308,7 +288,6 @@ fun FolderOverviewGridCardLightPreview() {
                     Tab(id = "4", url = "https://google.com", title = "Google"),
                     Tab(id = "5", url = "https://news.ycombinator.com", title = "HN"),
                 ),
-                isDark = false,
                 onClick = {},
             )
         }
@@ -333,7 +312,6 @@ fun FolderOverviewGridCardDarkPreview() {
                     Tab(id = "4", url = "https://google.com", title = "Google"),
                     Tab(id = "5", url = "https://news.ycombinator.com", title = "HN"),
                 ),
-                isDark = true,
                 onClick = {},
             )
         }

@@ -256,9 +256,10 @@
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
     </plurals>
-    <string name="tabs_overview_title">Tabs Overview</string>
     <string name="tabs_overview_filter_hint">Filter tabs by title or URL…</string>
     <string name="tabs_overview_close_all">Close All</string>
+    <string name="close_all_tabs_confirm_title">Close all tabs?</string>
+    <string name="close_all_tabs_confirm_message">All open tabs, in every workspace, will be closed. This cannot be undone.</string>
     <string name="tabs_overview_search">Search in tabs</string>
     <string name="search_history_empty">Pages you visit will appear here</string>
     <string name="folder_overflow_count">+%1$d</string>

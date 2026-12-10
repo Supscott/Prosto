@@ -55,9 +55,9 @@ class SharedHomePreviewTest {
 
     @Test
     fun previewSize_matchesTheGridCardPreviewArea() {
-        // 412 px grid: (412 - 32 - 20) / 3 = 120 wide, 120 * 16 / 9 - 38 = 175.3 tall.
+        // 412 px grid: cards (412 - 32 - 16) / 3 = 121.3 wide; thumbnail 121.3 - 8 by 121.3 * 16 / 9 - 40.
         val size = homePreviewSize(412, Density(1f))
-        assertThat(size.width.value).isWithin(0.01f).of(120f)
-        assertThat(size.height.value).isWithin(0.1f).of(175.3f)
+        assertThat(size.width.value).isWithin(0.01f).of(113.33f)
+        assertThat(size.height.value).isWithin(0.1f).of(175.7f)
     }
 }

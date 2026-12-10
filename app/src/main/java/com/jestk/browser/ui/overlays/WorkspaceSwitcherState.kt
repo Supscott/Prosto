@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 
 /** Corner radius of a workspace card preview at rest, in dp. */
-internal const val WORKSPACE_CARD_CORNER_RADIUS_DP = 24f
+internal const val WORKSPACE_CARD_CORNER_RADIUS_DP = 32f
 
 /** Share of the root height a dock swipe must travel to shrink the app fully into the carousel. */
 private const val FULL_DRAG_HEIGHT_FRACTION = 0.32f

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,16 +45,8 @@ import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.components.SnapshotImage
 import com.jestk.browser.ui.components.tabDisplayTitle
-import com.jestk.browser.ui.theme.DarkBackground
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
+import com.jestk.browser.ui.navigation.getContrastingFolderContentColor
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.util.displayTitle
 import kotlin.math.roundToInt
 
@@ -69,7 +62,6 @@ internal fun TabOverviewDragGhost(
     reorderState: TabOverviewReorderState,
     tabs: List<Tab>,
     folders: List<TabFolder>,
-    isDark: Boolean,
 ) {
     val draggedKey = reorderState.draggedKey
     val ghostSize = reorderState.ghostSize
@@ -112,7 +104,7 @@ internal fun TabOverviewDragGhost(
             }
 
         when {
-            draggedTab != null -> TabDragGhost(tab = draggedTab, isDark = isDark)
+            draggedTab != null -> TabDragGhost(tab = draggedTab)
             else -> {
                 val folderId =
                     when {
@@ -127,27 +119,23 @@ internal fun TabOverviewDragGhost(
 }
 
 @Composable
-private fun TabDragGhost(
-    tab: Tab,
-    isDark: Boolean,
-) {
+private fun TabDragGhost(tab: Tab) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        shape = ProstoShapes.Card,
-        color = if (isDark) DarkSurface else Color.White,
-        border = BorderStroke(2.dp, ProstoBrandPrimary),
-        shadowElevation = 12.dp,
+        shape = TabCardShape,
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(2.dp, colors.primary),
         modifier =
             Modifier
                 .fillMaxSize()
-                .clip(ProstoShapes.Card),
+                .clip(TabCardShape),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(TAB_CARD_PADDING)) {
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(28.dp)
-                        .background(if (isDark) DarkSurfaceVariant else ProstoCanvasFloor)
+                        .heightIn(min = 24.dp)
                         .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -161,7 +149,7 @@ private fun TabDragGhost(
                         Icon(
                             imageVector = Icons.Default.Public,
                             contentDescription = null,
-                            tint = ProstoMutedSlate.copy(alpha = 0.5f),
+                            tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(12.dp),
                         )
                     },
@@ -169,7 +157,7 @@ private fun TabDragGhost(
                 Text(
                     text = tabDisplayTitle(tab),
                     style = LocalProstoTypography.current.labelMd.copy(fontSize = 10.sp),
-                    color = if (isDark) DarkOnSurface else ProstoDarkText,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -179,14 +167,15 @@ private fun TabDragGhost(
                     Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .background(if (isDark) DarkBackground else ProstoCanvasFloor),
+                        .clip(TabThumbnailShape)
+                        .background(colors.surfaceContainerLowest),
                 contentAlignment = Alignment.Center,
             ) {
                 if (tab.isHomeTab) {
                     Icon(
                         imageVector = Icons.Default.Home,
                         contentDescription = null,
-                        tint = ProstoMutedSlate.copy(alpha = 0.45f),
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.45f),
                         modifier = Modifier.size(28.dp),
                     )
                 } else {
@@ -198,7 +187,7 @@ private fun TabDragGhost(
                         Icon(
                             imageVector = Icons.Default.Public,
                             contentDescription = null,
-                            tint = ProstoMutedSlate.copy(alpha = 0.40f),
+                            tint = colors.onSurfaceVariant.copy(alpha = 0.40f),
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -210,12 +199,12 @@ private fun TabDragGhost(
 
 @Composable
 private fun FolderDragGhost(folder: TabFolder) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(22.dp)
+    val folderColor = Color(folder.color)
     Surface(
         shape = shape,
-        color = Color(folder.color),
-        border = BorderStroke(2.dp, Color.White),
-        shadowElevation = 12.dp,
+        color = folderColor,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
         modifier =
             Modifier
                 .fillMaxSize()
@@ -235,7 +224,7 @@ private fun FolderDragGhost(folder: TabFolder) {
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                color = Color.White,
+                color = getContrastingFolderContentColor(folderColor),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

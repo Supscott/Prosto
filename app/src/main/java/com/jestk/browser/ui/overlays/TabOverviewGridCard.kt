@@ -18,11 +18,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Language
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -56,26 +57,17 @@ import com.jestk.browser.R
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.components.SnapshotImage
 import com.jestk.browser.ui.components.tabDisplayTitle
-import com.jestk.browser.ui.theme.DarkBackground
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkMutedIcon
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoActiveTabContentDark
-import com.jestk.browser.ui.theme.ProstoActiveTabContentLight
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoPaleBlue
-import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.navigation.IncognitoBadge
 import com.jestk.browser.ui.navigation.IncognitoRingStroke
 import com.jestk.browser.util.displayTitle
 import kotlin.math.roundToInt
+
+internal val TabCardShape = RoundedCornerShape(20.dp)
+internal val TabThumbnailShape = RoundedCornerShape(16.dp)
+internal val TAB_CARD_PADDING = 4.dp
+internal val TAB_CARD_HEADER_HEIGHT = 32.dp
 
 /**
  * A single tab preview card in the tab overview grid.
@@ -86,7 +78,6 @@ import kotlin.math.roundToInt
 internal fun GridTabCard(
     tab: Tab,
     isActive: Boolean,
-    isDark: Boolean,
     onSelect: () -> Unit,
     onClose: () -> Unit,
     isHovered: Boolean = false,
@@ -103,30 +94,31 @@ internal fun GridTabCard(
     val vibration = LocalVibrationFeedback.current
     val dismissThresholdPx = remember(density) { with(density) { 90.dp.toPx() } }
 
-    val baseCardBg = if (isDark) DarkSurface else Color.White
+    val colors = MaterialTheme.colorScheme
+    // The active tab's card is filled; the others sit on the card tone.
+    val containerColor = if (isActive) colors.primary else colors.surfaceContainerHigh
+    val titleColor = if (isActive) colors.onPrimary else colors.onSurface
+    val closeTint = if (isActive) colors.onPrimary else colors.onSurfaceVariant
     val borderStroke = when {
-        isHovered -> BorderStroke(2.5.dp, ProstoBrandPrimary)
-        isActive -> BorderStroke(2.dp, ProstoBrandPrimary)
-        tab.isIncognito -> IncognitoRingStroke
-        else -> ProstoBorders.cardBorder(isDark)
+        isHovered -> BorderStroke(3.dp, colors.primary)
+        tab.isIncognito && !isActive -> IncognitoRingStroke
+        else -> null
     }
-    val elevation = if (isHovered) 8.dp else (if (isActive) 6.dp else 2.dp)
 
     AnimatedVisibility(
         visible = !isDismissed,
         exit = shrinkVertically(animationSpec = tween(200)) + fadeOut(),
     ) {
         Surface(
-            shape = ProstoShapes.Card,
-            color = baseCardBg,
+            shape = TabCardShape,
+            color = containerColor,
             border = borderStroke,
-            shadowElevation = elevation,
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(9f / 16f)
                     .offset { IntOffset(animatedOffsetX.roundToInt(), 0) }
-                    .clip(ProstoShapes.Card)
+                    .clip(TabCardShape)
                     .testTag("tab_card_${tab.id}")
                     .pointerInput(tab.id) {
                         detectHorizontalDragGestures(
@@ -146,27 +138,17 @@ internal fun GridTabCard(
                         )
                     },
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Header Strip (Favicon + Truncated Title + Close X)
-                val headerBg =
-                    if (isActive) {
-                        if (isDark) ProstoBrandPrimary.copy(alpha = 0.20f) else ProstoPaleBlue
-                    } else {
-                        if (isDark) DarkSurfaceVariant.copy(alpha = 0.50f) else ProstoCanvasFloor
-                    }
-
-                val activeContent = if (isDark) ProstoActiveTabContentDark else ProstoActiveTabContentLight
-
+            Column(modifier = Modifier.fillMaxSize().padding(TAB_CARD_PADDING)) {
+                // Header (favicon + truncated title + close)
                 Row(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .height(38.dp)
-                            .background(headerBg)
+                            .heightIn(min = TAB_CARD_HEADER_HEIGHT)
                             .clickable(onClick = onSelect)
-                            .padding(horizontal = 10.dp),
+                            .padding(start = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     // Favicon / Icon
                     SiteFavicon(
@@ -180,13 +162,13 @@ internal fun GridTabCard(
                                     Modifier
                                         .size(18.dp)
                                         .clip(CircleShape)
-                                        .background(if (isDark) DarkSurfaceVariant else ProstoPaleBlue),
+                                        .background(colors.surfaceContainerLowest),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector = if (tab.isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Language,
                                     contentDescription = null,
-                                    tint = ProstoBrandPrimary,
+                                    tint = colors.primary,
                                     modifier = Modifier.size(12.dp),
                                 )
                             }
@@ -203,7 +185,7 @@ internal fun GridTabCard(
                                 fontSize = 12.sp,
                                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
                             ),
-                        color = if (isActive) activeContent else (if (isDark) DarkOnSurface else ProstoDarkText),
+                        color = titleColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -217,7 +199,7 @@ internal fun GridTabCard(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.close_tab),
-                            tint = if (isActive) activeContent else if (isDark) DarkMutedIcon else ProstoMutedSlate,
+                            tint = closeTint,
                             modifier = Modifier.size(14.dp),
                         )
                     }
@@ -229,7 +211,8 @@ internal fun GridTabCard(
                         Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .background(if (isDark) DarkBackground else ProstoCanvasFloor)
+                            .clip(TabThumbnailShape)
+                            .background(colors.surfaceContainerLowest)
                             .clickable(onClick = onSelect),
                 ) {
                     val home = homePreview
@@ -250,7 +233,7 @@ internal fun GridTabCard(
                             Icon(
                                 imageVector = Icons.Default.Public,
                                 contentDescription = null,
-                                tint = ProstoMutedSlate.copy(alpha = 0.40f),
+                                tint = colors.onSurfaceVariant.copy(alpha = 0.40f),
                                 modifier = Modifier.size(36.dp),
                             )
                         }

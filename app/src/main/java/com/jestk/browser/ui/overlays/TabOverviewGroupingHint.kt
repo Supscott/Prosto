@@ -11,19 +11,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.ProstoActiveTabContentDark
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoShapes
 
 private const val SCRIM_FADE_MS = 120
 private const val SCRIM_ALPHA_LIGHT = 0.18f
@@ -53,24 +48,23 @@ internal fun BoxScope.GroupingHintScrim(
             Modifier
                 .matchParentSize()
                 .graphicsLayer { alpha = fade }
-                .clip(ProstoShapes.Card)
-                .background(ProstoBrandPrimary.copy(alpha = scrimAlpha)),
+                .clip(TabCardShape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = scrimAlpha)),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier =
                 Modifier
                     .size(52.dp)
-                    .shadow(4.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(if (isDark) DarkSurface else Color.White),
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector =
                     if (joinsFolder) Icons.AutoMirrored.Outlined.DriveFileMove else Icons.Outlined.CreateNewFolder,
                 contentDescription = null,
-                tint = if (isDark) ProstoActiveTabContentDark else ProstoBrandPrimary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(32.dp),
             )
         }

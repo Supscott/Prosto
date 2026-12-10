@@ -8,16 +8,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,13 +23,6 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -59,31 +47,21 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
-import com.jestk.browser.R
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.workspaceDisplayName
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoDarkText
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.launch
 
 private const val PAGE_SPACING_DP = 16
-private const val CARD_HEIGHT_FRACTION = 0.76f
+private const val CARD_HEIGHT_FRACTION = 0.94f
 
 /** Caps the card width so the neighbouring cards always peek in at both edges. */
 private const val MAX_CARD_WIDTH_FRACTION = 0.72f
-private const val CARD_HEADER_HEIGHT_DP = 52
-private const val CARD_FOOTER_HEIGHT_DP = 44
 private const val DISMISS_THRESHOLD_DP = 100
 private const val DISMISS_FLING_VELOCITY_PX_PER_S = 1000f
 private const val SELECT_FULL_DRAG_DP = 240
@@ -103,8 +81,8 @@ private class CoordinatesHolder {
 }
 
 /**
- * Android Recents-style Workspaces Overview Screen: a horizontal carousel of workspace cards with
- * a trailing '+' card to add workspaces, and an options sheet to edit or delete.
+ * Android Recents-style Workspaces Overview Screen: a horizontal carousel of workspace cards, a
+ * "New workspace" button below it, and an options sheet to edit or delete.
  *
  * The transition is driven by [switcher] ([WorkspaceSwitcherState.progress]): the live app content
  * shrinks into the active card's slot and the whole carousel is transformed with it, so opening
@@ -122,7 +100,6 @@ fun WorkspacesOverviewScreen(
     switcher: WorkspaceSwitcherState = rememberWorkspaceSwitcherState(),
 ) {
     val isDark = LocalIsDarkTheme.current
-    val typography = LocalProstoTypography.current
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val currentOnEvent by rememberUpdatedState(onEvent)
@@ -134,8 +111,7 @@ fun WorkspacesOverviewScreen(
     }
     val currentActiveIndex by rememberUpdatedState(activeWorkspaceIndex)
 
-    // Pager item count = workspaces.size + 1 (trailing '+' card)
-    val pageCount = workspaces.size + 1
+    val pageCount = workspaces.size
     val pagerState = rememberPagerState(initialPage = activeWorkspaceIndex, pageCount = { pageCount })
     LaunchedEffect(activeWorkspaceIndex) {
         if (activeWorkspaceIndex in 0 until pageCount && pagerState.currentPage != activeWorkspaceIndex) {
@@ -255,45 +231,12 @@ fun WorkspacesOverviewScreen(
             .testTag("workspaces_overview_screen"),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
-                    .graphicsLayer {
-                        alpha = chromeAlphaFor(switcher.progress.value) * selectionChromeFade
-                    },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.workspaces_title),
-                    style = typography.headlineMd,
-                    color = if (isDark) DarkOnSurface else ProstoDarkText,
-                    fontWeight = FontWeight.Bold,
-                )
-
-                Surface(
-                    shape = CircleShape,
-                    color = if (isDark) DarkSurface else Color.White,
-                    border = ProstoBorders.floatingBorder(isDark),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    IconButton(
-                        onClick = { closeToActive(true) },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .testTag("workspaces_overview_close_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.folder_close),
-                            tint = if (isDark) DarkOnSurface else ProstoDarkText,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            }
+            WorkspacesOverviewHeader(
+                onClose = { closeToActive(true) },
+                modifier = Modifier.graphicsLayer {
+                    alpha = chromeAlphaFor(switcher.progress.value) * selectionChromeFade
+                },
+            )
 
             BoxWithConstraints(
                 modifier = Modifier
@@ -397,94 +340,88 @@ fun WorkspacesOverviewScreen(
                         },
                 ) { page ->
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        if (page < workspaces.size) {
-                            val workspace = workspaces[page]
-                            val isActive = workspace.id == activeWorkspaceId
-                            val isSelected = selectingWorkspaceId == workspace.id
+                        val workspace = workspaces.getOrNull(page) ?: return@Box
+                        val isActive = workspace.id == activeWorkspaceId
+                        val isSelected = selectingWorkspaceId == workspace.id
 
-                            val allTabs = if (uiState.allTabs.isNotEmpty()) uiState.allTabs else uiState.tabs
-                            val wsTabs = allTabs.filter { it.workspaceId == workspace.id }
-                            val activeTab = if (isActive) {
-                                uiState.activeTab ?: wsTabs.find { it.id == uiState.activeTabId } ?: wsTabs.firstOrNull()
-                            } else {
-                                wsTabs.find { it.isActive }
-                                    ?: wsTabs.maxByOrNull { it.lastActiveTimestamp }
-                                    ?: wsTabs.firstOrNull()
-                            }
-                            val activeTabIndex = activeTab?.let { tab ->
-                                wsTabs.indexOfFirst { it.id == tab.id }.coerceAtLeast(0)
-                            } ?: 0
-
-                            val fullScale = if (overviewSize.width > 0) {
-                                maxOf(overviewSize.width / cardWidthPx, overviewSize.height / cardHeightPx)
-                            } else 1f
-                            val cardScale = when {
-                                isSelected -> lerp(1f, fullScale, selectionEase)
-                                isActive -> 1f
-                                else -> 1f - selectionEase * 0.1f
-                            }
-                            val cardCornerRadius = if (isSelected) {
-                                (WORKSPACE_CARD_CORNER_RADIUS_DP * (1f - selectionEase)).dp
-                            } else WORKSPACE_CARD_CORNER_RADIUS_DP.dp
-                            val selectionFade = if (isSelected) 1f else 1f - selectionEase
-                            val cardTranslation = if (isSelected) selectionTranslation * selectionEase else Offset.Zero
-
-                            WorkspaceOverviewCard(
-                                workspace = workspace,
-                                isActive = isActive,
-                                isDark = isDark,
-                                tabCount = wsTabs.size,
-                                activeTab = activeTab,
-                                activeTabIndex = activeTabIndex,
-                                uiState = uiState,
-                                cornerRadiusDp = cardCornerRadius,
-                                isLiveCard = isActive,
-                                onSelect = { selectWorkspace(workspace) },
-                                onEdit = { if (!selectionActive && !isClosing) editingWorkspace = workspace },
-                                chromeAlpha = {
-                                    chromeAlphaFor(switcher.progress.value) *
-                                        if (isSelected) selectionChromeFade else selectionFade
-                                },
-                                modifier = Modifier.size(cardWidthDp, itemHeightDp),
-                                previewModifier = Modifier
-                                    .zIndex(if (isSelected) 1f else 0f)
-                                    .graphicsLayer {
-                                        scaleX = cardScale
-                                        scaleY = cardScale
-                                        alpha = when {
-                                            isSelected || isActive -> 1f
-                                            else -> neighbourAlphaFor(switcher.progress.value) * selectionFade
-                                        }
-                                        translationX = cardTranslation.x
-                                        translationY = cardTranslation.y
-                                        transformOrigin = TransformOrigin.Center
-                                    }
-                                    .onGloballyPositioned { coords ->
-                                        val root = coordinates.root
-                                        if (!selectionActive && root != null) {
-                                            cardCenters[workspace.id] = root.localPositionOf(
-                                                coords,
-                                                Offset(coords.size.width / 2f, coords.size.height / 2f),
-                                            )
-                                        }
-                                    },
-                            )
+                        val allTabs = if (uiState.allTabs.isNotEmpty()) uiState.allTabs else uiState.tabs
+                        val wsTabs = allTabs.filter { it.workspaceId == workspace.id }
+                        val activeTab = if (isActive) {
+                            uiState.activeTab ?: wsTabs.find { it.id == uiState.activeTabId } ?: wsTabs.firstOrNull()
                         } else {
-                            AddWorkspaceCard(
-                                isDark = isDark,
-                                onClick = { if (isSettled && !selectionActive) isNewWorkspaceSheetVisible = true },
-                                modifier = Modifier
-                                    .size(cardWidthDp, cardHeightDp)
-                                    .graphicsLayer {
-                                        alpha = neighbourAlphaFor(switcher.progress.value) * (1f - selectionEase)
-                                    },
-                            )
+                            wsTabs.find { it.isActive }
+                                ?: wsTabs.maxByOrNull { it.lastActiveTimestamp }
+                                ?: wsTabs.firstOrNull()
                         }
+                        val activeTabIndex = activeTab?.let { tab ->
+                            wsTabs.indexOfFirst { it.id == tab.id }.coerceAtLeast(0)
+                        } ?: 0
+
+                        val fullScale = if (overviewSize.width > 0) {
+                            maxOf(overviewSize.width / cardWidthPx, overviewSize.height / cardHeightPx)
+                        } else 1f
+                        val cardScale = when {
+                            isSelected -> lerp(1f, fullScale, selectionEase)
+                            isActive -> 1f
+                            else -> 1f - selectionEase * 0.1f
+                        }
+                        val cardCornerRadius = if (isSelected) {
+                            (WORKSPACE_CARD_CORNER_RADIUS_DP * (1f - selectionEase)).dp
+                        } else WORKSPACE_CARD_CORNER_RADIUS_DP.dp
+                        val selectionFade = if (isSelected) 1f else 1f - selectionEase
+                        val cardTranslation = if (isSelected) selectionTranslation * selectionEase else Offset.Zero
+
+                        WorkspaceOverviewCard(
+                            workspace = workspace,
+                            isActive = isActive,
+                            isDark = isDark,
+                            tabCount = wsTabs.size,
+                            activeTab = activeTab,
+                            activeTabIndex = activeTabIndex,
+                            uiState = uiState,
+                            cornerRadiusDp = cardCornerRadius,
+                            isLiveCard = isActive,
+                            onSelect = { selectWorkspace(workspace) },
+                            onEdit = { if (!selectionActive && !isClosing) editingWorkspace = workspace },
+                            chromeAlpha = {
+                                chromeAlphaFor(switcher.progress.value) *
+                                    if (isSelected) selectionChromeFade else selectionFade
+                            },
+                            modifier = Modifier.size(cardWidthDp, itemHeightDp),
+                            previewModifier = Modifier
+                                .zIndex(if (isSelected) 1f else 0f)
+                                .graphicsLayer {
+                                    scaleX = cardScale
+                                    scaleY = cardScale
+                                    alpha = when {
+                                        isSelected || isActive -> 1f
+                                        else -> neighbourAlphaFor(switcher.progress.value) * selectionFade
+                                    }
+                                    translationX = cardTranslation.x
+                                    translationY = cardTranslation.y
+                                    transformOrigin = TransformOrigin.Center
+                                }
+                                .onGloballyPositioned { coords ->
+                                    val root = coordinates.root
+                                    if (!selectionActive && root != null) {
+                                        cardCenters[workspace.id] = root.localPositionOf(
+                                            coords,
+                                            Offset(coords.size.width / 2f, coords.size.height / 2f),
+                                        )
+                                    }
+                                },
+                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            NewWorkspaceButton(
+                onClick = { if (isSettled && !selectionActive && !isClosing) isNewWorkspaceSheetVisible = true },
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)
+                    .graphicsLayer { alpha = chromeAlphaFor(switcher.progress.value) * selectionChromeFade },
+            )
         }
 
         val currentEditing = editingWorkspace

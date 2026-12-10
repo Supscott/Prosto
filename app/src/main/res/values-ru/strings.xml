@@ -262,9 +262,10 @@
         <item quantity="many">%d файлов</item>
         <item quantity="other">%d файла</item>
     </plurals>
-    <string name="tabs_overview_title">Обзор вкладок</string>
     <string name="tabs_overview_filter_hint">Фильтр по заголовку или URL…</string>
     <string name="tabs_overview_close_all">Закрыть все</string>
+    <string name="close_all_tabs_confirm_title">Закрыть все вкладки?</string>
+    <string name="close_all_tabs_confirm_message">Будут закрыты все открытые вкладки во всех пространствах. Это действие нельзя отменить.</string>
     <string name="tabs_overview_search">Поиск по вкладкам</string>
     <string name="search_history_empty">Здесь появятся посещённые страницы</string>
     <string name="folder_overflow_count">+%1$d</string>

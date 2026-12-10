@@ -57,7 +57,7 @@ class WorkspaceSwitcherTransitionPreviewTest {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .workspaceSwitcherLiveContent(switcher, cornerRadiusPx = 72f, shadowElevationPx = 24f)
+                            .workspaceSwitcherLiveContent(switcher, cornerRadiusPx = WORKSPACE_CARD_CORNER_RADIUS_DP * 3f,shadowElevationPx = 24f)
                             .background(Brush.verticalGradient(listOf(Color(0xFF2E7DD7), Color(0xFF6CC7B0)))),
                         contentAlignment = Alignment.Center,
                     ) {

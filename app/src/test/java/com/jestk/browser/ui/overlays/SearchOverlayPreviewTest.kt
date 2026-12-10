@@ -919,14 +919,12 @@ class SearchOverlayPreviewTest {
                 JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                     OpenTabSwitchCarousel(
                         tabs = sampleTabs,
-                        isDark = false,
                         onTabClick = {},
                     )
                 }
                 JestkBrowserTheme(themeMode = ThemeMode.DARK) {
                     OpenTabSwitchCarousel(
                         tabs = sampleTabs,
-                        isDark = true,
                         onTabClick = {},
                     )
                 }

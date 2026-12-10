@@ -353,7 +353,6 @@ fun SearchOverlay(
             if (matchingOpenTabs.isNotEmpty()) {
                 OpenTabSwitchCarousel(
                     tabs = matchingOpenTabs,
-                    isDark = isDark,
                     onTabClick = { tab ->
                         vibration?.tick()
                         onEvent(BrowserUiEvent.SelectTab(tab.id))

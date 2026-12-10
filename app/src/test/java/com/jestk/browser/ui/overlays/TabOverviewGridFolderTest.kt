@@ -60,7 +60,6 @@ class TabOverviewGridFolderTest {
                     FolderOverviewGridCard(
                         folder = folder,
                         tabs = tabs,
-                        isDark = false,
                         onClick = {},
                         onLongClick = {},
                     )
@@ -96,7 +95,6 @@ class TabOverviewGridFolderTest {
                     FolderOverviewGridCard(
                         folder = folder,
                         tabs = tabs5,
-                        isDark = false,
                         onClick = {},
                     )
                 }
@@ -128,7 +126,6 @@ class TabOverviewGridFolderTest {
                     FolderOverviewGridCard(
                         folder = folder,
                         tabs = tabs2,
-                        isDark = false,
                         onClick = {},
                     )
                 }
@@ -343,7 +340,6 @@ class TabOverviewGridFolderTest {
                                         Tab(id = "1", url = "https://x.com", title = "X"),
                                         Tab(id = "2", url = "https://reddit.com", title = "Reddit"),
                                     ),
-                                    isDark = false,
                                     onClick = {},
                                 )
                             }

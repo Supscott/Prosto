@@ -123,10 +123,12 @@ internal fun SharedHomePreviewImage(
 }
 
 /**
- * Size of a card's preview area in the tab grid for a grid [gridWidthPx] wide: three 9:16 cards
- * between 16.dp side padding with 10.dp gaps, minus the 38.dp title strip (see [GridTabCard]).
+ * Size of a card's thumbnail in the tab grid for a grid [gridWidthPx] wide: three 9:16 cards
+ * between the grid paddings and gaps, minus the card's padding and title strip (see [GridTabCard]).
  */
 internal fun homePreviewSize(gridWidthPx: Int, density: Density): DpSize = with(density) {
-    val cardWidth = (gridWidthPx.toDp() - 32.dp - 20.dp) / 3
-    DpSize(cardWidth, (cardWidth * 16f / 9f - 38.dp).coerceAtLeast(1.dp))
+    val cardWidth =
+        (gridWidthPx.toDp() - TAB_OVERVIEW_GRID_HORIZONTAL_PADDING * 2 - TAB_OVERVIEW_GRID_SPACING * 2) / 3
+    val height = cardWidth * 16f / 9f - TAB_CARD_PADDING * 2 - TAB_CARD_HEADER_HEIGHT
+    DpSize((cardWidth - TAB_CARD_PADDING * 2).coerceAtLeast(1.dp), height.coerceAtLeast(1.dp))
 }

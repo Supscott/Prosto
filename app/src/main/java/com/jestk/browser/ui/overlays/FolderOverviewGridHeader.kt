@@ -5,9 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
@@ -230,11 +229,10 @@ internal fun FolderOverviewGridHeader(
     }
 
     val shape = if (isSticky) {
-        RoundedCornerShape(12.dp)
+        RoundedCornerShape(22.dp)
     } else {
-        RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+        RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
     }
-    val elevation = if (isSticky) 6.dp else 2.dp
     val tag = if (isSticky) "folder_sticky_header_${folder.id}" else "folder_in_grid_header_${folder.id}"
     val titleTag = if (isSticky) "folder_sticky_header_title_${folder.id}" else "folder_header_title_${folder.id}"
     val arrowTag = if (isSticky) "folder_sticky_header_arrow_${folder.id}" else "folder_header_arrow_${folder.id}"
@@ -243,17 +241,17 @@ internal fun FolderOverviewGridHeader(
     Surface(
         shape = shape,
         color = folderColor,
-        shadowElevation = elevation,
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(shape)
             .clickable(onClick = onClick)
             .testTag(tag),
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,

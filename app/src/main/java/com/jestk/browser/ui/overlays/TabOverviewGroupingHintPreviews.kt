@@ -42,13 +42,13 @@ internal fun TabOverviewGroupingHintSample(isDark: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         HintCell(hovered = true, joinsFolder = false, isDark = isDark) {
-            GridTabCard(tab = tabs[1], isActive = false, isDark = isDark, isHovered = true, onSelect = {}, onClose = {})
+            GridTabCard(tab = tabs[1], isActive = false, isHovered = true, onSelect = {}, onClose = {})
         }
         HintCell(hovered = false, joinsFolder = false, isDark = isDark) {
-            GridTabCard(tab = tabs[0], isActive = true, isDark = isDark, onSelect = {}, onClose = {})
+            GridTabCard(tab = tabs[0], isActive = true, onSelect = {}, onClose = {})
         }
         HintCell(hovered = true, joinsFolder = true, isDark = isDark) {
-            FolderOverviewGridCard(folder = folder, tabs = tabs.drop(2), isDark = isDark, isHovered = true, onClick = {})
+            FolderOverviewGridCard(folder = folder, tabs = tabs.drop(2), isHovered = true, onClick = {})
         }
     }
 }
