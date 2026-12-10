@@ -19,12 +19,13 @@ internal fun reloadTab(
     tabUrl: String?,
     isActive: Boolean,
     failedUrl: String? = null,
+    isIncognito: Boolean = false,
     createWebView: () -> WebView,
 ) {
     var webView = webViewPool.getWebView(tabId)
     if (webView == null) {
         if (!isActive) {
-            WebViewStateStore.markReloadPending(tabId)
+            WebViewStateStore.markReloadPending(tabId, isIncognito)
             return
         }
         WebViewStateStore.takeReloadPending(tabId)

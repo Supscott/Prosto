@@ -75,9 +75,17 @@ internal fun WebViewPool.followWebPrefs(webView: WebView, prefs: WebPrefs) {
  * A workspace's values changed: the live WebViews among its [tabIds] reload with them, and the
  * other tabs reload once when they load, so a restored page is not the cached old variant.
  */
-fun WebViewPool.applyWorkspaceWebPrefs(tabIds: List<String>, prefs: WebPrefs) = onMainThread {
+fun WebViewPool.applyWorkspaceWebPrefs(
+    tabIds: List<String>,
+    prefs: WebPrefs,
+    incognitoTabIds: Set<String> = emptySet(),
+) = onMainThread {
     tabIds.forEach { tabId ->
         val webView = getWebView(tabId)
-        if (webView == null) WebViewStateStore.markReloadPending(tabId) else followWebPrefs(webView, prefs)
+        if (webView != null) {
+            followWebPrefs(webView, prefs)
+        } else {
+            WebViewStateStore.markReloadPending(tabId, isIncognito = tabId in incognitoTabIds)
+        }
     }
 }

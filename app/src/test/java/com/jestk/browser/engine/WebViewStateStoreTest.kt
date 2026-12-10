@@ -130,6 +130,17 @@ class WebViewStateStoreTest {
     }
 
     @Test
+    fun anIncognitoMarkIsTakenInThisProcessOnly() {
+        restartProcess()
+        WebViewStateStore.markReloadPending("taken", isIncognito = true)
+        WebViewStateStore.markReloadPending("left", isIncognito = true)
+
+        assertThat(WebViewStateStore.takeReloadPending("taken")).isTrue()
+        restartProcess()
+        assertThat(WebViewStateStore.takeReloadPending("left")).isFalse()
+    }
+
+    @Test
     fun truncatedOrForeignFile_isRejected() {
         val file = folder.newFile("tab.state")
         WebViewStateStore.write(file, mapOf("k" to ByteArray(100)))

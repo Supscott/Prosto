@@ -7,10 +7,9 @@ import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.testing.ThreadRecordingWebView
-import com.jestk.browser.ui.views.resumeAttachedTabView
+import com.jestk.browser.ui.views.attachAndShowTabView
 import com.jestk.browser.ui.views.safePause
 import com.jestk.browser.ui.views.safeResume
-import com.jestk.browser.ui.views.showOnlyTabView
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,12 +33,9 @@ class WebViewPoolThreadingTest {
     private fun switchTo(tabId: String, view: ThreadRecordingWebView) {
         pool.onTabActivated(tabId)
         idleMain()
-        if (view.parent !== container) {
-            container.addView(view)
-            resumeAttachedTabView(view) { view.safeResume() }
-        }
-        showOnlyTabView(
+        attachAndShowTabView(
             container, view, isHome = false,
+            configure = {},
             pause = { (it as ThreadRecordingWebView).safePause() },
             resume = { (it as ThreadRecordingWebView).safeResume() },
         )

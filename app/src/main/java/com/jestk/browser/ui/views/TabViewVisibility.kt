@@ -29,11 +29,26 @@ internal fun showOnlyTabView(
 }
 
 /**
- * Resumes [view], just added to the tab container, unless it is hidden: [showOnlyTabView] resumes
- * that one when it shows it, and a switch resumes the incoming view once.
+ * Moves [target] into [container] when it is elsewhere, runs [configure], and shows it with
+ * [showOnlyTabView]. The incoming view resumes once: a view added here resumes here, unless it is
+ * hidden and [showOnlyTabView] resumes it.
  */
-internal fun resumeAttachedTabView(view: View, resume: () -> Unit) {
-    if (view.visibility != View.GONE) resume()
+internal fun attachAndShowTabView(
+    container: ViewGroup,
+    target: View,
+    isHome: Boolean,
+    configure: () -> Unit,
+    pause: (View) -> Unit,
+    resume: (View) -> Unit,
+) {
+    val attaching = target.parent !== container
+    if (attaching) {
+        (target.parent as? ViewGroup)?.removeView(target)
+        container.addView(target, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+    configure()
+    if (attaching && target.visibility != View.GONE) resume(target)
+    showOnlyTabView(container, target, isHome, pause, resume)
 }
 
 internal fun WebView.safePause() {

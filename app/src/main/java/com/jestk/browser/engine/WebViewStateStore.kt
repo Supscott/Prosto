@@ -81,10 +81,10 @@ object WebViewStateStore {
      * A reload was requested for [tabId], which has no live WebView. The caller that creates its
      * WebView consumes the mark with [takeReloadPending] and, after a restore that lands on the
      * tab's URL, reloads once; it does not reload when it navigates anyway or has nothing to
-     * restore. The mark survives process death.
+     * restore. The mark survives process death, except an incognito tab's: that stays in memory.
      */
-    fun markReloadPending(tabId: String) {
-        reloadPending.add(tabId)
+    fun markReloadPending(tabId: String, isIncognito: Boolean = false) {
+        reloadPending.add(tabId, isIncognito)
     }
 
     /** Whether a reload is pending for [tabId]; clears the mark. */
@@ -108,7 +108,8 @@ object WebViewStateStore {
     @Synchronized
     fun move(fromTabId: String, toTabId: String) {
         closedTabIds.remove(fromTabId)
-        if (reloadPending.remove(fromTabId)) reloadPending.add(toTabId)
+        // Only closed tabs that can be reopened move, and an incognito tab cannot.
+        if (reloadPending.remove(fromTabId)) reloadPending.add(toTabId, isIncognito = false)
         val bundle = memory.remove(fromTabId) ?: readBundle(fromTabId)?.also { memory.remove(fromTabId) } ?: return
         memory[toTabId] = bundle
         val dir = directory ?: return

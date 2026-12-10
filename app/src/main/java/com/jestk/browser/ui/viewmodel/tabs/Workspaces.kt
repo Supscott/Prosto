@@ -162,8 +162,9 @@ internal class Workspaces(
         // The state first: an attach composed before the repository emits would undo the change.
         updateUiState { state -> state.copy(workspaces = state.workspaces.map { if (it.id == workspace.id) workspace else it }) }
         val allTabs = cachedAllTabs.ifEmpty { tabRepository.getInitialTabs() }
-        val tabIds = allTabs.filter { it.workspaceId == workspace.id }.map { it.id }
-        webViewPool?.applyWorkspaceWebPrefs(tabIds, workspace.webPrefs)
+        val tabs = allTabs.filter { it.workspaceId == workspace.id }
+        val incognitoTabIds = tabs.filter { it.isIncognito }.mapTo(HashSet()) { it.id }
+        webViewPool?.applyWorkspaceWebPrefs(tabs.map { it.id }, workspace.webPrefs, incognitoTabIds)
     }
 
     fun deleteWorkspace(workspaceId: String) {

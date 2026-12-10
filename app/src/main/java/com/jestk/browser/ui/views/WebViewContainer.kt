@@ -296,24 +296,10 @@ fun WebViewContainer(
                     val targetWebPrefs = webPrefsFor(uiState.workspaces, targetWorkspaceId)
                     val targetWebView = webViewPool.getOrCreateWebView(tabId, act, targetProfileName, targetWebPrefs)
 
-                    if (targetWebView.parent !== tabsContainer) {
-                        (targetWebView.parent as? ViewGroup)?.removeView(targetWebView)
-                        tabsContainer.addView(
-                            targetWebView,
-                            ViewGroup.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT
-                            )
-                        )
-                        configureWebView(targetWebView, tabId, act)
-                        resumeAttachedTabView(targetWebView) { targetWebView.safeResume() }
-                    } else {
-                        configureWebView(targetWebView, tabId, act)
-                    }
-
                     // Hidden tabs are paused like DuckDuckGo's onTabHidden(); the shown tab resumes.
-                    showOnlyTabView(
+                    attachAndShowTabView(
                         tabsContainer, targetWebView, isHome,
+                        configure = { configureWebView(targetWebView, tabId, act) },
                         pause = { (it as? WebView)?.safePause() },
                         resume = { (it as? WebView)?.safeResume() },
                     )

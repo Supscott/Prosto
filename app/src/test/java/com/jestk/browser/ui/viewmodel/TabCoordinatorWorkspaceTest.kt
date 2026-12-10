@@ -18,6 +18,7 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.WebViewStateStore
 import com.jestk.browser.engine.webPrefsFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -382,6 +383,28 @@ class TabCoordinatorWorkspaceTest {
             assertThat(workView.settings.javaScriptEnabled).isFalse()
             assertThat(personalView.settings.javaScriptEnabled).isTrue()
             assertThat(uiState.workspaces.first { it.id == work.id }.webPrefs.javaScript).isFalse()
+        }
+
+    @Test
+    fun updateWorkspace_keepsTheReloadMarkOfAnIncognitoTabOffDisk() =
+        runTest(testDispatcher) {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            WebViewStateStore.init(context)
+            db.tabDao().insertTab(TabEntity(id = "w1", url = "https://w.com", title = "W", workspaceId = Workspace.DEFAULT_WORK_ID))
+            db.tabDao().insertTab(
+                TabEntity(id = "secret", url = "https://s.com", title = "S", workspaceId = Workspace.DEFAULT_WORK_ID, isIncognito = true)
+            )
+            coordinator.sessionSync.observeDatabaseFlows()
+            advanceUntilIdle()
+
+            val work = uiState.workspaces.first { it.id == Workspace.DEFAULT_WORK_ID }
+            coordinator.workspaces.updateWorkspace(work.copy(webPrefs = WebPrefs(javaScript = false)))
+            advanceUntilIdle()
+            shadowOf(Looper.getMainLooper()).idle()
+            WebViewStateStore.init(context) // what a new process reads
+
+            assertThat(WebViewStateStore.takeReloadPending("secret")).isFalse()
+            assertThat(WebViewStateStore.takeReloadPending("w1")).isTrue()
         }
 
     @Test

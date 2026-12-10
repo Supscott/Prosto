@@ -102,6 +102,19 @@ class ReloadTabCommandTest {
     }
 
     @Test
+    fun anIncognitoTabsMarkIsNeverWrittenToDisk() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        WebViewStateStore.init(context)
+        reloadTab(pool, "incognito", "https://example.com/", isActive = false, isIncognito = true) { error("not created") }
+        reloadTab(pool, "normal", "https://example.com/", isActive = false) { error("not created") }
+
+        WebViewStateStore.init(context) // what a new process reads
+
+        assertThat(WebViewStateStore.takeReloadPending("incognito")).isFalse()
+        assertThat(WebViewStateStore.takeReloadPending("normal")).isTrue()
+    }
+
+    @Test
     fun activeBlankTabWithoutAUrlLoadsNothing() {
         reload("t", "about:blank", isActive = true)
 

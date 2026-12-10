@@ -45,7 +45,8 @@ internal fun NavigationCommandEffect(
                 // A tab closed since the request has nothing to reload.
                 val tab = state.allTabs.find { it.id == command.tabId } ?: state.tabs.find { it.id == command.tabId } ?: return@collectLatest
                 val failedUrl = state.certificateErrorsByTab[command.tabId]?.failedUrl
-                reloadTab(webViewPool, command.tabId, tab.url, isActive = command.tabId == state.activeTabId, failedUrl = failedUrl) {
+                val isActive = command.tabId == state.activeTabId
+                reloadTab(webViewPool, command.tabId, tab.url, isActive, failedUrl, isIncognito = tab.isIncognito) {
                     val profile = profileNameFor(tab, state.workspaces, tab.workspaceId)
                     webViewPool.getOrCreateWebView(command.tabId, context, profile, webPrefsFor(state.workspaces, tab.workspaceId))
                 }
