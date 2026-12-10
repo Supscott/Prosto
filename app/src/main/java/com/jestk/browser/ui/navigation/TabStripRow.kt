@@ -67,6 +67,7 @@ fun TabStripRow(
     modifier: Modifier = Modifier,
     isDark: Boolean = LocalIsDarkTheme.current,
     lazyListState: LazyListState = rememberLazyListState(),
+    pagePressCount: () -> Int = { 0 },
 ) {
     val density = LocalDensity.current
     val vibration = LocalVibrationFeedback.current
@@ -298,6 +299,7 @@ fun TabStripRow(
             density = density,
             scrollMutex = scrollMutex,
         )
+        TabStripPageTouchCentering(pagePressCount, uiState.activeTabId, currentDockItemsState, lazyListState, scrollMutex, activeTabWidthPx, inactiveTabWidthPx)
         TabStripFolderReveal(folderToRevealIdState, currentDockItemsState, uiState.activeTabId, lazyListState, scrollMutex, inactiveTabWidthPx, tabSpacingPx)
         TabStripBackgroundTabReveal(uiState, currentDockItemsState, lazyListState, scrollMutex, activeTabWidthPx, inactiveTabWidthPx, tabSpacingPx)
 

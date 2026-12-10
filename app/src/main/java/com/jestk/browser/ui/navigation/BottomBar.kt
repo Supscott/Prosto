@@ -63,6 +63,7 @@ fun UnifiedBottomBar(
     onEvent: (BrowserUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     workspaceSwitcher: WorkspaceSwitcherState = rememberWorkspaceSwitcherState(),
+    pagePressCount: () -> Int = { 0 },
 ) {
     val currentOnEvent by rememberUpdatedState(onEvent)
     val currentUiState by rememberUpdatedState(uiState)
@@ -196,6 +197,7 @@ fun UnifiedBottomBar(
                             uiState = uiState,
                             onEvent = onEvent,
                             isDark = isDark,
+                            pagePressCount = pagePressCount,
                         )
                     }
 

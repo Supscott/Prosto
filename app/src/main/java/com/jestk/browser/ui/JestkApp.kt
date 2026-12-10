@@ -19,7 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -57,6 +59,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.views.CertificateErrorLayer
 import com.jestk.browser.ui.views.HomeScreen
+import com.jestk.browser.ui.navigation.onPagePress
 import com.jestk.browser.ui.views.TabSwitchPageHost
 import com.jestk.browser.ui.views.recordHomePage
 import com.jestk.browser.ui.views.WebViewClientDeps
@@ -124,6 +127,8 @@ fun JestkApp(
         val switcherShadowPx = with(LocalDensity.current) { 8.dp.toPx() }
 
         val handleUiEvent: (BrowserUiEvent) -> Unit = viewModel::onEvent
+        // The dock goes back to the active tab when the user returns to the page.
+        var pagePresses by remember { mutableIntStateOf(0) }
 
         val appBackgroundBrush =
             remember(animatedStatusBarBg, animatedBottomBarBg) {
@@ -159,6 +164,7 @@ fun JestkApp(
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        .onPagePress { pagePresses++ }
                         .workspaceSwitcherLiveContent(
                             state = workspaceSwitcher,
                             cornerRadiusPx = switcherCornerRadiusPx,
@@ -247,6 +253,7 @@ fun JestkApp(
                             uiState = uiState,
                             onEvent = handleUiEvent,
                             workspaceSwitcher = workspaceSwitcher,
+                            pagePressCount = { pagePresses },
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .graphicsLayer {
