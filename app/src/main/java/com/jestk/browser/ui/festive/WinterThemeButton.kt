@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,12 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.util.LocalVibrationFeedback
@@ -45,23 +41,23 @@ import com.jestk.browser.util.LocalVibrationFeedback
  * falling inside; otherwise a plain card.
  */
 @Composable
-internal fun WinterThemeButton(onEvent: (BrowserUiEvent) -> Unit, isDark: Boolean, modifier: Modifier = Modifier) {
+internal fun WinterThemeButton(onEvent: (BrowserUiEvent) -> Unit, modifier: Modifier = Modifier) {
     val state = LocalFestiveState.current
     val vibration = LocalVibrationFeedback.current
     val enabled = state.enabled
     val colorSpec = if (state.motionAllowed) tween<Color>(FESTIVE_FADE_MILLIS) else snap()
     val container by animateColorAsState(
-        targetValue = if (enabled) FestiveColors.buttonNight else if (isDark) DarkSurface else Color.White,
+        targetValue = if (enabled) FestiveColors.buttonNight else MaterialTheme.colorScheme.surfaceContainerHigh,
         animationSpec = colorSpec,
         label = "WinterButtonContainer",
     )
     val text by animateColorAsState(
-        targetValue = if (enabled) Color.White else if (isDark) DarkOnSurface else ProstoDarkText,
+        targetValue = if (enabled) Color.White else MaterialTheme.colorScheme.onSurface,
         animationSpec = colorSpec,
         label = "WinterButtonText",
     )
     val iconTint by animateColorAsState(
-        targetValue = if (enabled) Color.White else ProstoBrandPrimary,
+        targetValue = if (enabled) Color.White else MaterialTheme.colorScheme.primary,
         animationSpec = colorSpec,
         label = "WinterButtonIcon",
     )
@@ -69,7 +65,6 @@ internal fun WinterThemeButton(onEvent: (BrowserUiEvent) -> Unit, isDark: Boolea
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = container,
-        border = if (enabled) null else ProstoBorders.cardBorder(isDark),
         modifier = modifier.fillMaxWidth(),
     ) {
         Box(

@@ -32,7 +32,6 @@ import com.jestk.browser.R
 import com.jestk.browser.ui.components.GroupedRow
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.WinterThemeButton
-import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -68,7 +67,7 @@ internal fun SettingsCategoryList(
         ScreenTitle(title = stringResource(R.string.settings))
         Spacer(modifier = Modifier.height(18.dp))
         if (LocalFestiveState.current.inSeason) {
-            WinterThemeButton(onEvent = onEvent, isDark = LocalIsDarkTheme.current)
+            WinterThemeButton(onEvent = onEvent)
             Spacer(modifier = Modifier.height(8.dp))
         }
         SettingsQuickTiles(uiState = uiState, onEvent = onEvent)

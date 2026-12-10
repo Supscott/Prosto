@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.WinterThemeButton
-import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.DefaultBrowserHelper
@@ -55,7 +54,7 @@ internal fun SettingsCategoryContent(
                 SettingsAppearanceSection(uiState = uiState, onEvent = onEvent)
                 if (!LocalFestiveState.current.inSeason) {
                     SettingsSectionHeader(title = stringResource(R.string.settings_group_themes))
-                    WinterThemeButton(onEvent = onEvent, isDark = LocalIsDarkTheme.current)
+                    WinterThemeButton(onEvent = onEvent)
                 }
                 SettingsGeneralSection(
                     uiState = uiState,
