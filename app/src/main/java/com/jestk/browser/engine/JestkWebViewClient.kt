@@ -193,6 +193,7 @@ class JestkWebViewClient(
         }
 
         (view as? NestedWebView)?.loadedUrl = validUrl
+        (view as? NestedWebView)?.markDocumentPainted()
         PageLoadTimer.onPageStarted(tabId, validUrl)
         hooks.onPageStarted(tabId, validUrl)
         view?.let { wv ->
@@ -217,6 +218,7 @@ class JestkWebViewClient(
         super.onPageCommitVisible(view, url)
         val validUrl = url.orEmpty()
         if (validUrl.isEmpty() || validUrl == "about:blank") return
+        (view as? NestedWebView)?.markDocumentPainted()
         PageLoadTimer.onFirstVisibleFrame(tabId, validUrl)
         hooks.onFirstVisibleFrame?.invoke(tabId)
     }

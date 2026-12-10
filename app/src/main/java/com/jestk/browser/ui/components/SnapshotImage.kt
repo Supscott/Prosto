@@ -2,6 +2,7 @@ package com.jestk.browser.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -9,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
+import com.jestk.browser.engine.SnapshotEngine
 import java.io.File
 
 /**
@@ -23,17 +25,20 @@ fun SnapshotImage(
     alignment: Alignment = Alignment.Center,
     fallback: @Composable () -> Unit,
 ) {
-    var failed by remember(path) { mutableStateOf(path.isNullOrBlank()) }
+    val version = SnapshotEngine.version(path)
+    var failed by remember(path, version) { mutableStateOf(path.isNullOrBlank()) }
     if (failed || path == null) {
         fallback()
         return
     }
-    AsyncImage(
-        model = File(path),
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
-        alignment = alignment,
-        modifier = modifier,
-        onError = { failed = true },
-    )
+    key(version) {
+        AsyncImage(
+            model = File(path),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            alignment = alignment,
+            modifier = modifier,
+            onError = { failed = true },
+        )
+    }
 }

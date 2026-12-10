@@ -2,10 +2,12 @@ package com.jestk.browser.engine
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.webkit.WebView
+import androidx.compose.runtime.mutableStateMapOf
 import com.jestk.browser.util.atomicMoveTo
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -21,12 +23,18 @@ import java.util.concurrent.atomic.AtomicLong
 object SnapshotEngine {
 
     private const val TAG = "SnapshotEngine"
+    private const val THUMBNAIL_WIDTH = 360
 
     private val requestIdGenerator = AtomicLong(0)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var applicationContext: Context? = null
 
     private val scopeLock = Any()
+
+    /** Bumped when a snapshot file is rewritten: its path stays, so the image has to be told. Main thread. */
+    private val versions = mutableStateMapOf<String, Int>()
+
+    fun version(path: String?): Int = path?.let(versions::get) ?: 0
 
     @Volatile
     private var coroutineScope: CoroutineScope = createScope()
@@ -157,6 +165,42 @@ object SnapshotEngine {
         }
     }
 
+    /**
+     * Stores what the user last saw of a tab they are leaving. The page is read now, before it is
+     * hidden: copied from the screen, or drawn when something of ours (the dock menu) covers it.
+     */
+    fun captureLeaving(webView: WebView, tabId: String, onComplete: (String?) -> Unit) {
+        val width = webView.width
+        val height = webView.height
+        val view = webView as? NestedWebView
+        if (view == null || view.isIncognito || !view.showsCurrentDocument || width <= 0 || height <= 0) {
+            onComplete(null)
+            return
+        }
+        val context = view.context.applicationContext
+        val bitmap = try {
+            val targetHeight = (height * THUMBNAIL_WIDTH.toFloat() / width).toInt().coerceAtLeast(1)
+            Bitmap.createBitmap(THUMBNAIL_WIDTH, targetHeight, Bitmap.Config.ARGB_8888)
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "Out of memory capturing tab $tabId", e)
+            onComplete(null)
+            return
+        }
+        val area = Rect(0, 0, width, height)
+        val save = { saveSnapshotBitmap(bitmap, tabId, context, onComplete) }
+        val isAsked = WebViewCapture.copyFromScreen(view, area, bitmap, PageCover.None) { copied ->
+            if (copied) save() else onComplete(null)
+        }
+        if (isAsked) return
+        try {
+            WebViewCapture.drawArea(view, area, bitmap)
+            save()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not draw tab $tabId", e)
+            onComplete(null)
+        }
+    }
+
     private fun processCanvasCapture(
         webView: WebView,
         tabId: String,
@@ -174,7 +218,7 @@ object SnapshotEngine {
         val width = webView.width.coerceAtLeast(1)
         val height = webView.height.coerceAtLeast(1)
 
-        val targetWidth = 360
+        val targetWidth = THUMBNAIL_WIDTH
         val scale = targetWidth.toFloat() / width
         val targetHeight = (height * scale).toInt().coerceAtLeast(targetWidth)
 
@@ -216,7 +260,10 @@ object SnapshotEngine {
                 thumbnailBitmap.recycle()
 
                 Log.d(TAG, "Captured snapshot for tab $tabId")
-                mainHandler.post { onComplete(targetFile.absolutePath) }
+                mainHandler.post {
+                    versions[targetFile.absolutePath] = version(targetFile.absolutePath) + 1
+                    onComplete(targetFile.absolutePath)
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to write snapshot file for tab $tabId", e)
                 try {

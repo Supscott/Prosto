@@ -45,7 +45,9 @@ internal object EdgeColorSampler {
         val isSameDocument = WebViewCapture.sameDocumentCheck(webView)
         // The URL covers a history step inside one document, which starts no new one.
         val isSamePage = { webView.url == pageUrl && isSameDocument() }
+        val wasAttached = webView.isAttachedToWindow
         WebViewCapture.whenCopyable(webView, PageCover.Pills) { isCopyable ->
+            if (wasAttached && !webView.isAttachedToWindow) return@whenCopyable
             if (!isSamePage() || webView.height <= 2 * EDGE_INSET_PX) return@whenCopyable
             if (isCopyable) copyEdges(webView, isSamePage, onColors) else drawEdges(webView, onColors)
         }

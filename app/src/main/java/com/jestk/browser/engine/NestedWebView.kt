@@ -189,6 +189,15 @@ class NestedWebView @JvmOverloads constructor(
     internal var documentCount = 0
         private set
 
+    private var paintedDocument = -1
+
+    /** False from the start of a load until its first frame: the screen still shows the old document. */
+    internal val showsCurrentDocument: Boolean get() = paintedDocument == documentCount
+
+    internal fun markDocumentPainted() {
+        paintedDocument = documentCount
+    }
+
     /** A new document started: a sample scheduled or still being read is of the old one. */
     internal fun dropPendingEdgeSample() {
         documentCount++

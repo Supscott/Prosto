@@ -28,6 +28,7 @@ import com.jestk.browser.engine.AdBlockerEngine
 import com.jestk.browser.ui.viewmodel.BackgroundStamp
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
+import com.jestk.browser.ui.viewmodel.captureShownTabThumbnail
 import com.jestk.browser.ui.views.FullscreenViewHost
 import com.jestk.browser.ui.views.FullscreenViewHostOwner
 import com.jestk.browser.util.BackgroundStampStore
@@ -348,8 +349,10 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
                 mediaActive = state.isVideoPlaying || state.isFullscreenCustomView || isInPictureInPictureMode,
             ),
         )
+        val webViewPool = (application as JestkApplication).container.webViewPool
+        captureShownTabThumbnail(state, webViewPool, viewModel::onEvent)
         // The process may be killed while in the background; keep every tab's history.
-        (application as JestkApplication).container.webViewPool.saveAllStates()
+        webViewPool.saveAllStates()
     }
 
     override fun onDestroy() {

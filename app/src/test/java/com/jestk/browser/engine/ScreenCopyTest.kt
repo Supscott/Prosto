@@ -100,6 +100,23 @@ class ScreenCopyTest {
     }
 
     @Test
+    fun aViewDetachedDuringTheWaitIsAnsweredWithFalse() {
+        for (cover in listOf(PageCover.Full, PageCover.None)) {
+            cover(cover)
+            val parent = webView.parent as android.view.ViewGroup
+            var answer: Boolean? = null
+
+            WebViewCapture.whenCopyable(webView, PageCover.Pills) { answer = it }
+            parent.removeView(webView)
+            advance(500)
+
+            assertThat(answer).isFalse()
+            parent.addView(webView)
+            advance(500)
+        }
+    }
+
+    @Test
     fun aPageThatIsNotOnScreenIsDrawnAtOnce() {
         cover(PageCover.Full)
         webView.visibility = View.INVISIBLE

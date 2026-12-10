@@ -102,8 +102,8 @@ internal object WebViewCapture {
      * For a page that has just changed: calls [then] with true once its next frame is on the way to
      * the screen and it can be copied from there, or with false when it has to be drawn. A cover
      * over a shown page is often a layer on its way out (the tab-switch card, an overlay's exit
-     * animation), so it is waited for a short while first. [then] is not called when the view
-     * left the window during the wait: its tab was closed.
+     * animation), so it is waited for a short while first. A view that left the window during the
+     * wait gets false.
      */
     fun whenCopyable(view: View, tolerated: PageCover, retries: Int = COVER_RETRIES, then: (Boolean) -> Unit) {
         when {
@@ -111,11 +111,11 @@ internal object WebViewCapture {
                 view.invalidate()
                 val choreographer = Choreographer.getInstance()
                 choreographer.postFrameCallback {
-                    choreographer.postFrameCallback { if (view.isAttachedToWindow) then(true) }
+                    choreographer.postFrameCallback { then(view.isAttachedToWindow) }
                 }
             }
             retries > 0 && isUnderReportedCover(view, tolerated) -> view.postDelayed(
-                { if (view.isAttachedToWindow) whenCopyable(view, tolerated, retries - 1, then) },
+                { if (view.isAttachedToWindow) whenCopyable(view, tolerated, retries - 1, then) else then(false) },
                 COVER_RETRY_MS,
             )
             else -> then(false)
@@ -154,7 +154,13 @@ internal object WebViewCapture {
             draw()
             return
         }
+        val wasAttached = view.isAttachedToWindow
         whenCopyable(view, PageCover.None) { isCopyable ->
+            // Left the window during the wait (its tab may be closed): nothing to read.
+            if (wasAttached && !view.isAttachedToWindow) {
+                onRead(false)
+                return@whenCopyable
+            }
             val area = Rect(0, 0, view.width, view.height)
             val isAsked = isCopyable && !area.isEmpty && isSameDocument() &&
                 copyFromScreen(view, area, into, PageCover.None) { copied -> if (copied) onRead(isSameDocument()) else draw() }

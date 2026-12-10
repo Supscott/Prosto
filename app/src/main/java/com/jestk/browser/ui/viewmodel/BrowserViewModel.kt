@@ -279,6 +279,7 @@ class BrowserViewModel(
         webViewPool?.let { viewModelScope.bindWebViewPool(it, _uiState, downloadCoordinator, tabCoordinator.pageEvents) }
         viewModelScope.launchDomainGroupSuggestions(_uiState, ioDispatcher)
         viewModelScope.launch { _uiState.collect(sitePermissions::onStateChanged) }
+        webViewPool?.let { pool -> viewModelScope.launchLeavingTabSnapshots(_uiState) { captureTabThumbnail(pool, it, ::onEvent) } }
         viewModelScope.launch(ioDispatcher) {
             restoreSession(
                 workspaceRepository,
