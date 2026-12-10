@@ -5,6 +5,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# Names the failing step on a non-zero exit (PRO-443): set -e can stop the script with no message,
+# and a run piped into tail then looked like a pass. ERR gives the command and its line; EXIT covers
+# the explicit exits, which print their own message first. A passing run prints nothing here.
+FAIL_NOTED=0
+trap 'FAIL_NOTED=1; echo "==> FAILED (line $LINENO: $BASH_COMMAND)" >&2' ERR
+trap 'rc=$?; if [[ $rc -ne 0 && $FAIL_NOTED -eq 0 ]]; then echo "==> FAILED (exit $rc)" >&2; fi' EXIT
+
 # Arguments: one mode (--all, --changed, --ui; default: core set), with --changed optionally
 # --base <rev> and --dry-run. BASE is empty unless --base was given (PRO-297). --ui with --changed
 # adds the UI classes to the changed ones (PRO-364); with --all it changes nothing.

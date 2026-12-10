@@ -49,20 +49,25 @@ gradle_lock() {
 
 # Runs the command under GRADLE_TIMEOUT seconds, when set. The clock starts after the lock is taken,
 # so a lock wait never counts. Uses timeout (or gtimeout); without either it runs unbounded.
+# On macOS the command runs under `caffeinate -i` (PRO-443): an idle sleep on battery stalled builds
+# for 40 minutes. caffeinate is the outermost wrapper, so the timeout still kills only the build and
+# caffeinate returns its exit status (124 on a timeout). Without caffeinate nothing changes.
 run_with_timeout() {
     local limit="${GRADLE_TIMEOUT:-}" bin="" rc=0
+    local awake=()
+    command -v caffeinate >/dev/null 2>&1 && awake=(caffeinate -i)
     if [[ -z "$limit" ]]; then
-        "$@"
+        ${awake[@]+"${awake[@]}"} "$@"
         return $?
     fi
     command -v timeout >/dev/null 2>&1 && bin=timeout
     [[ -n "$bin" ]] || { command -v gtimeout >/dev/null 2>&1 && bin=gtimeout; }
     if [[ -z "$bin" ]]; then
         echo "==> gradle_lock: no timeout or gtimeout found, GRADLE_TIMEOUT=$limit ignored" >&2
-        "$@"
+        ${awake[@]+"${awake[@]}"} "$@"
         return $?
     fi
-    "$bin" "$limit" "$@" || rc=$?
+    ${awake[@]+"${awake[@]}"} "$bin" "$limit" "$@" || rc=$?
     if (( rc == 124 )); then
         echo "gradle_lock: command timed out after ${limit}s (lock wait not counted)" >&2
     fi
