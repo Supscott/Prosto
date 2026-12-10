@@ -9,15 +9,15 @@ import android.content.Context
  * from its snapshot and saved history but reloads, so devices with spare memory keep more.
  */
 internal object WebViewPoolSizing {
-    const val DEFAULT_MAX_WEBVIEWS = 5
+    const val DEFAULT_MAX_WEBVIEWS = 6
     private const val GIB = 1024L * 1024L * 1024L
 
     fun maxWebViews(totalMemoryBytes: Long, isLowRamDevice: Boolean): Int = when {
         isLowRamDevice -> 2
         totalMemoryBytes <= 0L -> DEFAULT_MAX_WEBVIEWS
-        totalMemoryBytes < 3 * GIB -> 3
+        totalMemoryBytes < 3 * GIB -> 4
         totalMemoryBytes < 6 * GIB -> DEFAULT_MAX_WEBVIEWS
-        else -> 8
+        else -> 10
     }
 
     fun maxWebViews(context: Context): Int {

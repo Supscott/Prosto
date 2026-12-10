@@ -10,9 +10,9 @@ class WebViewPoolSizingTest {
     @Test
     fun poolSize_followsDeviceMemory() {
         assertThat(WebViewPoolSizing.maxWebViews(8 * gib, isLowRamDevice = true)).isEqualTo(2)
-        assertThat(WebViewPoolSizing.maxWebViews(2 * gib, isLowRamDevice = false)).isEqualTo(3)
-        assertThat(WebViewPoolSizing.maxWebViews(4 * gib, isLowRamDevice = false)).isEqualTo(5)
-        assertThat(WebViewPoolSizing.maxWebViews(12 * gib, isLowRamDevice = false)).isEqualTo(8)
+        assertThat(WebViewPoolSizing.maxWebViews(2 * gib, isLowRamDevice = false)).isEqualTo(4)
+        assertThat(WebViewPoolSizing.maxWebViews(4 * gib, isLowRamDevice = false)).isEqualTo(6)
+        assertThat(WebViewPoolSizing.maxWebViews(12 * gib, isLowRamDevice = false)).isEqualTo(10)
         assertThat(WebViewPoolSizing.maxWebViews(0L, isLowRamDevice = false)).isEqualTo(WebViewPoolSizing.DEFAULT_MAX_WEBVIEWS)
     }
 
