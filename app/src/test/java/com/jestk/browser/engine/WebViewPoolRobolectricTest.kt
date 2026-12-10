@@ -25,7 +25,8 @@ class WebViewPoolRobolectricTest {
     @Before
     fun setUp() {
         appContext = ApplicationProvider.getApplicationContext()
-        webViewPool = WebViewPool(appContext)
+        // The eviction tests below fill a pool of 5; the real limit depends on device memory.
+        webViewPool = WebViewPool(appContext).apply { maxWebViews = 5 }
     }
 
     @Test
