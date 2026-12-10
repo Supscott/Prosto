@@ -306,7 +306,7 @@ fun WebViewContainer(
                             )
                         )
                         configureWebView(targetWebView, tabId, act)
-                        targetWebView.safeResume()
+                        resumeAttachedTabView(targetWebView) { targetWebView.safeResume() }
                     } else {
                         configureWebView(targetWebView, tabId, act)
                     }

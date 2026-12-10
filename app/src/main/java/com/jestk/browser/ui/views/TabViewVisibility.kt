@@ -28,6 +28,14 @@ internal fun showOnlyTabView(
     target.bringToFront()
 }
 
+/**
+ * Resumes [view], just added to the tab container, unless it is hidden: [showOnlyTabView] resumes
+ * that one when it shows it, and a switch resumes the incoming view once.
+ */
+internal fun resumeAttachedTabView(view: View, resume: () -> Unit) {
+    if (view.visibility != View.GONE) resume()
+}
+
 internal fun WebView.safePause() {
     try {
         onPause()

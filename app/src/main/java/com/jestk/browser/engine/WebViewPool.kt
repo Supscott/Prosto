@@ -261,15 +261,7 @@ class WebViewPool(
         if (isMediaPlaying) {
             mediaPlayingTabs.add(tabId)
         }
-        runOnMainThread {
-            pool[tabId]?.let { webView ->
-                try {
-                    webView.onResume()
-                } catch (t: Throwable) {
-                    Log.w(TAG, "Failed to resume WebView for active tab $tabId", t)
-                }
-            }
-        }
+        // No onResume here: the tab container resumes the WebView when it shows it.
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -365,8 +357,13 @@ class WebViewPool(
     /**
      * Destroys the WebView of [tabId]. With [keepState] (eviction, workspace switch, move) its
      * history is saved first, so the tab comes back where it was (see [WebViewStateStore]).
+     * Called off the main thread, all of it is posted there: WebView methods are @UiThread.
      */
     fun removeWebView(tabId: String, keepState: Boolean = true) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnMainThread { removeWebView(tabId, keepState) }
+            return
+        }
         lruOrder.remove(tabId)
         mediaPlayingTabs.remove(tabId)
         if (activeTabId == tabId) {

@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.viewmodel.tabs
 
 import android.util.Log
+import androidx.annotation.MainThread
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.adblock.canGoBackPastBlockPages
@@ -44,7 +45,12 @@ internal class TabActivation(
         }
     }
 
-    /** @param removedTabId a tab that has just been closed or moved away and must not reappear. */
+    /**
+     * Reads the tab's live WebView, so a coroutine on another dispatcher switches to main first.
+     *
+     * @param removedTabId a tab that has just been closed or moved away and must not reappear.
+     */
+    @MainThread
     fun activateTabInternal(
         selected: Tab,
         removedTabId: String? = null,

@@ -100,6 +100,35 @@ class WebViewStateStoreTest {
         assertThat(WebViewStateStore.takeReloadPending("new")).isTrue()
     }
 
+    /** `init` is what a new process does: the store then knows only what is on disk. */
+    private fun restartProcess() = WebViewStateStore.init(context)
+
+    @Test
+    fun aReloadMarkSurvivesProcessDeathAndIsTakenOnce() {
+        restartProcess()
+        WebViewStateStore.markReloadPending("t")
+        restartProcess()
+
+        assertThat(WebViewStateStore.takeReloadPending("t")).isTrue()
+        assertThat(WebViewStateStore.takeReloadPending("t")).isFalse()
+        restartProcess()
+        assertThat(WebViewStateStore.takeReloadPending("t")).isFalse()
+    }
+
+    @Test
+    fun movedAndDeletedMarksStayThatWayAfterProcessDeath() {
+        restartProcess()
+        WebViewStateStore.markReloadPending("old")
+        WebViewStateStore.markReloadPending("deleted")
+        WebViewStateStore.move("old", "new")
+        WebViewStateStore.delete("deleted")
+        restartProcess()
+
+        assertThat(WebViewStateStore.takeReloadPending("old")).isFalse()
+        assertThat(WebViewStateStore.takeReloadPending("deleted")).isFalse()
+        assertThat(WebViewStateStore.takeReloadPending("new")).isTrue()
+    }
+
     @Test
     fun truncatedOrForeignFile_isRejected() {
         val file = folder.newFile("tab.state")

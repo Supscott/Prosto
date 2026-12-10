@@ -32,8 +32,11 @@ object WebViewStateStore {
     @Volatile
     private var directory: File? = null
 
+    /** Call from Application.onCreate; a later call reads what is on disk again. */
     fun init(context: Context) {
-        if (directory == null) directory = File(context.applicationContext.filesDir, "webview_state")
+        val app = context.applicationContext
+        directory = File(app.filesDir, "webview_state")
+        reloadPending = ReloadPendingMarks(app.getSharedPreferences("webview_reload_pending", Context.MODE_PRIVATE))
     }
 
     /** Saves the state of [webView] for [tabId] when it shows a page. Main thread only. */
@@ -71,20 +74,21 @@ object WebViewStateStore {
         }
     }
 
-    private val reloadPendingTabIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    @Volatile
+    private var reloadPending = ReloadPendingMarks(null)
 
     /**
      * A reload was requested for [tabId], which has no live WebView. The caller that creates its
      * WebView consumes the mark with [takeReloadPending] and, after a restore that lands on the
      * tab's URL, reloads once; it does not reload when it navigates anyway or has nothing to
-     * restore. In memory only; it does not survive the process.
+     * restore. The mark survives process death.
      */
     fun markReloadPending(tabId: String) {
-        reloadPendingTabIds.add(tabId)
+        reloadPending.add(tabId)
     }
 
     /** Whether a reload is pending for [tabId]; clears the mark. */
-    fun takeReloadPending(tabId: String): Boolean = reloadPendingTabIds.remove(tabId)
+    fun takeReloadPending(tabId: String): Boolean = reloadPending.remove(tabId)
 
     private const val MAX_CLOSED_STATES = 3
     private val closedTabIds = ArrayDeque<String>()
@@ -104,7 +108,7 @@ object WebViewStateStore {
     @Synchronized
     fun move(fromTabId: String, toTabId: String) {
         closedTabIds.remove(fromTabId)
-        if (reloadPendingTabIds.remove(fromTabId)) reloadPendingTabIds.add(toTabId)
+        if (reloadPending.remove(fromTabId)) reloadPending.add(toTabId)
         val bundle = memory.remove(fromTabId) ?: readBundle(fromTabId)?.also { memory.remove(fromTabId) } ?: return
         memory[toTabId] = bundle
         val dir = directory ?: return
@@ -114,14 +118,14 @@ object WebViewStateStore {
     /** The tab is gone for good: its history must not come back. */
     fun delete(tabId: String) {
         memory.remove(tabId)
-        reloadPendingTabIds.remove(tabId)
+        reloadPending.remove(tabId)
         val dir = directory ?: return
         diskExecutor.execute { File(dir, fileName(tabId)).delete() }
     }
 
     fun deleteAll() {
         memory.clear()
-        reloadPendingTabIds.clear()
+        reloadPending.clear()
         val dir = directory ?: return
         diskExecutor.execute { dir.listFiles()?.forEach { it.delete() } }
     }
@@ -129,7 +133,7 @@ object WebViewStateStore {
     /** Drops saved states of tabs that no longer exist (closed while the process was gone). */
     fun retainOnly(tabIds: Set<String>) {
         memory.keys.retainAll(tabIds)
-        reloadPendingTabIds.retainAll(tabIds)
+        reloadPending.retainOnly(tabIds)
         val dir = directory ?: return
         val keep = tabIds.mapTo(HashSet()) { fileName(it) }
         diskExecutor.execute { dir.listFiles()?.filter { it.name !in keep }?.forEach { it.delete() } }
