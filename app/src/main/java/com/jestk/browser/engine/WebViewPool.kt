@@ -9,10 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.ViewGroup
-import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
-import androidx.annotation.OptIn
 import androidx.webkit.Profile
 import androidx.webkit.ProfileStore
 import androidx.webkit.UserAgentMetadata
@@ -22,8 +20,6 @@ import androidx.webkit.WebViewFeature
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.repository.DownloadRepository
-import com.jestk.browser.engine.adblock.ContentBlockingHooks
-import com.jestk.browser.engine.adblock.ContentBlockingSetup
 import com.jestk.browser.engine.download.HoriDownloadManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +30,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedDeque
 
@@ -45,7 +40,7 @@ class WebViewPool(
 ) {
 
     companion object {
-        private const val TAG = "WebViewPool"
+        internal const val TAG = "WebViewPool"
     }
 
     var onDownloadStarted: ((DownloadItem) -> Unit)? = null
@@ -98,7 +93,7 @@ class WebViewPool(
         }
     }
 
-    private val pendingBlobDownloads = PendingBlobDownloads()
+    internal val pendingBlobDownloads = PendingBlobDownloads()
 
     internal val downloads = WebViewDownloads(
         applicationContext = applicationContext,
@@ -110,8 +105,8 @@ class WebViewPool(
         onDownloadFailed = { fileName, message -> onDownloadFailed?.invoke(fileName, message) }
     )
 
-    private val pool = ConcurrentHashMap<String, WebView>()
-    private val tabProfiles = ConcurrentHashMap<String, String>()
+    internal val pool = ConcurrentHashMap<String, WebView>()
+    internal val tabProfiles = ConcurrentHashMap<String, String>()
     private val _loadedTabIds = MutableStateFlow<Set<String>>(emptySet())
     val loadedTabIds: StateFlow<Set<String>> = _loadedTabIds.asStateFlow()
 
@@ -145,56 +140,7 @@ class WebViewPool(
     /** Live WebViews kept before the least recently used one is evicted (see [WebViewPoolSizing]). */
     internal var maxWebViews: Int = WebViewPoolSizing.maxWebViews(applicationContext)
 
-    /**
-     * Under memory pressure keeps only the active tab and tabs playing media; the others are
-     * evicted with their history saved and come back from their snapshot. Main thread only.
-     */
-    fun onTrimMemory(level: Int) {
-        if (!WebViewPoolSizing.isMemoryPressure(level)) return
-        spareWebView.clear()
-        val keep = mediaPlayingTabs + listOfNotNull(activeTabId)
-        val evicted = pool.keys.filter { it !in keep }
-        evicted.forEach { removeWebView(it) }
-        Log.d(TAG, "Memory pressure (level $level): evicted ${evicted.size} WebViews")
-    }
-
-    private val spareWebView = SpareWebView { context, profileName -> createConfiguredWebView(context, profileName) }
-
-    /**
-     * Warms the engine after the first frame: spawns the renderer process for [profileName] so
-     * the first navigation from Home does not wait for it, and prepares a spare WebView for the
-     * next tab. Main thread only.
-     *
-     * Starting Chromium in the background before the first frame was measured and rejected: in
-     * release builds the first frame is ready in ~250 ms and deferring the first WebView delayed
-     * the page by ~300 ms.
-     */
-    @OptIn(markerClass = [Profile.ExperimentalWarmUpRendererProcess::class])
-    fun warmUp(activity: Context, profileName: String?) {
-        if (!IncognitoProfile.isIncognito(profileName) && WebViewFeature.isFeatureSupported(WebViewFeature.WARM_UP_RENDERER_PROCESS) && isMultiProfileSupported()) {
-            try {
-                profileProvider(profileName ?: Profile.DEFAULT_PROFILE_NAME)?.warmUpRendererProcess()
-            } catch (t: Throwable) {
-                Log.w(TAG, "Failed to warm up the renderer process", t)
-            }
-        }
-        if (!IncognitoProfile.isIncognito(profileName)) spareWebView.schedule(activity, profileName)
-    }
-
-    /**
-     * Opens DNS + TCP + TLS to [url]'s origin in [profileName]'s network context, so a following
-     * navigation skips the handshake. No HTTP request is sent. Main thread only.
-     */
-    @OptIn(markerClass = [Profile.ExperimentalPreconnect::class])
-    fun preconnect(url: String, profileName: String?) {
-        if (!isMultiProfileSupported() || !WebViewFeature.isFeatureSupported(WebViewFeature.PRECONNECT)) return
-        try {
-            profileProvider(profileName ?: Profile.DEFAULT_PROFILE_NAME)?.preconnect(url)
-            Log.d(TAG, "Preconnect $url")
-        } catch (t: Throwable) {
-            Log.w(TAG, "Preconnect failed for $url", t)
-        }
-    }
+    internal val spareWebView = SpareWebView { context, profileName -> createConfiguredWebView(context, profileName) }
 
     /** Saves the history of every live tab, so it survives the process being killed in the background. */
     fun saveAllStates() {
@@ -227,9 +173,10 @@ class WebViewPool(
     fun isTabLoaded(tabId: String): Boolean = pool.containsKey(tabId)
     fun getLoadedTabIds(): Set<String> = pool.keys.toSet()
 
-    private val lruOrder = ConcurrentLinkedDeque<String>()
-    private val mediaPlayingTabs = ConcurrentHashMap.newKeySet<String>()
-    private var activeTabId: String? = null
+    internal val lruOrder = ConcurrentLinkedDeque<String>()
+    internal val mediaPlayingTabs = ConcurrentHashMap.newKeySet<String>()
+    internal var activeTabId: String? = null
+        private set
     private var currentIsDark: Boolean? = null
 
     private val scopeLock = Any()
@@ -246,7 +193,7 @@ class WebViewPool(
      * The pool outlives the activities it renders into, so a shutdown must never leave it unable
      * to handle downloads: the scope is recreated lazily instead of staying dead.
      */
-    private fun activeScope(): CoroutineScope =
+    internal fun activeScope(): CoroutineScope =
         synchronized(scopeLock) {
             val current = coroutineScope
             if (current.coroutineContext[Job]?.isActive == true) {
@@ -282,40 +229,6 @@ class WebViewPool(
             coroutineScope.cancel()
         }
         clearAll()
-    }
-
-    private fun touchLru(tabId: String) {
-        lruOrder.remove(tabId)
-        lruOrder.addFirst(tabId)
-    }
-
-    private fun trimPool(keepTabId: String) {
-        while (pool.size > maxWebViews) {
-            val iterator = lruOrder.descendingIterator()
-            var evictedId: String? = null
-            while (iterator.hasNext()) {
-                val candidate = iterator.next()
-                if (candidate != keepTabId && !mediaPlayingTabs.contains(candidate)) {
-                    evictedId = candidate
-                    break
-                }
-            }
-            if (evictedId == null) {
-                val fallbackIterator = lruOrder.descendingIterator()
-                while (fallbackIterator.hasNext()) {
-                    val candidate = fallbackIterator.next()
-                    if (candidate != keepTabId) {
-                        evictedId = candidate
-                        break
-                    }
-                }
-            }
-            if (evictedId != null) {
-                removeWebView(evictedId)
-            } else {
-                break
-            }
-        }
     }
 
     private fun runOnMainThread(action: () -> Unit) {
@@ -356,51 +269,6 @@ class WebViewPool(
                     Log.w(TAG, "Failed to resume WebView for active tab $tabId", t)
                 }
             }
-        }
-    }
-
-    fun deleteProfile(profileName: String): Boolean {
-        val tabsToRemove = tabProfiles.entries
-            .filter { it.value == profileName }
-            .map { it.key }
-        tabsToRemove.forEach { removeWebView(it) }
-
-        if (!isMultiProfileSupported()) {
-            return false
-        }
-
-        return try {
-            profileDeleter(profileName)
-        } catch (t: Throwable) {
-            Log.w(TAG, "Failed to delete profile $profileName", t)
-            false
-        }
-    }
-
-    internal fun configureProfileAndCookies(webView: WebView, profileName: String?) {
-        if (profileName != null && isMultiProfileSupported()) {
-            try {
-                val profile = profileProvider(profileName)
-                profileApplier(webView, profileName)
-                val cm = try {
-                    profile?.cookieManager ?: CookieManager.getInstance()
-                } catch (_: Throwable) {
-                    CookieManager.getInstance()
-                }
-                try {
-                    cm.setAcceptCookie(true)
-                    cm.setAcceptThirdPartyCookies(webView, true)
-                } catch (t: Throwable) {
-                    Log.w(TAG, "Failed to set cookie acceptance on profile $profileName", t)
-                }
-                return
-            } catch (t: Throwable) {
-                Log.w(TAG, "Failed to assign profile $profileName", t)
-            }
-        }
-        CookieManager.getInstance().let { cm ->
-            cm.setAcceptCookie(true)
-            cm.setAcceptThirdPartyCookies(webView, true)
         }
     }
 
@@ -471,105 +339,6 @@ class WebViewPool(
         onWebViewCreated?.invoke(tabId, webView)
         if (activity != null && !isActivityDestroyed && !IncognitoProfile.isIncognito(profileName)) spareWebView.schedule(activity, profileName)
         return webView
-    }
-
-    /**
-     * Creates and configures a WebView. A WebView that fails during configuration is destroyed
-     * before the error propagates, so the fallback attempt never leaks a half-initialized instance.
-     */
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun createConfiguredWebView(context: Context, profileName: String?): WebView {
-        val webView = NestedWebView(context)
-        try {
-            webView.isFocusable = true
-            webView.isFocusableInTouchMode = true
-            val rawUserAgent = webView.settings.userAgentString
-            webView.settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                javaScriptCanOpenWindowsAutomatically = false
-                setSupportMultipleWindows(true)
-                userAgentString = UserAgentSanitizer.sanitize(rawUserAgent)
-                mediaPlaybackRequiresUserGesture = false
-                builtInZoomControls = true
-                displayZoomControls = false
-                loadWithOverviewMode = true
-                useWideViewPort = true
-                cacheMode = WebSettings.LOAD_DEFAULT
-                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                setSupportZoom(true)
-            }
-            // Back/forward cache keeps the previous page alive in memory, so Back is instant
-            // instead of a reload, like Chrome.
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE)) {
-                WebSettingsCompat.setBackForwardCacheEnabled(webView.settings, true)
-            }
-            configureProfileAndCookies(webView, profileName)
-            try {
-                val blobBridge = pendingBlobDownloads.createBridge(webView) { dataUrl, contentDisposition, mimeType ->
-                    activeScope().launch(Dispatchers.Main) {
-                        downloads.handleDataUrlDownload(dataUrl, contentDisposition, mimeType)
-                    }
-                }
-                webView.addJavascriptInterface(blobBridge, ContentBlockingSetup.blobBridgeName)
-            } catch (t: Throwable) {
-                Log.w(TAG, "Failed to add BlobDownloadBridge interface", t)
-            }
-            setupDownloadListener(webView)
-            setupAdBlocker(webView)
-            recordWebDefaults(webView, rawUserAgent)
-            return webView
-        } catch (t: Throwable) {
-            runCatching { webView.destroy() }
-            throw t
-        }
-    }
-
-    private fun setupAdBlocker(webView: WebView) {
-        ContentBlockingSetup.install(
-            webView,
-            ContentBlockingHooks(
-                isAdsEnabled = { isAdBlockerEnabled?.invoke() ?: true },
-                isTrackersEnabled = { isTrackingProtectionEnabled?.invoke() ?: true },
-                isCleanPlayerEnabled = { isCleanPlayerEnabled?.invoke() ?: true },
-                onCleanPlayerRequested = onCleanPlayerRequested,
-            ),
-        )
-    }
-
-    fun handleDownload(
-        url: String,
-        userAgent: String?,
-        contentDisposition: String?,
-        mimeType: String?,
-        contentLength: Long,
-        context: Context,
-        webView: WebView? = null
-    ) {
-        downloads.handleDownload(url, userAgent, contentDisposition, mimeType, contentLength, webView)
-    }
-
-    internal fun handleBlobDownload(
-        blobUrl: String,
-        contentDisposition: String?,
-        mimeType: String?,
-        context: Context,
-        webView: WebView?
-    ) = downloads.handleBlobDownload(blobUrl, contentDisposition, mimeType, webView)
-
-    /**
-     * Applies the app theme to [webView]. Pages see `prefers-color-scheme` through the hosting
-     * Activity theme (see `MainActivity.applyAppNightMode`), so no script is injected here: a
-     * patched `window.matchMedia` is a bot-detection signal (review finding BOT-1).
-     */
-    fun applyThemeMode(webView: WebView, isDark: Boolean) {
-        try {
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-                WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, isDark)
-            }
-        } catch (t: Throwable) {
-            Log.w(TAG, "Failed to apply theme mode", t)
-        }
     }
 
     fun updateThemeMode(isDark: Boolean) {

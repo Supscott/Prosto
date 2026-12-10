@@ -1,6 +1,27 @@
 package com.jestk.browser.engine
 
+import android.content.Context
 import android.webkit.WebView
+
+fun WebViewPool.handleDownload(
+    url: String,
+    userAgent: String?,
+    contentDisposition: String?,
+    mimeType: String?,
+    contentLength: Long,
+    context: Context,
+    webView: WebView? = null
+) {
+    downloads.handleDownload(url, userAgent, contentDisposition, mimeType, contentLength, webView)
+}
+
+internal fun WebViewPool.handleBlobDownload(
+    blobUrl: String,
+    contentDisposition: String?,
+    mimeType: String?,
+    context: Context,
+    webView: WebView?
+) = downloads.handleBlobDownload(blobUrl, contentDisposition, mimeType, webView)
 
 internal fun WebViewPool.setupDownloadListener(webView: WebView) {
     webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->

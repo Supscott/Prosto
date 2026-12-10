@@ -3,6 +3,55 @@ package com.jestk.browser.engine
 import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.util.Log
+import com.jestk.browser.engine.WebViewPool.Companion.TAG
+
+/**
+ * Under memory pressure keeps only the active tab and tabs playing media; the others are
+ * evicted with their history saved and come back from their snapshot. Main thread only.
+ */
+fun WebViewPool.onTrimMemory(level: Int) {
+    if (!WebViewPoolSizing.isMemoryPressure(level)) return
+    spareWebView.clear()
+    val keep = mediaPlayingTabs + listOfNotNull(activeTabId)
+    val evicted = pool.keys.filter { it !in keep }
+    evicted.forEach { removeWebView(it) }
+    Log.d(TAG, "Memory pressure (level $level): evicted ${evicted.size} WebViews")
+}
+
+internal fun WebViewPool.touchLru(tabId: String) {
+    lruOrder.remove(tabId)
+    lruOrder.addFirst(tabId)
+}
+
+internal fun WebViewPool.trimPool(keepTabId: String) {
+    while (pool.size > maxWebViews) {
+        val iterator = lruOrder.descendingIterator()
+        var evictedId: String? = null
+        while (iterator.hasNext()) {
+            val candidate = iterator.next()
+            if (candidate != keepTabId && !mediaPlayingTabs.contains(candidate)) {
+                evictedId = candidate
+                break
+            }
+        }
+        if (evictedId == null) {
+            val fallbackIterator = lruOrder.descendingIterator()
+            while (fallbackIterator.hasNext()) {
+                val candidate = fallbackIterator.next()
+                if (candidate != keepTabId) {
+                    evictedId = candidate
+                    break
+                }
+            }
+        }
+        if (evictedId != null) {
+            removeWebView(evictedId)
+        } else {
+            break
+        }
+    }
+}
 
 /**
  * How many live WebViews the pool keeps. A live tab switches instantly; an evicted one comes back

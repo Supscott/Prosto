@@ -11,6 +11,7 @@ import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewStateStore
 import com.jestk.browser.engine.ProfileCleanup
+import com.jestk.browser.engine.onTrimMemory
 import com.jestk.browser.engine.adblock.FilterListServices
 import com.jestk.browser.engine.adblock.SiteAllowlistSync
 import kotlinx.coroutines.CoroutineScope

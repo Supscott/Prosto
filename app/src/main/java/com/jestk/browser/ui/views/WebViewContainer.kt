@@ -34,6 +34,7 @@ import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.profileNameFor
+import com.jestk.browser.engine.warmUp
 import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.findActivity

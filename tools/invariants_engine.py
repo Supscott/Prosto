@@ -153,7 +153,7 @@ def check_injected_script_stealth():
         ".toString = function": "fakes a native toString",
         "window.__": "uses a window.__* global",
     }
-    bridge_files = {"WebViewPool.kt", "CleanVideoPlayerOverlay.kt", "ContentBlockingSetup.kt"}
+    bridge_files = {"WebViewFactory.kt", "CleanVideoPlayerOverlay.kt", "ContentBlockingSetup.kt"}
     for file in MAIN_DIR.rglob("*.kt"):
         content = file.read_text(encoding="utf-8")
         rel = file.relative_to(ROOT)
@@ -163,7 +163,7 @@ def check_injected_script_stealth():
         if "addJavascriptInterface(" in content and file.name not in bridge_files:
             errors.append(f"{rel}: addJavascriptInterface outside the reviewed bridge files")
         # Site WebViews: a fixed bridge name is a window global any page can enumerate.
-        if file.name in {"WebViewPool.kt", "ContentBlockingSetup.kt"} and re.search(r'addJavascriptInterface\([^)]*,\s*"', content):
+        if file.name in {"WebViewFactory.kt", "ContentBlockingSetup.kt"} and re.search(r'addJavascriptInterface\([^)]*,\s*"', content):
             errors.append(f"{rel}: site WebView bridge registered under a fixed name (use a random, captured-and-deleted name)")
         if file.name not in {"JestkWebViewClient.kt", "WebViewClientBinder.kt"} and re.search(r"\bJestkWebViewClient\(", content):
             errors.append(f"{rel}: builds JestkWebViewClient outside WebViewClientBinder.kt")
