@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.views
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -28,7 +30,6 @@ import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.components.DARK_ICON_BACKDROP_TAG
 import com.jestk.browser.ui.overlays.SearchFavoritesSection
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -81,7 +82,7 @@ class FavoriteCardBackdropTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     Column(
-                        Modifier.width(380.dp).prostoSkyBackground(isDark = isDark).padding(12.dp),
+                        Modifier.width(380.dp).background(MaterialTheme.colorScheme.surface).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Row(Modifier.testTag(HOME), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,9 +1,11 @@
 package com.jestk.browser.ui.overlays
 
+import com.jestk.browser.ui.theme.workspaceAccentColor
+import com.jestk.browser.ui.theme.workspaceSwatchColor
+import com.jestk.browser.ui.theme.isWallpaperColorSupported
+import com.jestk.browser.ui.components.ColorSwatchGrid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -186,12 +188,12 @@ fun WorkspaceEditBottomSheet(
                         Box(
                             modifier = Modifier
                                 .size(14.dp)
-                                .background(Color(selectedColor), CircleShape),
+                                .background(workspaceSwatchColor(selectedColor), CircleShape),
                         )
                         Text(
                             text = name.ifBlank { stringResource(R.string.workspace_name_placeholder) },
                             style = typography.headlineSm,
-                            color = Color(selectedColor),
+                            color = workspaceAccentColor(selectedColor),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -275,49 +277,13 @@ fun WorkspaceEditBottomSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 8-Color Circle Picker
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TabFolder.PALETTE.forEach { colorInt ->
-                    val isSelected = colorInt == selectedColor
-                    val color = Color(colorInt)
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { selectedColor = colorInt },
-                            )
-                            .testTag("workspace_color_picker_$colorInt"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(if (isSelected) 36.dp else 26.dp)
-                                .background(
-                                    color = if (isSelected) color.copy(alpha = 0.25f) else Color.Transparent,
-                                    shape = CircleShape,
-                                )
-                                .border(
-                                    width = if (isSelected) 2.dp else 0.dp,
-                                    color = if (isSelected) color else Color.Transparent,
-                                    shape = CircleShape,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .background(color = color, shape = CircleShape),
-                            )
-                        }
-                    }
-                }
-            }
+            ColorSwatchGrid(
+                colors = if (isWallpaperColorSupported) listOf(Workspace.WALLPAPER_COLOR) + TabFolder.PALETTE else TabFolder.PALETTE,
+                // A wallpaper workspace looks blue below Android 12 and keeps its value until another colour is picked.
+                selected = if (!isWallpaperColorSupported && selectedColor == Workspace.WALLPAPER_COLOR) Workspace.FALLBACK_COLOR else selectedColor,
+                onSelect = { selectedColor = it },
+                tagPrefix = "workspace_color_picker",
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
 

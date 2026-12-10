@@ -302,6 +302,7 @@
     <string name="workspace_edit">Редактировать пространство</string>
     <string name="workspace_name_placeholder">Название пространства</string>
     <string name="workspace_clear_name">Очистить название</string>
+    <string name="workspace_color_wallpaper">Цвета из обоев</string>
     <string name="workspace_save">Сохранить</string>
     <string name="workspace_create">Создать</string>
     <string name="workspace_delete">Удалить пространство</string>

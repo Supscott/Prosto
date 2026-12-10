@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.festive
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +25,6 @@ import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.views.HomeScreen
 import com.jestk.browser.util.LocalVibrationFeedback
@@ -86,7 +87,7 @@ class FestiveFadePreviewTest {
             ) {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
-                        Box(Modifier.width(widthDp.dp).height(heightDp.dp).prostoSkyBackground(isDark = isDark)) { content() }
+                        Box(Modifier.width(widthDp.dp).height(heightDp.dp).background(MaterialTheme.colorScheme.surface)) { content() }
                     }
                 }
             }

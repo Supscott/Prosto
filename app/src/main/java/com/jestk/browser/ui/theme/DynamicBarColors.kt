@@ -14,7 +14,7 @@ data class ResolvedBarColors(
 object DynamicBarColors {
     /**
      * In Dark Theme, only website colors darker than this threshold are allowed.
-     * Brighter website colors fallback to DarkBackground to prevent glaring contrasts.
+     * Brighter website colors fallback to the neutral background to prevent glaring contrasts.
      */
     const val DARK_MODE_LUMINANCE_THRESHOLD: Float = 0.3f
 
@@ -27,8 +27,8 @@ object DynamicBarColors {
         isHomeOrNeutralScreen: Boolean,
         topThemeColor: Int?,
         bottomThemeColor: Int?,
+        defaultBg: Color = if (isDark) DarkBackground else ProstoCanvasFloor,
     ): ResolvedBarColors {
-        val defaultBg = if (isDark) DarkBackground else ProstoCanvasFloor
 
         if (isHomeOrNeutralScreen) {
             val isLight = defaultBg.luminance() > 0.5f
@@ -44,7 +44,7 @@ object DynamicBarColors {
         // 1. Top color for status bar
         val resolvedTopColor =
             if (topThemeColor != null) {
-                sanitizeColor(topThemeColor, isDark)
+                sanitizeColor(topThemeColor, isDark, defaultBg)
             } else {
                 defaultBg
             }
@@ -52,8 +52,8 @@ object DynamicBarColors {
         // 2. Bottom color for area under dock and navigation bar (fallback to topThemeColor, then defaultBg)
         val resolvedBottomColor =
             when {
-                bottomThemeColor != null -> sanitizeColor(bottomThemeColor, isDark)
-                topThemeColor != null -> sanitizeColor(topThemeColor, isDark)
+                bottomThemeColor != null -> sanitizeColor(bottomThemeColor, isDark, defaultBg)
+                topThemeColor != null -> sanitizeColor(topThemeColor, isDark, defaultBg)
                 else -> defaultBg
             }
 
@@ -66,10 +66,10 @@ object DynamicBarColors {
         )
     }
 
-    private fun sanitizeColor(colorInt: Int, isDark: Boolean): Color {
+    private fun sanitizeColor(colorInt: Int, isDark: Boolean, defaultBg: Color): Color {
         val color = Color(colorInt)
         return if (isDark) {
-            if (color.luminance() < DARK_MODE_LUMINANCE_THRESHOLD) color else DarkBackground
+            if (color.luminance() < DARK_MODE_LUMINANCE_THRESHOLD) color else defaultBg
         } else {
             color
         }

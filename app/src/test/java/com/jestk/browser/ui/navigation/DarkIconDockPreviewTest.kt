@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -34,7 +36,6 @@ import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.theme.DarkDockSurface
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.VibrationFeedback
@@ -116,7 +117,7 @@ class DarkIconDockPreviewTest {
                     CompositionLocalProvider(LocalIsDarkTheme provides dockIsDark) {
                         val pillColor = if (dockIsDark) DarkDockSurface else ComposeColor.White
                         Column(
-                            Modifier.width(380.dp).prostoSkyBackground(isDark = isDark),
+                            Modifier.width(380.dp).background(MaterialTheme.colorScheme.surface),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             val state = BrowserUiState(tabs = tabs.map { it.copy(isActive = it.id == activeId) }, activeTabId = activeId)

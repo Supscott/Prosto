@@ -136,6 +136,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    // Tonal palettes for a workspace colour; Material You covers only the wallpaper.
+    implementation("com.materialkolor:material-kolor:2.0.0")
     implementation("androidx.compose.material:material-icons-extended")
 
     // Android WebKit & System WebView

@@ -7,8 +7,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -23,74 +21,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.ThemeMode
 
-// ==========================================
-// Prosto Canvas Color Schemes
-// ==========================================
-
-val LightColorScheme =
-    lightColorScheme(
-        primary = ProstoPrimary,
-        onPrimary = ProstoOnPrimary,
-        primaryContainer = ProstoPrimaryContainer,
-        onPrimaryContainer = ProstoOnPrimaryContainer,
-        secondary = ProstoSecondary,
-        onSecondary = ProstoOnSecondary,
-        secondaryContainer = ProstoSecondaryContainer,
-        onSecondaryContainer = ProstoOnSecondaryContainer,
-        tertiary = ProstoTertiary,
-        onTertiary = ProstoOnTertiary,
-        tertiaryContainer = ProstoTertiaryContainer,
-        onTertiaryContainer = ProstoOnTertiaryContainer,
-        surface = ProstoSurface,
-        onSurface = ProstoOnSurface,
-        surfaceVariant = ProstoSurfaceContainerHighest,
-        onSurfaceVariant = ProstoOnSurfaceVariant,
-        background = ProstoCanvasFloor,
-        onBackground = ProstoOnSurface,
-        outline = ProstoOutline,
-        outlineVariant = ProstoOutlineVariant,
-        error = ProstoError,
-        onError = ProstoOnError,
-        errorContainer = ProstoErrorContainer,
-        onErrorContainer = ProstoOnErrorContainer,
-        inverseSurface = ProstoInverseSurface,
-        inverseOnSurface = ProstoInverseOnSurface,
-        inversePrimary = ProstoInversePrimary,
-    )
-
-val DarkColorScheme =
-    darkColorScheme(
-        primary = DarkPrimary,
-        onPrimary = Color(0xFF003732),
-        primaryContainer = DarkPrimaryContainer,
-        onPrimaryContainer = Color(0xFFA5F2E9),
-        secondary = Color(0xFFB1CCC8),
-        onSecondary = Color(0xFF1D3532),
-        secondaryContainer = Color(0xFF334B48),
-        onSecondaryContainer = Color(0xFFCCE8E3),
-        tertiary = Color(0xFFA8CBE1),
-        onTertiary = Color(0xFF0D3449),
-        tertiaryContainer = Color(0xFF284A61),
-        onTertiaryContainer = Color(0xFFC4E8FF),
-        surface = DarkSurface,
-        onSurface = DarkOnSurface,
-        surfaceVariant = DarkSurfaceVariant,
-        onSurfaceVariant = DarkOnSurfaceVariant,
-        background = DarkBackground,
-        onBackground = DarkOnSurface,
-        outline = DarkOutline,
-        outlineVariant = DarkOutlineVariant,
-        error = DarkError,
-        onError = DarkOnError,
-        errorContainer = DarkErrorContainer,
-        onErrorContainer = DarkOnErrorContainer,
-        inverseSurface = DarkInverseSurface,
-        inverseOnSurface = DarkInverseOnSurface,
-        inversePrimary = ProstoPrimary,
-    )
-
 val LocalIsDarkTheme = compositionLocalOf { false }
 val LocalActiveWorkspaceColor = compositionLocalOf<Color?> { null }
+val LocalWorkspaceColorValue = compositionLocalOf<Int?> { null }
 
 @Composable
 fun isAppDarkTheme(themeMode: ThemeMode = ThemeMode.SYSTEM): Boolean =
@@ -101,22 +34,23 @@ fun isAppDarkTheme(themeMode: ThemeMode = ThemeMode.SYSTEM): Boolean =
     }
 
 /**
- * Top-level application theme applying Prosto Canvas color schemes and the
- * Manrope title / Inter body typography.
+ * Top-level application theme: Material 3 colours of the workspace colour (or of the wallpaper)
+ * and the Manrope title / Inter body typography.
  */
 @Composable
 fun JestkBrowserTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    workspaceColor: Color? = null,
+    workspaceColor: Int? = null,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = isAppDarkTheme(themeMode)
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = rememberWorkspaceColorScheme(workspaceColor, darkTheme)
 
     CompositionLocalProvider(
         LocalIsDarkTheme provides darkTheme,
         LocalProstoTypography provides ProstoTextStyles,
-        LocalActiveWorkspaceColor provides workspaceColor,
+        LocalActiveWorkspaceColor provides colorScheme.primary,
+        LocalWorkspaceColorValue provides workspaceColor,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.festive
 
+import androidx.compose.material3.MaterialTheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -37,7 +38,6 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,7 +69,7 @@ class FestivePreviewTest {
             CompositionLocalProvider(LocalDensity provides Density(base.density * scale, 1f)) {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
-                        Box(Modifier.size(widthDp.dp, heightDp.dp).prostoSkyBackground(isDark = isDark)) { content() }
+                        Box(Modifier.size(widthDp.dp, heightDp.dp).background(MaterialTheme.colorScheme.surface)) { content() }
                     }
                 }
             }

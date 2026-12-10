@@ -5,6 +5,7 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +43,7 @@ internal fun rememberSystemBarsEffects(
         isHomeOrNeutralScreen = isHomeOrNeutral,
         topThemeColor = siteTopColor,
         bottomThemeColor = siteBottomColor,
+        defaultBg = MaterialTheme.colorScheme.surface,
     )
 
     val animatedStatusBarBg by animateColorAsState(

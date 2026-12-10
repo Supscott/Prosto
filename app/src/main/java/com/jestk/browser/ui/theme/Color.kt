@@ -1,12 +1,6 @@
 package com.jestk.browser.ui.theme
 
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TileMode
-import kotlin.math.max
 
 // ==========================================
 // Prosto Canvas Light Tokens (DESIGN.md)
@@ -59,8 +53,6 @@ val ProstoCardSurface = Color(0xFFFFFFFF) // Level 1 Card surface
 val ProstoDarkText = Color(0xFF16201E)
 val ProstoMutedSlate = Color(0xFF5F6E6C)
 
-// Atmospheric Mint Glows
-val ProstoSkyGlow = Color(0xFFCFF3EC)
 val ProstoPaleBlue = Color(0xFFDFF7F3)
 
 // ==========================================
@@ -97,94 +89,3 @@ val ProstoDestructive = Color(0xFFEF4444)
 val IncognitoDockSurface = Color(0xFF1E1631)
 val IncognitoActivePill = Color(0xFF2A2040)
 val IncognitoAccent = Color(0xFFA78BFA)
-
-// ==========================================
-// Prosto Gradients & Brushes (Calm Mint Theme)
-// ==========================================
-
-/**
- * Extension modifier that renders the ambient Prosto Canvas mint-glow multi-point gradients.
- * Uses a soft mint base (#E9F6F2) with delicate teal ambient glows (#CFF3EC) at the top.
- */
-fun Modifier.prostoSkyBackground(isDark: Boolean = false): Modifier =
-    this.drawBehind {
-        val canvasWidth = size.width
-        val canvasHeight = size.height
-        val maxDim = max(canvasWidth, canvasHeight)
-        if (maxDim <= 0f) return@drawBehind
-
-        if (!isDark) {
-            // Base canvas: calm mint floor
-            drawRect(color = ProstoCanvasFloor)
-
-            // Delicate mint ambient glow at top-left (20%, 10%)
-            drawRect(
-                brush =
-                    Brush.radialGradient(
-                        colors = listOf(ProstoSkyGlow.copy(alpha = 0.55f), Color.Transparent),
-                        center = Offset(canvasWidth * 0.20f, canvasHeight * 0.10f),
-                        radius = maxDim * 0.70f,
-                        tileMode = TileMode.Clamp,
-                    ),
-            )
-
-            // Soft glow at top-right (85%, 18%)
-            drawRect(
-                brush =
-                    Brush.radialGradient(
-                        colors = listOf(ProstoPaleBlue.copy(alpha = 0.45f), Color.Transparent),
-                        center = Offset(canvasWidth * 0.85f, canvasHeight * 0.18f),
-                        radius = maxDim * 0.65f,
-                        tileMode = TileMode.Clamp,
-                    ),
-            )
-
-            // Subtle soft illumination at bottom-center (50%, 90%)
-            drawRect(
-                brush =
-                    Brush.radialGradient(
-                        colors = listOf(Color(0xFFDFF7F3).copy(alpha = 0.30f), Color.Transparent),
-                        center = Offset(canvasWidth * 0.50f, canvasHeight * 0.90f),
-                        radius = maxDim * 0.70f,
-                        tileMode = TileMode.Clamp,
-                    ),
-            )
-        } else {
-            // Dark Base Canvas: Deep Teal Night
-            drawRect(color = DarkBackground)
-
-            // Deep teal glow at top-left
-            drawRect(
-                brush =
-                    Brush.radialGradient(
-                        colors = listOf(Color(0xFF00504A).copy(alpha = 0.25f), Color.Transparent),
-                        center = Offset(canvasWidth * 0.20f, canvasHeight * 0.10f),
-                        radius = maxDim * 0.70f,
-                        tileMode = TileMode.Clamp,
-                    ),
-            )
-
-            // Subtle deep slate-teal glow at top-right
-            drawRect(
-                brush =
-                    Brush.radialGradient(
-                        colors = listOf(Color(0xFF1E2B29).copy(alpha = 0.30f), Color.Transparent),
-                        center = Offset(canvasWidth * 0.85f, canvasHeight * 0.18f),
-                        radius = maxDim * 0.65f,
-                        tileMode = TileMode.Clamp,
-                    ),
-            )
-
-            // Subtle bottom illumination
-            drawRect(
-                brush =
-                    Brush.radialGradient(
-                        colors = listOf(Color(0xFF0A2B28).copy(alpha = 0.25f), Color.Transparent),
-                        center = Offset(canvasWidth * 0.50f, canvasHeight * 0.90f),
-                        radius = maxDim * 0.70f,
-                        tileMode = TileMode.Clamp,
-                    ),
-            )
-        }
-    }
-

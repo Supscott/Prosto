@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.theme.rememberWorkspaceColorScheme
+import com.jestk.browser.ui.theme.LocalWorkspaceColorValue
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -24,12 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
-import com.jestk.browser.ui.theme.DarkColorScheme
-import com.jestk.browser.ui.theme.LightColorScheme
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.ProstoBrandPrimary
 import com.jestk.browser.ui.theme.ProstoShapes
-import com.jestk.browser.ui.theme.prostoSkyBackground
 
 /**
  * Shown instead of a page whose certificate is invalid. It offers only the way back: there is
@@ -45,12 +45,12 @@ fun CertificateErrorScreen(
     contentModifier: Modifier = Modifier,
 ) {
     val typography = LocalProstoTypography.current
-    val colors = if (isDark) DarkColorScheme else LightColorScheme
+    val colors = rememberWorkspaceColorScheme(LocalWorkspaceColorValue.current, isDark)
     Column(
         modifier =
             modifier
                 .fillMaxSize()
-                .prostoSkyBackground(isDark = isDark)
+                .background(colors.surface)
                 .then(contentModifier)
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),

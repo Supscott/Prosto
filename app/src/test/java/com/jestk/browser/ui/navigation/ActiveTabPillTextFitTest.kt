@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -20,7 +22,6 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
 import org.junit.Test
@@ -64,7 +65,7 @@ class ActiveTabPillTextFitTest {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
                         Box(
-                            Modifier.width(412.dp).height(90.dp).prostoSkyBackground(isDark = isDark),
+                            Modifier.width(412.dp).height(90.dp).background(MaterialTheme.colorScheme.surface),
                             contentAlignment = Alignment.BottomCenter,
                         ) {
                             UnifiedBottomBar(uiState = BrowserUiState(tabs = tabs, activeTabId = "home"), onEvent = {})

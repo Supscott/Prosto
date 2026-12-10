@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -25,7 +27,6 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CertificateError
 import org.junit.Rule
@@ -133,7 +134,7 @@ class ActiveTabPillLoadStatesPreviewTest {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
                         Box(
-                            Modifier.width(412.dp).height(90.dp).prostoSkyBackground(isDark = isDark),
+                            Modifier.width(412.dp).height(90.dp).background(MaterialTheme.colorScheme.surface),
                             contentAlignment = Alignment.BottomCenter,
                         ) {
                             UnifiedBottomBar(uiState = state(), onEvent = {})

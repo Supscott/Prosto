@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.theme.workspaceAccentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -35,7 +37,6 @@ import com.jestk.browser.ui.theme.LocalActiveWorkspaceColor
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -60,7 +61,7 @@ fun HomeScreen(
     val scrollState = rememberScrollState()
     val isDark = LocalIsDarkTheme.current
     val activeWorkspace = uiState.activeWorkspace
-    val workspaceColor = activeWorkspace?.let { Color(it.color) } ?: LocalActiveWorkspaceColor.current
+    val workspaceColor = activeWorkspace?.let { workspaceAccentColor(it.color) } ?: LocalActiveWorkspaceColor.current
     val settings = uiState.settings
     val showPrivacyCard =
         settings.isHomePrivacyCardEnabled && uiState.blockedAdsCount + uiState.blockedTrackersCount > 0
@@ -72,7 +73,7 @@ fun HomeScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .prostoSkyBackground(isDark = isDark),
+                    .background(MaterialTheme.colorScheme.surface),
         )
 
         // Subtle ambient workspace tint gradient (Arc mobile styling, NO BLUR)

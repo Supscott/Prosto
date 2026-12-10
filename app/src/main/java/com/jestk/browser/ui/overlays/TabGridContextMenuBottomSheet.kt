@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.overlays
 
+import com.jestk.browser.ui.theme.workspaceSwatchColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -155,7 +156,7 @@ fun TabGridContextMenuBottomSheet(
                             modifier = Modifier
                                 .size(12.dp)
                                 .clip(CircleShape)
-                                .background(Color(ws.color)),
+                                .background(workspaceSwatchColor(ws.color)),
                         )
                         Text(
                             text = workspaceDisplayName(ws),

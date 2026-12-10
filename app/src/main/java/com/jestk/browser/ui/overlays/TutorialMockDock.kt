@@ -73,7 +73,7 @@ internal fun MockDockScene(
 }
 
 /** Default Personal workspace colour: the real dock is always tinted by the active workspace. */
-internal val MockPersonalColor = Color(Workspace.DEFAULT_PERSONAL.color)
+internal val MockPersonalColor = Color(Workspace.FALLBACK_COLOR)
 
 /** Height of the page card plus the dock row. */
 internal val MockScreenHeight: Float get() = M.dockCenterY + M.DOCK_ROW_HEIGHT / 2

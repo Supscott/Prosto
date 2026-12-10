@@ -147,7 +147,7 @@ class AppDatabaseMigrationTest {
 
         assertThat(personalId).isEqualTo(Workspace.DEFAULT_PERSONAL_ID)
         assertThat(personalName).isEmpty()
-        assertThat(personalColor).isEqualTo(Workspace.DEFAULT_PERSONAL.color)
+        assertThat(personalColor).isEqualTo(Workspace.FALLBACK_COLOR)
         assertThat(personalPos).isEqualTo(0)
         assertThat(personalProfile).isEqualTo(Workspace.DEFAULT_PERSONAL_ID)
 

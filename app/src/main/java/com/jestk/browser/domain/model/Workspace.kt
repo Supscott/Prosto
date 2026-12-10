@@ -14,10 +14,16 @@ data class Workspace(
         const val DEFAULT_PERSONAL_ID = "default_personal"
         const val DEFAULT_WORK_ID = "default_work"
 
+        /** [color] value for "take the colours from the wallpaper" (Material You). */
+        const val WALLPAPER_COLOR = 0
+
+        /** The blue of the palette: what [WALLPAPER_COLOR] looks like where Material You is absent. */
+        const val FALLBACK_COLOR = 0xFF2196F3.toInt()
+
         val DEFAULT_PERSONAL = Workspace(
             id = DEFAULT_PERSONAL_ID,
             name = "",
-            color = 0xFF2196F3.toInt(), // Blue from Prosto palette
+            color = WALLPAPER_COLOR,
             position = 0,
             profileName = DEFAULT_PERSONAL_ID,
             createdAt = 0L,

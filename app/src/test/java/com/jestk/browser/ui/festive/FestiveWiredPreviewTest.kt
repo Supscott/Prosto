@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.festive
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -34,7 +36,6 @@ import com.jestk.browser.ui.navigation.InactiveTabButton
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
@@ -99,7 +100,7 @@ class FestiveWiredPreviewTest {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
                         Box(
-                            Modifier.width(widthDp.dp).height(heightDp.dp).prostoSkyBackground(isDark = isDark),
+                            Modifier.width(widthDp.dp).height(heightDp.dp).background(MaterialTheme.colorScheme.surface),
                             contentAlignment = Alignment.BottomCenter,
                         ) { content() }
                     }
@@ -151,7 +152,7 @@ class FestiveWiredPreviewTest {
                     JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                         CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
                             Row(
-                                Modifier.width(widthDp.dp).height(60.dp).prostoSkyBackground(isDark = isDark),
+                                Modifier.width(widthDp.dp).height(60.dp).background(MaterialTheme.colorScheme.surface),
                                 horizontalArrangement = Arrangement.SpaceEvenly,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {

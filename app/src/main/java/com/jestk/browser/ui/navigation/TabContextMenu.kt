@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.ui.graphics.toArgb
+import com.jestk.browser.ui.theme.workspaceSwatchColor
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -175,7 +177,7 @@ internal fun TabContextMenuCard(
                 )
                 TabMenuHairline(isDark)
                 availableWorkspaces.forEach { ws ->
-                    TabMenuPickerRow(ws.color, workspaceDisplayName(ws), isDark, "tab_context_pick_workspace_${ws.id}") {
+                    TabMenuPickerRow(workspaceSwatchColor(ws.color).toArgb(), workspaceDisplayName(ws), isDark, "tab_context_pick_workspace_${ws.id}") {
                         onDismissRequest()
                         onMoveToWorkspace?.invoke(ws.id)
                     }

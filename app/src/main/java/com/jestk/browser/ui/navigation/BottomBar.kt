@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.theme.workspaceAccentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -49,7 +52,6 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.theme.ProstoBorders
 import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.theme.prostoFloatingSurface
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.ui.overlays.WorkspaceSwitcherState
 import com.jestk.browser.ui.overlays.rememberWorkspaceSwitcherState
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
@@ -85,7 +87,7 @@ fun UnifiedBottomBar(
     val workspaceColor = if (isIncognito) {
         null
     } else {
-        uiState.activeWorkspace?.let { Color(it.color) } ?: LocalActiveWorkspaceColor.current
+        uiState.activeWorkspace?.let { workspaceAccentColor(it.color) } ?: LocalActiveWorkspaceColor.current
     }
 
     // Dock container: 80% opacity in both light (white) and dark (#0D1824) with workspace color tint
@@ -348,7 +350,7 @@ fun UnifiedBottomBarLightPreview() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(180.dp)
-                .prostoSkyBackground(isDark = false),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.BottomCenter
         ) {
             UnifiedBottomBar(
@@ -375,7 +377,7 @@ fun UnifiedBottomBarDarkPreview() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(180.dp)
-                .prostoSkyBackground(isDark = true),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.BottomCenter
         ) {
             UnifiedBottomBar(

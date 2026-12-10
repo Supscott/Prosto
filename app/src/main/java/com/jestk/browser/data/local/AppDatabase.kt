@@ -211,7 +211,7 @@ abstract class AppDatabase : RoomDatabase() {
             db.execSQL(
                 """
                 INSERT OR IGNORE INTO `workspaces` (`id`, `name`, `color`, `position`, `profileName`, `createdAt`)
-                VALUES ('${Workspace.DEFAULT_PERSONAL_ID}', '', ${Workspace.DEFAULT_PERSONAL.color}, 0, '${Workspace.DEFAULT_PERSONAL_ID}', 0)
+                VALUES ('${Workspace.DEFAULT_PERSONAL_ID}', '', ${Workspace.FALLBACK_COLOR}, 0, '${Workspace.DEFAULT_PERSONAL_ID}', 0)
                 """.trimIndent()
             )
             db.execSQL(

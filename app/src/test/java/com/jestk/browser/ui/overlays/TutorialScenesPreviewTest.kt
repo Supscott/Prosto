@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -119,7 +120,7 @@ class TutorialScenesPreviewTest {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 Column(
-                    modifier = Modifier.fillMaxSize().prostoSkyBackground(isDark).padding(16.dp),
+                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     frames.forEach { p -> scene(p, isDark) }

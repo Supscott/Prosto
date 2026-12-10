@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
@@ -58,7 +59,6 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.ProstoBrandPrimary
 import com.jestk.browser.ui.theme.ProstoDarkText
 import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.util.DefaultBrowserHelper
 import kotlinx.coroutines.launch
 
@@ -116,7 +116,7 @@ internal fun TutorialStoriesScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .prostoSkyBackground(isDark = isDark)
+                .background(MaterialTheme.colorScheme.surface)
                 .testTag("tutorial_stories")
                 .pointerInput(Unit) {
                     detectTapGestures(

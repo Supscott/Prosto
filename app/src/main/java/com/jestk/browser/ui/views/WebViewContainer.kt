@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import androidx.compose.material3.MaterialTheme
 import android.content.Context
 import android.content.MutableContextWrapper
 import android.view.View
@@ -140,7 +141,7 @@ fun WebViewContainer(
         isDark = isDark,
         isHomeOrNeutralScreen = isHomeOrNeutral,
         topThemeColor = resolvedTopColor,
-        bottomThemeColor = resolvedBottomColor,
+        bottomThemeColor = resolvedBottomColor, defaultBg = MaterialTheme.colorScheme.surface,
     )
 
     val animatedTopBg by animateColorAsState(

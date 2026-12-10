@@ -1,5 +1,7 @@
 package com.jestk.browser.ui
 
+import com.jestk.browser.ui.theme.DockTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -49,10 +51,8 @@ import com.jestk.browser.ui.overlays.WORKSPACE_CARD_CORNER_RADIUS_DP
 import com.jestk.browser.ui.overlays.rememberWorkspaceSwitcherState
 import com.jestk.browser.ui.overlays.workspaceSwitcherLiveContent
 import com.jestk.browser.ui.pip.FloatingVideoMiniPlayer
-import com.jestk.browser.ui.theme.DarkBackground
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.views.CertificateErrorLayer
@@ -93,13 +93,12 @@ fun JestkApp(
 
     NavigationCommandEffect(viewModel, webViewPool)
 
-    val activeWorkspaceColor = uiState.activeWorkspace?.color?.let { Color(it) }
-
     JestkBrowserTheme(
         themeMode = uiState.settings.themeMode,
-        workspaceColor = activeWorkspaceColor,
+        workspaceColor = uiState.activeWorkspace?.color,
     ) {
         val isDark = LocalIsDarkTheme.current
+        val activeWorkspaceColor = MaterialTheme.colorScheme.primary
         LaunchedEffect(isDark) {
             webViewPool.updateThemeMode(isDark)
         }
@@ -151,7 +150,7 @@ fun JestkApp(
                         Modifier
                             .fillMaxSize()
                             .graphicsLayer { alpha = workspaceSwitcher.progress.value.coerceIn(0f, 1f) }
-                            .background(if (isDark) DarkBackground else ProstoCanvasFloor),
+                            .background(MaterialTheme.colorScheme.surface),
                 )
             }
 
@@ -242,26 +241,23 @@ fun JestkApp(
             val effectiveBottomBarAlpha = if (uiState.isFullscreenCustomView) 0f else bottomBarAlpha
 
             if (effectiveBottomBarAlpha > 0f) {
-                // An incognito tab gets the dark dock whatever the app theme is.
-                CompositionLocalProvider(
-                    LocalIsDarkTheme provides (isDark || uiState.activeTab?.isIncognito == true),
-                    LocalFestiveState provides festiveState,
-                    LocalFestiveClock provides festiveClock,
-                    LocalFestiveFade provides festiveFade,
-                ) {
-                    UnifiedBottomBar(
-                        uiState = uiState,
-                        onEvent = handleUiEvent,
-                        workspaceSwitcher = workspaceSwitcher,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .graphicsLayer {
-                                translationY = effectiveBottomBarSlide.toPx()
-                                // The dock fades out quickly while the screen shrinks into the carousel.
-                                val switcherFade = (1f - workspaceSwitcher.progress.value * 3f).coerceIn(0f, 1f)
-                                alpha = effectiveBottomBarAlpha * switcherFade
-                            },
-                    )
+                // An incognito tab gets the dark violet dock whatever the app theme is.
+                DockTheme(isIncognito = uiState.activeTab?.isIncognito == true) {
+                    CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
+                        UnifiedBottomBar(
+                            uiState = uiState,
+                            onEvent = handleUiEvent,
+                            workspaceSwitcher = workspaceSwitcher,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .graphicsLayer {
+                                    translationY = effectiveBottomBarSlide.toPx()
+                                    // The dock fades out quickly while the screen shrinks into the carousel.
+                                    val switcherFade = (1f - workspaceSwitcher.progress.value * 3f).coerceIn(0f, 1f)
+                                    alpha = effectiveBottomBarAlpha * switcherFade
+                                },
+                        )
+                    }
                 }
             }
 

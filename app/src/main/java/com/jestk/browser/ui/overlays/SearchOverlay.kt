@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -63,7 +65,6 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.engine.SearchInputAutocompleteMatcher
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.RequestClearHistory
@@ -178,7 +179,7 @@ fun SearchOverlay(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .prostoSkyBackground(isDark = isDark),
+                    .background(MaterialTheme.colorScheme.surface),
         )
 
         // Layer 2: Foreground content containing solid cards & input

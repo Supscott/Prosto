@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.theme.workspaceSwatchColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -163,7 +164,7 @@ internal fun HomeFavoriteContextMenuContent(
             availableWorkspaces.forEach { ws ->
                 ContextMenuActionRow(
                     icon = Icons.Default.Circle,
-                    iconTint = Color(ws.color),
+                    iconTint = workspaceSwatchColor(ws.color),
                     iconBg = iconBg,
                     title = workspaceDisplayName(ws),
                     titleColor = textColor,

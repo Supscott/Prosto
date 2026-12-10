@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +17,6 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.prostoSkyBackground
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
 import org.junit.Test
@@ -107,7 +108,7 @@ class BottomBarThemingTest {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(180.dp)
-                                .prostoSkyBackground(isDark = false),
+                                .background(MaterialTheme.colorScheme.surface),
                             contentAlignment = Alignment.BottomCenter
                         ) {
                             UnifiedBottomBar(
@@ -132,7 +133,7 @@ class BottomBarThemingTest {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(180.dp)
-                                .prostoSkyBackground(isDark = true),
+                                .background(MaterialTheme.colorScheme.surface),
                             contentAlignment = Alignment.BottomCenter
                         ) {
                             UnifiedBottomBar(

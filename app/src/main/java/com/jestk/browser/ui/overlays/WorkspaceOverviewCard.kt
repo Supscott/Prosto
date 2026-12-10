@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.overlays
 
+import com.jestk.browser.ui.theme.workspaceAccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -91,7 +92,7 @@ fun WorkspaceOverviewCard(
 ) {
     val typography = LocalProstoTypography.current
     val cardBg = if (isDark) DarkSurface else Color.White
-    val workspaceColor = Color(workspace.color)
+    val workspaceColor = workspaceAccentColor(workspace.color)
 
     val border = if (isActive) {
         androidx.compose.foundation.BorderStroke(2.dp, workspaceColor)
