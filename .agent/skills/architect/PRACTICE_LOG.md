@@ -7,6 +7,9 @@ failed (`tools/agent_cost.py` units, turns, fix-ups, `needs-spec` returns), and 
 changed. Newest first. Prune entries whose rule is settled or replaced. Keep under ~60 lines.
 
 ## Entries
+- 2026-12-10 (answers) — Fast lane merged on a piped verify: exit 0 was `tail`'s; verify.sh had stopped before
+  the unit tests (Node 24), 4 tests were red on main for some minutes → step 4: unpiped, require the pass line.
+  A parallel design session (PRO-442) set an order for new dock tickets; read inbox notes numbered mid-run.
 - 2026-12-10 — 4 prioritized issues, small run: 1 landing ticket (70k coder, no fix-up, 3 min), 3 questions.
   The ticket named two places for the Discord link; the form's send-failure message named Telegram too and
   was missed → step 2: grep every mention of the sibling.
