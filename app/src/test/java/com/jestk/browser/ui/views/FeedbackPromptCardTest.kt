@@ -36,7 +36,6 @@ class FeedbackPromptCardTest {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 FeedbackPromptCard(
-                    isDark = false,
                     onRateClick = {},
                     onSnoozeClick = {},
                     onDismissClick = {},
@@ -63,7 +62,6 @@ class FeedbackPromptCardTest {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.DARK) {
                 FeedbackPromptCard(
-                    isDark = true,
                     onRateClick = {},
                     onSnoozeClick = {},
                     onDismissClick = {},
@@ -92,7 +90,6 @@ class FeedbackPromptCardTest {
         composeRule.setContent {
             JestkBrowserTheme {
                 FeedbackPromptCard(
-                    isDark = false,
                     onRateClick = { rateClicked = true },
                     onSnoozeClick = {},
                     onDismissClick = {},
@@ -113,7 +110,6 @@ class FeedbackPromptCardTest {
         composeRule.setContent {
             JestkBrowserTheme {
                 FeedbackPromptCard(
-                    isDark = false,
                     onRateClick = {},
                     onSnoozeClick = { snoozeClicked = true },
                     onDismissClick = {},
@@ -134,7 +130,6 @@ class FeedbackPromptCardTest {
         composeRule.setContent {
             JestkBrowserTheme {
                 FeedbackPromptCard(
-                    isDark = false,
                     onRateClick = {},
                     onSnoozeClick = {},
                     onDismissClick = { dismissClicked = true },

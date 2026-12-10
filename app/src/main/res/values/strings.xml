@@ -13,11 +13,11 @@
     <string name="search_history_show_all">All</string>
     <string name="search_history_clear">Clear</string>
     <string name="expand_history">All History</string>
-    <string name="collapse_history">Collapse</string>
+    <string name="search_history_hint">Search history</string>
+    <string name="search_history_no_matches">Nothing found</string>
     <string name="loading_more_history">Loading more…</string>
     <string name="favorites_title">Favorites</string>
     <string name="search_engine_title">Search Engine</string>
-    <string name="search_engine_design_system_label">Prosto Canvas Design System</string>
     <string name="open_in_new_tab">Open in New Tab</string>
     <string name="open_in_background">Open in Background</string>
     <string name="copy_link_url">Copy URL</string>

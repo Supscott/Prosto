@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,12 +26,10 @@ import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.engine.FaviconManager
-import com.jestk.browser.ui.theme.DarkPrimary
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoPaleBlue
 
+/** The round icon of a search engine. [isDark] is unused: the colours follow the theme. */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 internal fun SearchEngineBadge(
     engine: SearchEngine,
@@ -61,7 +60,7 @@ internal fun SearchEngineBadge(
             modifier
                 .size(size)
                 .clip(CircleShape)
-                .background(if (isDark) DarkSurfaceVariant else ProstoPaleBlue),
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest),
         contentAlignment = Alignment.Center,
     ) {
         if (!isImageError && imageModel != null) {
@@ -81,7 +80,7 @@ internal fun SearchEngineBadge(
                         fontWeight = FontWeight.Bold,
                         fontSize = (size.value * 0.45f).sp,
                     ),
-                color = if (isDark) DarkPrimary else ProstoBrandPrimary,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
     }

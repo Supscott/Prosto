@@ -25,9 +25,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The search history header in a narrow column with the longest (Russian) labels at font scale 1.3
- * (PRO-177): the "All"/"Collapse" and "Clear" actions must each stay on one line and whole, inside
- * the header; only the title may give way.
+ * The history headers in a narrow column with the longest (Russian) labels at font scale 1.3
+ * (PRO-177): the "All" and "Clear" actions above the search field, and the "Clear" button of the full
+ * history, must each stay on one line and whole, inside the header; only the title may give way.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -43,15 +43,18 @@ class SearchHistoryHeaderNarrowTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.3f)) {
                 JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.width(columnWidth.dp)) {
-                        InsetGroupedHistoryCard(
-                            items = listOf(HistoryItem(1L, "https://example.com/?q=kotlin", "Kotlin", 0L)),
-                            isDark = false,
-                            isExpanded = isExpanded,
-                            onToggleExpand = {},
-                            onItemClick = {},
-                            onInsertQuery = {},
-                            onClearHistory = {},
-                        )
+                        if (isExpanded) {
+                            HistoryScreenHeader(showClear = true, onClearHistory = {})
+                        } else {
+                            InsetGroupedHistoryCard(
+                                items = listOf(HistoryItem(1L, "https://example.com/?q=kotlin", "Kotlin", 0L)),
+                                isExpanded = false,
+                                onToggleExpand = {},
+                                onItemClick = {},
+                                onInsertQuery = {},
+                                onClearHistory = {},
+                            )
+                        }
                     }
                 }
             }
@@ -80,21 +83,20 @@ class SearchHistoryHeaderNarrowTest {
         assertThat(bounds.right.value).isAtMost(columnWidth)
     }
 
-    private fun assertHeaderHolds(isExpanded: Boolean, toggleLabel: String) {
+    private fun assertHeaderHolds(isExpanded: Boolean, vararg actions: String) {
         setHeader(isExpanded)
         composeRule.waitForIdle()
 
-        assertActionStaysOnOneLine(toggleLabel)
-        assertActionStaysOnOneLine("Очистить")
-        // The title is the one that gives way: it ends before the toggle action starts.
+        actions.forEach(::assertActionStaysOnOneLine)
+        // The title is the one that gives way: it ends before the first action starts.
         val title = node("История")
         assertThat(title.layout().lineCount).isEqualTo(1)
-        assertThat(title.getBoundsInRoot().right.value).isAtMost(node(toggleLabel).getBoundsInRoot().left.value)
+        assertThat(title.getBoundsInRoot().right.value).isAtMost(node(actions.first()).getBoundsInRoot().left.value)
     }
 
     @Test
-    fun collapsedHeaderActionsStayOnOneLine() = assertHeaderHolds(isExpanded = false, toggleLabel = "Все")
+    fun collapsedHeaderActionsStayOnOneLine() = assertHeaderHolds(isExpanded = false, "Все", "Очистить")
 
     @Test
-    fun expandedHeaderActionsStayOnOneLine() = assertHeaderHolds(isExpanded = true, toggleLabel = "Свернуть")
+    fun fullHistoryClearButtonStaysOnOneLine() = assertHeaderHolds(isExpanded = true, "Очистить")
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -95,7 +96,7 @@ internal fun protectionSceneFrame(p: Float, sceneWidth: Float): ProtectionSceneF
 
 @Composable
 internal fun TutorialProtectionScene(progress: Float, isDark: Boolean, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth().height(ProtectionSceneMetrics.SCENE_HEIGHT.dp)) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth().heightIn(min = ProtectionSceneMetrics.SCENE_HEIGHT.dp)) {
         val sceneWidth = maxWidth.value
         val frame = protectionSceneFrame(progress, sceneWidth)
         ProtectedPage(frame, isDark)
@@ -139,8 +140,8 @@ internal fun TutorialProtectionScene(progress: Float, isDark: Boolean, modifier:
         PrivacyProtectionCard(
             blockedAdsCount = frame.adsBlocked,
             blockedTrackersCount = frame.trackersStopped,
-            isDark = isDark,
-            modifier = Modifier.fillMaxWidth().offset(y = ProtectionSceneMetrics.STATS_TOP.dp),
+            // Padding, not offset: the scene grows with the card's text instead of cutting it.
+            modifier = Modifier.fillMaxWidth().padding(top = ProtectionSceneMetrics.STATS_TOP.dp),
         )
     }
 }

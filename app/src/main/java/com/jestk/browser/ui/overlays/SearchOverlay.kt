@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,17 +52,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
-import com.jestk.browser.domain.model.BrowserSettings
-import com.jestk.browser.domain.model.FavoriteItem
-import com.jestk.browser.domain.model.HistoryItem
-import com.jestk.browser.domain.model.SearchEngine
-import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.engine.SearchInputAutocompleteMatcher
-import com.jestk.browser.ui.theme.JestkBrowserTheme
+import com.jestk.browser.ui.components.BottomCapsule
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -72,18 +65,12 @@ import com.jestk.browser.util.LocalVibrationFeedback
 import kotlinx.coroutines.flow.filter
 
 /**
- * Extracts the `q` parameter from a search-engine history URL.
- * Falls back to the item title (or URL) when the query is missing or the URL cannot be parsed.
- */
-/**
- * Search & History Overlay - Prosto Canvas design system (NO BLUR).
- * Orchestrator composable assembling:
- * - Prosto sky canvas background
- * - Upward-expanding paginated history stack ([InsetGroupedHistoryCard])
- * - Quick favorites section ([SearchFavoritesSection])
- * - Capsule search input bar ([HeroSearchInputField])
- * - Search engine selector carousel button ([SearchEngineSelectorButton])
- * - Search engine dropdown management sheet ([SearchEngineDropdownCard])
+ * Search and history overlay:
+ * - upward-expanding paginated history ([InsetGroupedHistoryCard]) and favorites ([SearchFavoritesSection]);
+ * - the bottom capsule with the engine picker ([SearchEngineSelectorButton], whose menu is
+ *   [SearchEngineDropdownCard]) and the input field ([HeroSearchInputField]);
+ * - expanded, the history has a large title ([HistoryScreenHeader]) and the capsule holds a back
+ *   button and the history filter, which is the same search query.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -293,6 +280,14 @@ fun SearchOverlay(
                     }
             }
 
+            val isHistory = uiState.isSearchHistoryExpanded
+            if (isHistory) {
+                HistoryScreenHeader(
+                    showClear = uiState.searchHistorySuggestions.isNotEmpty() || uiState.searchQuery.isNotBlank(),
+                    onClearHistory = { onEvent(RequestClearHistory) },
+                )
+            }
+
             // Top Area: Scrollable column containing history suggestions
             Column(
                 modifier =
@@ -311,10 +306,10 @@ fun SearchOverlay(
                 if (suggestions.isNotEmpty()) {
                     InsetGroupedHistoryCard(
                         items = suggestions,
-                        isDark = isDark,
-                        isExpanded = uiState.isSearchHistoryExpanded,
+                        isExpanded = isHistory,
                         isLoadingMore = uiState.isLoadingMoreHistory,
                         onToggleExpand = {
+                            isDropdownOpen = false
                             keyboardController?.hide()
                             onEvent(BrowserUiEvent.ToggleSearchHistoryExpanded)
                         },
@@ -333,18 +328,19 @@ fun SearchOverlay(
                         },
                         onClearHistory = { onEvent(RequestClearHistory) },
                     )
+                } else if (isHistory && uiState.searchQuery.isNotBlank()) {
+                    HistoryEmptyCard(message = stringResource(R.string.search_history_no_matches), showTitle = false)
                 } else {
-                    HistoryEmptyCard(isDark = isDark)
+                    HistoryEmptyCard(showTitle = !isHistory)
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
-            // Favorites squircle cards placed directly above the open tabs carousel and input bar
-            if (!uiState.isSearchHistoryExpanded && uiState.favorites.isNotEmpty()) {
+            // Favorites placed directly above the open tabs carousel and input bar
+            if (!isHistory && uiState.favorites.isNotEmpty()) {
                 SearchFavoritesSection(
                     favorites = uiState.favorites,
-                    isDark = isDark,
                     onSelect = { url ->
                         onEvent(BrowserUiEvent.LoadUrl(url))
                         onEvent(BrowserUiEvent.DismissOverlay)
@@ -367,26 +363,57 @@ fun SearchOverlay(
                 )
             }
 
-            // Bottom Input Bar
-            Row(
+            // Bottom capsule: the engine picker (or the history's back button) and the input field
+            BottomCapsule(
                 modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {
-                                focusRequester.requestFocus()
-                                keyboardController?.show()
-                            },
-                        ),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            focusRequester.requestFocus()
+                            keyboardController?.show()
+                        },
+                    ),
             ) {
+                if (isHistory) {
+                    HistoryBackButton(
+                        onClick = {
+                            keyboardController?.hide()
+                            // As system Back: history opened from the menu closes, else it collapses.
+                            onEvent(
+                                if (uiState.isHistoryFromMenu) {
+                                    BrowserUiEvent.DismissOverlay
+                                } else {
+                                    BrowserUiEvent.ToggleSearchHistoryExpanded
+                                },
+                            )
+                        },
+                    )
+                } else {
+                    SearchEngineSelectorButton(
+                        carouselState = carouselState,
+                        isMenuOpen = isDropdownOpen,
+                        isDark = isDark,
+                        onClick = { isDropdownOpen = !isDropdownOpen },
+                        onDoubleTap = {
+                            isDropdownOpen = false
+                            carouselState.scrollToFirst()
+                        },
+                    )
+                }
+
                 HeroSearchInputField(
                     textFieldValue = textFieldValue,
-                    completionSuffix = input.suffix,
+                    completionSuffix = if (isHistory) "" else input.suffix,
+                    isHistoryFilter = isHistory,
                     onValueChange = { newValue ->
+                        if (isHistory) {
+                            // A plain filter: no engine shortcuts and no inline completion.
+                            val textChanged = newValue.text != input.value.text
+                            input = InlineAutocompleteInput(newValue)
+                            if (textChanged) onEvent(BrowserUiEvent.UpdateSearchQuery(newValue.text))
+                            return@HeroSearchInputField
+                        }
                         val matchedEngine =
                             uiState.searchEngines.firstOrNull { engine ->
                                 !engine.shortcut.isNullOrBlank() &&
@@ -414,11 +441,14 @@ fun SearchOverlay(
                         if (newValue.text != oldText) onEvent(BrowserUiEvent.UpdateSearchQuery(newValue.text))
                     },
                     searchEngine = carouselState.currentEngine,
-                    isDark = isDark,
                     focusRequester = focusRequester,
                     onSubmit = {
-                        onEvent(BrowserUiEvent.SubmitSearch(input.submitText))
-                        onEvent(BrowserUiEvent.DismissOverlay)
+                        if (isHistory) {
+                            keyboardController?.hide()
+                        } else {
+                            onEvent(BrowserUiEvent.SubmitSearch(input.submitText))
+                            onEvent(BrowserUiEvent.DismissOverlay)
+                        }
                     },
                     onClear = {
                         input = InlineAutocompleteInput(TextFieldValue("", TextRange.Zero))
@@ -432,7 +462,7 @@ fun SearchOverlay(
                         focusRequester.requestFocus()
                         keyboardController?.show()
                     },
-                    carouselState = carouselState,
+                    carouselState = carouselState.takeUnless { isHistory },
                     density = density,
                     nestedScrollDispatcher = nestedScrollDispatcher,
                     isKeyboardVisible = { effectiveIsImeVisible && !isDropdownOpen },
@@ -445,33 +475,22 @@ fun SearchOverlay(
                     },
                     modifier = Modifier.weight(1f),
                 )
-
-                SearchEngineSelectorButton(
-                    carouselState = carouselState,
-                    isMenuOpen = isDropdownOpen,
-                    isDark = isDark,
-                    onClick = { isDropdownOpen = !isDropdownOpen },
-                    onDoubleTap = {
-                        isDropdownOpen = false
-                        carouselState.scrollToFirst()
-                    },
-                )
             }
         }
 
         // Layer 3: Floating Search Engine Dropdown Menu anchored right above the selector button
         AnimatedVisibility(
-            visible = isDropdownOpen,
+            visible = isDropdownOpen && !uiState.isSearchHistoryExpanded,
             enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 3 },
             exit = fadeOut(tween(120)) + slideOutVertically(tween(120)) { it / 3 },
             modifier =
                 Modifier
-                    .align(Alignment.BottomEnd)
+                    .align(Alignment.BottomStart)
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .imePadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .padding(bottom = 60.dp),
+                    .padding(bottom = 72.dp),
         ) {
             SearchEngineDropdownCard(
                 selectedEngine = carouselState.currentEngine,
@@ -497,138 +516,5 @@ fun SearchOverlay(
                 isDark = isDark,
             )
         }
-    }
-}
-
-@Preview(name = "SearchOverlay Light", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFFE9F6F2)
-@Composable
-fun SearchOverlayLightPreview() {
-    JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-        SearchOverlay(
-            uiState =
-                BrowserUiState(
-                    searchQuery = "",
-                    searchHistorySuggestions =
-                        listOf(
-                            HistoryItem(
-                                id = 1,
-                                title = "Kotlin Backdrop Blur Jetpack Compose",
-                                url = "https://duckduckgo.com/?q=kotlin+backdrop+blur",
-                                timestamp = System.currentTimeMillis(),
-                            ),
-                            HistoryItem(
-                                id = 2,
-                                title = stringResource(R.string.search_engine_design_system_label),
-                                url = "https://duckduckgo.com/?q=prosto+canvas+design",
-                                timestamp =
-                                    System.currentTimeMillis() - 60000,
-                            ),
-                            HistoryItem(
-                                id = 3,
-                                title = "Android Developer Documentation",
-                                url = "https://developer.android.com",
-                                timestamp =
-                                    System.currentTimeMillis() - 120000,
-                            ),
-                        ),
-                    favorites =
-                        listOf(
-                            FavoriteItem(id = 1, title = "Google", url = "https://google.com"),
-                            FavoriteItem(id = 2, title = "GitHub", url = "https://github.com"),
-                            FavoriteItem(id = 3, title = "Reddit", url = "https://reddit.com"),
-                            FavoriteItem(id = 4, title = "Wikipedia", url = "https://wikipedia.org"),
-                        ),
-                    settings =
-                        BrowserSettings(
-                            searchEngine = SearchEngine.DUCKDUCKGO,
-                        ),
-                ),
-            onEvent = {},
-        )
-    }
-}
-
-@Preview(name = "SearchOverlay Dark", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0E1513)
-@Composable
-fun SearchOverlayDarkPreview() {
-    JestkBrowserTheme(themeMode = ThemeMode.DARK) {
-        SearchOverlay(
-            uiState =
-                BrowserUiState(
-                    searchQuery = "",
-                    searchHistorySuggestions =
-                        listOf(
-                            HistoryItem(
-                                id = 1,
-                                title = "Kotlin Backdrop Blur Jetpack Compose",
-                                url = "https://duckduckgo.com/?q=kotlin+backdrop+blur",
-                                timestamp = System.currentTimeMillis(),
-                            ),
-                            HistoryItem(
-                                id = 2,
-                                title = stringResource(R.string.search_engine_design_system_label),
-                                url = "https://duckduckgo.com/?q=prosto+canvas+design",
-                                timestamp =
-                                    System.currentTimeMillis() - 60000,
-                            ),
-                        ),
-                    favorites =
-                        listOf(
-                            FavoriteItem(id = 1, title = "Google", url = "https://google.com"),
-                            FavoriteItem(id = 2, title = "GitHub", url = "https://github.com"),
-                        ),
-                    settings =
-                        BrowserSettings(
-                            searchEngine = SearchEngine.GOOGLE,
-                        ),
-                ),
-            onEvent = {},
-        )
-    }
-}
-
-@Preview(name = "SearchOverlay Expanded Dark", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0E1513)
-@Composable
-fun SearchOverlayExpandedDarkPreview() {
-    JestkBrowserTheme(themeMode = ThemeMode.DARK) {
-        SearchOverlay(
-            uiState =
-                BrowserUiState(
-                    searchQuery = "",
-                    isSearchHistoryExpanded = true,
-                    searchHistorySuggestions =
-                        listOf(
-                            HistoryItem(
-                                id = 1,
-                                title = "Kotlin Backdrop Blur Jetpack Compose",
-                                url = "https://duckduckgo.com/?q=kotlin+backdrop+blur",
-                                timestamp = System.currentTimeMillis(),
-                            ),
-                            HistoryItem(
-                                id = 2,
-                                title = stringResource(R.string.search_engine_design_system_label),
-                                url = "https://duckduckgo.com/?q=prosto+canvas+design",
-                                timestamp =
-                                    System.currentTimeMillis() - 60000,
-                            ),
-                            HistoryItem(
-                                id = 3,
-                                title = "Android Developer Documentation",
-                                url = "https://developer.android.com",
-                                timestamp =
-                                    System.currentTimeMillis() - 120000,
-                            ),
-                        ),
-                    favorites =
-                        listOf(
-                            FavoriteItem(id = 1, title = "Google", url = "https://google.com"),
-                        ),
-                    settings =
-                        BrowserSettings(
-                            searchEngine = SearchEngine.DUCKDUCKGO,
-                        ),
-                ),
-            onEvent = {},
-        )
     }
 }

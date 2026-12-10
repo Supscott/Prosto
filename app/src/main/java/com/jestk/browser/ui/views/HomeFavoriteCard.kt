@@ -2,28 +2,19 @@ package com.jestk.browser.ui.views
 
 import android.content.ClipData
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.jestk.browser.ui.festive.festiveSnowCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -31,26 +22,18 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.toClipEntry
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jestk.browser.domain.model.Workspace
-import com.jestk.browser.ui.components.SiteFavicon
-import com.jestk.browser.ui.components.SiteLetterTile
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoDarkText
+import com.jestk.browser.ui.components.FavoriteDial
+import com.jestk.browser.ui.components.FavoriteDialIcon
+import com.jestk.browser.ui.components.FavoriteDialSize
+import com.jestk.browser.ui.festive.festiveSnowCap
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun FavoriteSquircleCard(
+internal fun HomeFavoriteDial(
     item: PresetFavorite,
-    isDark: Boolean,
     workspaces: List<Workspace> = emptyList(),
     activeWorkspaceId: String = "",
     onClick: () -> Unit,
@@ -63,13 +46,15 @@ internal fun FavoriteSquircleCard(
     var pressOffset by remember { mutableStateOf(Offset.Zero) }
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
-    val squircleBg = if (isDark) DarkSurfaceVariant else ProstoCanvasFloor
     val availableWorkspaces = remember(workspaces, activeWorkspaceId) {
         workspaces.filter { it.id != activeWorkspaceId }
     }
 
     Box(modifier = modifier) {
-        Column(
+        FavoriteDial(
+            label = item.title,
+            circleColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            circleModifier = Modifier.festiveSnowCap(FavoriteDialSize / 2, 4.dp, seed = item.id.hashCode()),
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -85,53 +70,8 @@ internal fun FavoriteSquircleCard(
                         onClick = onClick,
                         onLongClick = { showMenu = true },
                     ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = squircleBg,
-                border = null,
-                shadowElevation = 0.dp,
-                modifier = Modifier.size(44.dp).festiveSnowCap(14.dp, 4.dp, seed = item.id.hashCode()),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .then(
-                                if (item.bgBrush != null) {
-                                    Modifier.background(item.bgBrush)
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    SiteFavicon(
-                        faviconUrl = item.iconUrl,
-                        imageSize = 20.dp,
-                        containerSize = 24.dp,
-                        darkIconBackdrop = DarkOnSurface.takeIf { isDark },
-                    ) {
-                        SiteLetterTile(site = item.url, size = 24.dp)
-                    }
-                }
-            }
-
-            Text(
-                text = item.title,
-                style =
-                    LocalProstoTypography.current.bodySm.copy(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                color = if (isDark) DarkOnSurface else ProstoDarkText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            FavoriteDialIcon(site = item.url, faviconUrl = item.iconUrl)
         }
 
         if (showMenu) {

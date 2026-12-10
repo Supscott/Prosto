@@ -18,7 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -44,12 +44,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.SearchEngine
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkPrimary
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.util.LocalVibrationFeedback
 import kotlin.math.roundToInt
 
@@ -62,8 +56,6 @@ internal fun SearchEngineSelectorButton(
     modifier: Modifier = Modifier,
     onDoubleTap: (() -> Unit)? = null,
 ) {
-    val bg = if (isDark) DarkSurface else Color.White
-    val border = ProstoBorders.cardBorder(isDark)
     val density = carouselState.density
     val doubleTapAction = onDoubleTap ?: { carouselState.scrollToFirst() }
 
@@ -98,15 +90,13 @@ internal fun SearchEngineSelectorButton(
     val restingShiftPx = with(density) { (-11).dp.toPx() } * arrowAlpha
     val selectorDescription = stringResource(R.string.a11y_search_engine_selector)
 
-    Surface(
-        shape = CircleShape,
-        color = bg,
-        border = border,
-        shadowElevation = 4.dp,
+    // No surface of its own: it sits in the search capsule, left of the input field.
+    Box(
         modifier =
             modifier
                 .width(containerWidth)
-                .height(52.dp)
+                .height(48.dp)
+                .clip(CircleShape)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     contentDescription = selectorDescription
@@ -158,7 +148,7 @@ internal fun SearchEngineSelectorButton(
                 val centerSlotFloat = -carouselState.animOffset.value / carouselState.itemSpacingPx
                 val centerSlotInt = centerSlotFloat.roundToInt()
                 val scrollProgress = if (carouselState.isScrolling) 1f else fadeAlpha
-                val accentColor = if (isDark) DarkPrimary else ProstoBrandPrimary
+                val accentColor = MaterialTheme.colorScheme.primary
 
                 for (k in (centerSlotInt - 3)..(centerSlotInt + 3)) {
                     key(k) {
@@ -240,7 +230,7 @@ internal fun SearchEngineSelectorButton(
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
-                tint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier =
                     Modifier
                         .align(Alignment.CenterEnd)

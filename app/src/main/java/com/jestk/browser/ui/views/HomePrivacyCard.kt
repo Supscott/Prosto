@@ -2,10 +2,11 @@ package com.jestk.browser.ui.views
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,20 +28,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkPrimary
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoCardSurface
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoPaleBlue
-import com.jestk.browser.ui.theme.ProstoShapes
+
+/** Corner radius of the cards on Home. */
+internal val HomeCardCorner = 28.dp
 
 fun formatStatCount(count: Long): String {
     if (count <= 0) return "0"
@@ -58,70 +50,48 @@ fun formatStatCount(count: Long): String {
 fun PrivacyProtectionCard(
     blockedAdsCount: Long,
     blockedTrackersCount: Long,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = ProstoShapes.Card,
-        color = if (isDark) DarkSurface else ProstoCardSurface,
-        border = ProstoBorders.hairlineBorder(isDark),
-        shadowElevation = 2.dp,
+        shape = RoundedCornerShape(HomeCardCorner),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-        ) {
-            // Header Row: Shield icon and "Protection Active"
+        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isDark) DarkSurfaceVariant else ProstoPaleBlue),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
-                        contentDescription = null,
-                        tint = if (isDark) DarkPrimary else ProstoBrandPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
+                Icon(
+                    imageVector = Icons.Default.Shield,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
                 Text(
                     text = stringResource(R.string.home_protection_active),
-                    style = LocalProstoTypography.current.headlineSm.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                    color = if (isDark) DarkOnSurface else ProstoDarkText,
+                    style = LocalProstoTypography.current.bodyMd.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
                 )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Two Stat Chips Row
+            // Two stat cards of equal height
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ProtectionStatChip(
+                ProtectionStat(
                     title = stringResource(R.string.privacy_stat_ads_blocked),
                     count = formatStatCount(blockedAdsCount),
-                    isDark = isDark,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
-
-                ProtectionStatChip(
+                ProtectionStat(
                     title = stringResource(R.string.privacy_stat_trackers_stopped),
                     count = formatStatCount(blockedTrackersCount),
-                    isDark = isDark,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
         }
@@ -129,38 +99,29 @@ fun PrivacyProtectionCard(
 }
 
 @Composable
-private fun ProtectionStatChip(
+private fun ProtectionStat(
     title: String,
     count: String,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (isDark) DarkSurfaceVariant else ProstoCanvasFloor,
-        border = ProstoBorders.hairlineBorder(isDark),
-        shadowElevation = 0.dp,
-        modifier = modifier,
+    Column(
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = count,
-                style = LocalProstoTypography.current.headlineSm.copy(fontWeight = FontWeight.Bold),
-                color = if (isDark) DarkPrimary else ProstoBrandPrimary,
-            )
-            Text(
-                text = title,
-                style = LocalProstoTypography.current.labelSm,
-                color = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            text = count,
+            style = LocalProstoTypography.current.headlineLg.copy(fontSize = 28.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = title,
+            style = LocalProstoTypography.current.bodySm.copy(fontSize = 12.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

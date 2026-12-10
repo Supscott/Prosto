@@ -87,9 +87,8 @@ class FavoriteCardBackdropTest {
                     ) {
                         Row(Modifier.testTag(HOME), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             sites.forEach { (title, icon) ->
-                                FavoriteSquircleCard(
+                                HomeFavoriteDial(
                                     item = PresetFavorite(title = title, url = "https://${title.lowercase()}.example", iconUrl = icon),
-                                    isDark = isDark,
                                     onClick = {},
                                     modifier = Modifier.weight(1f),
                                 )
@@ -100,7 +99,6 @@ class FavoriteCardBackdropTest {
                                 favorites = sites.map { (title, icon) ->
                                     FavoriteItem(title = title, url = "https://${title.lowercase()}.example", iconUrl = icon)
                                 },
-                                isDark = isDark,
                                 onSelect = {},
                             )
                         }

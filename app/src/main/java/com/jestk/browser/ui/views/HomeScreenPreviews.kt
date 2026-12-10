@@ -61,7 +61,6 @@ fun FeedbackPromptCardLightPreview() {
     JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
         Box(modifier = Modifier.padding(16.dp)) {
             FeedbackPromptCard(
-                isDark = false,
                 onRateClick = {},
                 onSnoozeClick = {},
                 onDismissClick = {},
@@ -76,7 +75,6 @@ fun FeedbackPromptCardDarkPreview() {
     JestkBrowserTheme(themeMode = ThemeMode.DARK) {
         Box(modifier = Modifier.padding(16.dp)) {
             FeedbackPromptCard(
-                isDark = true,
                 onRateClick = {},
                 onSnoozeClick = {},
                 onDismissClick = {},

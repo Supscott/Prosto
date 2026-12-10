@@ -57,7 +57,6 @@ class ClearHistoryConfirmPromptTest {
                     Box {
                         InsetGroupedHistoryCard(
                             items = emptyList(),
-                            isDark = false,
                             isExpanded = false,
                             onToggleExpand = {},
                             onItemClick = {},

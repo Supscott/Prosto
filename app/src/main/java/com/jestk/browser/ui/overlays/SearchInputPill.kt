@@ -12,9 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +28,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
@@ -64,13 +63,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.SearchEngine
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import kotlin.math.abs
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,7 +73,6 @@ internal fun HeroSearchInputField(
     onValueChange: (TextFieldValue) -> Unit,
     completionSuffix: String = "",
     searchEngine: SearchEngine,
-    isDark: Boolean,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
     onClear: () -> Unit,
@@ -92,6 +84,7 @@ internal fun HeroSearchInputField(
     onSwipeRight: () -> Unit = {},
     isKeyboardVisible: () -> Boolean = { false },
     onSwipeDown: () -> Unit = {},
+    isHistoryFilter: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -108,9 +101,6 @@ internal fun HeroSearchInputField(
             }
         }
     }
-
-    val bg = if (isDark) DarkSurface else Color.White
-    val border = ProstoBorders.cardBorder(isDark)
 
     val gestureModifier = if (carouselState != null) {
         Modifier.searchEngineInputGestures(
@@ -129,11 +119,9 @@ internal fun HeroSearchInputField(
 
     Surface(
         shape = CircleShape,
-        color = bg,
-        border = border,
-        shadowElevation = 4.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = modifier
-            .height(52.dp)
+            .heightIn(min = 48.dp)
             .imeNestedScroll()
             .nestedScroll(
                 connection = remember { object : NestedScrollConnection {} },
@@ -149,7 +137,7 @@ internal fun HeroSearchInputField(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(start = 14.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -158,7 +146,7 @@ internal fun HeroSearchInputField(
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
-                tint = ProstoMutedSlate,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
 
@@ -172,31 +160,35 @@ internal fun HeroSearchInputField(
                     highlight = LocalTextSelectionColors.current.backgroundColor,
                 ),
                 textStyle = LocalProstoTypography.current.bodyMd.copy(
-                    color = if (isDark) DarkOnSurface else ProstoDarkText
+                    color = MaterialTheme.colorScheme.onSurface
                 ),
-                cursorBrush = SolidColor(ProstoBrandPrimary),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 // No autocorrect: the keyboard keeps its word while typing (the completion is only
                 // drawn), so it would turn "github." into "GitHub." and break case-sensitive paths.
                 keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Go,
+                    keyboardType = if (isHistoryFilter) KeyboardType.Text else KeyboardType.Uri,
+                    imeAction = if (isHistoryFilter) ImeAction.Search else ImeAction.Go,
                     autoCorrectEnabled = false,
                 ),
-                keyboardActions = KeyboardActions(onGo = { onSubmit() }),
+                keyboardActions = KeyboardActions(onGo = { onSubmit() }, onSearch = { onSubmit() }),
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
+                    .heightIn(min = 48.dp)
                     .focusRequester(focusRequester),
                 decorationBox = { innerTextField ->
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         if (textFieldValue.text.isEmpty()) {
                             Text(
-                                text = stringResource(R.string.search_with_engine, searchEngine.displayName),
+                                text = if (isHistoryFilter) {
+                                    stringResource(R.string.search_history_hint)
+                                } else {
+                                    stringResource(R.string.search_with_engine, searchEngine.displayName)
+                                },
                                 style = LocalProstoTypography.current.bodyMd,
-                                color = ProstoMutedSlate,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -219,7 +211,7 @@ internal fun HeroSearchInputField(
                     Icon(
                         imageVector = Icons.Default.Clear,
                         contentDescription = stringResource(R.string.clear_action),
-                        tint = ProstoMutedSlate,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -240,7 +232,7 @@ internal fun HeroSearchInputField(
                     Icon(
                         imageVector = Icons.Default.Mic,
                         contentDescription = stringResource(R.string.a11y_voice_input),
-                        tint = ProstoMutedSlate,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
