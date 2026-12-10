@@ -8,7 +8,7 @@ import com.jestk.browser.R
 import com.jestk.browser.ui.components.DockPromptAction
 import com.jestk.browser.ui.components.DockPromptCard
 
-/** Confirmation before "Close all" in the tabs overview closes the tabs of every workspace. */
+/** Confirmation before "Close all" in the tabs overview closes the tabs of the current workspace. */
 @Composable
 internal fun CloseAllTabsConfirmPrompt(
     onConfirm: () -> Unit,
