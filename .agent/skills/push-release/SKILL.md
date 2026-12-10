@@ -8,10 +8,10 @@ description: "Release a new version of Prosto Browser: bumps versionCode/version
 This skill automates the full release process for **Prosto Browser**:
 1. Checks the repository state and assists with uncommitted changes.
 2. Analyzes commit history since the previous tag.
-3. Determines and bumps `versionCode` and `versionName` in `app/build.gradle.kts`.
+3. Runs the full check (`tools/verify.sh --all`) and bumps `versionCode` and `versionName` in `app/build.gradle.kts`.
 4. Drafts structured Release Notes in English without emojis.
 5. Commits the version bump and creates a Git tag.
-6. Pushes the branch and tag in a single atomic push command (running `.git/hooks/pre-push` checks once).
+6. Pushes the branch and tag in a single atomic push command.
 7. Creates a draft GitHub release with the formatted notes.
 8. Monitors the CI workflow (`release.yml`), verifying APK build, signing, and automatic publishing.
 
@@ -104,24 +104,26 @@ Draft the release notes based on the commit log following the specification abov
 
 Then check `README.md` against the same `feat` commits: every user-visible feature in "What's New" should appear under "Features", and nothing there should describe replaced behaviour. If it is out of date, propose the README edit to the user and commit it before the version bump (the ad-blocking section once described a retired engine for three releases).
 
-### 4. Update Version in Code
+### 4. Full Check
+Run `rtk tools/verify.sh --all` (invariants, generated assets, every unit test, Lint; several minutes) before bumping the version. This is the only full run: day-to-day work runs just the tests of what changed, and there is no pre-push hook. A failure stops the release.
+
+### 5. Update Version in Code
 Edit `app/build.gradle.kts` to update `versionCode` and `versionName`.
 
-### 5. Git Commit and Tag
+### 6. Git Commit and Tag
 ```bash
 rtk git add app/build.gradle.kts
 rtk git commit -m "chore(release): bump to v${NEW_VERSION}"
 rtk git tag -a "v${NEW_VERSION}" -m "Release v${NEW_VERSION}"
 ```
 
-### 6. Push to GitHub (Single Command)
-Push both `main` branch and the new tag in a **single command** to avoid running `.git/hooks/pre-push` multiple times:
+### 7. Push to GitHub (Single Command)
+Push both `main` branch and the new tag in a single command:
 ```bash
 rtk git push origin main "v${NEW_VERSION}"
 ```
-> Note: The repository has `.git/hooks/pre-push` installed which automatically runs architectural invariants check, unit tests (`testDebugUnitTest`), and Android Lint (`lintDebug`). Pushing branch and tag together executes these checks once.
 
-### 7. Create Draft GitHub Release
+### 8. Create Draft GitHub Release
 Create the draft release using GitHub CLI, associating it with the tag:
 ```bash
 rtk gh release create "v${NEW_VERSION}" \
@@ -130,7 +132,7 @@ rtk gh release create "v${NEW_VERSION}" \
   --notes "${RELEASE_NOTES}"
 ```
 
-### 8. Monitor CI & Report
+### 9. Monitor CI & Report
 1. Verify that GitHub Actions triggered the release workflow:
 ```bash
 rtk gh run list --workflow="Release Build & Publish" -L 1

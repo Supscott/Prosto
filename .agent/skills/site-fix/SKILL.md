@@ -57,13 +57,12 @@ Hard rules:
   `/cdn-cgi/challenge-platform`) or a page titled "Just a moment...".
 - Injected scripts add no `window.*` names and replace no natives.
 
-**Code fix** (cause 2 or 3): treat it as a normal task: a test first, and delegate to
-`prosto-coder` if it is more than a few lines.
+**Code fix** (cause 2 or 3): treat it as a normal task, with a test first.
 
 ## 4. Verify
 
 ```
-rtk tools/verify.sh --changed     # picks up the filter-list and content-script tests itself
+rtk tools/verify.sh               # picks up the filter-list and content-script tests itself
 rtk tools/device.sh install
 rtk tools/device.sh open '<url>'  # the symptom is gone, and the page still works
 rtk tools/device.sh sleep
