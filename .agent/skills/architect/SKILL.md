@@ -41,7 +41,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - **Delegate wide searches** (the user's rule): 1–3 targeted greps or reads are yours. When the place is unknown (many files, a library's internals), ask one `Explore` agent, model `sonnet`, a precise question and take back `file:line` facts; re-check only those a ticket rests on. `haiku` only for mechanical work with a checkable result (download and measure), never for conclusions about code.
 - Map large files with `python3 tools/outline.py <file>`; read by offset/limit. Find entry points, the functions to change, APIs to reuse, the closest existing component, existing tests and previews.
 - A rejected download or input: run it through **every** check in the code, not only the first cause found (PRO-334).
-- A fix that clears a shared state (a hold, a flag): list **every** path that sets it and decide each (PRO-349 ended the Home hold too).
+- A fix that clears a shared state (a hold, a flag): list **every** path that sets it and decide each (PRO-349 ended the Home hold too). Adding a thing where its sibling is named (a link, a label): grep every mention of the sibling, error fallbacks too (PRO-437).
 - **Check platform API contracts** (WebView/Android lifecycle) against their reference before deciding: Context7, the `duckduckgo-reference` skill, AOSP docs. An agent copies a wrong premise faithfully (PRO-75: `deleteProfile` refuses a loaded profile).
 - **Prove an untested premise** before a ticket rests on it (an API's behaviour in our setup, a Room/Compose/WebView detail): first the cheapest proof you can run yourself (reference docs, the generated code, one grep); a Haiku `prosto-coder` probe (worktree, the minimal code and one test, pass/fail and the error, branch dropped) only when it takes a build or a test run. PRO-309's `@Transaction` failed 18 tests and cost a whole coder run.
 - A bug seen only in the user's release install: compare the code with the release tag
@@ -64,7 +64,7 @@ An issue is `../tracker/issues/PRO-NN.md`: properties, the description, then `##
 - [ ] Свой вариант:
 ```
 - Then `tracker.py set PRO-NN labels-=agent labels+=user --by architect --log "<why it is open, what you found>"`. `user` replaces `agent` while the question is open (`sync` reports both together). It stays *Todo*, and so does everything that depends on the answer; the rest goes on.
-- Run `adb devices`; name a missing phone in the final report. Before the first probe run `rtk tools/device.sh hold` (display off, stays unlocked for the orchestrator too); if it refuses for no charger, ask the user to plug in in that same response, never fall back to `wake` silently. On LOCKED ask once, go on with what needs no phone, and probe when the user answers.
+- Run `adb devices`; name a missing phone in the final report. Before the first probe run `rtk tools/device.sh hold` (display off, stays unlocked for the orchestrator too); if it refuses for no charger, ask the user to plug in in that same response, never fall back to `wake` silently. On LOCKED ask once, go on with what needs no phone, and probe when the user answers. While the user is using the phone, no phone run without their consent.
 
 ## 4. Group and slice into tickets
 A ticket is the unit the orchestrator gives to **one fresh agent**. Rules:
@@ -128,7 +128,7 @@ Left uncommitted on purpose: <files from step 7.2, or none>
   - Unknown runtime caller (who calls a WebView callback?): make a probe ticket first: a temporary `Log.d(TAG, "x", Throwable())` on a branch, a device check that reads the log, then the branch is dropped.
 - The heading must be exactly `## Agent notes` (`tracker.py` reports a Ready `app` or `landing` ticket without it). Use no `##` headings inside it.
 - A guard or block ticket lists what stays allowed and blocks the rest; a list of blocked commands misses some (PRO-267 → PRO-284).
-- Every *Agent notes* fact must be checked in this session (the orchestrator will not re-derive it). Move the ticket to *Ready* last, after its blockers exist, in dependency order. One call moves them all: `tracker.py set PRO-a PRO-b status=Ready`. Then run `tracker.py sync`, which must report no `PROBLEM` for your tickets.
+- Every *Agent notes* fact must be checked in this session (the orchestrator will not re-derive it). Move the ticket to *Ready* last, after its blockers exist, in dependency order. One call moves them all: `tracker.py set PRO-a PRO-b status=Ready`. Then run `tracker.py sync`, which must report no `PROBLEM` for your tickets. New pill or row text: the acceptance names the words that must stay readable (PRO-347). New per-tab WebView state: name the recreate paths (process death, eviction) and give one a device check (PRO-338).
 
 ## 7. Hand off
 1. Do the retrospective (step 9).
