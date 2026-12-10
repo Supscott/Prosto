@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.components.DockTabSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -56,7 +57,7 @@ internal fun resolveTabSwitchStep(
     }
 
 internal object TabSwitchAnimationSpecs {
-    val CollapsedWidth = 38.dp
+    val CollapsedWidth = DockTabSize
     const val CollapseMillis = 120
 
     /** The new pill opens, the neighbours move and the dock scrolls with this one curve: no overshoot. */

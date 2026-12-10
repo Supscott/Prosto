@@ -62,7 +62,7 @@ class ActionPopupMenuFavoritePreviewTest {
                     contentAlignment = Alignment.BottomEnd,
                 ) {
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPopupMenu(expanded = true, uiState = state(), isDark = dark, onEvent = {})
+                        ActionPopupMenu(expanded = true, uiState = state(), onEvent = {})
                     }
                 }
             }

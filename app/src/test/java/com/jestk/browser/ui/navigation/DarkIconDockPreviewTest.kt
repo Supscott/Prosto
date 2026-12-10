@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.components.DockTabSize
+import com.jestk.browser.ui.theme.DockTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import android.graphics.Bitmap
@@ -33,9 +35,7 @@ import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.components.DARK_ICON_BACKDROP_TAG
 import com.jestk.browser.ui.festive.FestiveState
 import com.jestk.browser.ui.festive.LocalFestiveState
-import com.jestk.browser.ui.theme.DarkDockSurface
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.VibrationFeedback
@@ -47,7 +47,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import androidx.compose.ui.graphics.Color as ComposeColor
 
 /**
  * PRO-276: an almost black icon in the dock, the New Year theme off. First row: the real dock.
@@ -114,8 +113,7 @@ class DarkIconDockPreviewTest {
                 LocalDensity provides Density(density.density, fontScale),
             ) {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
-                    CompositionLocalProvider(LocalIsDarkTheme provides dockIsDark) {
-                        val pillColor = if (dockIsDark) DarkDockSurface else ComposeColor.White
+                    DockTheme(isIncognito = incognitoActive) {
                         Column(
                             Modifier.width(380.dp).background(MaterialTheme.colorScheme.surface),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -134,14 +132,13 @@ class DarkIconDockPreviewTest {
                                         url = "https://github.com",
                                         faviconUrl = icon,
                                         isHome = false,
-                                        backgroundColor = pillColor,
                                         isDark = dockIsDark,
                                         onOpenSearch = {},
                                         onClose = {},
                                         onShare = {},
                                         isCompact = compact,
                                         modifier = Modifier
-                                            .width(if (compact) 38.dp else 180.dp)
+                                            .width(if (compact) DockTabSize else 180.dp)
                                             .testTag(if (compact) COMPACT_PILL else EXPANDED_PILL),
                                     )
                                 }

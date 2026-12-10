@@ -1,5 +1,12 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import com.jestk.browser.ui.components.DockPillHeight
+import com.jestk.browser.ui.components.DockTabSize
+import com.jestk.browser.ui.components.MenuGroupGap
+import com.jestk.browser.ui.components.groupedShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -10,7 +17,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +39,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,19 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.LocalActiveWorkspaceColor
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoAccent
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCardSurface
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoDestructive
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoShapes
-import com.jestk.browser.ui.theme.prostoFloatingSurface
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.OpenHistory
@@ -78,27 +71,17 @@ internal val ACTION_MENU_MIN_WIDTH = 172.dp
 internal val ACTION_MENU_MAX_WIDTH = 240.dp
 
 /**
- * Animated popup actions card anchored above the Menu button.
- * Adheres to Prosto Canvas design system:
- * - Floating card with 24px radius (ProstoShapes.Card), pure solid #FFFFFF (Dark: #1E293B).
- * - Level 2 elevation shadow and rim border.
- * - 48px touch targets for menu rows.
- * - Hairline dividers 1px solid #F1F5F9 (Dark: 1px solid #334155).
- * - Clean typography (body-md / label-md Inter).
- * - NO BLUR or backdrop haze.
+ * Animated popup actions menu anchored above the Menu button: flat tonal groups with a
+ * [MenuGroupGap] between them instead of dividers. 48.dp touch targets, NO BLUR.
  */
 @Composable
 fun ActionPopupMenu(
     expanded: Boolean,
     uiState: BrowserUiState,
-    isDark: Boolean,
     onEvent: (BrowserUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isHome = uiState.isHome
-    val menuBg = if (isDark) DarkSurface else ProstoCardSurface
-    val dividerColor = if (isDark) Color(0xFF334155) else Color(0xFFF1F5F9)
-
     AnimatedVisibility(
         visible = expanded,
         enter =
@@ -111,87 +94,61 @@ fun ActionPopupMenu(
                 slideOutVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 3 },
         modifier = modifier,
     ) {
-        Box(
+        Column(
             modifier =
                 Modifier
                     .padding(bottom = 8.dp, end = 16.dp)
                     // Follows the widest label (also at a large font scale), within the clamp.
                     .widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH)
-                    .width(IntrinsicSize.Max)
-                    .prostoFloatingSurface(
-                        shape = ProstoShapes.Card,
-                        isDark = isDark,
-                        backgroundColor = menuBg,
-                        elevation = 12.dp,
-                    ),
+                    .width(IntrinsicSize.Max),
+            verticalArrangement = Arrangement.spacedBy(MenuGroupGap),
         ) {
-            Column(
-                modifier = Modifier.padding(vertical = 4.dp, horizontal = 4.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                // Home
+            ActionMenuGroup(index = 0) {
                 PopupMenuItem(
                     icon = Icons.Default.Home,
                     label = stringResource(R.string.tab_home_title),
                     isActive = isHome && uiState.activeOverlay == OverlayType.HOME,
-                    isDark = isDark,
                     onClick = {
                         onEvent(BrowserUiEvent.OpenHome)
                         onEvent(BrowserUiEvent.SetMenuExpanded(false))
                     },
                 )
-
-                HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-                // Tabs
                 PopupMenuItem(
                     icon = Icons.Default.FilterNone,
                     label = stringResource(R.string.menu_tabs),
                     isActive = uiState.activeOverlay == OverlayType.TAB_GRID,
-                    isDark = isDark,
                     trailingLabel = uiState.tabs.size.toString(),
                     onClick = {
                         onEvent(BrowserUiEvent.OpenTabGrid)
                         onEvent(BrowserUiEvent.SetMenuExpanded(false))
                     },
                 )
-
-                HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-                // History
+            }
+            ActionMenuGroup(index = 1) {
                 PopupMenuItem(
                     icon = Icons.Default.History,
                     label = stringResource(R.string.menu_history),
                     isActive = false,
-                    isDark = isDark,
                     onClick = {
                         onEvent(OpenHistory)
                         onEvent(BrowserUiEvent.SetMenuExpanded(false))
                     },
                 )
-
-                HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-                // Downloads
                 PopupMenuItem(
                     icon = Icons.Default.Download,
                     label = stringResource(R.string.downloads_title),
                     isActive = uiState.activeScreen == ScreenType.DOWNLOADS,
-                    isDark = isDark,
                     onClick = {
                         onEvent(BrowserUiEvent.OpenDownloads)
                         onEvent(BrowserUiEvent.SetMenuExpanded(false))
                     },
                 )
-
-                HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-                // Settings
+            }
+            ActionMenuGroup(index = 2) {
                 PopupMenuItem(
                     icon = Icons.Default.Settings,
                     label = stringResource(R.string.settings),
                     isActive = uiState.activeScreen == ScreenType.SETTINGS,
-                    isDark = isDark,
                     onClick = {
                         onEvent(BrowserUiEvent.OpenSettings)
                         onEvent(BrowserUiEvent.SetMenuExpanded(false))
@@ -202,44 +159,51 @@ fun ActionPopupMenu(
     }
 }
 
+private const val ACTION_MENU_GROUPS = 3
+
+@Composable
+private fun ActionMenuGroup(index: Int, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = groupedShape(index, ACTION_MENU_GROUPS, inner = 8.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // Floats over the page, which may have the menu's own colour.
+        shadowElevation = 3.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(4.dp), content = content)
+    }
+}
+
 /**
- * Floating square button beside the dock capsule (search, menu).
- * Solid crisp surface, Level 2 rim border, active ripple, NO BLUR.
- * [isActive] tints the icon with the workspace accent color.
+ * Search or menu button inside the dock capsule.
+ * [isActive] puts the icon on a disc like the active tab's pill, in the accent colour.
  */
 @Composable
 fun DockSideButton(
     icon: ImageVector,
     contentDescription: String,
     isActive: Boolean,
-    isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    backgroundColor: Color = if (isDark) DarkSurface else ProstoCardSurface,
-    border: BorderStroke? = null,
 ) {
-    val workspaceColor = LocalActiveWorkspaceColor.current
-    val activeTint = workspaceColor ?: if (isDark) ProstoAccent else ProstoBrandPrimary
-    val normalTint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
+    val colors = MaterialTheme.colorScheme
 
     Box(
         modifier =
             modifier
-                .size(width = 44.dp, height = 50.dp)
-                .prostoFloatingSurface(
-                    shape = ProstoShapes.Card,
-                    isDark = isDark,
-                    backgroundColor = backgroundColor,
-                    border = border,
-                    elevation = 10.dp,
-                ).clickable(onClick = onClick),
+                .size(width = DockTabSize, height = DockPillHeight)
+                .clip(CircleShape)
+                .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        if (isActive) {
+            Box(Modifier.size(DockTabSize).background(colors.surfaceContainerLowest, CircleShape))
+        }
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (isActive) activeTint else normalTint,
-            modifier = Modifier.size(20.dp),
+            tint = if (isActive) colors.primary else colors.onPrimaryContainer,
+            modifier = Modifier.size(22.dp),
         )
     }
 }
@@ -249,11 +213,10 @@ private const val SWIPE_HINT_BOUNCES = 3
 /**
  * Subtle, stylish prompt above the floating dock when Home is active,
  * guiding users to the swipe-up gesture that changes the workspace.
- * Solid pill surface with micro-border, NO BLUR.
+ * Flat pill; it floats over Home, so it keeps a small shadow. NO BLUR.
  */
 @Composable
 fun SwipeUpHint(
-    isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -272,16 +235,15 @@ fun SwipeUpHint(
     val typography = LocalProstoTypography.current
 
     Surface(
-        shape = ProstoShapes.Pill,
-        color = if (isDark) DarkSurface else ProstoCardSurface,
-        border = ProstoBorders.cardBorder(isDark),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 2.dp,
         modifier =
             modifier
                 .offset {
                     IntOffset(0, bounceOffset.value.dp.roundToPx())
                 }
-                .clip(ProstoShapes.Pill)
+                .clip(CircleShape)
                 .clickable(onClick = onClick),
     ) {
         Row(
@@ -292,7 +254,7 @@ fun SwipeUpHint(
             Icon(
                 imageVector = Icons.Default.KeyboardArrowUp,
                 contentDescription = stringResource(R.string.dock_swipe_up_hint),
-                tint = if (isDark) ProstoAccent else ProstoBrandPrimary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),
             )
             Text(
@@ -301,7 +263,7 @@ fun SwipeUpHint(
                     typography.labelSm.copy(
                         fontWeight = FontWeight.Medium,
                     ),
-                color = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -316,7 +278,8 @@ fun PopupMenuItem(
     icon: ImageVector,
     label: String,
     isActive: Boolean,
-    isDark: Boolean,
+    // The context menus still pass it; the colours come from the theme.
+    @Suppress("UNUSED_PARAMETER") isDark: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailingLabel: String? = null,
@@ -324,18 +287,25 @@ fun PopupMenuItem(
     // The tab menu shows an active row by its accent tint alone, without the tile.
     activeTile: Boolean = true,
 ) {
-    val activeBg = if (isDark) Color(0x2656DBCF) else ProstoBrandPrimary.copy(alpha = 0.10f)
-    val activeTint = if (isDark) ProstoAccent else ProstoBrandPrimary
-    val normalTint = if (destructive) ProstoDestructive else if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
+    val colors = MaterialTheme.colorScheme
+    val tiled = isActive && activeTile
+    val textColor =
+        when {
+            tiled -> colors.onPrimaryContainer
+            isActive -> colors.primary
+            destructive -> colors.error
+            else -> colors.onSurface
+        }
+    val iconColor = if (!isActive && !destructive) colors.onSurfaceVariant else textColor
     val typography = LocalProstoTypography.current
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (isActive && activeTile) activeBg else Color.Transparent,
+        shape = RoundedCornerShape(20.dp),
+        color = if (tiled) colors.primaryContainer else Color.Transparent,
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(20.dp))
                 // One merged node: the row text is the label, the icon stays decorative (PRO-192).
                 .clickable(role = Role.Button, onClick = onClick),
     ) {
@@ -344,14 +314,14 @@ fun PopupMenuItem(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isActive) activeTint else normalTint,
+                tint = iconColor,
                 modifier = Modifier.size(20.dp),
             )
             Text(
@@ -364,27 +334,13 @@ fun PopupMenuItem(
                     typography.bodyMd.copy(
                         fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
                     ),
-                color =
-                    if (isActive) {
-                        activeTint
-                    } else if (destructive) {
-                        ProstoDestructive
-                    } else if (isDark) {
-                        Color(0xFFF1F5F9)
-                    } else {
-                        ProstoDarkText
-                    },
+                color = textColor,
             )
             trailingLabel?.let { trailingText ->
                 Text(
                     text = trailingText,
-                    modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isDark) Color(0xFF334155) else Color(0xFFF1F5F9))
-                            .padding(horizontal = 6.dp, vertical = 3.dp),
-                    style = typography.labelSm.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (isDark) Color(0xFFCBD5E1) else ProstoMutedSlate,
+                    style = typography.labelMd,
+                    color = if (tiled) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 )
             }
         }

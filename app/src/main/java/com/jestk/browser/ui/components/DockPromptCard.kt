@@ -76,12 +76,6 @@ val LocalDockPromptImeBottom = staticCompositionLocalOf<Dp?> { null }
 /** Gap between the top edge of the keyboard and the card while the keyboard is open. */
 private val CardAboveImeGap = 8.dp
 
-/** Distance from the bottom navigation bar inset to the card: the same as the Menu card above the dock. */
-private val CardBottomOffset = 64.dp
-
-/** Top edge of the dock above the navigation bar inset (BottomBar: 54.dp row + 2.dp bottom padding). */
-val DockTopAboveNavBar = 56.dp
-
 /**
  * In-window confirmation card shown directly above the dock (not a Dialog / Popup window, so the
  * area behind it can get a blur later). It fills its parent: a light dim consumes every touch so the
@@ -104,7 +98,7 @@ fun DockPromptCard(
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // The IME inset animates with the keyboard, so the card follows it frame by frame.
     val imeBottom = LocalDockPromptImeBottom.current ?: WindowInsets.ime.asPaddingValues().calculateBottomPadding()
-    val cardBottom = maxOf(navBarBottom + CardBottomOffset, imeBottom + CardAboveImeGap)
+    val cardBottom = maxOf(navBarBottom + DockCardBottom, imeBottom + CardAboveImeGap)
     val animateEnter = LocalDockPromptAnimateEnter.current
     val typography = LocalProstoTypography.current
     val cardBg = if (isDark) DarkSurface else ProstoCardSurface

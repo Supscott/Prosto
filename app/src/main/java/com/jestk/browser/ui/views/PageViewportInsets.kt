@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.components.DockTopAboveNavBar
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -19,8 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /**
- * Space under the page viewport: the dock row is 54.dp tall over a 2.dp bottom margin, so the page
- * ends right at its top. Zero while the dock is hidden, the keyboard is up or a video is fullscreen.
+ * Space under the page viewport: [DockTopAboveNavBar], so the page ends just above the dock. Zero
+ * while the dock is hidden, the keyboard is up or a video is fullscreen.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -30,7 +31,7 @@ internal fun rememberPageViewportBottomPadding(uiState: BrowserUiState): Dp {
         isFullscreen -> 0.dp
         WindowInsets.isImeVisible -> 0.dp
         !uiState.isBottomBarVisible -> 0.dp
-        else -> 56.dp
+        else -> DockTopAboveNavBar
     }
     val animated by animateDpAsState(
         targetValue = target,

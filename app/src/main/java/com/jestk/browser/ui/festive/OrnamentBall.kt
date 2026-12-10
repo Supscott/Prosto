@@ -71,8 +71,8 @@ fun Modifier.festiveOrnament(colorIndex: Int, tabId: String): Modifier =
         this
     }
 
-/** Diameter of the light disc on a default 38.dp chip (radius 10.5 units); the site icon fills it. */
-internal val OrnamentDiscDiameter = 21.dp
+/** Diameter of the light disc on a 40.dp dock chip (radius 10.5 of 38 units); the site icon fills it. */
+internal val OrnamentDiscDiameter = 22.dp
 
 /** Largest lean of an ornament's cap and hook either way, in degrees. */
 internal const val MAX_CAP_TILT_DEGREES = 45f

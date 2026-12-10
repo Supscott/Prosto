@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.navigation
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.MaterialTheme
+import com.jestk.browser.ui.components.DockTabSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -47,22 +48,18 @@ import com.jestk.browser.ui.festive.FestiveDiscTint
 import com.jestk.browser.ui.festive.LocalFestiveFade
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.OrnamentDiscDiameter
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.util.displayTitle
 
 /**
  * Circular inactive tab button with favicon or site initial glyph.
- * Transparent background, ProstoMutedSlate icons and text, label-md typography.
+ * Transparent background, icons and text in the capsule's content colour.
  */
 @Composable
 fun InactiveTabButton(
     tab: Tab,
     isDark: Boolean,
     backgroundColor: Color = Color.Transparent,
-    border: BorderStroke? = null,
     isLoaded: Boolean = true,
     grayUnloadedTabs: Boolean = true,
     isRemovePending: Boolean = false,
@@ -88,7 +85,8 @@ fun InactiveTabButton(
     val isOrnament = LocalFestiveState.current.visible
     // Read in composition: it changes only during the 400 ms of a theme switch.
     val fade = if (isOrnament) LocalFestiveFade.current.value else 0f
-    val plainTint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
+    val plainTint = MaterialTheme.colorScheme.onPrimaryContainer
+    val iconBackdrop = MaterialTheme.colorScheme.inverseSurface
     // The ornament's inner disc is light in both themes: use the dark slate on it.
     val baseTint = lerp(plainTint, FestiveDiscTint, fade)
     val normalTint = if (isGray) baseTint.copy(alpha = 0.6f) else baseTint
@@ -103,11 +101,11 @@ fun InactiveTabButton(
     val label = if (tab.isHomeTab) stringResource(R.string.tab_home_title) else displayTitle(tab.title.ifBlank { tab.url })
 
     // The badge sits outside the circular clip so its corner is not cut off.
-    Box(modifier = modifier.size(38.dp)) {
+    Box(modifier = modifier.size(DockTabSize)) {
     Surface(
         shape = CircleShape,
         color = backgroundColor,
-        border = if (tab.isIncognito) IncognitoRingStroke else border,
+        border = IncognitoRingStroke.takeIf { tab.isIncognito },
         shadowElevation = 0.dp,
         modifier =
             Modifier
@@ -161,7 +159,7 @@ fun InactiveTabButton(
                             contentScale = if (isOrnament) ContentScale.Crop else ContentScale.Fit,
                             lightIconBackdrop = FestiveDiscTint.copy(alpha = FestiveDiscTint.alpha * fade).takeIf { isOrnament },
                             // The ornament has a white disc already, so this fades out as it fades in.
-                            darkIconBackdrop = DarkOnSurface.copy(alpha = 1f - fade).takeIf { isDark && fade < 1f },
+                            darkIconBackdrop = iconBackdrop.copy(alpha = 1f - fade).takeIf { isDark && fade < 1f },
                             placeholder = {
                                 val initial =
                                     displayTitle(tab.title)
@@ -227,23 +225,17 @@ fun InactiveTabButton(
  */
 @Composable
 fun AddTabDockButton(
-    isDark: Boolean,
-    backgroundColor: Color = Color.Transparent,
-    border: BorderStroke? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val normalTint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
-
     Surface(
         shape = CircleShape,
-        color = backgroundColor,
-        border = border,
+        color = Color.Transparent,
         shadowElevation = 0.dp,
         modifier =
             modifier
-                .size(38.dp)
+                .size(DockTabSize)
                 .clip(CircleShape)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
@@ -254,8 +246,8 @@ fun AddTabDockButton(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = stringResource(R.string.action_new_tab),
-                tint = normalTint,
-                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(20.dp),
             )
         }
     }

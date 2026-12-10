@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.components.DockCapsuleHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -297,7 +298,7 @@ class TabStripRowFolderTest {
                     Box(
                         modifier = Modifier
                             .width(360.dp)
-                            .height(50.dp),
+                            .height(DockCapsuleHeight),
                     ) {
                         TabStripRow(
                             uiState = state,
@@ -311,7 +312,7 @@ class TabStripRowFolderTest {
         activity.setContentView(composeView)
         val density = activity.resources.displayMetrics.density
         val width = (360 * density).toInt()
-        val height = (50 * density).toInt()
+        val height = (DockCapsuleHeight.value * density).toInt()
         composeView.measure(
             android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
             android.view.View.MeasureSpec.makeMeasureSpec(height, android.view.View.MeasureSpec.EXACTLY),
@@ -321,8 +322,8 @@ class TabStripRowFolderTest {
         val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
         composeView.draw(android.graphics.Canvas(bitmap))
 
-        // Check the bottom 6dp region (where the 2.5dp bottom line is drawn at height - 3dp)
-        val bottomRegionStartY = ((50 - 6) * density).toInt()
+        // Check the bottom 6dp region (where the 2.5dp bottom line is drawn at height - 5dp)
+        val bottomRegionStartY = ((DockCapsuleHeight.value - 7) * density).toInt()
         var folderColorPixelCount = 0
         for (y in bottomRegionStartY until height) {
             for (x in 0 until width) {
@@ -732,7 +733,7 @@ class TabStripRowFolderTest {
             pageTitle = "Jira Sprint",
         )
 
-        val outputFile = renderComposePreview("dock_folder_indicators_preview.png", width = 800, height = 120) {
+        val outputFile = renderComposePreview("dock_folder_indicators_preview.png", width = 800, height = 192) {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 Box(
                     modifier = Modifier

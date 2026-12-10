@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material3.MaterialTheme
+import com.jestk.browser.ui.components.MenuGroupGap
+import com.jestk.browser.ui.components.groupedShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -9,7 +12,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -41,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -51,18 +50,7 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.ui.overlays.SearchEngineBadge
 import com.jestk.browser.ui.components.ProstoSwitchRow
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoCardSurface
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoPaleBlue
-import com.jestk.browser.ui.theme.ProstoShapes
-import com.jestk.browser.ui.theme.prostoFloatingSurface
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /** Whether the switcher row stands above the dock, over the bottom of a search results page. */
@@ -128,27 +116,13 @@ internal fun SearchEngineSwitcherEditButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val containerColor = if (isEditActive) {
-        if (isDark) DarkSurfaceVariant else ProstoPaleBlue
-    } else {
-        if (isDark) DarkSurface else Color.White
-    }
-    val border = if (isEditActive) {
-        BorderStroke(1.5.dp, ProstoBrandPrimary)
-    } else {
-        if (isDark) BorderStroke(1.dp, DarkSurfaceVariant)
-        else BorderStroke(1.dp, Color(0x2664748B))
-    }
-    val iconTint = if (isEditActive) {
-        ProstoBrandPrimary
-    } else {
-        if (isDark) DarkOnSurfaceVariant else ProstoDarkText
-    }
+    val colors = MaterialTheme.colorScheme
+    val containerColor = if (isEditActive) colors.primaryContainer else colors.surfaceContainerHigh
+    val iconTint = if (isEditActive) colors.onPrimaryContainer else colors.onSurfaceVariant
 
     Surface(
         shape = CircleShape,
         color = containerColor,
-        border = border,
         shadowElevation = 2.dp,
         onClick = onClick,
         modifier = modifier.size(32.dp)
@@ -177,9 +151,6 @@ internal fun SearchEngineSwitcherEditPopup(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val menuBg = if (isDark) DarkSurface else ProstoCardSurface
-    val dividerColor = if (isDark) Color(0xFF334155) else Color(0xFFF1F5F9)
-
     AnimatedVisibility(
         visible = expanded,
         enter = fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
@@ -190,24 +161,16 @@ internal fun SearchEngineSwitcherEditPopup(
                 slideOutVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 3 },
         modifier = modifier
     ) {
-        Box(
-            modifier = Modifier
-                .width(250.dp)
-                .prostoFloatingSurface(
-                    shape = ProstoShapes.Card,
-                    isDark = isDark,
-                    backgroundColor = menuBg,
-                    elevation = 12.dp
-                )
+        Column(
+            modifier = Modifier.width(250.dp),
+            verticalArrangement = Arrangement.spacedBy(MenuGroupGap),
         ) {
-            Column(
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp)
-            ) {
-                // Header
+            // Header
+            EditPopupGroup(index = 0) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 6.dp, top = 2.dp),
+                        .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -217,7 +180,7 @@ internal fun SearchEngineSwitcherEditPopup(
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         ),
-                        color = if (isDark) DarkOnSurface else ProstoDarkText
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     IconButton(
                         onClick = onDismiss,
@@ -226,22 +189,23 @@ internal fun SearchEngineSwitcherEditPopup(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.action_close),
-                            tint = ProstoMutedSlate,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )
                     }
                 }
+            }
 
-                HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-                // Engine List with bounded vertical scroll
+            // Engine List with bounded vertical scroll
+            EditPopupGroup(index = 1) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 280.dp)
                         .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
-                    engines.forEachIndexed { index, engine ->
+                    engines.forEach { engine ->
                         val isVisible = engine.id !in hiddenEngineIds
                         ProstoSwitchRow(
                             checked = isVisible,
@@ -264,20 +228,28 @@ internal fun SearchEngineSwitcherEditPopup(
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 13.sp
                                     ),
-                                    color = if (isDark) DarkOnSurface else ProstoDarkText,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1
                                 )
                             }
-                        }
-
-                        if (index < engines.lastIndex) {
-                            HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** One of the popup's two tonal groups; it floats over the page, so it keeps a small shadow. */
+@Composable
+private fun EditPopupGroup(index: Int, content: @Composable () -> Unit) {
+    Surface(
+        shape = groupedShape(index, 2, inner = 8.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 3.dp,
+        modifier = Modifier.fillMaxWidth(),
+        content = content,
+    )
 }
 
 @Composable
@@ -289,33 +261,16 @@ internal fun SearchEngineChip(
     modifier: Modifier = Modifier,
     elevation: Dp = 0.dp
 ) {
-    val containerColor = when {
-        isSelected && isDark -> DarkSurfaceVariant
-        isSelected && !isDark -> ProstoPaleBlue
-        !isSelected && isDark -> DarkSurface
-        else -> Color.White
-    }
-
-    val border = when {
-        isSelected -> BorderStroke(1.5.dp, ProstoBrandPrimary)
-        isDark -> BorderStroke(1.dp, DarkSurfaceVariant)
-        else -> BorderStroke(1.dp, Color(0x2664748B))
-    }
-
-    val contentColor = when {
-        isSelected && isDark -> DarkOnSurface
-        isSelected && !isDark -> ProstoBrandPrimary
-        isDark -> DarkOnSurfaceVariant
-        else -> ProstoDarkText
-    }
+    val colors = MaterialTheme.colorScheme
+    val containerColor = if (isSelected) colors.primaryContainer else colors.surfaceContainerHigh
+    val contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface
 
     Surface(
         shape = CircleShape,
         color = containerColor,
-        border = border,
         shadowElevation = elevation,
         onClick = onClick,
-        modifier = modifier.height(32.dp)
+        modifier = modifier.heightIn(min = 32.dp)
     ) {
         Row(
             modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),

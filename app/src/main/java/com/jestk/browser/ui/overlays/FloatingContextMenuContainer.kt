@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.overlays
 
+import com.jestk.browser.ui.components.DockNoticeBottom
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
@@ -99,7 +100,7 @@ fun FloatingContextMenuContainer(
         // Margins and clearances
         val horizontalMarginPx = with(density) { 16.dp.toPx() }
         val verticalMarginTopPx = with(density) { 52.dp.toPx() } // Status bar clearance
-        val verticalMarginBottomPx = with(density) { 76.dp.toPx() } // Bottom dock clearance
+        val verticalMarginBottomPx = with(density) { DockNoticeBottom.toPx() } // Bottom dock clearance
         val fingerGapPx = with(density) { 14.dp.toPx() } // Gap from touch point
 
         val defaultCardWidthPx = with(density) { 300.dp.toPx() }

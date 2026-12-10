@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.festive
 
+import com.jestk.browser.ui.components.DockCapsuleHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
@@ -110,7 +111,7 @@ class FestivePreviewTest {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(DockCapsuleHeight)
                     .snowCap(isDark, cornerRadius = 27.dp, capHeight = 7.dp, seed = 1)
                     .shadow(3.dp, RoundedCornerShape(27.dp))
                     .clip(RoundedCornerShape(27.dp))

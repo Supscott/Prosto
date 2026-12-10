@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.components.DockCapsuleHeight
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,8 +55,8 @@ class TabContextMenuTest {
         val windowSize = IntSize(1233, 2673)
         val popupContentSize = IntSize(516, 600)
 
-        // Active pill (height 42dp = 126px), top at 2529px
-        val pillAnchor = IntRect(100, 2529, 600, 2655)
+        // Active pill (height 48dp = 144px), top at 2493px
+        val pillAnchor = IntRect(100, 2493, 600, 2637)
         val pillPos = provider.calculatePosition(
             anchorBounds = pillAnchor,
             windowSize = windowSize,
@@ -64,8 +65,8 @@ class TabContextMenuTest {
         )
         val pillBottom = pillPos.y + popupContentSize.height
 
-        // Inactive circle (height 38dp = 114px, centered in 50dp dock, so top is 2535px, 6px lower)
-        val circleAnchor = IntRect(700, 2535, 814, 2649)
+        // Inactive circle (height 40dp = 120px, centred in the same capsule, so its top is 12px lower)
+        val circleAnchor = IntRect(700, 2505, 820, 2625)
         val circlePos = provider.calculatePosition(
             anchorBounds = circleAnchor,
             windowSize = windowSize,
@@ -76,8 +77,8 @@ class TabContextMenuTest {
 
         // Both must align to the exact same bottom elevation above the dock
         assertEquals("Active pill and inactive circle context menus should have identical bottom Y", pillBottom, circleBottom)
-        // Expected targetBottomY = 2529 - (14 * 3) = 2487
-        assertEquals(2487, pillBottom)
+        // Expected targetBottomY = 2493 - (18 * 3) = 2439
+        assertEquals(2439, pillBottom)
     }
 
     @Test
@@ -112,7 +113,7 @@ class TabContextMenuTest {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(54.dp),
+                                .height(DockCapsuleHeight),
                             contentAlignment = Alignment.Center
                         ) {
                             ActiveTabPill(
@@ -287,12 +288,12 @@ class TabContextMenuTest {
         val popupContentSize = IntSize(500, 400)
 
         // Pill anchor placed near dock
-        val anchor = IntRect(200, 2200, 600, 2326)
+        val anchor = IntRect(200, 2200, 600, 2344)
         val pos = provider.calculatePosition(anchor, windowSize, LayoutDirection.Ltr, popupContentSize)
         val bottomY = pos.y + popupContentSize.height
 
-        // 14.dp at density 3 = 42px offset above anchor.top
-        assertEquals(2200 - 42, bottomY)
+        // The pill is 8.dp below the capsule's top and the card 10.dp above it: 18.dp = 54px.
+        assertEquals(2200 - 54, bottomY)
     }
 
     @Test

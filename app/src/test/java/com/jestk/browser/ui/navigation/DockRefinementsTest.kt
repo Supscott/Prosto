@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.components.DockCapsuleHeight
 import android.graphics.Bitmap
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -116,12 +117,12 @@ class DockRefinementsTest {
             activeTabId = "1"
         )
 
-        val outputFile = renderComposePreview("tab_strip_row_preview.png", width = 720, height = 108) {
+        val outputFile = renderComposePreview("tab_strip_row_preview.png", width = 720, height = 192) {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 Box(
                     modifier = Modifier
                         .width(360.dp)
-                        .height(54.dp)
+                        .height(DockCapsuleHeight)
                         .background(Color(0xFFF1F5F9))
                 ) {
                     TabStripRow(
@@ -171,12 +172,12 @@ class DockRefinementsTest {
             settings = com.jestk.browser.domain.model.BrowserSettings(isGrayUnloadedTabsEnabled = true),
         )
 
-        val outputFile = renderComposePreview("tab_strip_row_gray_unloaded_preview.png", width = 720, height = 108) {
+        val outputFile = renderComposePreview("tab_strip_row_gray_unloaded_preview.png", width = 720, height = 192) {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 Box(
                     modifier = Modifier
                         .width(360.dp)
-                        .height(54.dp)
+                        .height(DockCapsuleHeight)
                         .background(Color(0xFFF1F5F9))
                 ) {
                     TabStripRow(

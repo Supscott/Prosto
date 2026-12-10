@@ -203,7 +203,7 @@ class TabStripBackgroundTabRevealTest {
         render(stripWidth = stripWidth)
         repeat(12) {
             if (!listState.canScrollForward) return@repeat
-            composeRule.onNodeWithTag("dock_tab_strip").performTouchInput { swipeLeft() }
+            composeRule.onNodeWithTag("dock_tab_strip").performTouchInput { swipeLeft(startX = right - 48.dp.toPx()) }
             composeRule.waitForIdle()
         }
         assertThat(listState.canScrollForward).isFalse()

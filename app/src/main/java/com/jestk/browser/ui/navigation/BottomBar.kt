@@ -1,6 +1,10 @@
 package com.jestk.browser.ui.navigation
 
-import com.jestk.browser.ui.theme.workspaceAccentColor
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.CircleShape
+import com.jestk.browser.ui.components.DockBottomMargin
+import com.jestk.browser.ui.components.DockCapsuleHeight
+import com.jestk.browser.ui.components.DockTopAboveNavBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
@@ -9,13 +13,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -29,9 +30,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -42,16 +40,8 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.festive.FestiveDockSnow
-import com.jestk.browser.ui.theme.DarkDockSurface
-import com.jestk.browser.ui.theme.IncognitoAccent
-import com.jestk.browser.ui.theme.IncognitoActivePill
-import com.jestk.browser.ui.theme.IncognitoDockSurface
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.LocalActiveWorkspaceColor
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoShapes
-import com.jestk.browser.ui.theme.prostoFloatingSurface
 import com.jestk.browser.ui.overlays.WorkspaceSwitcherState
 import com.jestk.browser.ui.overlays.rememberWorkspaceSwitcherState
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
@@ -60,13 +50,11 @@ import kotlinx.coroutines.launch
 
 /**
  * Top-level orchestrator composable for bottom navigation bar.
- * Adheres to Prosto Canvas design system:
- * - Level 2 floating capsule ([ProstoShapes.Dock] = 32.dp).
- * - Dock surface: #FFFFFF 80% opacity in Light mode, #0D1824 80% opacity in Dark mode.
- * - Active tab capsule: solid 100% #FFFFFF in Light mode, #0D1824 in Dark mode with light elevation shadow (2.dp).
- * - Elevation & Depth: Level 2 ambient elevation shadow (10.dp cerulean-tinted shadow) and crisp rim border. NO BLUR.
- * - Assembles [TabStripRow], [ActionPopupMenu], [SwipeUpHint], and the search / menu [DockSideButton]s.
- * - Swiping up on the dock drives [workspaceSwitcher]: the whole screen follows the finger into
+ * - One flat tonal capsule ([DockCapsuleHeight], primaryContainer) holds [TabStripRow] and the search /
+ *   menu [DockSideButton]s; the colours come from the theme, which [com.jestk.browser.ui.theme.DockTheme]
+ *   turns violet for an incognito tab.
+ * - Assembles [ActionPopupMenu] and [SwipeUpHint] above it.
+ * - Swiping up on the tab strip drives [workspaceSwitcher]: the whole screen follows the finger into
  *   the workspaces carousel.
  */
 @Composable
@@ -81,74 +69,6 @@ fun UnifiedBottomBar(
     val switcherScope = rememberCoroutineScope()
     val isDark = LocalIsDarkTheme.current
     val isHome = uiState.isHome
-
-    val isIncognito = uiState.activeTab?.isIncognito == true
-    // Incognito overrides the workspace tint: the dock is violet in both themes.
-    val workspaceColor = if (isIncognito) {
-        null
-    } else {
-        uiState.activeWorkspace?.let { workspaceAccentColor(it.color) } ?: LocalActiveWorkspaceColor.current
-    }
-
-    // Dock container: 80% opacity in both light (white) and dark (#0D1824) with workspace color tint
-    val baseDockBg = when {
-        isIncognito -> IncognitoDockSurface.copy(alpha = 0.92f)
-        isDark -> DarkDockSurface.copy(alpha = 0.80f)
-        else -> Color.White.copy(alpha = 0.80f)
-    }
-    val dockBg = if (workspaceColor != null) {
-        val tintAlpha = if (isDark) 0.14f else 0.10f
-        workspaceColor.copy(alpha = tintAlpha).compositeOver(baseDockBg)
-    } else {
-        baseDockBg
-    }
-
-    // Active tab capsule: 100% solid with subtle workspace tint for crisp shadow casting and Arc style
-    val baseActivePillBg = when {
-        isIncognito -> IncognitoActivePill
-        isDark -> DarkDockSurface
-        else -> Color.White
-    }
-    val activePillBg = if (workspaceColor != null) {
-        val pillTintAlpha = if (isDark) 0.08f else 0.04f
-        workspaceColor.copy(alpha = pillTintAlpha).compositeOver(baseActivePillBg)
-    } else {
-        baseActivePillBg
-    }
-
-    val activePillBorder: BorderStroke? = if (isIncognito) {
-        BorderStroke(
-            1.dp,
-            Brush.verticalGradient(listOf(IncognitoAccent.copy(alpha = 0.55f), IncognitoAccent.copy(alpha = 0.20f))),
-        )
-    } else if (workspaceColor != null) {
-        BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                colors = if (isDark) {
-                    listOf(
-                        workspaceColor.copy(alpha = 0.45f),
-                        workspaceColor.copy(alpha = 0.15f),
-                    )
-                } else {
-                    listOf(
-                        workspaceColor.copy(alpha = 0.35f),
-                        workspaceColor.copy(alpha = 0.10f),
-                    )
-                }
-            )
-        )
-    } else {
-        null
-    }
-
-    val dockBorder: BorderStroke? = if (workspaceColor != null) {
-        ProstoBorders.floatingBorder(isDark = isDark, workspaceColor = workspaceColor)
-    } else {
-        null
-    }
-
-    val circleBtnBg = Color.Transparent
 
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -168,7 +88,6 @@ fun UnifiedBottomBar(
                     .padding(bottom = 6.dp)
             ) {
                 SwipeUpHint(
-                    isDark = isDark,
                     onClick = {
                         onEvent(BrowserUiEvent.OpenWorkspacesOverview)
                     }
@@ -223,34 +142,35 @@ fun UnifiedBottomBar(
                 }
             }
 
-            // 4. Floating Dock Row Container
+            // 3. The dock
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(top = 0.dp, bottom = 2.dp),
+                    .padding(bottom = DockBottomMargin),
                 contentAlignment = Alignment.BottomCenter
             ) {
-                // New Year snow band behind the whole dock (capsule and both buttons draw over it)
+                // New Year snow band behind the whole dock (the capsule draws over it)
                 FestiveDockSnow(Modifier.align(Alignment.TopStart))
 
-                // Floating Dock Row
+                // Not clipped: a dragged tab and the folder menus leave the capsule.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
                         .padding(horizontal = 16.dp)
+                        .height(DockCapsuleHeight)
+                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
                         .systemGestureExclusion()
                         // Test tags show up as resource ids in uiautomator dumps (tools/device.sh dock).
-                        .semantics { testTagsAsResourceId = true },
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        .semantics { testTagsAsResourceId = true }
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Tactile Floating Capsule Dock & Tab Strip
+                    // Tab strip
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .fillMaxHeight()
                             .testTag("dock_capsule")
                             .dockSwipeUpGesture(
                                 onDragStart = {
@@ -272,53 +192,27 @@ fun UnifiedBottomBar(
                                 },
                             )
                     ) {
-                        // Tactile Floating Capsule Dock Surface (clipped cleanly to stadium capsule)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .prostoFloatingSurface(
-                                    shape = ProstoShapes.Dock,
-                                    isDark = isDark,
-                                    backgroundColor = dockBg,
-                                    border = dockBorder,
-                                    elevation = 10.dp,
-                                    clip = true,
-                                )
-                        )
-
-                        // Tab Strip Row (tabs rest on the dock surface and clip cleanly to the dock capsule during horizontal scroll)
                         TabStripRow(
                             uiState = uiState,
                             onEvent = onEvent,
                             isDark = isDark,
-                            centerPillBg = activePillBg,
-                            centerPillBorder = activePillBorder,
-                            circleBtnBg = circleBtnBg
                         )
                     }
 
-                    // Dedicated Floating Search Button
                     DockSideButton(
                         icon = Icons.Default.Search,
                         contentDescription = stringResource(R.string.dock_search),
                         isActive = false,
-                        isDark = isDark,
-                        backgroundColor = dockBg,
-                        border = dockBorder,
                         onClick = {
                             onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = true))
                         },
                         modifier = Modifier.testTag("dock_search_button"),
                     )
 
-                    // Dedicated Floating Menu Button
                     DockSideButton(
                         icon = Icons.Default.Menu,
                         contentDescription = stringResource(R.string.dock_menu),
                         isActive = uiState.isMenuExpanded,
-                        isDark = isDark,
-                        backgroundColor = dockBg,
-                        border = dockBorder,
                         onClick = {
                             onEvent(BrowserUiEvent.ToggleMenu())
                         },
@@ -332,12 +226,11 @@ fun UnifiedBottomBar(
         ActionPopupMenu(
             expanded = uiState.isMenuExpanded,
             uiState = uiState,
-            isDark = isDark,
             onEvent = onEvent,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(bottom = 56.dp)
+                .padding(bottom = DockTopAboveNavBar)
         )
     }
 }

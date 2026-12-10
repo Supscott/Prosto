@@ -1,9 +1,10 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material3.MaterialTheme
+import com.jestk.browser.ui.components.DockTabSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -32,12 +33,10 @@ import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.festiveGarland
 import com.jestk.browser.ui.festive.festiveOrnament
 import com.jestk.browser.ui.festive.festivePillLift
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.isActive
+
+private val LiftShadow = 6.dp
 
 @Composable
 internal fun TabStripDragOverlays(
@@ -46,9 +45,6 @@ internal fun TabStripDragOverlays(
     lazyListState: LazyListState,
     isDark: Boolean,
     activeTabWidth: Dp,
-    centerPillBg: Color,
-    centerPillBorder: BorderStroke?,
-    circleBtnBg: Color,
     removeThresholdPx: Float,
     homeTitle: String,
     fallbackTitle: String,
@@ -120,7 +116,7 @@ internal fun TabStripDragOverlays(
         val tabRemoveProgress = if (isDraggingThis) removeProgress else 0f
 
         val renderedOverlayActiveWidth by animateDpAsState(
-            targetValue = if (isDraggingThis) 38.dp else activeTabWidth,
+            targetValue = if (isDraggingThis) DockTabSize else activeTabWidth,
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessMedium,
@@ -131,19 +127,6 @@ internal fun TabStripDragOverlays(
         if (isElevatedActive) {
             val displayInfo = resolveTabDisplayInfo(tab = elevatedTab, isActive = isElevatedActive, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
 
-            val activePillBgActual =
-                if (isDraggingThis) {
-                    if (isDark) DarkSurface else Color.White
-                } else {
-                    centerPillBg
-                }
-            val activePillBorderActual =
-                if (isDraggingThis) {
-                    ProstoBorders.floatingBorder(isDark)
-                } else {
-                    centerPillBorder
-                }
-
             ActiveTabPill(
                 title = displayInfo.title,
                 domain = displayInfo.domain,
@@ -151,8 +134,6 @@ internal fun TabStripDragOverlays(
                 faviconUrl = elevatedTab.faviconUrl,
                 isHome = tabIsHome,
                 isIncognito = elevatedTab.isIncognito,
-                backgroundColor = activePillBgActual,
-                border = activePillBorderActual,
                 isDark = isDark,
                 isLoading = uiState.isLoading,
                 loadingProgress = uiState.loadingProgress,
@@ -172,6 +153,9 @@ internal fun TabStripDragOverlays(
                             scaleX = effectiveScale
                             scaleY = effectiveScale
                             alpha = itemAlpha
+                            // Lifted over the page, where the flat pill would not stand out.
+                            shadowElevation = if (isDraggingThis) LiftShadow.toPx() else 0f
+                            shape = CircleShape
                         }
                         .festiveGarland(),
                 menuExpanded = false,
@@ -188,18 +172,9 @@ internal fun TabStripDragOverlays(
                     ?: dragState.currentTabs.indexOfFirst { it.id == elevatedTab.id }.coerceAtLeast(0)
             // An opaque floating chip would hide the ornament ball, which is the floating look itself.
             val festiveVisible = LocalFestiveState.current.visible
+            val isLiftedChip = isDraggingThis && !festiveVisible
             val inactiveBtnBgActual =
-                if (isDraggingThis && !festiveVisible) {
-                    if (isDark) DarkSurface else Color.White
-                } else {
-                    circleBtnBg
-                }
-            val inactiveBtnBorderActual =
-                if (isDraggingThis && !festiveVisible) {
-                    ProstoBorders.floatingBorder(isDark)
-                } else {
-                    null
-                }
+                if (isLiftedChip) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent
 
             InactiveTabButton(
                 tab = elevatedTab,
@@ -207,7 +182,6 @@ internal fun TabStripDragOverlays(
                 isLoaded = isTabLoaded,
                 grayUnloadedTabs = uiState.settings.isGrayUnloadedTabsEnabled,
                 backgroundColor = inactiveBtnBgActual,
-                border = inactiveBtnBorderActual,
                 isRemovePending = isOverRemoveZone,
                 removeProgress = tabRemoveProgress,
                 onClick = {},
@@ -222,6 +196,8 @@ internal fun TabStripDragOverlays(
                             scaleY = effectiveScale
                             alpha = itemAlpha
                             transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
+                            shadowElevation = if (isLiftedChip) LiftShadow.toPx() else 0f
+                            shape = CircleShape
                         }
                         .festiveOrnament(ornamentIndex, elevatedTab.id),
                 menuExpanded = false,
@@ -270,7 +246,8 @@ internal fun TabStripDragOverlays(
                         translationY = overlayY
                         scaleX = effectiveScale
                         scaleY = effectiveScale
-                        shadowElevation = 8.dp.toPx()
+                        shadowElevation = LiftShadow.toPx()
+                        shape = CircleShape
                     },
         )
     }
@@ -278,11 +255,10 @@ internal fun TabStripDragOverlays(
     // Floating Vanishing Tab Overlay during removal release animation
     val removingTab = dragState.removingTab
     if (removingTab != null) {
-        val normalTint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
         Box(
             modifier =
                 Modifier
-                    .size(38.dp)
+                    .size(DockTabSize)
                     .graphicsLayer {
                         translationX = dragState.removingVisualX
                         translationY = dragState.removeOffsetYAnim.value
@@ -295,10 +271,9 @@ internal fun TabStripDragOverlays(
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (isDark) DarkSurface else Color.White,
-                border = ProstoBorders.floatingBorder(isDark),
-                shadowElevation = 0.dp,
-                modifier = Modifier.size(38.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = LiftShadow,
+                modifier = Modifier.size(DockTabSize),
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -307,7 +282,7 @@ internal fun TabStripDragOverlays(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.a11y_remove_tab),
-                        tint = normalTint,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
                     )
                 }

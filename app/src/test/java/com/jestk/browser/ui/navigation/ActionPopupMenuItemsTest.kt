@@ -40,7 +40,7 @@ class ActionPopupMenuItemsTest {
             )
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                ActionPopupMenu(expanded = true, uiState = state, isDark = false, onEvent = {})
+                ActionPopupMenu(expanded = true, uiState = state, onEvent = {})
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.material3.ColorScheme
+import com.jestk.browser.ui.theme.rememberIncognitoColorScheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,8 +21,6 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.navigation.incognitoPillMarks
 import com.jestk.browser.ui.theme.IncognitoAccent
-import com.jestk.browser.ui.theme.IncognitoActivePill
-import com.jestk.browser.ui.theme.IncognitoDockSurface
 import com.jestk.browser.ui.theme.ProstoBorders
 import com.jestk.browser.ui.overlays.MockDockMetrics as M
 
@@ -94,11 +94,11 @@ internal fun incognitoSceneFrame(
 }
 
 /** Dock colours of an incognito tab: the violet dock and active pill of BottomBar, the same in both themes. */
-internal fun incognitoDockStyle(): MockDockStyle =
+internal fun incognitoDockStyle(incognitoScheme: ColorScheme): MockDockStyle =
     MockDockStyle(
-        dockBg = IncognitoDockSurface.copy(alpha = 0.92f),
+        dockBg = incognitoScheme.primaryContainer,
         dockBorder = ProstoBorders.floatingBorder(isDark = true),
-        pillBg = IncognitoActivePill,
+        pillBg = incognitoScheme.surfaceContainerLowest,
         pillBorderColors = listOf(IncognitoAccent.copy(alpha = 0.55f), IncognitoAccent.copy(alpha = 0.20f)),
     )
 
@@ -106,7 +106,8 @@ private val IncognitoSceneSite = MockSite("", "", "", Color.Transparent)
 
 @Composable
 internal fun TutorialIncognitoScene(progress: Float, isDark: Boolean, modifier: Modifier = Modifier) {
-    val site = IncognitoSceneSite.copy(title = stringResource(R.string.tab_home_title), color = IncognitoDockSurface)
+    val incognitoScheme = rememberIncognitoColorScheme()
+    val site = IncognitoSceneSite.copy(title = stringResource(R.string.tab_home_title), color = incognitoScheme.primaryContainer)
     MockSceneBox(modifier) { capsuleWidth ->
         val sceneWidth = capsuleWidth + 2 * (M.SIDE_BUTTON + M.ROW_SPACING)
         val widths = rememberPillWidths(DockSceneSites.take(4) + site, capsuleWidth)
@@ -121,7 +122,7 @@ internal fun TutorialIncognitoScene(progress: Float, isDark: Boolean, modifier: 
                 MockScreen(frame = normal, isDark = isDark, workspaceColor = MockPersonalColor)
             }
             Box(modifier = Modifier.graphicsLayer { alpha = violetAlpha }) {
-                MockScreen(frame = violet, isDark = true, workspaceColor = IncognitoAccent, style = incognitoDockStyle())
+                MockScreen(frame = violet, isDark = true, workspaceColor = IncognitoAccent, style = incognitoDockStyle(incognitoScheme))
                 IncognitoPageGlyph()
                 IncognitoPillMarks(frame, widths.last())
             }

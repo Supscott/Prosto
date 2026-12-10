@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.festive
 
+import com.jestk.browser.ui.components.DockBottomMargin
+import com.jestk.browser.ui.components.DockCapsuleHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -15,17 +17,14 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import kotlin.math.roundToInt
 
 private val PillLift = 2.dp
-private val DockRowHeight = 54.dp
 private val DockSnowRise = 10.dp
-private val DockSnowBelow = 2.dp
 
 /**
  * Snow behind the whole dock: a band across the full width, from [DockSnowRise] above the dock row
- * down to the bottom of the screen (the row's 2.dp bottom padding plus the navigation bar inset).
+ * down to the bottom of the screen (the dock's bottom margin plus the navigation bar inset).
  * Put it first in the Box that holds the dock row and give it `Modifier.align(Alignment.TopStart)`:
- * it reports no height of its own, so it neither grows the dock nor takes input, and the capsule,
- * the search button and the menu button are drawn over it. Flakes show in the gaps between them and
- * through the translucent capsule. Redrawn at ~20 fps on the app-wide [LocalFestiveClock]: it stays
+ * it reports no height of its own, so it neither grows the dock nor takes input, and the capsule
+ * is drawn over it. Flakes show around the capsule. Redrawn at ~20 fps on the app-wide [LocalFestiveClock]: it stays
  * on screen while the user reads, and every redraw re-composites the window over the WebView.
  */
 @Composable
@@ -36,7 +35,7 @@ fun FestiveDockSnow(modifier: Modifier = Modifier) {
         modifier.layout { measurable, constraints ->
             val rise = DockSnowRise.roundToPx()
             val width = constraints.maxWidth
-            val height = rise + DockRowHeight.roundToPx() + DockSnowBelow.roundToPx() + navigationBars.getBottom(this)
+            val height = rise + DockCapsuleHeight.roundToPx() + DockBottomMargin.roundToPx() + navigationBars.getBottom(this)
             val placeable = measurable.measure(Constraints.fixed(width, height))
             layout(width, 0) { placeable.place(0, -rise) }
         },

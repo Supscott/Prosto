@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.overlays
 
+import com.jestk.browser.ui.components.dockPopupGapPx
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -234,7 +235,8 @@ private class NewTabMenuPosition(private val density: Density, private val above
         popupContentSize: IntSize,
     ): IntOffset {
         val margin = with(density) { 12.dp.roundToPx() }
-        val gap = with(density) { 16.dp.roundToPx() }
+        // The dock's "+" is centred in the capsule: the card stands where the other dock cards do.
+        val gap = with(density) { if (above) dockPopupGapPx(anchorBounds.height) else 16.dp.roundToPx() }
         val x = (anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2)
             .coerceIn(margin, (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin))
         val aboveY = anchorBounds.top - gap - popupContentSize.height

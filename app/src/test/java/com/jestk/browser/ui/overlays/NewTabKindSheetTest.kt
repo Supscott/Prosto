@@ -55,7 +55,6 @@ class NewTabKindSheetTest {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 NewTabKindHost(isDark = false, onEvent = { events += it }) { onLongClick ->
                     AddTabDockButton(
-                        isDark = false,
                         onClick = { events += BrowserUiEvent.OpenNewTab("") },
                         onLongClick = onLongClick,
                     )

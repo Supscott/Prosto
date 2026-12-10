@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.components.DockTabSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -51,7 +52,7 @@ fun getContrastingFolderContentColor(bgColor: Color): Color {
 
 /**
  * Folder indicator rendered in the dock (TabStripRow).
- * - When [folder.title] is blank: 38dp circle with folder color and directional arrow.
+ * - When [folder.title] is blank: [DockTabSize] circle with folder color and directional arrow.
  * - When [folder.title] is not blank: rounded chip with folder color, title, and directional arrow.
  * - Directional arrow points left (←) when expanded and right (→) when collapsed.
  * - When [isBlinking] is true: plays a slow pulsating blink animation (alpha 1.0f <-> 0.4f, 300ms cycle).
@@ -101,7 +102,7 @@ fun FolderDockIndicator(
             color = folderBgColor,
             shadowElevation = 0.dp,
             modifier = blinkModifier
-                .size(38.dp)
+                .size(DockTabSize)
                 .clip(CircleShape)
                 .testTag("folder_indicator_${folder.id}")
                 .clickable(onClick = onClick),
@@ -126,7 +127,7 @@ fun FolderDockIndicator(
             color = folderBgColor,
             shadowElevation = 0.dp,
             modifier = blinkModifier
-                .height(38.dp)
+                .height(DockTabSize)
                 .clip(CircleShape)
                 .testTag("folder_indicator_${folder.id}")
                 .clickable(onClick = onClick),

@@ -1,20 +1,19 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.jestk.browser.ui.components.DockCapsuleHeight
+import com.jestk.browser.ui.components.DockTabSize
 import com.jestk.browser.ui.overlays.NewTabKindHost
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -31,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -40,21 +38,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
-import com.jestk.browser.ui.theme.DarkDockSurface
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoShapes
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
 import kotlinx.coroutines.sync.Mutex
 
+private val TabSpacing = 4.dp
+
+/** The "+" button pinned over the strip's end, with a tab spacing before it. */
+private val PinnedAddTabWidth = DockTabSize + TabSpacing
+
+private val EdgeFadeWidth = 28.dp
+
 /**
  * Horizontal scrollable strip of tabs (`LazyRow`).
- * Adheres to Prosto Canvas design system:
- * - 50% width active tab capsule ([ActiveTabPill]) with solid surface and light elevation shadow.
- * - Inactive tabs: transparent background, [ProstoMutedSlate] icons and text, label-md typography.
- * - Long-press contextual menus ([TabContextMenu]) with solid card surface and hairline dividers.
+ * - Active tab capsule ([ActiveTabPill]), at most 45% of the strip.
+ * - Inactive tabs: [DockTabSize] transparent circles.
+ * - Long-press contextual menus ([TabContextMenu]).
  * - Persistent '+' new tab button pinned on the right edge ([AddTabDockButton]).
  * - Interactive tab drag reordering.
  * - Left/right edge smooth gradient fade scrims.
@@ -65,9 +66,6 @@ fun TabStripRow(
     onEvent: (BrowserUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     isDark: Boolean = LocalIsDarkTheme.current,
-    centerPillBg: Color = if (isDark) DarkDockSurface else Color.White,
-    centerPillBorder: BorderStroke? = null,
-    circleBtnBg: Color = Color.Transparent,
     lazyListState: LazyListState = rememberLazyListState(),
 ) {
     val density = LocalDensity.current
@@ -195,8 +193,8 @@ fun TabStripRow(
 
         val activeTabWidthPx = with(density) { activeTabWidth.toPx() }
         val totalChipWidthPx = with(density) { totalChipWidth.toPx() }
-        val inactiveTabWidthPx = with(density) { 38.dp.toPx() }
-        val tabSpacingPx = with(density) { 3.dp.toPx() }
+        val inactiveTabWidthPx = with(density) { DockTabSize.toPx() }
+        val tabSpacingPx = with(density) { TabSpacing.toPx() }
         val hysteresisPx = with(density) { 4.dp.toPx() }
 
         val layoutMetrics =
@@ -216,7 +214,7 @@ fun TabStripRow(
             }
 
         val edgeTriggerThresholdPx = with(density) { 24.dp.toPx() }
-        val rightPinnedOffsetPx = with(density) { 46.dp.toPx() }
+        val rightPinnedOffsetPx = with(density) { PinnedAddTabWidth.toPx() }
         val maxScrollStepPx = with(density) { 8.dp.toPx() }
         val edgeSlackPx = with(density) { 8.dp.toPx() }
         val removeThresholdPx = with(density) { 50.dp.toPx() }
@@ -263,8 +261,8 @@ fun TabStripRow(
             edgeSlackPx = edgeSlackPx,
         )
 
-        val leftFadeWidthPx = with(density) { 32.dp.toPx() }
-        val rightFadeWidthPx = with(density) { 32.dp.toPx() }
+        val leftFadeWidthPx = with(density) { EdgeFadeWidth.toPx() }
+        val rightFadeWidthPx = with(density) { EdgeFadeWidth.toPx() }
 
         val canScrollBackward = lazyListState.canScrollBackward
         val canScrollForward = lazyListState.canScrollForward
@@ -272,7 +270,7 @@ fun TabStripRow(
 
         val isDraggingActiveTab = dragState.isDragging && dragState.draggingTabId == uiState.activeTabId
         val renderedActiveWidth by animateDpAsState(
-            targetValue = if (isDraggingActiveTab) 38.dp else activeTabWidth,
+            targetValue = if (isDraggingActiveTab) DockTabSize else activeTabWidth,
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessMedium,
@@ -310,7 +308,7 @@ fun TabStripRow(
                     .testTag("dock_tab_strip")
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .clip(ProstoShapes.Dock)
+                    .clip(RoundedCornerShape(DockCapsuleHeight / 2))
                     .graphicsLayer {
                         compositingStrategy =
                             if (isFadeActive) {
@@ -329,9 +327,9 @@ fun TabStripRow(
                     )
                     .then(dragReorderModifier),
             userScrollEnabled = !dragState.isDragging && !dragState.isSettling,
-            contentPadding = PaddingValues(start = 5.dp, end = 46.dp),
+            contentPadding = PaddingValues(end = PinnedAddTabWidth),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(TabSpacing),
         ) {
             itemsIndexed(
                 items = dockItems,
@@ -344,9 +342,6 @@ fun TabStripRow(
                     onEvent = onEvent,
                     dragState = dragState,
                     isDark = isDark,
-                    centerPillBg = centerPillBg,
-                    centerPillBorder = centerPillBorder,
-                    circleBtnBg = circleBtnBg,
                     tabSpacingPx = tabSpacingPx,
                     tabSwitch = tabSwitch,
                     homeTitle = homeTitle,
@@ -363,12 +358,9 @@ fun TabStripRow(
         NewTabKindHost(
             isDark = isDark,
             onEvent = onEvent,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp),
+            modifier = Modifier.align(Alignment.CenterEnd),
         ) { onLongClick ->
             AddTabDockButton(
-                isDark = isDark,
-                backgroundColor = Color.Transparent,
-                border = null,
                 onClick = {
                     onEvent(BrowserUiEvent.OpenNewTab(""))
                 },
@@ -383,9 +375,6 @@ fun TabStripRow(
             lazyListState = lazyListState,
             isDark = isDark,
             activeTabWidth = activeTabWidth,
-            centerPillBg = centerPillBg,
-            centerPillBorder = centerPillBorder,
-            circleBtnBg = circleBtnBg,
             removeThresholdPx = removeThresholdPx,
             homeTitle = homeTitle,
             fallbackTitle = fallbackTitle,

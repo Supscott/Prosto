@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.theme.rememberIncognitoColorScheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.theme.IncognitoAccent
-import com.jestk.browser.ui.theme.IncognitoDockSurface
 
 /** Violet ring that marks an incognito tab button or card. */
 val IncognitoRingStroke = BorderStroke(1.5.dp, IncognitoAccent)
@@ -38,7 +38,7 @@ fun IncognitoBadge(modifier: Modifier = Modifier) {
             modifier
                 .size(14.dp)
                 .clip(CircleShape)
-                .background(IncognitoDockSurface)
+                .background(rememberIncognitoColorScheme().surfaceContainer)
                 .border(1.dp, IncognitoAccent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -59,6 +59,7 @@ fun IncognitoBadge(modifier: Modifier = Modifier) {
 fun Modifier.incognitoPillMarks(enabled: Boolean, cornerRadius: androidx.compose.ui.unit.Dp): Modifier {
     if (!enabled) return this
     val painter = rememberVectorPainter(Icons.Outlined.VisibilityOff)
+    val badgeColor = rememberIncognitoColorScheme().surfaceContainer
     return drawWithContent {
         drawContent()
         val ringWidth = 1.5.dp.toPx()
@@ -71,7 +72,7 @@ fun Modifier.incognitoPillMarks(enabled: Boolean, cornerRadius: androidx.compose
         )
         val radius = 7.dp.toPx()
         val center = Offset(size.width - 4.dp.toPx(), size.height - 3.dp.toPx())
-        drawCircle(IncognitoDockSurface, radius, center)
+        drawCircle(badgeColor, radius, center)
         drawCircle(IncognitoAccent, radius - 0.5.dp.toPx(), center, style = Stroke(1.dp.toPx()))
         val iconSize = 9.dp.toPx()
         translate(center.x - iconSize / 2, center.y - iconSize / 2) {

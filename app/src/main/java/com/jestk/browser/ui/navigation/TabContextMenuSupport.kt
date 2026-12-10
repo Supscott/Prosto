@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.components.DockCardBottom
+import com.jestk.browser.ui.components.dockPopupGapPx
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,8 +20,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 
 /**
  * Custom PopupPositionProvider that anchors the tab context menu horizontally to the
- * pressed tab and vertically aligns its bottom edge to the standard dock elevation height
- * (matching ActionPopupMenu's 64.dp elevation above the navigation bar / dock bottom).
+ * pressed tab and vertically aligns its bottom edge to [DockCardBottom], like ActionPopupMenu.
  */
 internal class TabContextMenuPositionProvider(
     private val density: Density,
@@ -32,10 +33,7 @@ internal class TabContextMenuPositionProvider(
         popupContentSize: IntSize,
     ): IntOffset {
         val marginPx = with(density) { margin.roundToPx() }
-        val isPill = anchorBounds.height >= with(density) { 40.dp.roundToPx() }
-        // For pill (42dp): 14dp gap above pill top places bottom at 64dp above navigation bar
-        // For circle (38dp): 16dp gap above circle top aligns to the exact same 64dp elevation
-        val bottomGapPx = with(density) { (if (isPill) 14.dp else 16.dp).roundToPx() }
+        val bottomGapPx = with(density) { dockPopupGapPx(anchorBounds.height) }
 
         val x = (anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2)
             .coerceIn(marginPx, (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx))

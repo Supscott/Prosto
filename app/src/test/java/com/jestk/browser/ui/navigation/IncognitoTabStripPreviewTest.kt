@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.theme.DockTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.activity.ComponentActivity
@@ -19,7 +20,6 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.VibrationFeedback
@@ -60,8 +60,7 @@ class IncognitoTabStripPreviewTest {
                 LocalDensity provides Density(density.density, fontScale),
             ) {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
-                    val dockDark = isDark || activeId.startsWith("secret")
-                    CompositionLocalProvider(LocalIsDarkTheme provides dockDark) {
+                    DockTheme(isIncognito = activeId.startsWith("secret")) {
                         Box(
                             modifier = Modifier.width(380.dp).height(110.dp).background(MaterialTheme.colorScheme.surface),
                             contentAlignment = Alignment.BottomCenter,

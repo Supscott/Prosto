@@ -86,6 +86,4 @@ val DarkMutedIcon = Color(0xFF7A8886)
 val ProstoDestructive = Color(0xFFEF4444)
 
 // Incognito marks: deep violet dock and accent ring/badge, same in light and dark themes
-val IncognitoDockSurface = Color(0xFF1E1631)
-val IncognitoActivePill = Color(0xFF2A2040)
 val IncognitoAccent = Color(0xFFA78BFA)

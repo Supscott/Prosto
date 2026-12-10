@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.components.DockCapsuleHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -87,7 +88,7 @@ class TabStripRowDragTest {
                         modifier =
                             Modifier
                                 .width(dockWidth)
-                                .height(54.dp),
+                                .height(DockCapsuleHeight),
                     ) {
                         TabStripRow(
                             uiState = state,
@@ -450,7 +451,7 @@ class TabStripRowDragTest {
 
         // Scroll strip forward so tab1 scrolls out of the viewport
         repeat(3) {
-            composeRule.onRoot().performTouchInput { swipeLeft() }
+            composeRule.onRoot().performTouchInput { swipeLeft(startX = right - 48.dp.toPx()) }
             composeRule.mainClock.advanceTimeBy(300)
         }
 

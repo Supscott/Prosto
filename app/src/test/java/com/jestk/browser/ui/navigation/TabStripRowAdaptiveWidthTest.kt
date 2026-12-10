@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.components.DockCapsuleHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -63,7 +64,7 @@ class TabStripRowAdaptiveWidthTest {
                     Box(
                         modifier = Modifier
                             .width(dockWidth)
-                            .height(54.dp),
+                            .height(DockCapsuleHeight),
                     ) {
                         TabStripRow(
                             uiState = state,

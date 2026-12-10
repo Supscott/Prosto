@@ -1,11 +1,13 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material3.MaterialTheme
+import com.jestk.browser.ui.components.DockPillHeight
+import com.jestk.browser.ui.components.DockTabSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -37,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -50,23 +50,15 @@ import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.components.SiteFavicon
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkTextHighContrast
-import com.jestk.browser.ui.theme.IncognitoAccent
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoAccent
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 
 /**
  * Layout metrics and typography tokens for [ActiveTabPill].
  */
 object ActiveTabPillDefaults {
     val MinWidth = 80.dp
-    // Internal fixed overhead: start pad (10dp) + favicon (18dp) + spacing (8dp) + text-to-close spacing (4dp) + close button (22dp) + end pad (6dp) = 68dp
-    val ContentOverhead = 68.dp
+    // Internal fixed overhead: start pad (14dp) + favicon (18dp) + spacing (8dp) + text-to-close spacing (4dp) + close button (22dp) + end pad (8dp) = 74dp
+    val ContentOverhead = 74.dp
     val TitleFontSizeStandard = 12.5.sp
     val TitleFontSizeWithDomain = 11.5.sp
     val DomainFontSize = 9.5.sp
@@ -77,12 +69,10 @@ object ActiveTabPillDefaults {
 
 /**
  * Active tab capsule composable representing the currently focused tab.
- * Adheres to Prosto Canvas design system:
- * - Solid crisp surface (#FFFFFF in light, #0D1824 in dark) with light elevation shadow (2.dp) and no outline.
+ * - Flat [DockPillHeight] pill on the lowest surface of the theme, no outline or shadow.
  * - In-capsule loading fill ([PillLoadingFill]), running back and forth until the network answers.
  * - Bare favicon without background box; a warning glyph while the certificate error screen is up.
- * - Bold title typography in high-contrast text color (#0F172A in light, #F8FAFC in dark).
- * - Secondary domain subtitle (#64748B in light, #94A3B8 in dark).
+ * - Bold title and a secondary domain subtitle.
  * - Tap to edit URL / open search.
  * - Long press to initiate horizontal drag reordering across tabs when moved > touchSlop (8dp);
  *   or opens contextual actions menu if released without moving.
@@ -95,14 +85,13 @@ fun ActiveTabPill(
     url: String,
     faviconUrl: String?,
     isHome: Boolean,
-    backgroundColor: Color,
     isDark: Boolean,
     onOpenSearch: () -> Unit,
     onClose: () -> Unit,
     onShare: (String) -> Unit,
     modifier: Modifier = Modifier,
+    backgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
     siteActions: TabMenuSiteActions = TabMenuSiteActions.None,
-    border: BorderStroke? = null,
     isLoading: Boolean = false,
     loadingProgress: Float = 0f,
     menuExpanded: Boolean = false,
@@ -124,41 +113,32 @@ fun ActiveTabPill(
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
 
-    val titleColor = if (isDark) DarkTextHighContrast else ProstoDarkText
-    val domainColor = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
-    val iconTint = if (isIncognito) IncognitoAccent else if (isDark) ProstoAccent else ProstoBrandPrimary
-    val closeTint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
-    val resolvedBg = backgroundColor
-    val resolvedBorder = border
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val domainColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val iconTint = MaterialTheme.colorScheme.primary
+    val closeTint = MaterialTheme.colorScheme.onSurfaceVariant
+    // A black site icon on a dark pill gets a light disc behind it.
+    val iconBackdrop = MaterialTheme.colorScheme.inverseSurface.takeIf { isDark }
     val pillHeight by animateDpAsState(
-        targetValue = if (isCompact) 38.dp else 42.dp,
+        targetValue = if (isCompact) DockTabSize else DockPillHeight,
         // Runs on every tab switch (compact while the pill collapses), so no bounce.
         animationSpec = TabSwitchAnimationSpecs.easeOutSpec(),
         label = "ActiveTabDragHeight",
     )
 
     Surface(
-        shape = RoundedCornerShape(21.dp),
-        color = resolvedBg,
-        border = resolvedBorder,
-        shadowElevation = 0.dp,
+        shape = CircleShape,
+        color = backgroundColor,
         modifier =
             modifier
                 .height(pillHeight)
-                .shadow(
-                    elevation = 2.dp,
-                    shape = RoundedCornerShape(21.dp),
-                    clip = false,
-                    ambientColor = if (isDark) Color.Black else Color.Black.copy(alpha = 0.60f),
-                    spotColor = Color.Black,
-                )
-                .incognitoPillMarks(isIncognito, 21.dp),
+                .incognitoPillMarks(isIncognito, DockPillHeight / 2),
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(21.dp)),
+                    .clip(CircleShape),
         ) {
             PillLoadingFill(
                 isLoading = isLoading,
@@ -179,7 +159,7 @@ fun ActiveTabPill(
                         Modifier
                             .fillMaxSize()
                             .clickable(onClick = onOpenSearch)
-                            .padding(start = 10.dp, end = 6.dp),
+                            .padding(start = 14.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                 // Bare favicon container (no background box)
@@ -201,7 +181,7 @@ fun ActiveTabPill(
                     SiteFavicon(
                         faviconUrl = faviconUrl,
                         imageSize = 18.dp,
-                        darkIconBackdrop = DarkOnSurface.takeIf { isDark },
+                        darkIconBackdrop = iconBackdrop,
                         placeholder = {
                             val initial = title.trim().firstOrNull()?.uppercaseChar()
                             if (isIncognito) {
@@ -267,7 +247,7 @@ fun ActiveTabPill(
 
                 Spacer(modifier = Modifier.width(4.dp))
 
-                // Close Tab Action Glyph (exact 22.dp with 4.dp text margin and 6.dp end pad)
+                // Close Tab Action Glyph (exact 22.dp with 4.dp text margin and 8.dp end pad)
                 Box(
                     modifier =
                         Modifier
@@ -285,7 +265,7 @@ fun ActiveTabPill(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.a11y_close_tab),
                         tint = closeTint,
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
                 }
@@ -331,7 +311,7 @@ fun ActiveTabPill(
                                 SiteFavicon(
                                     faviconUrl = faviconUrl,
                                     imageSize = 18.dp,
-                                    darkIconBackdrop = DarkOnSurface.takeIf { isDark },
+                                    darkIconBackdrop = iconBackdrop,
                                     placeholder = {
                                         Icon(
                                             imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Language,

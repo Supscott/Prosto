@@ -82,7 +82,7 @@ class HistoryFromMenuPreviewTest {
     fun menuWithHistory() {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                ActionPopupMenu(expanded = true, uiState = BrowserUiState(), isDark = false, onEvent = {})
+                ActionPopupMenu(expanded = true, uiState = BrowserUiState(), onEvent = {})
             }
         }
 

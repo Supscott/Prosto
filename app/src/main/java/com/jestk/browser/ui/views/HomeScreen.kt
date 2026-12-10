@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.components.DockTopAboveNavBar
 import com.jestk.browser.ui.theme.workspaceAccentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
@@ -106,7 +107,7 @@ fun HomeScreen(
                     .navigationBarsPadding()
                     // A miniature does not scroll: measured without a height limit, it crops the bottom instead of squeezing.
                     .then(if (isPreview) Modifier.wrapContentHeight(Alignment.Top, unbounded = true) else Modifier.verticalScroll(scrollState))
-                    .padding(top = 16.dp, bottom = 120.dp),
+                    .padding(top = 16.dp, bottom = DockTopAboveNavBar + 64.dp),
         ) {
             val workspaceTitle = activeWorkspace?.let { workspaceDisplayName(it) } ?: stringResource(R.string.home_greeting)
             val titleColor = workspaceColor ?: (if (isDark) DarkOnSurface else ProstoDarkText)

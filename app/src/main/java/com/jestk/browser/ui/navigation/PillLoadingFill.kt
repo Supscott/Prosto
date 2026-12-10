@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -26,7 +27,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
 
 /** Share of the pill the running fill covers, its soft edges included. */
 private const val RunningFillWidth = 0.5f
@@ -74,6 +74,7 @@ internal fun PillLoadingFill(
         } else {
             null
         }
+    val fillColor = MaterialTheme.colorScheme.primary
     val stopped = remember { FillEdges() }
     val handover = remember { Animatable(1f) }
     LaunchedEffect(isRunning) {
@@ -104,7 +105,7 @@ internal fun PillLoadingFill(
                     val left = if (layoutDirection == LayoutDirection.Rtl) 1f - end else start
                     val leftPx = left * size.width
                     val widthPx = (end - start) * size.width
-                    val core = ProstoBrandPrimary.copy(alpha = FillAlpha)
+                    val core = fillColor.copy(alpha = FillAlpha)
                     // Transparent while running, the core colour once the handover is over.
                     val edge = core.copy(alpha = if (sweep != null) 0f else FillAlpha * handover.value)
                     drawRect(

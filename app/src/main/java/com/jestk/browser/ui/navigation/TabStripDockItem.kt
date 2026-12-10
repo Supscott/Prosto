@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.navigation
 
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -30,6 +29,9 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 
+/** The folder underline's centre above the capsule's bottom edge: below the pill, which is 8.dp above it. */
+private val FolderLineInset = 5.dp
+
 @Composable
 internal fun LazyItemScope.TabStripDockItem(
     item: DockItem,
@@ -38,9 +40,6 @@ internal fun LazyItemScope.TabStripDockItem(
     onEvent: (BrowserUiEvent) -> Unit,
     dragState: TabStripDragState,
     isDark: Boolean,
-    centerPillBg: Color,
-    centerPillBorder: BorderStroke?,
-    circleBtnBg: Color,
     tabSpacingPx: Float,
     tabSwitch: TabSwitchAnimationState,
     homeTitle: String,
@@ -83,7 +82,7 @@ internal fun LazyItemScope.TabStripDockItem(
                     }
                     .drawBehind {
                         if (!folder.isCollapsed && item.hasVisibleTabs) {
-                            val lineY = size.height - 3.dp.toPx()
+                            val lineY = size.height - FolderLineInset.toPx()
                             val startX = 4.dp.toPx()
                             val endX = size.width + tabSpacingPx
                             drawLine(
@@ -159,7 +158,7 @@ internal fun LazyItemScope.TabStripDockItem(
                     .then(itemPlacementModifier)
                     .drawBehind {
                         if (folder != null) {
-                            val lineY = size.height - 3.dp.toPx()
+                            val lineY = size.height - FolderLineInset.toPx()
                             val startX = 0f
                             val endX = if (item.isLastInFolder) size.width - 4.dp.toPx() else size.width + tabSpacingPx
                             drawLine(
@@ -183,8 +182,6 @@ internal fun LazyItemScope.TabStripDockItem(
                         faviconUrl = tab.faviconUrl,
                         isHome = tabIsHome,
                         isIncognito = tab.isIncognito,
-                        backgroundColor = centerPillBg,
-                        border = centerPillBorder,
                         isDark = isDark,
                         isLoading = uiState.isLoading,
                         loadingProgress = uiState.loadingProgress,
@@ -231,8 +228,6 @@ internal fun LazyItemScope.TabStripDockItem(
                         isDark = isDark,
                         isLoaded = isTabLoaded,
                         grayUnloadedTabs = uiState.settings.isGrayUnloadedTabsEnabled,
-                        backgroundColor = circleBtnBg,
-                        border = null,
                         isRemovePending = false,
                         removeProgress = 0f,
                         onClick = {
