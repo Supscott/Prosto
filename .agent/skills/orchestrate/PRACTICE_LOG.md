@@ -9,9 +9,13 @@ entries whose numbers are in *Baselines* to one line. Design and slicing evidenc
 `../architect/PRACTICE_LOG.md`. Keep under ~60 lines.
 
 ## Entries
-- 2026-12-10 — PRO-438 (landing) + PRO-444 (32 files, effort high): coders 217k/17 and 885k/35, review
-  209k (one edge case, filed), orchestrator 249k/19 at measurement; no fix-up, no return. The phone was
-  not connected at the start: device checks queued.
+- 2026-12-10 — 11 tickets (2 asked for, 9 of the architect's 18 added mid-run; the user then stopped new
+  intake): agents ~5.7M, orchestrator 1981k/115. Coders 79–885k, two with a fix-up (455 505k, 452 779k),
+  Haiku harness 273k and 644k; reviews 63–229k, two found real bugs (a workspace-switch race, incognito
+  tab ids written to disk). The one device run (321k/58, 9 checks) found a shipped crash older than the
+  ticket under test. A usage limit: TaskStop, then SendMessage resumed from the worktrees. Two slips
+  against existing rules: a `cd` into an agent worktree moved the session; a verify piped into `grep`
+  reported exit 0 regardless, so its output had to be read.
 - 2026-12-05 — eight tickets: orchestrator 2137k/95, agents ~8.9M; coders 140k–1959k, reviews 139–314k
   (all four found real bugs), device runs 99–375k. A coder that measures on the phone and then builds
   was too big; it waited for "phone free" and resumed cleanly (→ step 5). `--all` took 44 min on battery
