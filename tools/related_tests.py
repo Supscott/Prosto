@@ -7,8 +7,8 @@ declared in a changed app/src/main/**/*.kt file. It also takes one hop further: 
 that use a name declared in a changed file (its capitalized names and its lowercase extension
 functions such as `Modifier.swipeToDismissPill`) are callers, and their tests are added the same
 way (a hub file with more than MAX_CALLERS callers skips this hop). One note per source file with
-hits goes to stderr. `tools/verify.sh --changed` uses it, so an unedited test of an edited class runs too
-(a PRO-58/PRO-60 change once broke two such tests while --changed stayed green).
+hits goes to stderr. `tools/verify.sh` uses it, so an unedited test of an edited class runs too
+(a PRO-58/PRO-60 change once broke two such tests while the changed-tests run stayed green).
 """
 import pathlib
 import re
