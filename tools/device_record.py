@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Numbers behind `tools/device.sh record <ms> -- <subcommand>` (PRO-218).
 
-device.sh does the adb and ffmpeg work; this module only decides the frame times. A plain function
-set so tools/device_record_test.py can check it without a phone.
+device.sh does the adb and ffmpeg work; this module only decides the frame times.
 
 Subcommands (device.sh calls them):
   size                             the --size value; reads "adb shell wm size" output on stdin

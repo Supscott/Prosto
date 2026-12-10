@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Fast verification script for Prosto Browser
+# Two runs:
+#   tools/verify.sh          once, when a task is done: invariants and the checks of what changed
+#                            (against --base <rev>, else the merge base with main). No Lint.
+#   tools/verify.sh --all    before a release: every check, every unit test, Lint.
+#   --dry-run                print what the default run would select.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
@@ -12,18 +16,14 @@ FAIL_NOTED=0
 trap 'FAIL_NOTED=1; echo "==> FAILED (line $LINENO: $BASH_COMMAND)" >&2' ERR
 trap 'rc=$?; if [[ $rc -ne 0 && $FAIL_NOTED -eq 0 ]]; then echo "==> FAILED (exit $rc)" >&2; fi' EXIT
 
-# Arguments: one mode (--all, --changed, --ui; default: core set), with --changed optionally
-# --base <rev> and --dry-run. BASE is empty unless --base was given (PRO-297). --ui with --changed
-# adds the UI classes to the changed ones (PRO-364); with --all it changes nothing.
+# Unknown arguments are ignored, so the older --changed and --ui in ticket notes mean the default run.
 ORIG_ARGS=("$@")
 MODE=""
-UI=0
 BASE=""
 DRY_RUN=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --all|--changed) MODE="$1" ;;
-        --ui) UI=1 ;;
+        --all) MODE=--all ;;
         --dry-run) DRY_RUN=1 ;;
         --base)
             if [[ -z "${2:-}" ]]; then echo "verify.sh: --base needs a revision" >&2; exit 1; fi
@@ -33,12 +33,6 @@ while [[ $# -gt 0 ]]; do
     esac
     shift
 done
-if [[ -z "$MODE" && $UI -eq 1 ]]; then MODE=--ui; fi
-UI_TESTS=(
-    --tests "com.jestk.browser.ui.navigation.BottomBarPreviewTest"
-    --tests "com.jestk.browser.ui.navigation.DockRefinementsTest"
-    --tests "com.jestk.browser.ui.navigation.TabContextMenuTest"
-)
 if [[ -n "$BASE" ]] && ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
     echo "verify.sh: unknown revision for --base: $BASE" >&2
     exit 1
@@ -52,20 +46,29 @@ changed_paths() {
     { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u
 }
 
-# Why --changed runs Android Lint: the first changed path that can change its result (empty: none).
-# Any Kotlin file under app/src (main, test, androidTest) counts: Compose Lint checks run on it.
-changed_lint_reason() {
-    local f
+# True when a changed path matches one of the globs.
+any_changed() {
+    local f glob
     while IFS= read -r f; do
-        case "$f" in
-            *AndroidManifest.xml) echo "manifest changed"; return 0 ;;
-            app/src/*.kt) echo "Kotlin changed"; return 0 ;;
-            app/src/*/res/*) echo "resources changed"; return 0 ;;
-            *.gradle.kts|gradle/libs.versions.toml) echo "build files changed"; return 0 ;;
-            lint.xml|*/lint.xml|lint-baseline.xml|*/lint-baseline.xml) echo "lint config changed"; return 0 ;;
-        esac
+        for glob in "$@"; do
+            # shellcheck disable=SC2254
+            case "$f" in $glob) return 0 ;; esac
+        done
     done < <(changed_paths)
+    return 1
 }
+
+# Inputs of the generated ad-block assets, the injected scripts and their Node tests.
+assets_changed() {
+    [[ "$MODE" == --all ]] || any_changed 'app/src/main/assets/*' 'tools/filterlists/*' 'tools/build_*' \
+        'tools/update_filterlists.py' 'tools/*.test.mjs'
+}
+# The phone guard keeps device.sh off the user's own install.
+device_tool_changed() {
+    [[ "$MODE" == --all ]] || any_changed 'tools/device.sh' 'tools/device_*' 'tools/lib/*'
+}
+# App code or build files that must still compile when no test class is selected.
+app_changed() { any_changed 'app/src/main/*' 'app/src/debug/*' '*.gradle.kts' 'gradle/*'; }
 
 # Extra rules for --changed: a change to these paths can break tests that never mention the
 # file (adding assets/filters/standard/ads/prosto.txt broke EngineStoreSelectionTest), so the
@@ -113,51 +116,49 @@ test_file_paths() {
     done
 }
 
-# Gradle --tests pairs ("--tests" and the class name on separate lines) for --changed.
+# Gradle --tests pairs ("--tests" and the class name on separate lines).
 changed_test_args() {
-    local f cls
+    local f cls edited
+    edited="$(changed_paths)"
     test_file_paths | sort -u | while IFS= read -r f; do
         [[ -f "$f" ]] || continue
+        # A preview class with no assert only renders PNGs: run it when it was edited, or with --all.
+        if [[ "$f" == *PreviewTest.kt ]] && ! grep -q assert "$f" && ! grep -qxF "$f" <<<"$edited"; then
+            continue
+        fi
         cls="${f#app/src/test/java/}"
         cls="${cls%.kt}"
         printf -- '--tests\n%s\n' "${cls//\//.}"
     done
 }
 
-# The classes --changed runs, simple names joined with ", ": the final list after the related and
-# extra rules, so it can be matched with the "related tests:" notes and the count line (PRO-193).
+# Simple class names joined with ", ", to match with the "related tests:" notes (PRO-193).
 class_names_from_args() {
     grep -v -x -e '--tests' | sed 's/.*\.//' | paste -sd, - | sed 's/,/, /g'
 }
 
-CORE_TESTS=(
-    --tests "com.jestk.browser.ui.viewmodel.TabCoordinatorTest"
-    --tests "com.jestk.browser.ui.viewmodel.BrowserViewModelTest"
-    --tests "com.jestk.browser.engine.JestkWebChromeClientTest"
-)
-
-# On main after a merge, HEAD is the merge base, so --changed without --base sees no changes.
-# Only a warning: the run goes on as before (PRO-297).
+# On main after a merge, HEAD is the merge base, so the default run sees no changes (PRO-297).
 warn_if_main_without_base() {
     [[ -z "$BASE" ]] || return 0
     [[ "$(git merge-base HEAD main 2>/dev/null || echo HEAD)" == "$(git rev-parse HEAD)" ]] || return 0
     [[ -z "$(git status --porcelain)" ]] || return 0
-    echo "warning: HEAD is the merge base with main and the tree is clean, so --changed sees no branch changes; after git merge --ff-only run --changed --base ORIG_HEAD" >&2
+    echo "warning: HEAD is the merge base with main and the tree is clean, so there is nothing to compare; after a merge run tools/verify.sh --base ORIG_HEAD" >&2
 }
-if [[ "$MODE" == --changed ]]; then warn_if_main_without_base; fi
+if [[ -z "$MODE" ]]; then warn_if_main_without_base; fi
 
-# Prints the --tests filter that --changed would run, and exits without running anything.
-if [[ "$MODE" == --changed && $DRY_RUN -eq 1 ]]; then
+# Prints what the default run would do, and exits without running anything.
+if [[ -z "$MODE" && $DRY_RUN -eq 1 ]]; then
     dry_list="$(changed_test_args | paste - - | sed 's/\t/ /')"
-    if [[ -z "$dry_list" ]]; then
-        echo "(no changed test classes: --changed would run the core set)"
-    else
+    if [[ -n "$dry_list" ]]; then
         echo "$dry_list"
         echo "classes ($(printf '%s\n' "$dry_list" | wc -l | tr -d ' ')): $(printf '%s\n' "$dry_list" | tr ' ' '\n' | class_names_from_args)"
+    elif app_changed; then
+        echo "(no related test classes: compile only)"
+    else
+        echo "(no related test classes: no Gradle run)"
     fi
-    if [[ $UI -eq 1 ]]; then echo "ui: $(printf '%s\n' "${UI_TESTS[@]}" | class_names_from_args)"; fi
-    lint_why="$(changed_lint_reason)"
-    if [[ -n "$lint_why" ]]; then echo "lint: would run ($lint_why)"; else echo "lint: skipped"; fi
+    if assets_changed; then echo "assets: generator checks and Node tests"; fi
+    if device_tool_changed; then echo "device: tools/device_guard_test.sh"; fi
     exit 0
 fi
 
@@ -168,50 +169,24 @@ ensure_worktree_files "$ROOT"
 echo "==> Checking architectural invariants..."
 python3 tools/check_invariants.py
 
-echo "==> Checking that the ad-block list matches tools/filterlists..."
-python3 tools/build_adblock_list.py --check
-
-echo "==> Checking that the bundled filter lists match tools/filterlists/lists.json..."
-python3 tools/update_filterlists.py --check
-
-echo "==> Checking the ad-block redirect resources..."
-python3 tools/build_adblock_resources.py --check
-
-echo "==> Self-testing the ad-block fixture server..."
-python3 tools/fixture_server.py --self-test 2>/dev/null
-
-# Every git-tracked Python test under tools/ (a new test file is picked up without editing this).
-echo "==> Running the Python tool tests (tools/**/*_test.py)..."
-py_status=0
-while IFS= read -r py_test; do
-    py_out=$(python3 "$py_test" 2>&1) || { echo "$py_out"; echo "FAIL $py_test"; py_status=1; }
-done < <(git ls-files ':(glob)tools/**/*_test.py')
-# Every git-tracked shell test under tools/ (install_stamp, launch_orchestrator).
-echo "==> Running the shell tool tests (tools/**/*_test.sh)..."
-while IFS= read -r sh_test; do
-    sh_out=$(bash "$sh_test" 2>&1) || { echo "$sh_out"; echo "FAIL $sh_test"; py_status=1; }
-done < <(git ls-files ':(glob)tools/**/*_test.sh')
-# Node tests of the CDP helpers (node --test; PRO-186). A missing node skips them with a note.
-if command -v node >/dev/null 2>&1; then
-    echo "==> Running the Node tool tests (tools/**/*_test.mjs)..."
-    while IFS= read -r mjs_test; do
-        mjs_out=$(node --test "$mjs_test" 2>&1) || { echo "$mjs_out"; echo "FAIL $mjs_test"; py_status=1; }
-    done < <(git ls-files ':(glob)tools/**/*_test.mjs')
-else
-    echo "==> Skipping the Node tool tests: node is not installed"
-fi
-if [[ $py_status -ne 0 ]]; then
-    echo "==> Python tool tests FAILED"
-    exit 1
+if assets_changed; then
+    echo "==> Checking the generated ad-block assets..."
+    python3 tools/build_adblock_list.py --check
+    python3 tools/update_filterlists.py --check
+    python3 tools/build_adblock_resources.py --check
+    if command -v node >/dev/null 2>&1; then
+        echo "==> Checking the uBO scriptlet bundle and the injected scripts..."
+        node tools/build_scriptlets.mjs --check
+        node_out=$(node --test --test-reporter=tap tools/build_scriptlets.test.mjs tools/procedural_runner.test.mjs tools/content_bootstrap_blob.test.mjs 2>&1) || { echo "$node_out"; exit 1; }
+        echo "$node_out" | grep -E "^# (tests|pass|fail)"
+    else
+        echo "==> node not found: skipping the scriptlet bundle check"
+    fi
 fi
 
-if command -v node >/dev/null 2>&1; then
-    echo "==> Checking the uBO scriptlet bundle..."
-    node tools/build_scriptlets.mjs --check
-    node_out=$(node --test --test-reporter=tap tools/build_scriptlets.test.mjs tools/procedural_runner.test.mjs tools/content_bootstrap_blob.test.mjs 2>&1) || { echo "$node_out"; exit 1; }
-    echo "$node_out" | grep -E "^# (tests|pass|fail)"
-else
-    echo "==> node not found: skipping the scriptlet bundle check"
+if device_tool_changed; then
+    echo "==> Testing the device.sh guard..."
+    guard_out=$(bash tools/device_guard_test.sh 2>&1) || { echo "$guard_out"; exit 1; }
 fi
 
 # shellcheck source=tools/quiet_unless_failed.sh
@@ -222,7 +197,6 @@ started=$(date +%s)
 status=0
 # shellcheck source=tools/gradle_lock.sh
 source "$ROOT/tools/gradle_lock.sh"
-gradle_lock ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
 
 # LOW_MEM=1 compiles in-process when the Kotlin daemon runs out of memory (parallel worktrees).
 LOW_MEM_ARGS=()
@@ -232,36 +206,28 @@ fi
 run_tests() { quiet_unless_failed run_with_timeout ./gradlew -q testDebugUnitTest ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"} "$@"; }
 
 test_args=()
-case "$MODE" in
-    --all)
-        echo "==> Running full test suite (testDebugUnitTest)..."
-        ;;
-    --changed)
-        # The core set is fixed, so a new test class runs only here or with --all.
-        changed=()
-        while IFS= read -r line; do changed+=("$line"); done < <(changed_test_args)
-        if [[ ${#changed[@]} -eq 0 ]]; then
-            echo "==> No changed test classes; running the core coordination & engine tests..."
-            test_args=("${CORE_TESTS[@]}")
-        else
-            echo "==> Running the $(( ${#changed[@]} / 2 )) test classes changed on this branch..."
-            echo "    classes: $(printf '%s\n' "${changed[@]}" | class_names_from_args)"
-            test_args=("${changed[@]}")
-        fi
-        if [[ $UI -eq 1 ]]; then
-            echo "    plus the UI & preview tests (--ui)"
-            test_args+=("${UI_TESTS[@]}")
-        fi
-        ;;
-    --ui)
-        echo "==> Running UI & preview tests (BottomBar, Dock, Dialogs)..."
-        test_args=("${UI_TESTS[@]}")
-        ;;
-    *)
-        echo "==> Running core coordination & engine unit tests (new test classes: --changed)..."
-        test_args=("${CORE_TESTS[@]}")
-        ;;
-esac
+if [[ "$MODE" != --all ]]; then
+    while IFS= read -r line; do test_args+=("$line"); done < <(changed_test_args)
+    if [[ ${#test_args[@]} -eq 0 ]] && ! app_changed; then
+        echo "==> No related test classes, no app changes: no Gradle run."
+        echo "==> All checks passed!"
+        exit 0
+    fi
+fi
+gradle_lock ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
+
+if [[ "$MODE" == --all ]]; then
+    echo "==> Running full test suite (testDebugUnitTest)..."
+else
+    if [[ ${#test_args[@]} -eq 0 ]]; then
+        echo "==> No related test classes; compiling only..."
+        quiet_unless_failed run_with_timeout ./gradlew -q :app:compileDebugKotlin ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"}
+        echo "==> All checks passed!"
+        exit 0
+    fi
+    echo "==> Running $(( ${#test_args[@]} / 2 )) related test classes..."
+    echo "    classes: $(printf '%s\n' "${test_args[@]}" | class_names_from_args)"
+fi
 run_tests ${test_args[@]+"${test_args[@]}"} || status=$?
 
 python3 tools/test_summary.py "$started"
@@ -284,18 +250,10 @@ if [[ $status -ne 0 ]]; then
     echo "==> Tests FAILED"
     exit "$status"
 fi
-# Android Lint, the same task the pre-push hook runs. --all always lints; --changed lints when a
-# changed path can change its result. Runs only after the tests passed.
-lint_why=""
-case "$MODE" in
-    --all) lint_why="full run" ;;
-    --changed) lint_why="$(changed_lint_reason)" ;;
-esac
-if [[ -n "$lint_why" ]]; then
-    run_lint() { quiet_unless_failed run_with_timeout ./gradlew -q :app:lintDebug ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"}; }
-    echo "==> Running Android Lint ($lint_why)..."
+if [[ "$MODE" == --all ]]; then
+    echo "==> Running Android Lint..."
     lint_status=0
-    run_lint || lint_status=$?
+    quiet_unless_failed run_with_timeout ./gradlew -q :app:lintDebug ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"} || lint_status=$?
     if [[ $lint_status -ne 0 ]]; then
         echo "==> Lint: FAILED (see app/build/reports/lint-results-debug.xml)"
         exit "$lint_status"

@@ -15,7 +15,7 @@ def check_domain_layer_purity():
     framework type. Platform data has to travel as plain values instead.
     """
     errors = []
-    disallowed = re.compile(r"^import\s+(android\.|androidx\.compose\.)", re.MULTILINE)
+    disallowed = re.compile(r"^import\s+(android\.|androidx\.compose\.|androidx\.lifecycle\.)", re.MULTILINE)
     for file in DOMAIN_DIR.rglob("*.kt"):
         content = file.read_text(encoding="utf-8")
         for match in disallowed.finditer(content):

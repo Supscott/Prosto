@@ -11,8 +11,6 @@ here with sqlite3. Prints one line per tab:
 A tab and a page belong together when their URLs are equal. When two tabs share a URL, or two pages
 do, every such line says "ambiguous" instead of guessing which one a page is. "no-page" means no
 WebView page has the tab's URL (the tab is not loaded, or it is a native page).
-
-Run the tests with: python3 -m unittest discover -s tools -p 'device_tabs_test.py'
 """
 
 import sqlite3
