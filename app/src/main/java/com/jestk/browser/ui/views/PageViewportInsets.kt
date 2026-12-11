@@ -1,7 +1,9 @@
 package com.jestk.browser.ui.views
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,6 +26,9 @@ import com.jestk.browser.ui.app.DockChrome
 import com.jestk.browser.ui.app.pageChrome
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
+/** How long the dock takes to slide back in. */
+private const val DOCK_RETURN_MS = 260
+
 /**
  * Space between the system bars and the page viewport: [pageChrome], so the page starts and ends next
  * to the dock and the address bar. Zero while they are hidden, the keyboard is up or a video is fullscreen.
@@ -38,18 +43,20 @@ internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
         !uiState.isBottomBarVisible -> DockChrome.None
         else -> uiState.pageChrome()
     }
-    val top = animatedViewportEdge(target.top, "WebViewTopPadding")
-    val bottom = animatedViewportEdge(target.bottom, "WebViewBottomPadding")
+    // The top edge moves in one step, as each move costs the page a frame of scrolling (see
+    // [HoldPageStill]): up as the dock starts to leave, down once the returning dock covers the strip.
+    val top = animatedViewportEdge(target.top, snap(if (target.top > 0.dp) DOCK_RETURN_MS else 0), "WebViewTopPadding")
+    val bottom = animatedViewportEdge(
+        target.bottom,
+        tween(durationMillis = DOCK_RETURN_MS, easing = FastOutSlowInEasing),
+        "WebViewBottomPadding",
+    )
     return if (isFullscreen) DockChrome.None else DockChrome(top, bottom)
 }
 
 @Composable
-private fun animatedViewportEdge(target: Dp, label: String): Dp {
-    val animated by animateDpAsState(
-        targetValue = target,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = label,
-    )
+private fun animatedViewportEdge(target: Dp, spec: AnimationSpec<Dp>, label: String): Dp {
+    val animated by animateDpAsState(targetValue = target, animationSpec = spec, label = label)
     return animated.coerceAtLeast(0.dp)
 }
 
