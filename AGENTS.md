@@ -1,6 +1,6 @@
 # Prosto Browser: agent notes
 
-Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists the platform traps no check catches: read it before touching WebView, Compose state or tests. Open work lives only in the file tracker `../tracker` (Linear is a read-only archive: never write there); the `work` skill takes issues from it.
+Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists the platform traps no check catches: read it before touching WebView, Compose state or tests. Open work lives only in the file tracker `../tracker`; the `work` skill takes issues from it.
 
 ## Working with the user
 - A symptomatic bug report ("sometimes X breaks"): ask for the exact repro steps before guessing across paths.

@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,22 +36,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Workspace
-import com.jestk.browser.ui.navigation.getContrastingFolderContentColor
-import com.jestk.browser.ui.theme.DarkBackground
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoCanvasFloor
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.ui.overlays.MockDockMetrics as M
+import com.jestk.browser.ui.theme.LocalIsDarkTheme
+import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.theme.rememberWorkspaceColorScheme
 
 internal object WorkspaceSceneMetrics {
     /** Card size relative to the screen at rest, close to the real overview card on a phone. */
     const val CARD_SCALE = 0.62f
     const val CARD_GAP = 16f
-    const val CARD_TOP = 64f
-    const val SCENE_HEIGHT = 222f
+    const val CARD_TOP = 84f
+    const val SCENE_HEIGHT = 268f
 
     /** Corner radius before scaling, so the card shows about 16dp. */
     const val CARD_CORNER = 26f
@@ -117,7 +116,7 @@ private const val WORK_ACTIVE = 0
 
 private class MockWorkspace(
     val name: String,
-    val color: Color,
+    val scheme: ColorScheme,
     val dock: DockSceneFrame,
     val activeTab: MockSite,
     val activeIndex: Int,
@@ -130,19 +129,22 @@ private fun staticDock(sites: List<MockSite>, widths: List<Float>, active: Int, 
 }
 
 @Composable
-internal fun TutorialWorkspaceScene(progress: Float, isDark: Boolean, modifier: Modifier = Modifier) {
+internal fun TutorialWorkspaceScene(progress: Float, modifier: Modifier = Modifier) {
     val personalName = stringResource(R.string.workspace_personal)
     val workName = stringResource(R.string.workspace_work)
     val title = stringResource(R.string.workspaces_title)
+    // Personal wears the current theme, Work its own colour, as on the real overview.
+    val personalScheme = MaterialTheme.colorScheme
+    val workScheme = rememberWorkspaceColorScheme(Workspace.DEFAULT_WORK.color, LocalIsDarkTheme.current)
     MockSceneBox(modifier) { capsuleWidth ->
-        val sceneWidth = capsuleWidth + 2 * (M.SIDE_BUTTON + M.ROW_SPACING)
+        val sceneWidth = M.sceneWidth(capsuleWidth)
         val personalWidths = rememberPillWidths(PersonalSites, capsuleWidth)
         val workWidths = rememberPillWidths(WorkSites, capsuleWidth)
         val workspaces =
             listOf(
                 MockWorkspace(
                     personalName,
-                    MockPersonalColor,
+                    personalScheme,
                     staticDock(PersonalSites, personalWidths, PERSONAL_ACTIVE, capsuleWidth),
                     PersonalSites[PERSONAL_ACTIVE],
                     PERSONAL_ACTIVE,
@@ -150,7 +152,7 @@ internal fun TutorialWorkspaceScene(progress: Float, isDark: Boolean, modifier: 
                 ),
                 MockWorkspace(
                     workName,
-                    Color(Workspace.DEFAULT_WORK.color),
+                    workScheme,
                     staticDock(WorkSites, workWidths, WORK_ACTIVE, capsuleWidth),
                     WorkSites[WORK_ACTIVE],
                     WORK_ACTIVE,
@@ -159,7 +161,7 @@ internal fun TutorialWorkspaceScene(progress: Float, isDark: Boolean, modifier: 
             )
         val frame = workspaceSceneFrame(progress, sceneWidth)
         Box(modifier = Modifier.fillMaxWidth().height(WorkspaceSceneMetrics.SCENE_HEIGHT.dp).clipToBounds()) {
-            OverviewHeader(title = title, alpha = phase(frame.overview, 0.6f, 1f), isDark = isDark)
+            OverviewHeader(title = title, alpha = phase(frame.overview, 0.6f, 1f))
             workspaces.forEachIndexed { i, workspace ->
                 MockWorkspaceCard(
                     workspace = workspace,
@@ -168,31 +170,31 @@ internal fun TutorialWorkspaceScene(progress: Float, isDark: Boolean, modifier: 
                     cardAlpha = frame.overview,
                     isActive = i == frame.activeIndex,
                     sceneWidth = sceneWidth,
-                    isDark = isDark,
                 )
             }
-            frame.touch?.let { TouchIndicator(it, isDark) }
+            frame.touch?.let { TouchIndicator(it) }
         }
     }
 }
 
 @Composable
-private fun OverviewHeader(title: String, alpha: Float, isDark: Boolean) {
+private fun OverviewHeader(title: String, alpha: Float) {
+    val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth().height(28.dp).graphicsLayer { this.alpha = alpha },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).graphicsLayer { this.alpha = alpha },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             text = title,
-            style = LocalProstoTypography.current.labelMd.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
-            color = if (isDark) DarkOnSurface else ProstoDarkText,
+            style = LocalProstoTypography.current.headlineLg.copy(fontSize = 24.sp),
+            color = colors.onSurface,
         )
         Box(
-            modifier = Modifier.size(28.dp).clip(CircleShape).background(if (isDark) DarkSurface else Color.White),
+            modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = null, tint = ProstoMutedSlate, modifier = Modifier.size(16.dp))
+            Icon(imageVector = Icons.Default.Close, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -210,16 +212,14 @@ private fun MockWorkspaceCard(
     cardAlpha: Float,
     isActive: Boolean,
     sceneWidth: Float,
-    isDark: Boolean,
 ) {
     val cardWidth = sceneWidth * placement.scale
     val cardHeight = MockScreenHeight * placement.scale
     val left = placement.centerX - cardWidth / 2
     val top = placement.centerY - cardHeight / 2
     val shape = RoundedCornerShape((WorkspaceSceneMetrics.CARD_CORNER * cardAlpha).dp)
-    val canvas = if (isDark) DarkBackground else ProstoCanvasFloor
-    val borderColor = if (isActive) workspace.color else ProstoMutedSlate.copy(alpha = 0.25f)
-    val textColor = if (isDark) DarkOnSurface else ProstoDarkText
+    val colors = MaterialTheme.colorScheme
+    val scheme = workspace.scheme
 
     Box(
         modifier =
@@ -231,30 +231,37 @@ private fun MockWorkspaceCard(
                     scaleY = placement.scale
                 }
                 .clip(shape)
-                .background(canvas.copy(alpha = cardAlpha))
-                .border(if (isActive) 3.dp else 1.5.dp, borderColor.copy(alpha = borderColor.alpha * cardAlpha), shape),
+                .background(scheme.surfaceContainer.copy(alpha = cardAlpha))
+                .then(if (isActive) Modifier.border(4.dp, scheme.primary.copy(alpha = cardAlpha), shape) else Modifier),
     ) {
-        MockScreen(frame = workspace.dock, isDark = isDark, workspaceColor = workspace.color)
+        MaterialTheme(colorScheme = scheme) { MockScreen(frame = workspace.dock) }
     }
 
     Row(
         modifier =
             Modifier
-                .offset(left.dp, (top - 30f).dp)
+                .offset(left.dp, (top - 34f).dp)
                 .width(cardWidth.dp)
-                .height(24.dp)
+                .heightIn(min = 28.dp)
                 .graphicsLayer { alpha = chromeAlpha },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Box(modifier = Modifier.clip(CircleShape).background(workspace.color).padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Box(
+            modifier =
+                Modifier
+                    .clip(CircleShape)
+                    .background(if (isActive) scheme.primary else scheme.primaryContainer)
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
+        ) {
             Text(
                 text = workspace.name,
-                style = LocalProstoTypography.current.labelMd.copy(fontWeight = FontWeight.Bold),
-                color = getContrastingFolderContentColor(workspace.color),
+                style = LocalProstoTypography.current.labelMd.copy(fontWeight = FontWeight.SemiBold),
+                color = if (isActive) scheme.onPrimary else scheme.onPrimaryContainer,
+                maxLines = 1,
             )
         }
-        Icon(imageVector = Icons.Default.MoreVert, contentDescription = null, tint = ProstoMutedSlate, modifier = Modifier.size(16.dp))
+        Icon(imageVector = Icons.Default.MoreVert, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
 
     Row(
@@ -262,24 +269,30 @@ private fun MockWorkspaceCard(
             Modifier
                 .offset(left.dp, (top + cardHeight + 6f).dp)
                 .width(cardWidth.dp)
-                .height(18.dp)
                 .padding(horizontal = 4.dp)
                 .graphicsLayer { alpha = chromeAlpha },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MockFavicon(workspace.activeTab, isDark)
+        Box(
+            modifier = Modifier.size(32.dp).clip(CircleShape).background(scheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            MockFavicon(workspace.activeTab)
+        }
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = workspace.activeTab.title,
-            style = LocalProstoTypography.current.bodySm.copy(fontWeight = FontWeight.Medium),
-            color = textColor,
-            maxLines = 1,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = stringResource(R.string.workspace_tab_index_counter, workspace.activeIndex + 1, workspace.tabCount),
-            style = LocalProstoTypography.current.labelSm.copy(fontSize = 11.sp),
-            color = ProstoMutedSlate,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = workspace.activeTab.title,
+                style = LocalProstoTypography.current.bodySm.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = stringResource(R.string.workspace_tab_index_counter, workspace.activeIndex + 1, workspace.tabCount),
+                style = LocalProstoTypography.current.labelSm.copy(fontSize = 11.sp),
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
     }
 }

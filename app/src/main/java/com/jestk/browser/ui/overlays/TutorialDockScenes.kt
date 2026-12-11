@@ -1,12 +1,12 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.TabFolder
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
 import com.jestk.browser.ui.overlays.MockDockMetrics as M
 
 internal val DockSceneSites =
@@ -185,22 +185,22 @@ internal const val FOLDER_SCENE_DURATION_MS = 8000
 private const val FOLDER_BLINK_HALF_PERIOD = 300f / FOLDER_SCENE_DURATION_MS
 
 @Composable
-internal fun TutorialDockScene(progress: Float, isDark: Boolean, modifier: Modifier = Modifier) {
-    val home = MockSite(letter = "", title = stringResource(R.string.tab_home_title), domain = "", color = ProstoBrandPrimary, isHome = true)
+internal fun TutorialDockScene(progress: Float, modifier: Modifier = Modifier) {
+    val home = MockSite(letter = "", title = stringResource(R.string.tab_home_title), domain = "", color = MaterialTheme.colorScheme.primaryContainer, isHome = true)
     MockSceneBox(modifier) { capsuleWidth ->
         val widths = rememberPillWidths(DockSceneSites + home, capsuleWidth)
         val frame = dockSceneFrame(progress, capsuleWidth, widths.dropLast(1), home, widths.last())
-        MockDockScene(frame = frame, isDark = isDark)
+        MockDockScene(frame = frame)
     }
 }
 
 @Composable
-internal fun TutorialFolderScene(progress: Float, isDark: Boolean, modifier: Modifier = Modifier) {
+internal fun TutorialFolderScene(progress: Float, modifier: Modifier = Modifier) {
     val workTitle = stringResource(R.string.workspace_work)
     MockSceneBox(modifier) { capsuleWidth ->
         val chipWidth = rememberFolderChipWidth(workTitle)
         val pillWidth = rememberPillWidths(listOf(FolderSceneActive), capsuleWidth).first()
         val frame = folderSceneFrame(progress, capsuleWidth, workTitle, chipWidth, pillWidth)
-        MockDockScene(frame = frame, isDark = isDark)
+        MockDockScene(frame = frame)
     }
 }

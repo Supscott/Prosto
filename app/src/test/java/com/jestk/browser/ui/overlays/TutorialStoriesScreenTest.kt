@@ -35,7 +35,6 @@ class TutorialStoriesScreenTest {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 TutorialStoriesScreen(
-                    isDark = false,
                     isDefaultBrowser = isDefaultBrowser,
                     onDefaultBrowserChanged = {},
                     onClose = { closed++ },
@@ -62,7 +61,7 @@ class TutorialStoriesScreenTest {
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(3f, 1.3f),
             ) {
                 JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                    TutorialStoriesScreen(false, false, {}, {}, {})
+                    TutorialStoriesScreen(false, {}, {}, {})
                 }
             }
         }

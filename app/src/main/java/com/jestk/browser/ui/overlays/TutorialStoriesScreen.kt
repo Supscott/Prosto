@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
@@ -14,21 +13,24 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -54,11 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
-import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.util.DefaultBrowserHelper
 import kotlinx.coroutines.launch
 
@@ -73,7 +70,6 @@ private const val PREVIOUS_ZONE_FRACTION = 0.33f
  */
 @Composable
 internal fun TutorialStoriesScreen(
-    isDark: Boolean,
     isDefaultBrowser: Boolean,
     onDefaultBrowserChanged: (Boolean) -> Unit,
     onClose: () -> Unit,
@@ -140,8 +136,6 @@ internal fun TutorialStoriesScreen(
                     )
                 },
     ) {
-        val textColor = if (isDark) DarkOnSurface else ProstoDarkText
-
         Crossfade(targetState = index, label = "tutorial_slide", modifier = Modifier.fillMaxSize()) { slideIndex ->
             val slide = TutorialSlides[slideIndex]
             // The outgoing story keeps its last frame while it fades out instead of jumping to the new progress.
@@ -152,18 +146,13 @@ internal fun TutorialStoriesScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                val scene = slide.scene
-                if (scene != null) {
-                    scene(lastProgress[0], isDark)
-                } else {
-                    SlideGlyph(slide = slide, isDark = isDark)
-                }
+                slide.scene(lastProgress[0])
                 Spacer(modifier = Modifier.height(40.dp))
                 Column(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    SlideText(slide = slide, textColor = textColor, isDockAtTop = isDockAtTop)
+                    SlideText(slide = slide, isDockAtTop = isDockAtTop)
                     if (slideIndex == lastIndex) {
                         Spacer(modifier = Modifier.height(32.dp))
                         FinalActions(
@@ -190,7 +179,6 @@ internal fun TutorialStoriesScreen(
                     }
                     SegmentBar(
                         fill = fill,
-                        isDark = isDark,
                         modifier =
                             Modifier
                                 .weight(1f)
@@ -208,7 +196,7 @@ internal fun TutorialStoriesScreen(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.tutorial_close),
-                            tint = ProstoMutedSlate,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(22.dp),
                         )
                     }
@@ -221,37 +209,18 @@ internal fun TutorialStoriesScreen(
 }
 
 @Composable
-private fun SlideGlyph(slide: TutorialSlide, isDark: Boolean) {
-    Box(
-        modifier =
-            Modifier
-                .size(168.dp)
-                .clip(RoundedCornerShape(48.dp))
-                .background(slide.accent.copy(alpha = if (isDark) 0.22f else 0.16f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = slide.icon,
-            contentDescription = null,
-            tint = slide.accent,
-            modifier = Modifier.size(84.dp),
-        )
-    }
-}
-
-@Composable
-private fun SlideText(slide: TutorialSlide, textColor: Color, isDockAtTop: Boolean) {
+private fun SlideText(slide: TutorialSlide, isDockAtTop: Boolean) {
     Text(
         text = stringResource(slide.title),
         style = LocalProstoTypography.current.headlineLg,
-        color = textColor,
+        color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
     )
     Spacer(modifier = Modifier.height(12.dp))
     Text(
         text = stringResource(if (isDockAtTop) slide.topDockBody else slide.body),
         style = LocalProstoTypography.current.bodyMd,
-        color = ProstoMutedSlate,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
 }
@@ -276,11 +245,7 @@ private fun FinalActions(
                 modifier = Modifier.testTag("tutorial_make_default"),
             )
             TextButton(onClick = onDone, modifier = Modifier.testTag("tutorial_done")) {
-                Text(
-                    text = stringResource(R.string.tutorial_done),
-                    style = LocalProstoTypography.current.labelMd,
-                    color = ProstoMutedSlate,
-                )
+                Text(text = stringResource(R.string.tutorial_done), style = LocalProstoTypography.current.labelMd)
             }
         }
     }
@@ -288,36 +253,27 @@ private fun FinalActions(
 
 @Composable
 private fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-            modifier
-                .clip(CircleShape)
-                .background(ProstoBrandPrimary)
-                .clickable(onClick = onClick)
-                .padding(horizontal = 36.dp, vertical = 14.dp),
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 56.dp),
+        contentPadding = PaddingValues(horizontal = 36.dp, vertical = 12.dp),
     ) {
-        Text(
-            text = text,
-            style = LocalProstoTypography.current.labelMd.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White,
-        )
+        Text(text = text, style = LocalProstoTypography.current.labelMd.copy(fontWeight = FontWeight.SemiBold))
     }
 }
 
 @Composable
 private fun SegmentBar(
     fill: Float,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val track = if (isDark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.10f)
-    Box(modifier = modifier.height(3.dp).clip(CircleShape).background(track)) {
+    Box(modifier = modifier.height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
         Box(
             modifier =
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(fill.coerceIn(0f, 1f))
-                    .background(ProstoBrandPrimary),
+                    .background(MaterialTheme.colorScheme.primary),
         )
     }
 }

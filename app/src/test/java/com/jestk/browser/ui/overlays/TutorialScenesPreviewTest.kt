@@ -42,80 +42,80 @@ class TutorialScenesPreviewTest {
     private val folderFrames = listOf(0f, 0.13f, 0.20f, 0.30f, 0.43f, 0.50f, 0.68f, 1f)
 
     @Test
-    fun dockSceneLight() = renderSheet("tutorial_dock_scene_light_preview.png", isDark = false, dockFrames) { p, dark ->
-        TutorialDockScene(p, dark)
+    fun dockSceneLight() = renderSheet("tutorial_dock_scene_light_preview.png", isDark = false, dockFrames) { p ->
+        TutorialDockScene(p)
     }
 
     @Test
-    fun dockSceneDark() = renderSheet("tutorial_dock_scene_dark_preview.png", isDark = true, dockFrames) { p, dark ->
-        TutorialDockScene(p, dark)
+    fun dockSceneDark() = renderSheet("tutorial_dock_scene_dark_preview.png", isDark = true, dockFrames) { p ->
+        TutorialDockScene(p)
     }
 
     @Test
-    fun folderSceneLight() = renderSheet("tutorial_folder_scene_light_preview.png", isDark = false, folderFrames) { p, dark ->
-        TutorialFolderScene(p, dark)
+    fun folderSceneLight() = renderSheet("tutorial_folder_scene_light_preview.png", isDark = false, folderFrames) { p ->
+        TutorialFolderScene(p)
     }
 
     @Test
-    fun folderSceneDark() = renderSheet("tutorial_folder_scene_dark_preview.png", isDark = true, folderFrames) { p, dark ->
-        TutorialFolderScene(p, dark)
+    fun folderSceneDark() = renderSheet("tutorial_folder_scene_dark_preview.png", isDark = true, folderFrames) { p ->
+        TutorialFolderScene(p)
     }
 
     @Test
-    fun workspaceSceneLight() = renderSheet("tutorial_workspace_scene_light_preview.png", isDark = false, workspaceFrames) { p, dark ->
-        TutorialWorkspaceScene(p, dark)
+    fun workspaceSceneLight() = renderSheet("tutorial_workspace_scene_light_preview.png", isDark = false, workspaceFrames) { p ->
+        TutorialWorkspaceScene(p)
     }
 
     @Test
-    fun workspaceSceneDark() = renderSheet("tutorial_workspace_scene_dark_preview.png", isDark = true, workspaceFrames) { p, dark ->
-        TutorialWorkspaceScene(p, dark)
+    fun workspaceSceneDark() = renderSheet("tutorial_workspace_scene_dark_preview.png", isDark = true, workspaceFrames) { p ->
+        TutorialWorkspaceScene(p)
     }
 
     @Test
-    fun searchSceneLight() = renderSheet("tutorial_search_scene_light_preview.png", isDark = false, searchFrames) { p, dark ->
-        TutorialSearchScene(p, dark)
+    fun searchSceneLight() = renderSheet("tutorial_search_scene_light_preview.png", isDark = false, searchFrames) { p ->
+        TutorialSearchScene(p)
     }
 
     @Test
-    fun searchSceneDark() = renderSheet("tutorial_search_scene_dark_preview.png", isDark = true, searchFrames) { p, dark ->
-        TutorialSearchScene(p, dark)
+    fun searchSceneDark() = renderSheet("tutorial_search_scene_dark_preview.png", isDark = true, searchFrames) { p ->
+        TutorialSearchScene(p)
     }
 
     @Test
-    fun protectionSceneLight() = renderSheet("tutorial_protection_scene_light_preview.png", isDark = false, protectionFrames) { p, dark ->
-        TutorialProtectionScene(p, dark)
+    fun protectionSceneLight() = renderSheet("tutorial_protection_scene_light_preview.png", isDark = false, protectionFrames) { p ->
+        TutorialProtectionScene(p)
     }
 
     @Test
-    fun protectionSceneDark() = renderSheet("tutorial_protection_scene_dark_preview.png", isDark = true, protectionFrames) { p, dark ->
-        TutorialProtectionScene(p, dark)
+    fun protectionSceneDark() = renderSheet("tutorial_protection_scene_dark_preview.png", isDark = true, protectionFrames) { p ->
+        TutorialProtectionScene(p)
     }
 
     @Test
-    fun defaultSceneLight() = renderSheet("tutorial_default_scene_light_preview.png", isDark = false, defaultFrames) { p, dark ->
-        TutorialDefaultBrowserScene(p, dark)
+    fun defaultSceneLight() = renderSheet("tutorial_default_scene_light_preview.png", isDark = false, defaultFrames) { p ->
+        TutorialDefaultBrowserScene(p)
     }
 
     @Test
-    fun defaultSceneDark() = renderSheet("tutorial_default_scene_dark_preview.png", isDark = true, defaultFrames) { p, dark ->
-        TutorialDefaultBrowserScene(p, dark)
+    fun defaultSceneDark() = renderSheet("tutorial_default_scene_dark_preview.png", isDark = true, defaultFrames) { p ->
+        TutorialDefaultBrowserScene(p)
     }
 
     @Test
-    fun incognitoSceneLight() = renderSheet("tutorial_incognito_scene_light_preview.png", isDark = false, incognitoFrames) { p, dark ->
-        TutorialIncognitoScene(p, dark)
+    fun incognitoSceneLight() = renderSheet("tutorial_incognito_scene_light_preview.png", isDark = false, incognitoFrames) { p ->
+        TutorialIncognitoScene(p)
     }
 
     @Test
-    fun incognitoSceneDark() = renderSheet("tutorial_incognito_scene_dark_preview.png", isDark = true, incognitoFrames) { p, dark ->
-        TutorialIncognitoScene(p, dark)
+    fun incognitoSceneDark() = renderSheet("tutorial_incognito_scene_dark_preview.png", isDark = true, incognitoFrames) { p ->
+        TutorialIncognitoScene(p)
     }
 
     private fun renderSheet(
         name: String,
         isDark: Boolean,
         frames: List<Float>,
-        scene: @Composable (Float, Boolean) -> Unit,
+        scene: @Composable (Float) -> Unit,
     ) {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
@@ -123,7 +123,7 @@ class TutorialScenesPreviewTest {
                     modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    frames.forEach { p -> scene(p, isDark) }
+                    frames.forEach { p -> scene(p) }
                 }
             }
         }

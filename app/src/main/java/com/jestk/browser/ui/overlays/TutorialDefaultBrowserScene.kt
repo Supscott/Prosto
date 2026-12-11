@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,16 +34,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkPrimary
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.prostoFloatingSurface
 import com.jestk.browser.ui.overlays.MockDockMetrics as M
+import com.jestk.browser.ui.theme.LocalProstoTypography
 
 internal object DefaultSceneMetrics {
     const val SCENE_HEIGHT = 236f
@@ -95,15 +88,16 @@ private val DefaultSceneDock =
     listOf(DockSceneSites[0], DockSceneSites[1], DockSceneSites[2], DockSceneSites[3])
 
 @Composable
-internal fun TutorialDefaultBrowserScene(progress: Float, isDark: Boolean, modifier: Modifier = Modifier) {
+internal fun TutorialDefaultBrowserScene(progress: Float, modifier: Modifier = Modifier) {
+    val prostoColor = MaterialTheme.colorScheme.primary
     val browsers =
         listOf(
             MockBrowser("C", "Chrome", Color(0xFF4285F4)),
-            MockBrowser("P", stringResource(R.string.app_name), ProstoBrandPrimary),
+            MockBrowser("P", stringResource(R.string.app_name), prostoColor),
             MockBrowser("F", "Firefox", Color(0xFFFF7139)),
         )
     MockSceneBox(modifier) { capsuleWidth ->
-        val sceneWidth = capsuleWidth + 2 * (M.SIDE_BUTTON + M.ROW_SPACING)
+        val sceneWidth = M.sceneWidth(capsuleWidth)
         val frame = defaultSceneFrame(progress, sceneWidth)
         val widths = rememberPillWidths(DefaultSceneDock, capsuleWidth)
         val dock =
@@ -117,7 +111,6 @@ internal fun TutorialDefaultBrowserScene(progress: Float, isDark: Boolean, modif
             DefaultAppsScreen(
                 browsers = browsers,
                 selected = frame.selected,
-                isDark = isDark,
                 modifier =
                     Modifier.graphicsLayer {
                         translationX = -frame.toChat * size.width * 0.3f
@@ -125,7 +118,6 @@ internal fun TutorialDefaultBrowserScene(progress: Float, isDark: Boolean, modif
                     },
             )
             ChatScreen(
-                isDark = isDark,
                 modifier =
                     Modifier.graphicsLayer {
                         translationX = (1f - frame.toChat) * size.width
@@ -134,8 +126,6 @@ internal fun TutorialDefaultBrowserScene(progress: Float, isDark: Boolean, modif
             )
             MockScreen(
                 frame = dock,
-                isDark = isDark,
-                workspaceColor = MockPersonalColor,
                 modifier =
                     Modifier
                         .offset(y = ((DefaultSceneMetrics.SCENE_HEIGHT - MockScreenHeight) / 2).dp)
@@ -144,37 +134,34 @@ internal fun TutorialDefaultBrowserScene(progress: Float, isDark: Boolean, modif
                             alpha = frame.opened
                         },
             )
-            frame.touch?.let { TouchIndicator(it, isDark) }
+            frame.touch?.let { TouchIndicator(it) }
         }
     }
 }
 
-private fun cardColor(isDark: Boolean): Color = if (isDark) DarkSurface else Color.White
-
-private fun titleColor(isDark: Boolean): Color = if (isDark) DarkOnSurface else ProstoDarkText
-
 /** A plain system settings screen: back arrow, title and a radio list of installed browsers. */
 @Composable
-private fun DefaultAppsScreen(browsers: List<MockBrowser>, selected: Float, isDark: Boolean, modifier: Modifier) {
+private fun DefaultAppsScreen(browsers: List<MockBrowser>, selected: Float, modifier: Modifier) {
     val typography = LocalProstoTypography.current
-    val accent = if (isDark) DarkPrimary else ProstoBrandPrimary
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(DefaultSceneMetrics.SCENE_HEIGHT.dp)
-                .prostoFloatingSurface(shape = RoundedCornerShape(20.dp), isDark = isDark, backgroundColor = cardColor(isDark), elevation = 4.dp),
+                .clip(RoundedCornerShape(24.dp))
+                .background(colors.surfaceContainerHigh),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().height(DefaultSceneMetrics.TOP_BAR.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = titleColor(isDark), modifier = Modifier.size(20.dp))
+            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(20.dp))
             Text(
                 text = stringResource(R.string.tutorial_mock_default_browser_app),
                 style = typography.labelMd.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-                color = titleColor(isDark),
+                color = colors.onSurface,
             )
         }
         browsers.forEachIndexed { i, browser ->
@@ -194,16 +181,17 @@ private fun DefaultAppsScreen(browsers: List<MockBrowser>, selected: Float, isDa
                     Text(text = browser.letter, style = typography.labelMd.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp), color = Color.White)
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                Text(text = browser.name, style = typography.bodyMd, color = titleColor(isDark), modifier = Modifier.weight(1f))
-                Radio(on = on, accent = accent)
+                Text(text = browser.name, style = typography.bodyMd, color = colors.onSurface, modifier = Modifier.weight(1f))
+                Radio(on = on)
             }
         }
     }
 }
 
 @Composable
-private fun Radio(on: Float, accent: Color) {
-    val ring = androidx.compose.ui.graphics.lerp(ProstoMutedSlate, accent, on)
+private fun Radio(on: Float) {
+    val accent = MaterialTheme.colorScheme.primary
+    val ring = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.onSurfaceVariant, accent, on)
     Box(modifier = Modifier.size(20.dp).border(2.dp, ring, CircleShape), contentAlignment = Alignment.Center) {
         Box(modifier = Modifier.size((10f * on).dp).clip(CircleShape).background(accent))
     }
@@ -211,16 +199,17 @@ private fun Radio(on: Float, accent: Color) {
 
 /** A messenger with two incoming messages, the second one a link. */
 @Composable
-private fun ChatScreen(isDark: Boolean, modifier: Modifier) {
-    val bubble = if (isDark) DarkSurfaceVariant.copy(alpha = 0.6f) else Color(0xFFF1F5F4)
-    val line = if (isDark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.10f)
-    val link = if (isDark) Color(0xFF7DB8FF) else Color(0xFF1A73E8)
+private fun ChatScreen(modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val bubble = colors.surfaceContainerLowest
+    val line = colors.onSurface.copy(alpha = 0.12f)
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(DefaultSceneMetrics.SCENE_HEIGHT.dp)
-                .prostoFloatingSurface(shape = RoundedCornerShape(20.dp), isDark = isDark, backgroundColor = cardColor(isDark), elevation = 4.dp),
+                .clip(RoundedCornerShape(24.dp))
+                .background(colors.surfaceContainerHigh),
     ) {
         Avatar(top = 20f)
         Column(
@@ -248,7 +237,7 @@ private fun ChatScreen(isDark: Boolean, modifier: Modifier) {
             Text(
                 text = CHAT_LINK,
                 style = LocalProstoTypography.current.bodyMd.copy(textDecoration = TextDecoration.Underline),
-                color = link,
+                color = colors.primary,
                 maxLines = 1,
             )
         }
@@ -263,6 +252,6 @@ private fun Avatar(top: Float) {
                 .offset(16.dp, top.dp)
                 .size(30.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF8B5CF6).copy(alpha = 0.7f)),
+                .background(MaterialTheme.colorScheme.tertiary),
     )
 }

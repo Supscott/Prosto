@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,17 +18,14 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.prostoFloatingSurface
 import com.jestk.browser.ui.views.PrivacyProtectionCard
 
 internal object ProtectionSceneMetrics {
@@ -95,13 +91,14 @@ internal fun protectionSceneFrame(p: Float, sceneWidth: Float): ProtectionSceneF
 }
 
 @Composable
-internal fun TutorialProtectionScene(progress: Float, isDark: Boolean, modifier: Modifier = Modifier) {
+internal fun TutorialProtectionScene(progress: Float, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth().heightIn(min = ProtectionSceneMetrics.SCENE_HEIGHT.dp)) {
         val sceneWidth = maxWidth.value
         val frame = protectionSceneFrame(progress, sceneWidth)
-        ProtectedPage(frame, isDark)
+        ProtectedPage(frame)
         val (shieldX, shieldY) = ProtectionSceneMetrics.shieldCenter(sceneWidth)
         val shield = ProtectionSceneMetrics.SHIELD
+        val colors = MaterialTheme.colorScheme
         Box(
             modifier =
                 Modifier
@@ -112,12 +109,10 @@ internal fun TutorialProtectionScene(progress: Float, isDark: Boolean, modifier:
                         scaleX = scale
                         scaleY = scale
                     }
-                    .shadow(6.dp, CircleShape, clip = false)
-                    .background(ProstoBrandPrimary, CircleShape)
-                    .border(2.dp, Color.White.copy(alpha = 0.9f), CircleShape),
+                    .background(colors.primary, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = Icons.Default.Shield, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(imageVector = Icons.Default.Shield, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(22.dp))
         }
         frame.trackers.forEach { tracker ->
             val size = ProtectionSceneMetrics.TRACKER
@@ -131,10 +126,10 @@ internal fun TutorialProtectionScene(progress: Float, isDark: Boolean, modifier:
                             scaleX = tracker.scale
                             scaleY = tracker.scale
                         }
-                        .background(TrackerColor, CircleShape),
+                        .background(colors.error, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(imageVector = Icons.Default.Visibility, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                Icon(imageVector = Icons.Default.Visibility, contentDescription = null, tint = colors.onError, modifier = Modifier.size(14.dp))
             }
         }
         PrivacyProtectionCard(
@@ -146,27 +141,23 @@ internal fun TutorialProtectionScene(progress: Float, isDark: Boolean, modifier:
     }
 }
 
-private val TrackerColor = Color(0xFFEF4444)
-private val AdColor = Color(0xFFF59E0B)
+/** The mock site's own colour. */
+private val PageHeaderColor = Color(0xFF475569)
 
 /** A page with text lines and two ad slots that fold away when they are blocked. */
 @Composable
-private fun ProtectedPage(frame: ProtectionSceneFrame, isDark: Boolean) {
-    val line = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.07f)
+private fun ProtectedPage(frame: ProtectionSceneFrame) {
+    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .height(ProtectionSceneMetrics.PAGE_HEIGHT.dp)
-                .prostoFloatingSurface(
-                    shape = RoundedCornerShape(20.dp),
-                    isDark = isDark,
-                    backgroundColor = if (isDark) DarkSurface else Color.White,
-                    elevation = 4.dp,
-                ),
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest),
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(ProtectionSceneMetrics.HEADER_HEIGHT.dp).background(Color(0xFF475569)),
+            modifier = Modifier.fillMaxWidth().height(ProtectionSceneMetrics.HEADER_HEIGHT.dp).background(PageHeaderColor),
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(modifier = Modifier.padding(start = 16.dp).size(width = 72.dp, height = 10.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f)))
@@ -201,11 +192,10 @@ private fun AdSlot(collapse: Float) {
                     scaleY = open.coerceAtLeast(0.01f)
                 }
                 .clip(RoundedCornerShape(8.dp))
-                .background(AdColor.copy(alpha = 0.16f))
-                .border(1.dp, AdColor.copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
+                .background(MaterialTheme.colorScheme.tertiaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(imageVector = Icons.Default.Campaign, contentDescription = null, tint = AdColor, modifier = Modifier.size(16.dp))
+        Icon(imageVector = Icons.Default.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(16.dp))
     }
     Spacer(modifier = Modifier.height((7f * open).dp))
 }

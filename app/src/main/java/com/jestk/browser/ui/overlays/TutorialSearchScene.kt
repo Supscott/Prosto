@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,12 +26,12 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -41,15 +42,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
-import com.jestk.browser.ui.theme.DarkOnSurface
-import com.jestk.browser.ui.theme.DarkPrimary
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkSurfaceVariant
+import com.jestk.browser.ui.components.BottomCapsule
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -57,13 +51,12 @@ internal object SearchSceneMetrics {
     const val SUGGESTION_HEIGHT = 44f
     const val SUGGESTION_WIDTH = 230f
     const val SUGGESTION_START = 4f
-    const val INPUT_TOP = 56f
-    const val INPUT_HEIGHT = 52f
-    const val INPUT_SPACING = 8f
+    const val CAPSULE_TOP = 56f
+    const val CAPSULE_HEIGHT = 64f
     const val CAROUSEL_REST = 68f
     const val CAROUSEL_OPEN = 160f
     const val ENGINE_SPACING = 36f
-    const val KEYBOARD_TOP = 120f
+    const val KEYBOARD_TOP = 128f
     const val KEY_HEIGHT = 26f
     const val KEY_GAP = 5f
     const val KEYBOARD_PAD = 5f
@@ -117,14 +110,14 @@ internal data class SearchSceneFrame(
 )
 
 /**
- * Search story: fling across the engine selector right of the input and DuckDuckGo takes Google's
+ * Search story: fling across the engine selector left of the input and DuckDuckGo takes Google's
  * place; type "yo" on the keyboard and the input completes it inline to youtube.com while the
  * already open YouTube tab is offered right above the input; tap it to switch to that tab.
  */
 internal fun searchSceneFrame(p: Float, sceneWidth: Float): SearchSceneFrame {
     val m = SearchSceneMetrics
     val open = eased(p, 0.10f, 0.15f) * (1f - eased(p, 0.28f, 0.34f))
-    val inputY = m.INPUT_TOP + m.INPUT_HEIGHT / 2
+    val inputY = m.CAPSULE_TOP + m.CAPSULE_HEIGHT / 2
     val (yX, yY) = m.keyCenter(SEARCH_SCENE_TYPED[0], sceneWidth)
     val (oX, oY) = m.keyCenter(SEARCH_SCENE_TYPED[1], sceneWidth)
     val typed = when {
@@ -136,7 +129,7 @@ internal fun searchSceneFrame(p: Float, sceneWidth: Float): SearchSceneFrame {
     val cardY = m.SUGGESTION_HEIGHT / 2
     val touches =
         listOf(
-            TouchFrame(lerp(sceneWidth - 30f, sceneWidth - 120f, eased(p, 0.13f, 0.27f)), inputY, visible(p, 0.06f, 0.34f), pressed(p, 0.10f, 0.29f)),
+            TouchFrame(lerp(140f, 48f, eased(p, 0.13f, 0.27f)), inputY, visible(p, 0.06f, 0.34f), pressed(p, 0.10f, 0.29f)),
             TouchFrame(lerp(yX, oX, eased(p, 0.45f, 0.49f)), lerp(yY, oY, eased(p, 0.45f, 0.49f)), visible(p, 0.37f, 0.58f), maxOf(pressed(p, 0.41f, 0.44f), pressed(p, 0.49f, 0.52f))),
             TouchFrame(cardX, cardY, visible(p, 0.62f, 0.82f), pressed(p, 0.68f, 0.72f), phase(p, 0.69f, 0.79f)),
         )
@@ -152,7 +145,7 @@ internal fun searchSceneFrame(p: Float, sceneWidth: Float): SearchSceneFrame {
 }
 
 @Composable
-internal fun TutorialSearchScene(progress: Float, isDark: Boolean, modifier: Modifier = Modifier) {
+internal fun TutorialSearchScene(progress: Float, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth().height(SearchSceneMetrics.SceneHeight.dp)) {
         val sceneWidth = maxWidth.value
         val frame = searchSceneFrame(progress, sceneWidth)
@@ -169,47 +162,40 @@ internal fun TutorialSearchScene(progress: Float, isDark: Boolean, modifier: Mod
                         scaleY = scale
                     },
         ) {
-            OpenTabCapsule(isDark)
+            OpenTabCapsule()
         }
-        Row(
-            modifier = Modifier.offset(0.dp, m.INPUT_TOP.dp).fillMaxWidth().height(m.INPUT_HEIGHT.dp),
-            horizontalArrangement = Arrangement.spacedBy(m.INPUT_SPACING.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SearchInput(frame, isDark, Modifier.weight(1f))
-            EngineSelector(frame, isDark)
+        BottomCapsule(modifier = Modifier.offset(0.dp, m.CAPSULE_TOP.dp).height(m.CAPSULE_HEIGHT.dp)) {
+            EngineSelector(frame)
+            SearchInput(frame, Modifier.weight(1f))
         }
-        MockKeyboard(sceneWidth, isDark, Modifier.offset(0.dp, m.KEYBOARD_TOP.dp))
-        frame.touch?.let { TouchIndicator(it, isDark) }
+        MockKeyboard(sceneWidth, Modifier.offset(0.dp, m.KEYBOARD_TOP.dp))
+        frame.touch?.let { TouchIndicator(it) }
     }
 }
 
-private fun surfaceColor(isDark: Boolean): Color = if (isDark) DarkSurface else Color.White
-
 @Composable
-private fun SearchInput(frame: SearchSceneFrame, isDark: Boolean, modifier: Modifier) {
+private fun SearchInput(frame: SearchSceneFrame, modifier: Modifier) {
     val engine = SearchSceneEngines[frame.enginePos.roundToInt()]
-    val textColor = if (isDark) DarkOnSurface else ProstoDarkText
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val style = LocalProstoTypography.current.bodyMd
     val highlight = LocalTextSelectionColors.current.backgroundColor
     Row(
         modifier =
             modifier
                 .fillMaxHeight()
-                .shadow(4.dp, CircleShape, clip = false)
-                .background(surfaceColor(isDark), CircleShape)
-                .border(ProstoBorders.cardBorder(isDark), CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape)
                 .padding(start = 14.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = ProstoMutedSlate, modifier = Modifier.size(20.dp))
+        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = muted, modifier = Modifier.size(20.dp))
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (frame.typed == 0) {
                 Text(
                     text = stringResource(R.string.search_with_engine, engine.name),
                     style = style,
-                    color = ProstoMutedSlate,
+                    color = muted,
                     maxLines = 1,
                     softWrap = false,
                 )
@@ -223,7 +209,7 @@ private fun SearchInput(frame: SearchSceneFrame, isDark: Boolean, modifier: Modi
                                 .width(2.dp)
                                 .height(20.dp)
                                 .graphicsLayer { alpha = if (frame.cursorOn) 1f else 0f }
-                                .background(ProstoBrandPrimary),
+                                .background(MaterialTheme.colorScheme.primary),
                     )
                     Text(
                         text =
@@ -241,7 +227,7 @@ private fun SearchInput(frame: SearchSceneFrame, isDark: Boolean, modifier: Modi
         Icon(
             imageVector = if (frame.typed == 0) Icons.Default.Mic else Icons.Default.Clear,
             contentDescription = null,
-            tint = ProstoMutedSlate,
+            tint = muted,
             modifier = Modifier.size(if (frame.typed == 0) 20.dp else 18.dp),
         )
     }
@@ -249,18 +235,15 @@ private fun SearchInput(frame: SearchSceneFrame, isDark: Boolean, modifier: Modi
 
 /** The engine selector: one badge at rest, widening into a carousel of badges while it is flung. */
 @Composable
-private fun EngineSelector(frame: SearchSceneFrame, isDark: Boolean) {
+private fun EngineSelector(frame: SearchSceneFrame) {
     val m = SearchSceneMetrics
     val open = frame.carouselOpen
-    val accent = if (isDark) DarkPrimary else ProstoBrandPrimary
+    val accent = MaterialTheme.colorScheme.primary
     Box(
         modifier =
             Modifier
                 .width(lerp(m.CAROUSEL_REST, m.CAROUSEL_OPEN, open).dp)
                 .fillMaxHeight()
-                .shadow(4.dp, CircleShape, clip = false)
-                .background(surfaceColor(isDark), CircleShape)
-                .border(ProstoBorders.cardBorder(isDark), CircleShape)
                 .clip(CircleShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -303,7 +286,7 @@ private fun EngineSelector(frame: SearchSceneFrame, isDark: Boolean) {
         Icon(
             imageVector = Icons.Default.KeyboardArrowDown,
             contentDescription = null,
-            tint = ProstoMutedSlate,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(18.dp).graphicsLayer { alpha = 1f - open },
         )
     }
@@ -311,41 +294,38 @@ private fun EngineSelector(frame: SearchSceneFrame, isDark: Boolean) {
 
 /** The open YouTube tab offered above the input, as OpenTabSwitchCarousel draws it. */
 @Composable
-private fun OpenTabCapsule(isDark: Boolean) {
-    val textColor = if (isDark) DarkOnSurface else ProstoDarkText
+private fun OpenTabCapsule() {
+    val colors = MaterialTheme.colorScheme
     val typography = LocalProstoTypography.current
     Row(
         modifier =
             Modifier
                 .width(SearchSceneMetrics.SUGGESTION_WIDTH.dp)
-                .height(SearchSceneMetrics.SUGGESTION_HEIGHT.dp)
-                .shadow(3.dp, CircleShape, clip = false)
-                .background(surfaceColor(isDark), CircleShape)
-                .border(ProstoBorders.cardBorder(isDark), CircleShape)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .heightIn(min = SearchSceneMetrics.SUGGESTION_HEIGHT.dp)
+                .background(colors.surfaceContainerHigh, CircleShape)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MockFavicon(SearchSceneOpenTab, isDark)
+        MockFavicon(SearchSceneOpenTab)
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = SearchSceneOpenTab.title, style = typography.labelMd, color = textColor, maxLines = 1)
-            Text(text = SearchSceneOpenTab.domain, style = typography.bodySm.copy(fontSize = 12.sp), color = ProstoMutedSlate, maxLines = 1)
+            Text(text = SearchSceneOpenTab.title, style = typography.labelMd, color = colors.onSurface, maxLines = 1)
+            Text(text = SearchSceneOpenTab.domain, style = typography.bodySm.copy(fontSize = 12.sp), color = colors.onSurfaceVariant, maxLines = 1)
         }
         Row(
             modifier =
                 Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(ProstoBrandPrimary.copy(alpha = if (isDark) 0.25f else 0.12f))
-                    .border(1.dp, ProstoBrandPrimary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .background(colors.primaryContainer)
                     .padding(horizontal = 7.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Icon(imageVector = Icons.Default.FilterNone, contentDescription = null, tint = ProstoBrandPrimary, modifier = Modifier.size(11.dp))
+            Icon(imageVector = Icons.Default.FilterNone, contentDescription = null, tint = colors.onPrimaryContainer, modifier = Modifier.size(11.dp))
             Text(
                 text = stringResource(R.string.switch_to_tab),
                 style = typography.labelSm,
-                color = ProstoBrandPrimary,
+                color = colors.onPrimaryContainer,
                 fontWeight = FontWeight.SemiBold,
             )
         }
@@ -354,18 +334,17 @@ private fun OpenTabCapsule(isDark: Boolean) {
 
 /** A plain QWERTY keyboard under the input, so the input reads as sitting right above it. */
 @Composable
-private fun MockKeyboard(sceneWidth: Float, isDark: Boolean, modifier: Modifier) {
+private fun MockKeyboard(sceneWidth: Float, modifier: Modifier) {
     val m = SearchSceneMetrics
     val keyWidth = m.keyWidth(sceneWidth)
-    val panel = if (isDark) Color(0xFF1B2321) else Color(0xFFE3EAE8)
-    val key = if (isDark) DarkSurfaceVariant.copy(alpha = 0.55f) else Color.White
-    val label = if (isDark) DarkOnSurface else ProstoDarkText
+    val colors = MaterialTheme.colorScheme
+    val key = colors.surfaceBright
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(panel)
+                .background(colors.surfaceContainerHigh)
                 .padding(m.KEYBOARD_PAD.dp),
         verticalArrangement = Arrangement.spacedBy(m.KEY_GAP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -374,22 +353,22 @@ private fun MockKeyboard(sceneWidth: Float, isDark: Boolean, modifier: Modifier)
             Row(horizontalArrangement = Arrangement.spacedBy(m.KEY_GAP.dp)) {
                 row.forEach { char ->
                     Box(
-                        modifier = Modifier.size(keyWidth.dp, m.KEY_HEIGHT.dp).clip(RoundedCornerShape(5.dp)).background(key),
+                        modifier = Modifier.size(keyWidth.dp, m.KEY_HEIGHT.dp).clip(RoundedCornerShape(6.dp)).background(key),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(text = char.toString(), style = LocalProstoTypography.current.labelMd.copy(fontSize = 13.sp), color = label)
+                        Text(text = char.toString(), style = LocalProstoTypography.current.labelMd.copy(fontSize = 13.sp), color = colors.onSurface)
                     }
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(m.KEY_GAP.dp)) {
-            Spacer(modifier = Modifier.size((keyWidth * 1.5f).dp, m.KEY_HEIGHT.dp).clip(RoundedCornerShape(5.dp)).background(key))
-            Spacer(modifier = Modifier.size((keyWidth * 5f).dp, m.KEY_HEIGHT.dp).clip(RoundedCornerShape(5.dp)).background(key))
+            Spacer(modifier = Modifier.size((keyWidth * 1.5f).dp, m.KEY_HEIGHT.dp).clip(RoundedCornerShape(6.dp)).background(key))
+            Spacer(modifier = Modifier.size((keyWidth * 5f).dp, m.KEY_HEIGHT.dp).clip(RoundedCornerShape(6.dp)).background(key))
             Box(
-                modifier = Modifier.size((keyWidth * 1.5f).dp, m.KEY_HEIGHT.dp).clip(RoundedCornerShape(5.dp)).background(ProstoBrandPrimary),
+                modifier = Modifier.size((keyWidth * 1.5f).dp, m.KEY_HEIGHT.dp).clip(CircleShape).background(colors.primary),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(15.dp))
             }
         }
     }

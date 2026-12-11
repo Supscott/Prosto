@@ -2,8 +2,7 @@ package com.jestk.browser.ui.overlays
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
-import com.jestk.browser.ui.theme.isWallpaperColorSupported
-import com.jestk.browser.ui.components.ColorSwatchGrid
+import com.jestk.browser.ui.components.WorkspaceColorPicker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -133,10 +132,8 @@ fun WorkspaceEditBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            ColorSwatchGrid(
-                colors = if (isWallpaperColorSupported) listOf(Workspace.WALLPAPER_COLOR) + TabFolder.PALETTE else TabFolder.PALETTE,
-                // A wallpaper workspace looks blue below Android 12 and keeps its value until another colour is picked.
-                selected = if (!isWallpaperColorSupported && selectedColor == Workspace.WALLPAPER_COLOR) Workspace.FALLBACK_COLOR else selectedColor,
+            WorkspaceColorPicker(
+                selected = selectedColor,
                 onSelect = { selectedColor = it },
                 tagPrefix = "workspace_color_picker",
             )

@@ -245,7 +245,7 @@ fun JestkApp(
                     AppNotificationPills(uiState, handleUiEvent, isDockShown)
                 }
 
-                AppDialogs(uiState, handleUiEvent, isDark, webViewPool)
+                AppDialogs(uiState, handleUiEvent, webViewPool)
 
                 DockPromptHost(uiState, handleUiEvent)
 

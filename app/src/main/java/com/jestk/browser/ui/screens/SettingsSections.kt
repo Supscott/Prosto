@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.ui.components.WorkspaceColorPicker
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -53,6 +54,15 @@ internal fun SettingsAppearanceSection(
         selected = uiState.settings.dockLayout,
         onSelect = { onEvent(SetDockLayout(it)) },
     )
+
+    uiState.activeWorkspace?.let { workspace ->
+        SettingsSectionHeader(title = stringResource(R.string.workspace_color_title))
+        WorkspaceColorPicker(
+            selected = workspace.color,
+            onSelect = { onEvent(BrowserUiEvent.UpdateWorkspace(workspace.copy(color = it))) },
+            tagPrefix = "settings_workspace_color",
+        )
+    }
 
     Spacer(modifier = Modifier.height(8.dp))
 

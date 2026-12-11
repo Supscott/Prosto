@@ -24,7 +24,7 @@ placeholders: app strings do not change.
 ## Rules
 - Colours come from `MaterialTheme.colorScheme` only: no `Color(0x…)`, `Color.White`, `if (isDark) A else B`
   or `Prosto*`/`Dark*` tokens in the files you restyle. Exceptions: content colours (site icons, letter
-  tiles, folder colours, file-type tiles), scrims, video player, festive theme, tutorial scenes.
+  tiles, folder colours, file-type tiles), scrims, video player, festive theme.
 - Flat: no translucent surfaces, rim borders (`ProstoBorders`), shadows, gradients or
   `prostoFloatingSurface`/`prostoSolidSurface`. A floating menu or pill over a web page may keep a shadow
   only if it would be invisible without one.

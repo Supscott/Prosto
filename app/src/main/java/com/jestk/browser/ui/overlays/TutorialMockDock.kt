@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,100 +23,53 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.Icon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.navigation.tabStripEdgeFade
-import com.jestk.browser.ui.theme.DarkDockSurface
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoMutedSlate
-import com.jestk.browser.ui.theme.ProstoShapes
-import com.jestk.browser.ui.theme.prostoFloatingSurface
 import com.jestk.browser.ui.overlays.MockDockMetrics as M
 
 /**
- * A non-interactive copy of the browser screen bottom: a page card and the floating dock with the
- * search and menu buttons, plus a finger showing the gesture. It draws only, so taps fall through
- * to the stories screen. [frame] is computed from the story progress by the scene.
+ * A non-interactive copy of the browser screen bottom: a page card and the dock capsule with its
+ * tab strip, "+", search and menu, plus a finger showing the gesture. It draws only, so taps fall
+ * through to the stories screen. [frame] is computed from the story progress by the scene.
+ * Colours come from [MaterialTheme], so a scene themes a mock by wrapping it.
  */
 @Composable
-internal fun MockDockScene(
-    frame: DockSceneFrame,
-    isDark: Boolean,
-    modifier: Modifier = Modifier,
-    workspaceColor: Color = MockPersonalColor,
-) {
+internal fun MockDockScene(frame: DockSceneFrame, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth().height(MockScreenHeight.dp)) {
-        MockScreen(frame = frame, isDark = isDark, workspaceColor = workspaceColor)
-        frame.dragged?.let { MockDraggedTab(it, isDark) }
-        frame.touch?.let { TouchIndicator(it, isDark) }
+        MockScreen(frame = frame)
+        frame.dragged?.let { MockDraggedTab(it) }
+        frame.touch?.let { TouchIndicator(it) }
     }
 }
 
-/** Default Personal workspace colour: the real dock is always tinted by the active workspace. */
-internal val MockPersonalColor = Color(Workspace.FALLBACK_COLOR)
+/** Height of the page card plus the dock. */
+internal val MockScreenHeight: Float get() = M.dockCenterY + M.DOCK_HEIGHT / 2
 
-/** Height of the page card plus the dock row. */
-internal val MockScreenHeight: Float get() = M.dockCenterY + M.DOCK_ROW_HEIGHT / 2
-
-/** The page card and the dock row of one workspace, without the finger. */
+/** The page card and the dock of one workspace, without the finger. */
 @Composable
-internal fun MockScreen(
-    frame: DockSceneFrame,
-    isDark: Boolean,
-    workspaceColor: Color,
-    modifier: Modifier = Modifier,
-    style: MockDockStyle = mockDockStyle(isDark, workspaceColor),
-) {
+internal fun MockScreen(frame: DockSceneFrame, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
-        MockPageCard(color = frame.entries.pageColor(), isDark = isDark)
+        MockPageCard(color = frame.entries.pageColor())
         Spacer(modifier = Modifier.height(M.PAGE_TO_DOCK.dp))
-        MockDockRow(frame = frame, isDark = isDark, style = style)
+        MockDockRow(frame = frame)
     }
-}
-
-/** Dock colours tinted by the workspace, with the same alphas as BottomBar. */
-internal data class MockDockStyle(
-    val dockBg: Color,
-    val dockBorder: BorderStroke,
-    val pillBg: Color,
-    /** Top-to-bottom gradient of the active pill outline. */
-    val pillBorderColors: List<Color>,
-)
-
-internal fun mockDockStyle(isDark: Boolean, workspaceColor: Color): MockDockStyle {
-    val baseDock = if (isDark) DarkDockSurface.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.80f)
-    val basePill = if (isDark) DarkDockSurface else Color.White
-    val pillBorderColors =
-        if (isDark) {
-            listOf(workspaceColor.copy(alpha = 0.45f), workspaceColor.copy(alpha = 0.15f))
-        } else {
-            listOf(workspaceColor.copy(alpha = 0.35f), workspaceColor.copy(alpha = 0.10f))
-        }
-    return MockDockStyle(
-        dockBg = workspaceColor.copy(alpha = if (isDark) 0.14f else 0.10f).compositeOver(baseDock),
-        dockBorder = ProstoBorders.floatingBorder(isDark = isDark, workspaceColor = workspaceColor),
-        pillBg = workspaceColor.copy(alpha = if (isDark) 0.08f else 0.04f).compositeOver(basePill),
-        pillBorderColors = pillBorderColors,
-    )
 }
 
 /** Measures the scene width once, so a scene can lay out its frame in dp. */
@@ -131,25 +83,20 @@ internal fun MockSceneBox(
     }
 }
 
-/** The page of the active tab: a card tinted with the site colour, blending while tabs switch. */
+/** The page of the active tab: a card headed by the site colour, blending while tabs switch. */
 @Composable
-private fun MockPageCard(color: Color, isDark: Boolean) {
-    val shape = RoundedCornerShape(20.dp)
-    val line = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.07f)
+private fun MockPageCard(color: Color) {
+    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .height(M.PAGE_HEIGHT.dp)
-                .prostoFloatingSurface(
-                    shape = shape,
-                    isDark = isDark,
-                    backgroundColor = if (isDark) DarkSurface else Color.White,
-                    elevation = 4.dp,
-                ),
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest),
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(44.dp).background(color.copy(alpha = 0.88f)),
+            modifier = Modifier.fillMaxWidth().height(44.dp).background(color),
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(
@@ -180,29 +127,27 @@ private fun MockPageCard(color: Color, isDark: Boolean) {
 }
 
 @Composable
-private fun MockDockRow(frame: DockSceneFrame, isDark: Boolean, style: MockDockStyle) {
-    val dockBg = style.dockBg
-    val tint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate
+private fun MockDockRow(frame: DockSceneFrame) {
+    val tint = MaterialTheme.colorScheme.onPrimaryContainer
     val density = LocalDensity.current
     Row(
-        modifier = Modifier.fillMaxWidth().height(M.DOCK_ROW_HEIGHT.dp),
-        horizontalArrangement = Arrangement.spacedBy(M.ROW_SPACING.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(M.DOCK_HEIGHT.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(end = M.CAPSULE_END.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .height(M.DOCK_HEIGHT.dp)
-                    .prostoFloatingSurface(shape = ProstoShapes.Dock, isDark = isDark, backgroundColor = dockBg, border = style.dockBorder),
-        ) {
-            val fadePx = with(density) { 32.dp.toPx() }
+        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            val fadePx = with(density) { 28.dp.toPx() }
             val pinnedPx = with(density) { M.PAD_END.dp.toPx() }
             Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .clip(ProstoShapes.Dock)
+                        .clipToBounds()
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .tabStripEdgeFade(
                             isFadeActive = frame.maxScroll > 0f,
@@ -221,37 +166,27 @@ private fun MockDockRow(frame: DockSceneFrame, isDark: Boolean, style: MockDockS
                             .offset { IntOffset(((M.PAD_START - frame.scroll).dp).roundToPx(), 0) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    frame.entries.forEach { entry -> MockStripSlot(entry, isDark, style) }
+                    frame.entries.forEach { entry -> MockStripSlot(entry) }
                 }
             }
             Box(
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = M.ADD_BUTTON_END.dp).size(M.TAB.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
             }
         }
-        MockSideButton(Icons.Default.Search, style, tint, isDark)
-        MockSideButton(Icons.Default.Menu, style, tint, isDark)
-    }
-}
-
-@Composable
-private fun MockSideButton(icon: ImageVector, style: MockDockStyle, tint: Color, isDark: Boolean) {
-    Box(
-        modifier =
-            Modifier
-                .size(width = M.SIDE_BUTTON.dp, height = M.DOCK_HEIGHT.dp)
-                .prostoFloatingSurface(shape = ProstoShapes.Card, isDark = isDark, backgroundColor = style.dockBg, border = style.dockBorder),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        listOf(Icons.Default.Search, Icons.Default.Menu).forEach { icon ->
+            Box(modifier = Modifier.size(M.SIDE_BUTTON.dp), contentAlignment = Alignment.Center) {
+                Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            }
+        }
     }
 }
 
 /** One strip slot: the room the entry takes (shrinking with [StripEntry.appear]) plus the folder underline. */
 @Composable
-private fun MockStripSlot(entry: StripEntry, isDark: Boolean, style: MockDockStyle) {
+private fun MockStripSlot(entry: StripEntry) {
     val slot = entry.slot
     val underline: Color? = when (entry) {
         is StripEntry.TabEntry -> entry.folderColor?.copy(alpha = entry.appear)
@@ -264,7 +199,7 @@ private fun MockStripSlot(entry: StripEntry, isDark: Boolean, style: MockDockSty
                 .fillMaxHeight()
                 .drawBehind {
                     if (underline == null || underline.alpha <= 0f) return@drawBehind
-                    val y = size.height - 3.dp.toPx()
+                    val y = size.height - 5.dp.toPx()
                     val (startX, endX) = when (entry) {
                         is StripEntry.FolderEntry -> 4.dp.toPx() to size.width
                         is StripEntry.TabEntry ->
@@ -291,7 +226,7 @@ private fun MockStripSlot(entry: StripEntry, isDark: Boolean, style: MockDockSty
                     },
         ) {
             when (entry) {
-                is StripEntry.TabEntry -> MockTab(entry, isDark, style.pillBg, style.pillBorderColors)
+                is StripEntry.TabEntry -> MockTab(entry)
                 is StripEntry.FolderEntry -> MockFolderChip(entry)
             }
         }
@@ -300,8 +235,8 @@ private fun MockStripSlot(entry: StripEntry, isDark: Boolean, style: MockDockSty
 
 /** A finger: a soft disc that squeezes while pressed and sends out a ring on a tap. */
 @Composable
-internal fun TouchIndicator(touch: TouchFrame, isDark: Boolean) {
-    val base = if (isDark) Color.White else Color(0xFF0F172A)
+internal fun TouchIndicator(touch: TouchFrame) {
+    val base = MaterialTheme.colorScheme.onSurface
     val sizeDp = 64f
     Canvas(
         modifier =
@@ -318,7 +253,7 @@ internal fun TouchIndicator(touch: TouchFrame, isDark: Boolean) {
                 style = Stroke(width = 2.dp.toPx()),
             )
         }
-        drawCircle(color = base.copy(alpha = if (isDark) 0.30f else 0.18f), radius = radius)
+        drawCircle(color = base.copy(alpha = 0.22f), radius = radius)
         drawCircle(color = base.copy(alpha = 0.40f), radius = radius, style = Stroke(width = 1.5.dp.toPx()))
     }
 }

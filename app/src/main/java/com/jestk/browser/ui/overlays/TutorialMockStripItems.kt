@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,30 +27,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.ui.navigation.ActiveTabPillDefaults
+import com.jestk.browser.ui.navigation.FadingSingleLineText
 import com.jestk.browser.ui.navigation.getContrastingFolderContentColor
-import com.jestk.browser.ui.theme.DarkOnSurfaceVariant
-import com.jestk.browser.ui.theme.DarkSurface
-import com.jestk.browser.ui.theme.DarkTextHighContrast
-import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.theme.ProstoAccent
-import com.jestk.browser.ui.theme.ProstoBorders
-import com.jestk.browser.ui.theme.ProstoBrandPrimary
-import com.jestk.browser.ui.theme.ProstoDarkText
-import com.jestk.browser.ui.theme.ProstoMutedSlate
 import com.jestk.browser.ui.overlays.MockDockMetrics as M
-
-private val PillShape = RoundedCornerShape(21.dp)
+import com.jestk.browser.ui.theme.LocalProstoTypography
 
 @Composable
 private fun pillTitleStyle(hasDomain: Boolean): TextStyle =
@@ -83,7 +72,7 @@ internal fun rememberPillWidths(sites: List<MockSite>, capsuleWidth: Float): Lis
     }
 }
 
-/** Folder chip width: padding 12 + title + 4 + arrow 16 + padding 8, or the 38dp circle without a title. */
+/** Folder chip width: padding 12 + title + 4 + arrow 16 + padding 8, or the 40dp circle without a title. */
 @Composable
 internal fun rememberFolderChipWidth(title: String): Float {
     if (title.isBlank()) return M.TAB
@@ -97,21 +86,20 @@ internal fun rememberFolderChipWidth(title: String): Float {
 }
 
 /**
- * A tab morphing between the inactive circle and the active pill. The favicon sits 10dp from the
- * start in both shapes, so only the pill surface, title and close button grow in.
+ * A tab morphing between the inactive circle and the active pill: the pill surface, title and close
+ * button grow in around the favicon.
  */
 @Composable
-internal fun MockTab(entry: StripEntry.TabEntry, isDark: Boolean, pillBg: Color, pillBorderColors: List<Color>) {
+internal fun MockTab(entry: StripEntry.TabEntry) {
     val e = entry.expansion
     val site = entry.site
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier =
             Modifier
                 .requiredSize(width = entry.width.dp, height = lerp(M.TAB, M.PILL_HEIGHT, e).dp)
-                .shadow(elevation = (2f * e).dp, shape = PillShape, clip = false)
-                .background(pillBg.copy(alpha = pillBg.alpha * e), PillShape)
-                .border(1.dp, Brush.verticalGradient(pillBorderColors.map { it.copy(alpha = it.alpha * e) }), PillShape)
-                .clip(PillShape),
+                .clip(CircleShape)
+                .background(colors.surfaceContainerLowest.copy(alpha = e)),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
@@ -120,29 +108,16 @@ internal fun MockTab(entry: StripEntry.TabEntry, isDark: Boolean, pillBg: Color,
                     .wrapContentWidth(Alignment.Start, unbounded = true)
                     .width(maxOf(entry.pillWidth, M.TAB).dp)
                     .fillMaxHeight()
-                    .padding(start = 10.dp, end = 6.dp),
+                    .padding(start = lerp(11f, 14f, e).dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MockFavicon(site, isDark)
+            MockFavicon(site)
             if (e > 0f) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f).graphicsLayer { alpha = e }) {
-                    Text(
-                        text = site.title,
-                        style = pillTitleStyle(hasDomain = site.domain.isNotEmpty()),
-                        color = if (isDark) DarkTextHighContrast else ProstoDarkText,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Clip,
-                    )
+                    FadingSingleLineText(site.title, pillTitleStyle(hasDomain = site.domain.isNotEmpty()), colors.onSurface)
                     if (site.domain.isNotEmpty()) {
-                        Text(
-                            text = site.domain,
-                            style = pillDomainStyle(),
-                            color = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
+                        FadingSingleLineText(site.domain, pillDomainStyle(), colors.onSurfaceVariant)
                     }
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -150,8 +125,8 @@ internal fun MockTab(entry: StripEntry.TabEntry, isDark: Boolean, pillBg: Color,
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = null,
-                        tint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate,
-                        modifier = Modifier.size(14.dp),
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
@@ -160,11 +135,11 @@ internal fun MockTab(entry: StripEntry.TabEntry, isDark: Boolean, pillBg: Color,
 }
 
 /**
- * The tab lifted off the strip: a 38dp floating circle that shrinks and turns into a cross as it is
+ * The tab lifted off the strip: a floating circle that shrinks and turns into a cross as it is
  * pulled up past the remove threshold, matching TabCircleButton inside TabStripDragOverlays.
  */
 @Composable
-internal fun MockDraggedTab(dragged: DraggedTab, isDark: Boolean) {
+internal fun MockDraggedTab(dragged: DraggedTab) {
     val cross = ((dragged.remove - 0.15f) / 0.70f).coerceIn(0f, 1f)
     Box(
         modifier =
@@ -176,16 +151,16 @@ internal fun MockDraggedTab(dragged: DraggedTab, isDark: Boolean) {
                     alpha = dragged.alpha
                 }
                 .size(M.TAB.dp)
+                // It floats over the page, so it keeps a shadow.
                 .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
-                .background(if (isDark) DarkSurface else Color.White, CircleShape)
-                .border(ProstoBorders.floatingBorder(isDark), CircleShape),
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Box(modifier = Modifier.graphicsLayer { alpha = 1f - cross }) { MockFavicon(dragged.site, isDark) }
+        Box(modifier = Modifier.graphicsLayer { alpha = 1f - cross }) { MockFavicon(dragged.site) }
         Icon(
             imageVector = Icons.Default.Close,
             contentDescription = null,
-            tint = if (isDark) DarkOnSurfaceVariant else ProstoMutedSlate,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(16.dp).graphicsLayer { alpha = cross },
         )
     }
@@ -193,13 +168,13 @@ internal fun MockDraggedTab(dragged: DraggedTab, isDark: Boolean) {
 
 /** Stand-in favicon: the site's initial on its brand colour, or the home glyph for a new tab. */
 @Composable
-internal fun MockFavicon(site: MockSite, isDark: Boolean) {
+internal fun MockFavicon(site: MockSite) {
     if (site.isHome) {
         Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = Icons.Default.Home,
                 contentDescription = null,
-                tint = if (isDark) ProstoAccent else ProstoBrandPrimary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(17.dp),
             )
         }

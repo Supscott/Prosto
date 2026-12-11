@@ -30,7 +30,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.Workspace
+import com.jestk.browser.ui.theme.isWallpaperColorSupported
 import com.jestk.browser.ui.theme.rememberWorkspaceColorScheme
 
 private const val SWATCH_COLUMNS = 5
@@ -59,6 +61,24 @@ fun ColorSwatchGrid(
             }
         }
     }
+}
+
+/** The colours a workspace can take: the wallpaper (Android 12+) and the palette. */
+@Composable
+fun WorkspaceColorPicker(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    tagPrefix: String,
+    modifier: Modifier = Modifier,
+) {
+    ColorSwatchGrid(
+        colors = if (isWallpaperColorSupported) listOf(Workspace.WALLPAPER_COLOR) + TabFolder.PALETTE else TabFolder.PALETTE,
+        // A wallpaper workspace looks blue below Android 12 and keeps its value until another colour is picked.
+        selected = if (!isWallpaperColorSupported && selected == Workspace.WALLPAPER_COLOR) Workspace.FALLBACK_COLOR else selected,
+        onSelect = onSelect,
+        tagPrefix = tagPrefix,
+        modifier = modifier,
+    )
 }
 
 @Composable

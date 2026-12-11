@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.screens
 
+import androidx.compose.ui.test.onNodeWithTag
+import com.jestk.browser.domain.model.Workspace
+import com.jestk.browser.domain.model.TabFolder
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
@@ -116,6 +119,17 @@ class SettingsScreenPreviewTest {
         composeRule.onNodeWithText("Vibration").assertExists()
         composeRule.onNodeWithText("Gray unloaded tabs").assertExists()
         composeRule.onNodeWithText("Show inactive tabs not loaded in RAM in gray").assertExists()
+    }
+
+    @Test
+    fun generalCategory_colorSwatchRecolorsActiveWorkspace() {
+        var capturedEvent: BrowserUiEvent? = null
+        show(SettingsCategory.GENERAL) { capturedEvent = it }
+        val color = TabFolder.PALETTE.last()
+
+        composeRule.onNodeWithTag("settings_workspace_color_$color").performScrollTo().performClick()
+
+        assertThat(capturedEvent).isEqualTo(BrowserUiEvent.UpdateWorkspace(Workspace.DEFAULT_PERSONAL.copy(color = color)))
     }
 
     @Test

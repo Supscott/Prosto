@@ -1,7 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import androidx.compose.material3.ColorScheme
-import com.jestk.browser.ui.theme.rememberIncognitoColorScheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,9 +19,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.navigation.incognitoPillMarks
-import com.jestk.browser.ui.theme.IncognitoAccent
-import com.jestk.browser.ui.theme.ProstoBorders
 import com.jestk.browser.ui.overlays.MockDockMetrics as M
+import com.jestk.browser.ui.theme.IncognitoAccent
+import com.jestk.browser.ui.theme.rememberIncognitoColorScheme
 
 internal const val INCOGNITO_SCENE_DURATION_MS = 8000
 
@@ -33,11 +32,10 @@ internal object IncognitoSceneMetrics {
     const val CARD_ROW = 48f
     const val CARD_PAD = 4f
 
-    /** The card's bottom edge: the dock's top (page 140 + gap 16 + 2) minus the 16dp gap of NewTabMenuPosition. */
-    const val CARD_BOTTOM = 142f
+    /** The card's bottom edge: the dock's top (page 140 + gap 16) minus the 10dp gap above the dock. */
+    const val CARD_BOTTOM = 146f
     const val WINDOW_MARGIN = 12f
     const val ACTIVE_INDEX = 2
-    const val PILL_HEIGHT = M.PILL_HEIGHT
 
     fun plusX(capsuleWidth: Float): Float = capsuleWidth - M.ADD_BUTTON_END - M.TAB / 2
 
@@ -74,7 +72,7 @@ internal fun incognitoSceneFrame(
     incognitoSite: MockSite,
     incognitoPillWidth: Float,
 ): IncognitoSceneFrame {
-    val sceneWidth = capsuleWidth + 2 * (M.SIDE_BUTTON + M.ROW_SPACING)
+    val sceneWidth = M.sceneWidth(capsuleWidth)
     val incognito = eased(p, 0.64f, 0.74f) * (1f - eased(p, 0.88f, 0.94f))
     val menu = eased(p, 0.30f, 0.38f) * (1f - eased(p, 0.58f, 0.64f))
     val entries =
@@ -93,23 +91,14 @@ internal fun incognitoSceneFrame(
     return IncognitoSceneFrame(entries, maxScroll * incognito, maxScroll, menu, incognito, touches.current())
 }
 
-/** Dock colours of an incognito tab: the violet dock and active pill of BottomBar, the same in both themes. */
-internal fun incognitoDockStyle(incognitoScheme: ColorScheme): MockDockStyle =
-    MockDockStyle(
-        dockBg = incognitoScheme.primaryContainer,
-        dockBorder = ProstoBorders.floatingBorder(isDark = true),
-        pillBg = incognitoScheme.surfaceContainerLowest,
-        pillBorderColors = listOf(IncognitoAccent.copy(alpha = 0.55f), IncognitoAccent.copy(alpha = 0.20f)),
-    )
-
 private val IncognitoSceneSite = MockSite("", "", "", Color.Transparent)
 
 @Composable
-internal fun TutorialIncognitoScene(progress: Float, isDark: Boolean, modifier: Modifier = Modifier) {
+internal fun TutorialIncognitoScene(progress: Float, modifier: Modifier = Modifier) {
     val incognitoScheme = rememberIncognitoColorScheme()
     val site = IncognitoSceneSite.copy(title = stringResource(R.string.tab_home_title), color = incognitoScheme.primaryContainer)
     MockSceneBox(modifier) { capsuleWidth ->
-        val sceneWidth = capsuleWidth + 2 * (M.SIDE_BUTTON + M.ROW_SPACING)
+        val sceneWidth = M.sceneWidth(capsuleWidth)
         val widths = rememberPillWidths(DockSceneSites.take(4) + site, capsuleWidth)
         val frame = incognitoSceneFrame(progress, capsuleWidth, widths.take(4), site, widths.last())
         val normal = DockSceneFrame(frame.entries.dropLast(1), scroll = 0f, maxScroll = frame.maxScroll, touch = null)
@@ -119,15 +108,18 @@ internal fun TutorialIncognitoScene(progress: Float, isDark: Boolean, modifier: 
             val normalAlpha = maxOf(1f - phase(progress, 0.60f, 0.66f), phase(progress, 0.96f, 1f))
             val violetAlpha = phase(progress, 0.66f, 0.74f) * (1f - phase(progress, 0.90f, 0.96f))
             Box(modifier = Modifier.graphicsLayer { alpha = normalAlpha }) {
-                MockScreen(frame = normal, isDark = isDark, workspaceColor = MockPersonalColor)
+                MockScreen(frame = normal)
             }
             Box(modifier = Modifier.graphicsLayer { alpha = violetAlpha }) {
-                MockScreen(frame = violet, isDark = true, workspaceColor = IncognitoAccent, style = incognitoDockStyle(incognitoScheme))
-                IncognitoPageGlyph()
-                IncognitoPillMarks(frame, widths.last())
+                // The real incognito dock takes this dark violet scheme from DockTheme.
+                MaterialTheme(colorScheme = incognitoScheme) {
+                    MockScreen(frame = violet)
+                    IncognitoPageGlyph()
+                    IncognitoPillMarks(frame)
+                }
             }
             NewTabMenuCard(frame.menu, sceneWidth, capsuleWidth)
-            frame.touch?.let { TouchIndicator(it, isDark) }
+            frame.touch?.let { TouchIndicator(it) }
         }
     }
 }
@@ -146,7 +138,7 @@ private fun IncognitoPageGlyph() {
 
 /** The violet ring and mask badge over the incognito pill, plus the mask in place of its favicon. */
 @Composable
-private fun IncognitoPillMarks(frame: IncognitoSceneFrame, pillWidth: Float) {
+private fun IncognitoPillMarks(frame: IncognitoSceneFrame) {
     val index = frame.entries.lastIndex
     val entry = frame.entries[index] as StripEntry.TabEntry
     val left = frame.entries.startOf(index) - frame.scroll
@@ -157,12 +149,12 @@ private fun IncognitoPillMarks(frame: IncognitoSceneFrame, pillWidth: Float) {
                 .offset(left.dp, top.dp)
                 .size(entry.width.dp, M.PILL_HEIGHT.dp)
                 .graphicsLayer { alpha = entry.expansion }
-                .incognitoPillMarks(enabled = true, cornerRadius = 21.dp),
+                .incognitoPillMarks(enabled = true, cornerRadius = (M.PILL_HEIGHT / 2).dp),
     )
     Box(
         modifier =
             Modifier
-                .offset((left + 10f).dp, (M.dockCenterY - 9f).dp)
+                .offset((left + 14f).dp, (M.dockCenterY - 9f).dp)
                 .size(18.dp)
                 .graphicsLayer { alpha = entry.expansion },
         contentAlignment = Alignment.Center,

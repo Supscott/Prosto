@@ -9,29 +9,30 @@ import androidx.compose.ui.graphics.Color
  * All lengths are in dp and mirror the real dock (TabStripRow, ActiveTabPill, FolderDockIndicator).
  */
 internal object MockDockMetrics {
-    const val TAB = 38f
-    const val SPACING = 3f
-    const val PAD_START = 5f
+    const val TAB = 40f
+    const val SPACING = 4f
+    const val PAD_START = 8f
     const val PAD_END = 46f
-    const val DOCK_HEIGHT = 50f
-    const val DOCK_ROW_HEIGHT = 54f
-    const val SIDE_BUTTON = 44f
-    const val ROW_SPACING = 4f
-    const val PILL_HEIGHT = 42f
-    const val PILL_OVERHEAD = 68f
+    const val DOCK_HEIGHT = 64f
+    const val SIDE_BUTTON = 40f
+    const val CAPSULE_END = 8f
+    const val PILL_HEIGHT = 48f
+    const val PILL_OVERHEAD = 74f
     const val PILL_MIN = 80f
     const val PILL_MAX_FRACTION = 0.45f
-    const val ADD_BUTTON_END = 4f
+    const val ADD_BUTTON_END = 0f
     const val PAGE_HEIGHT = 140f
     const val PAGE_TO_DOCK = 16f
 
-    /** Width of the dock capsule inside a scene of [sceneWidth] (minus the search and menu buttons). */
-    fun capsuleWidth(sceneWidth: Float): Float = sceneWidth - 2 * (SIDE_BUTTON + ROW_SPACING)
+    /** Width of the tab strip, from the capsule's left edge to the search button. */
+    fun capsuleWidth(sceneWidth: Float): Float = sceneWidth - 2 * SIDE_BUTTON - CAPSULE_END
 
-    /** Vertical centre of the dock row inside a scene. */
-    val dockCenterY: Float get() = PAGE_HEIGHT + PAGE_TO_DOCK + DOCK_ROW_HEIGHT / 2
+    fun sceneWidth(capsuleWidth: Float): Float = capsuleWidth + 2 * SIDE_BUTTON + CAPSULE_END
 
-    /** Same clamp as TabStripRow: overhead + text, at least the minimum, at most 45% of the capsule. */
+    /** Vertical centre of the dock inside a scene. */
+    val dockCenterY: Float get() = PAGE_HEIGHT + PAGE_TO_DOCK + DOCK_HEIGHT / 2
+
+    /** Same clamp as TabStripRow: overhead + text, at least the minimum, at most 45% of the strip. */
     fun pillWidth(textWidth: Float, capsuleWidth: Float): Float {
         val max = capsuleWidth * PILL_MAX_FRACTION
         return (PILL_OVERHEAD + textWidth).coerceAtLeast(minOf(PILL_MIN, max)).coerceAtMost(max)
@@ -52,7 +53,7 @@ internal sealed interface StripEntry {
     val appear: Float
 
     /**
-     * [expansion] 0 = inactive 38dp circle, 1 = active pill of [pillWidth]. A [lifted] tab is being
+     * [expansion] 0 = inactive 40dp circle, 1 = active pill of [pillWidth]. A [lifted] tab is being
      * dragged: its slot stays empty in the strip and the tab is drawn as [DockSceneFrame.dragged].
      */
     data class TabEntry(

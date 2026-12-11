@@ -16,7 +16,6 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 internal fun AppDialogs(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
-    isDark: Boolean,
     webViewPool: WebViewPool,
 ) {
     // Link Context Menu Floating Modal
@@ -64,7 +63,6 @@ internal fun AppDialogs(
     // Stories-style tutorial
     if (uiState.isTutorialVisible) {
         TutorialStoriesScreen(
-            isDark = isDark,
             isDefaultBrowser = uiState.isDefaultBrowser,
             onDefaultBrowserChanged = { onEvent(BrowserUiEvent.UpdateDefaultBrowserStatus(it)) },
             onClose = { onEvent(HomeUiEvent.CloseTutorial) },

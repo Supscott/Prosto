@@ -308,6 +308,7 @@
     <string name="workspace_name_placeholder">Workspace name</string>
     <string name="workspace_clear_name">Clear name</string>
     <string name="workspace_color_wallpaper">Wallpaper colors</string>
+    <string name="workspace_color_title">Workspace color</string>
     <string name="workspace_save">Save</string>
     <string name="workspace_create">Create</string>
     <string name="workspace_delete">Delete workspace</string>
