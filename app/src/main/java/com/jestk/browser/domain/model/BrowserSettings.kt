@@ -26,6 +26,7 @@ data class BrowserSettings(
     val isAskBeforeDownloadEnabled: Boolean = true,
     /** The user's winter theme switch (PRO-181); null = never chosen, so the season decides (PRO-308). */
     val festiveThemeChoice: Boolean? = null,
+    val dockLayout: DockLayout = DockLayout.TAB_PILL,
     /** False for the in-memory default; true once the stored settings were read from the database. */
     val isLoaded: Boolean = false,
 ) {

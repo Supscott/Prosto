@@ -17,6 +17,12 @@ val DockTabSize = 40.dp
 /** The active tab's pill. */
 val DockPillHeight = 48.dp
 
+/** The capsule around the address bar's pill (the layouts with an address bar). */
+val AddressBarCapsuleHeight = 56.dp
+
+/** What the address bar takes from its screen edge, the system inset not included. */
+val AddressBarAreaHeight = DockBottomMargin + AddressBarCapsuleHeight + 2.dp
+
 /** From the navigation bar inset to where the page viewport ends, just above the capsule. */
 val DockTopAboveNavBar = DockBottomMargin + DockCapsuleHeight + 2.dp
 

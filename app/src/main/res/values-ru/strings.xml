@@ -276,6 +276,9 @@
     <string name="folder_overflow_count">+%1$d</string>
     <string name="dock_swipe_up_hint">Смахните для смены</string>
     <string name="dock_menu">Меню</string>
+    <string name="dock_layout_title">Расположение дока</string>
+    <string name="dock_layout_tab_pill">Адрес во вкладке</string>
+    <string name="dock_layout_address_top">Адрес сверху</string>
     <string name="dock_search">Поиск</string>
     <string name="search_engine_shortcut_compact">(%1$s)</string>
     <string name="search_engine_shortcut_value">Быстрый вызов: %1$s</string>

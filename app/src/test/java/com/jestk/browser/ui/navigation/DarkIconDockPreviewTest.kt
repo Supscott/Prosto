@@ -143,7 +143,7 @@ class DarkIconDockPreviewTest {
                                     )
                                 }
                                 listOf(true, false).forEach { loaded ->
-                                    InactiveTabButton(
+                                    TabCircleButton(
                                         tab = tabs[1],
                                         isDark = dockIsDark,
                                         isLoaded = loaded,
@@ -209,7 +209,7 @@ class DarkIconDockPreviewTest {
                 listOf(ORNAMENT_TAB to FestiveState(inSeason = true, enabled = true), LOADED_TAB to FestiveState.Off)
                     .forEach { (tag, festive) ->
                         CompositionLocalProvider(LocalFestiveState provides festive) {
-                            InactiveTabButton(tab = tab, isDark = true, onClick = {}, onClose = {}, modifier = Modifier.testTag(tag))
+                            TabCircleButton(tab = tab, isDark = true, onClick = {}, onClose = {}, modifier = Modifier.testTag(tag))
                         }
                     }
             }

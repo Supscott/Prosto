@@ -270,6 +270,9 @@
     <string name="folder_overflow_count">+%1$d</string>
     <string name="dock_swipe_up_hint">Swipe to change</string>
     <string name="dock_menu">Menu</string>
+    <string name="dock_layout_title">Dock layout</string>
+    <string name="dock_layout_tab_pill">Address in the tab</string>
+    <string name="dock_layout_address_top">Address on top</string>
     <string name="dock_search">Search</string>
     <string name="search_engine_shortcut_compact">(%1$s)</string>
     <string name="search_engine_shortcut_value">Shortcut: %1$s</string>

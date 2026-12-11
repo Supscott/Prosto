@@ -2,6 +2,7 @@ package com.jestk.browser.ui.navigation
 
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockTabSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,12 +53,15 @@ import com.jestk.browser.ui.festive.OrnamentDiscDiameter
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.util.displayTitle
 
+private val ActiveRingWidth = 2.dp
+
 /**
- * Circular inactive tab button with favicon or site initial glyph.
- * Transparent background, icons and text in the capsule's content colour.
+ * Circular tab button with favicon or site initial glyph.
+ * Transparent background, icons and text in the capsule's content colour. [isActive] (the layouts
+ * with an address bar) fills the circle and rings it.
  */
 @Composable
-fun InactiveTabButton(
+fun TabCircleButton(
     tab: Tab,
     isDark: Boolean,
     backgroundColor: Color = Color.Transparent,
@@ -77,6 +82,8 @@ fun InactiveTabButton(
     onRemoveFromFolder: (() -> Unit)? = null,
     availableWorkspaces: List<Workspace> = emptyList(),
     onMoveToWorkspace: ((String) -> Unit)? = null,
+    isActive: Boolean = false,
+    isHome: Boolean = tab.isHomeTab,
 ) {
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
@@ -98,21 +105,30 @@ fun InactiveTabButton(
     }
     val crossAlpha = if (isRemovePending) 1f else ((removeProgress - 0.15f) / 0.70f).coerceIn(0f, 1f)
     // TalkBack and tools/device.sh tapui find the tab by this label; the favicon has none.
-    val label = if (tab.isHomeTab) stringResource(R.string.tab_home_title) else displayTitle(tab.title.ifBlank { tab.url })
+    val label = if (isHome) stringResource(R.string.tab_home_title) else displayTitle(tab.title.ifBlank { tab.url })
 
     // The badge sits outside the circular clip so its corner is not cut off.
     Box(modifier = modifier.size(DockTabSize)) {
     Surface(
         shape = CircleShape,
-        color = backgroundColor,
-        border = IncognitoRingStroke.takeIf { tab.isIncognito },
+        // An opaque fill would hide the festive ornament ball: the ring alone marks the tab then.
+        color = if (isActive && !isOrnament) MaterialTheme.colorScheme.surfaceContainerLowest else backgroundColor,
+        border =
+            if (isActive) {
+                BorderStroke(ActiveRingWidth, MaterialTheme.colorScheme.primary)
+            } else {
+                IncognitoRingStroke.takeIf { tab.isIncognito }
+            },
         shadowElevation = 0.dp,
         modifier =
             Modifier
                 .fillMaxSize()
                 .clip(CircleShape)
                 .clickable(onClick = onClick)
-                .semantics { contentDescription = label },
+                .semantics {
+                    contentDescription = label
+                    if (isActive) selected = true
+                },
     ) {
         Box(
             modifier = Modifier
@@ -120,7 +136,6 @@ fun InactiveTabButton(
                 .graphicsLayer { alpha = contentAlpha },
             contentAlignment = Alignment.Center,
         ) {
-            val isHome = tab.isHomeTab
             if (crossAlpha > 0f) {
                 Icon(
                     imageVector = Icons.Default.Close,

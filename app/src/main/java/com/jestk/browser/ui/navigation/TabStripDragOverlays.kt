@@ -124,7 +124,8 @@ internal fun TabStripDragOverlays(
             label = "OverlayActiveTabDragWidth",
         )
 
-        if (isElevatedActive) {
+        val circlesOnly = uiState.settings.dockLayout.hasAddressBar
+        if (isElevatedActive && !circlesOnly) {
             val displayInfo = resolveTabDisplayInfo(tab = elevatedTab, isActive = isElevatedActive, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
 
             ActiveTabPill(
@@ -176,8 +177,10 @@ internal fun TabStripDragOverlays(
             val inactiveBtnBgActual =
                 if (isLiftedChip) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent
 
-            InactiveTabButton(
+            TabCircleButton(
                 tab = elevatedTab,
+                isHome = tabIsHome,
+                isActive = isElevatedActive,
                 isDark = isDark,
                 isLoaded = isTabLoaded,
                 grayUnloadedTabs = uiState.settings.isGrayUnloadedTabsEnabled,

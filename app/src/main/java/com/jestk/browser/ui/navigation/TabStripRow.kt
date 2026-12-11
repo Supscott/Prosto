@@ -111,9 +111,14 @@ fun TabStripRow(
         val maxActiveTabWidth = totalChipWidth * 0.45f
         val contentOverheadDp = ActiveTabPillDefaults.ContentOverhead
         val desiredActiveTabWidth = contentOverheadDp + measuredTextWidthDp
-        val activeTabWidth = desiredActiveTabWidth
-            .coerceAtLeast(minOf(minActiveTabWidth, maxActiveTabWidth))
-            .coerceAtMost(maxActiveTabWidth)
+        val circlesOnly = uiState.settings.dockLayout.hasAddressBar
+        val activeTabWidth = if (circlesOnly) {
+            DockTabSize
+        } else {
+            desiredActiveTabWidth
+                .coerceAtLeast(minOf(minActiveTabWidth, maxActiveTabWidth))
+                .coerceAtMost(maxActiveTabWidth)
+        }
 
         val displayTabs =
             remember(uiState.tabs, activeTab) {
@@ -282,7 +287,8 @@ fun TabStripRow(
             activeTabId = uiState.activeTabId,
             dockItems = dockItems,
             activeWidth = activeTabWidth,
-            bypass = dragState.isDragging || dragState.isSettling,
+            // Circles do not change width on a tab switch: nothing to sequence.
+            bypass = circlesOnly || dragState.isDragging || dragState.isSettling,
             draggedWidth = renderedActiveWidth,
         )
 
@@ -346,9 +352,6 @@ fun TabStripRow(
                     isDark = isDark,
                     tabSpacingPx = tabSpacingPx,
                     tabSwitch = tabSwitch,
-                    homeTitle = homeTitle,
-                    fallbackTitle = fallbackTitle,
-                    certificateTitle = certificateTitle,
                     contextMenuTabIdState = contextMenuTabIdState,
                     contextMenuFolderIdState = contextMenuFolderIdState,
                     folderToRevealIdState = folderToRevealIdState,

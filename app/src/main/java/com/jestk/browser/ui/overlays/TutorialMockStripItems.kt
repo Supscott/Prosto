@@ -161,7 +161,7 @@ internal fun MockTab(entry: StripEntry.TabEntry, isDark: Boolean, pillBg: Color,
 
 /**
  * The tab lifted off the strip: a 38dp floating circle that shrinks and turns into a cross as it is
- * pulled up past the remove threshold, matching InactiveTabButton inside TabStripDragOverlays.
+ * pulled up past the remove threshold, matching TabCircleButton inside TabStripDragOverlays.
  */
 @Composable
 internal fun MockDraggedTab(dragged: DraggedTab, isDark: Boolean) {

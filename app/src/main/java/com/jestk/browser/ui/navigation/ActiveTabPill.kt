@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,6 +110,8 @@ fun ActiveTabPill(
     isIncognito: Boolean = false,
     isIndeterminate: Boolean = false,
     isCertificateError: Boolean = false,
+    /** Null in the dock, where the strip's own gesture handles the long press. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
@@ -158,7 +161,13 @@ fun ActiveTabPill(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .clickable(onClick = onOpenSearch)
+                            .then(
+                                if (onLongClick == null) {
+                                    Modifier.clickable(onClick = onOpenSearch)
+                                } else {
+                                    Modifier.combinedClickable(onClick = onOpenSearch, onLongClick = onLongClick)
+                                },
+                            )
                             .padding(start = 14.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -18,7 +18,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.festive.festiveGarland
@@ -42,15 +41,12 @@ internal fun LazyItemScope.TabStripDockItem(
     isDark: Boolean,
     tabSpacingPx: Float,
     tabSwitch: TabSwitchAnimationState,
-    homeTitle: String,
-    fallbackTitle: String,
-    certificateTitle: String,
     contextMenuTabIdState: MutableState<String?>,
     contextMenuFolderIdState: MutableState<String?>,
     folderToRevealIdState: MutableState<String?>,
 ) {
-    val context = LocalContext.current
     val isHome = uiState.isHome
+    val circlesOnly = uiState.settings.dockLayout.hasAddressBar
     var contextMenuTabId by contextMenuTabIdState
     var contextMenuFolderId by contextMenuFolderIdState
     var folderToRevealId by folderToRevealIdState
@@ -129,7 +125,7 @@ internal fun LazyItemScope.TabStripDockItem(
         is DockItem.TabItem -> {
             val tab = item.tab
             val isActive = tab.id == uiState.activeTabId
-            val isPill = tab.id == tabSwitch.pillTabId
+            val isPill = !circlesOnly && tab.id == tabSwitch.pillTabId
             val tabIsHome = tab.isHomeTab || (isHome && isActive)
             val isElevated = dragState.draggingTabId == tab.id || dragState.settlingTabId == tab.id
             val folder = item.folder
@@ -172,31 +168,11 @@ internal fun LazyItemScope.TabStripDockItem(
                 contentAlignment = Alignment.Center,
             ) {
                 if (isPill) {
-                    val displayInfo = resolveTabDisplayInfo(tab = tab, isActive = tab.id == uiState.activeTabId, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
-
-                    ActiveTabPill(
-                        title = displayInfo.title,
-                        domain = displayInfo.domain,
-                        url = displayInfo.url,
-                        faviconUrl = tab.faviconUrl,
-                        isHome = tabIsHome,
-                        isIncognito = tab.isIncognito,
+                    TabPill(
+                        tab = tab,
+                        uiState = uiState,
+                        onEvent = onEvent,
                         isDark = isDark,
-                        isLoading = uiState.isLoading,
-                        loadingProgress = uiState.loadingProgress,
-                        isIndeterminate = uiState.isAwaitingResponse,
-                        isCertificateError = displayInfo.isCertificateError,
-                        onOpenSearch = {
-                            val targetPrefill = if (displayInfo.url.isNotBlank() && displayInfo.url != "about:blank") displayInfo.url else null
-                            onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = targetPrefill, openInNewTab = false))
-                        },
-                        onClose = {
-                            onEvent(BrowserUiEvent.CloseTab(tab.id))
-                        },
-                        siteActions = menuSiteActions,
-                        onShare = { urlToShare ->
-                            shareWebpageUrl(context, urlToShare)
-                        },
                         modifier =
                             Modifier
                                 .festivePillLift()
@@ -209,28 +185,24 @@ internal fun LazyItemScope.TabStripDockItem(
                         menuExpanded = contextMenuTabId == tab.id,
                         onMenuDismiss = { contextMenuTabId = null },
                         isCompact = tabSwitch.isCompact,
-                        isRemovePending = false,
-                        removeProgress = 0f,
-                        folderId = tab.folderId,
-                        availableFolders = uiState.folders,
-                        onCreateFolder = { onEvent(BrowserUiEvent.OpenCreateFolderSheet(tab.id)) },
-                        onAddToFolder = { folderId -> onEvent(BrowserUiEvent.AddTabToFolder(tab.id, folderId)) },
-                        onRemoveFromFolder = { onEvent(BrowserUiEvent.RemoveTabFromFolder(tab.id)) },
-                        availableWorkspaces = uiState.workspaces.filter { it.id != tab.workspaceId },
-                        onMoveToWorkspace = { wsId -> onEvent(BrowserUiEvent.MoveTabToWorkspace(tab.id, wsId)) },
                     )
                 } else {
-                    val isTabLoaded = uiState.isTabLoaded(tab.id)
+                    // With an address bar the active tab is a circle too, and carries the pill's tap.
+                    val isActiveCircle = circlesOnly && isActive
+                    val isTabLoaded = isActiveCircle || uiState.isTabLoaded(tab.id)
+                    val circleTapUrl = if (isActiveCircle) tabDisplayInfo(tab, uiState).url else ""
 
-                    InactiveTabButton(
+                    TabCircleButton(
                         tab = tab,
+                        isHome = tabIsHome,
+                        isActive = isActiveCircle,
                         isDark = isDark,
                         isLoaded = isTabLoaded,
                         grayUnloadedTabs = uiState.settings.isGrayUnloadedTabsEnabled,
                         isRemovePending = false,
                         removeProgress = 0f,
                         onClick = {
-                            onEvent(BrowserUiEvent.SelectTab(tab.id))
+                            onEvent(if (isActiveCircle) openSearchFor(circleTapUrl) else BrowserUiEvent.SelectTab(tab.id))
                         },
                         onClose = {
                             onEvent(BrowserUiEvent.CloseTab(tab.id))

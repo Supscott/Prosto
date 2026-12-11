@@ -32,7 +32,7 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.CoilIdleTracker
 import com.jestk.browser.testing.capturePreview
-import com.jestk.browser.ui.navigation.InactiveTabButton
+import com.jestk.browser.ui.navigation.TabCircleButton
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
@@ -157,7 +157,7 @@ class FestiveWiredPreviewTest {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 chips.forEachIndexed { i, tab ->
-                                    InactiveTabButton(
+                                    TabCircleButton(
                                         tab = tab,
                                         isDark = isDark,
                                         isLoaded = !tab.id.startsWith(UNLOADED),
