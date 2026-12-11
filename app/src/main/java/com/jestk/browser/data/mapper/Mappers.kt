@@ -9,6 +9,7 @@ import com.jestk.browser.data.local.entity.TabFolderEntity
 import com.jestk.browser.data.local.entity.WorkspaceEntity
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.domain.model.SearchEngine
@@ -213,6 +214,12 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         isAskBeforeDownloadEnabled = isAskBeforeDownloadEnabled,
         festiveThemeChoice = festiveThemeChoice,
         dockLayout = DockLayout.entries.firstOrNull { it.name == map[SettingKeys.DOCK_LAYOUT] } ?: DockLayout.TAB_PILL,
+        dockOptions =
+            DockOptions(
+                showSearchButton = map[SettingKeys.DOCK_SEARCH_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: true,
+                showCloseButton = map[SettingKeys.DOCK_CLOSE_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: true,
+                showAddress = map[SettingKeys.DOCK_ADDRESS_ENABLED]?.toBooleanStrictOrNull() ?: false,
+            ),
         isLoaded = true,
     )
 }

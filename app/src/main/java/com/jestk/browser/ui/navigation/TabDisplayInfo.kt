@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.util.displayAddress
 import com.jestk.browser.util.displayTitle
 import com.jestk.browser.util.extractDomain
 import kotlinx.coroutines.isActive
@@ -45,6 +46,11 @@ internal fun resolveTabDisplayInfo(
         }
     val currentUrl = if (isActive && uiState.currentUrl.isNotEmpty()) uiState.currentUrl else tab.url
     val currentDomain = if (isHome) "" else extractDomain(certificateError?.failedUrl ?: currentUrl)
+    // The certificate warning keeps its own title: it is the message.
+    if (uiState.settings.dockOptions.showAddress && !isHome && certificateError == null) {
+        val address = displayAddress(currentUrl)
+        if (address.isNotEmpty()) return TabDisplayInfo(title = address, url = currentUrl, domain = "")
+    }
     return TabDisplayInfo(title = displayTitle(currentTitle), url = currentUrl, domain = currentDomain, isCertificateError = certificateError != null)
 }
 

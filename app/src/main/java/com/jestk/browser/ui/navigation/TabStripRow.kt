@@ -53,7 +53,7 @@ private val EdgeFadeWidth = 28.dp
 
 /**
  * Horizontal scrollable strip of tabs (`LazyRow`).
- * - Active tab capsule ([ActiveTabPill]), at most 45% of the strip.
+ * - Active tab capsule ([ActiveTabPill]), at most 45% of the strip (55% when it shows the address).
  * - Inactive tabs: [DockTabSize] transparent circles.
  * - Long-press contextual menus ([TabContextMenu]).
  * - Persistent '+' new tab button pinned on the right edge ([AddTabDockButton]).
@@ -108,8 +108,16 @@ fun TabStripRow(
         val measuredTextWidthDp = rememberActiveTabTextWidth(activeDisplayInfo, density)
 
         val minActiveTabWidth = ActiveTabPillDefaults.MinWidth
-        val maxActiveTabWidth = totalChipWidth * 0.45f
-        val contentOverheadDp = ActiveTabPillDefaults.ContentOverhead
+        // An address cut to a few letters says nothing, so the address mode gets a wider pill.
+        val maxActiveTabWidth =
+            totalChipWidth *
+                if (uiState.settings.dockOptions.showAddress) ActiveTabPillDefaults.MaxStripShareAddress else ActiveTabPillDefaults.MaxStripShare
+        val contentOverheadDp =
+            if (uiState.settings.dockOptions.showCloseButton) {
+                ActiveTabPillDefaults.ContentOverhead
+            } else {
+                ActiveTabPillDefaults.ContentOverheadNoClose
+            }
         val desiredActiveTabWidth = contentOverheadDp + measuredTextWidthDp
         val circlesOnly = uiState.settings.dockLayout.hasAddressBar
         val activeTabWidth = if (circlesOnly) {

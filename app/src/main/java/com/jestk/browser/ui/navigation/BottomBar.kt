@@ -213,15 +213,17 @@ fun UnifiedBottomBar(
                     )
                 }
 
-                DockSideButton(
-                    icon = Icons.Default.Search,
-                    contentDescription = stringResource(R.string.dock_search),
-                    isActive = false,
-                    onClick = {
-                        onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = true))
-                    },
-                    modifier = Modifier.testTag("dock_search_button"),
-                )
+                if (uiState.settings.dockOptions.showSearchButton) {
+                    DockSideButton(
+                        icon = Icons.Default.Search,
+                        contentDescription = stringResource(R.string.dock_search),
+                        isActive = false,
+                        onClick = {
+                            onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = true))
+                        },
+                        modifier = Modifier.testTag("dock_search_button"),
+                    )
+                }
 
                 DockSideButton(
                     icon = Icons.Default.Menu,

@@ -442,4 +442,10 @@
     <string name="site_permissions_resource_camera">Камера</string>
     <string name="site_permissions_resource_microphone">Микрофон</string>
     <string name="cb_scope_workspace_number">Рабочее пространство %1$d</string>
+    <string name="dock_search_button_title">Кнопка поиска</string>
+    <string name="dock_search_button_summary">Без неё поиск открывается тапом по активной вкладке</string>
+    <string name="dock_close_button_title">Крестик на активной вкладке</string>
+    <string name="dock_close_button_summary">Без него вкладку закрывают через меню по долгому нажатию или вытянув из дока</string>
+    <string name="dock_address_title">Адрес на активной вкладке</string>
+    <string name="dock_address_summary">Вместо заголовка и домена</string>
 </resources>

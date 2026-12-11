@@ -27,4 +27,7 @@ object SettingKeys {
     const val ASK_BEFORE_DOWNLOAD_ENABLED = "ask_before_download_enabled"
     const val FESTIVE_THEME_ENABLED = "festive_theme_enabled"
     const val DOCK_LAYOUT = "dock_layout"
+    const val DOCK_SEARCH_BUTTON_ENABLED = "dock_search_button_enabled"
+    const val DOCK_CLOSE_BUTTON_ENABLED = "dock_close_button_enabled"
+    const val DOCK_ADDRESS_ENABLED = "dock_address_enabled"
 }

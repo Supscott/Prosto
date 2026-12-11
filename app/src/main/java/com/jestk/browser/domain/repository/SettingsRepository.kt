@@ -2,6 +2,7 @@ package com.jestk.browser.domain.repository
 
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockLayout
+import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +57,8 @@ interface SettingsRepository {
     suspend fun setFestiveThemeEnabled(enabled: Boolean) {}
 
     suspend fun setDockLayout(layout: DockLayout) {}
+
+    suspend fun setDockOptions(options: DockOptions) {}
 
     fun getBlockedAdsCount(): Flow<Long>
 

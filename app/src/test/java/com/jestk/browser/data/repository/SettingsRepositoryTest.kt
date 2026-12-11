@@ -6,6 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.data.local.AppDatabase
 import com.jestk.browser.data.local.entity.SettingEntity
 import com.jestk.browser.data.local.entity.SettingKeys
+import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.repository.SettingsRepository
@@ -46,6 +47,17 @@ class SettingsRepositoryTest {
             assertThat(settings.searchEngine).isEqualTo(SearchEngine.DUCKDUCKGO)
             assertThat(settings.isAdBlockerEnabled).isTrue()
             assertThat(settings.isTrackingProtectionEnabled).isTrue()
+        }
+
+    @Test
+    fun setDockOptions_persistsEveryChoice() =
+        runTest(testDispatcher) {
+            assertThat(repository.getCurrentSettings().dockOptions).isEqualTo(DockOptions())
+            val options = DockOptions(showSearchButton = false, showCloseButton = false, showAddress = true)
+
+            repository.setDockOptions(options)
+
+            assertThat(repository.getSettings().first().dockOptions).isEqualTo(options)
         }
 
     @Test

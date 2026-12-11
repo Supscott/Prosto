@@ -1,6 +1,8 @@
 package com.jestk.browser.ui.navigation
 
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CertificateError
@@ -64,5 +66,13 @@ class TabDisplayInfoTest {
         assertThat(own.domain).isEqualTo("wrong.host.badssl.com")
         assertThat(active.domain).isEqualTo("example.com")
         assertThat(active.title).isEqualTo("Example Domain")
+    }
+
+    @Test
+    fun inAddressModeTheCertificateWarningKeepsItsTitle() {
+        val addressMode = BrowserSettings(dockOptions = DockOptions(showAddress = true))
+
+        assertThat(resolve(withError.copy(settings = addressMode)).title).isEqualTo("Connection is not secure")
+        assertThat(resolve(state.copy(settings = addressMode)).title).isEqualTo("wrong.host.badssl.com/?c=1")
     }
 }

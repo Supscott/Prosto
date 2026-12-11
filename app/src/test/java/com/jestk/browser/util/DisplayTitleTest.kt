@@ -25,4 +25,19 @@ class DisplayTitleTest {
             assertThat(displayTitle(title)).isEqualTo(title)
         }
     }
+
+    @Test
+    fun anAddressDropsHttpsWwwUserInfoAndALoneSlash() {
+        assertThat(displayAddress("https://www.example.com/")).isEqualTo("example.com")
+        assertThat(displayAddress("https://google.com@evil.example/a?b=1#c")).isEqualTo("evil.example/a?b=1#c")
+        assertThat(displayAddress("https://example.com:8443/path/")).isEqualTo("example.com:8443/path/")
+    }
+
+    @Test
+    fun anAddressKeepsOtherSchemesAndCutsHugeOnes() {
+        assertThat(displayAddress("http://example.com/")).isEqualTo("http://example.com")
+        assertThat(displayAddress("file:///sdcard/a.html")).isEqualTo("file:///sdcard/a.html")
+        assertThat(displayAddress("about:blank")).isEmpty()
+        assertThat(displayAddress("data:text/plain," + "x".repeat(10_000)).length).isEqualTo(200)
+    }
 }

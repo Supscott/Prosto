@@ -58,6 +58,7 @@ internal fun TabPill(
         loadingProgress = uiState.loadingProgress,
         isIndeterminate = uiState.isAwaitingResponse,
         isCertificateError = displayInfo.isCertificateError,
+        showClose = uiState.settings.dockOptions.showCloseButton,
         onOpenSearch = { onEvent(openSearchFor(displayInfo.url)) },
         onLongClick = onLongClick,
         onClose = { onEvent(BrowserUiEvent.CloseTab(tab.id)) },

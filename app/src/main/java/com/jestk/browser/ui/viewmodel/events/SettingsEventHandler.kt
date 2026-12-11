@@ -20,6 +20,7 @@ import com.jestk.browser.ui.viewmodel.DownloadCoordinator
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.SetBackgroundPlaybackEnabled
 import com.jestk.browser.ui.viewmodel.SetDockLayout
+import com.jestk.browser.ui.viewmodel.SetDockOptions
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
 import com.jestk.browser.ui.viewmodel.UpdateCoordinator
@@ -68,6 +69,11 @@ internal class SettingsEventHandler(
                 scope.launch(ioDispatcher) {
                     settingsRepository.setAskBeforeDownloadEnabled(event.enabled)
                 }
+            }
+
+            is SetDockOptions -> {
+                updateUiState { it.copy(settings = it.settings.copy(dockOptions = event.options)) }
+                scope.launch(ioDispatcher) { settingsRepository.setDockOptions(event.options) }
             }
 
             is SetFestiveThemeEnabled -> {

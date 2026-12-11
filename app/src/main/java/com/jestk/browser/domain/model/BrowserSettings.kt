@@ -27,6 +27,7 @@ data class BrowserSettings(
     /** The user's winter theme switch (PRO-181); null = never chosen, so the season decides (PRO-308). */
     val festiveThemeChoice: Boolean? = null,
     val dockLayout: DockLayout = DockLayout.TAB_PILL,
+    val dockOptions: DockOptions = DockOptions(),
     /** False for the in-memory default; true once the stored settings were read from the database. */
     val isLoaded: Boolean = false,
 ) {

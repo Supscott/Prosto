@@ -1,0 +1,11 @@
+package com.jestk.browser.domain.model
+
+/** What the user chose to show on the dock (PRO-447). The menu button always stays: it leads to Settings. */
+data class DockOptions(
+    /** Without it, search opens with a tap on the active tab. */
+    val showSearchButton: Boolean = true,
+    /** The × on the active tab; without it a tab is closed from its menu or by dragging it off the dock. */
+    val showCloseButton: Boolean = true,
+    /** The page address on the active tab instead of its title and domain. */
+    val showAddress: Boolean = false,
+)

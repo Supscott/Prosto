@@ -13,6 +13,23 @@ internal fun displayTitle(title: String): String {
     return if (isWebAddress) extractDomain(title) else title
 }
 
+/**
+ * [url] as address text: no "https://", "www.", user info or lone trailing slash. Other schemes,
+ * "http://" included, stay visible. Cut short, since a data: URL can be megabytes.
+ */
+internal fun displayAddress(url: String): String {
+    if (url.isEmpty() || url == "about:blank") return ""
+    val head = url.take(MAX_ADDRESS_LENGTH)
+    val prefix = WEB_PREFIX.find(head) ?: return head
+    val rest = head.substring(prefix.value.length)
+    val authority = rest.takeWhile { it != '/' && it != '?' && it != '#' }
+    val tail = rest.substring(authority.length).takeUnless { it == "/" }.orEmpty()
+    val scheme = prefix.value.takeUnless { it.startsWith("https", ignoreCase = true) }.orEmpty()
+    return scheme + authority.substringAfterLast('@').removePrefix("www.") + tail
+}
+
+private const val MAX_ADDRESS_LENGTH = 200
+
 /** The host of [url] without "www.", or [url] itself when it has none. */
 internal fun extractDomain(url: String): String {
     if (url.isEmpty() || url == "about:blank") return ""

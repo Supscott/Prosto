@@ -141,6 +141,7 @@ internal fun TabStripDragOverlays(
                 loadingProgress = uiState.loadingProgress,
                 isIndeterminate = uiState.isAwaitingResponse,
                 isCertificateError = displayInfo.isCertificateError,
+                showClose = uiState.settings.dockOptions.showCloseButton,
                 onOpenSearch = {},
                 onClose = {},
                 onShare = {},

@@ -432,4 +432,10 @@
     <string name="site_permissions_settings_close">Close</string>
     <string name="site_permissions_resource_camera">Camera</string>
     <string name="site_permissions_resource_microphone">Microphone</string>
+    <string name="dock_search_button_title">Search button</string>
+    <string name="dock_search_button_summary">Without it, tap the active tab to search</string>
+    <string name="dock_close_button_title">× on the active tab</string>
+    <string name="dock_close_button_summary">Without it, close a tab from its long-press menu or by dragging it off the dock</string>
+    <string name="dock_address_title">Page address on the active tab</string>
+    <string name="dock_address_summary">Instead of the title and domain</string>
 </resources>

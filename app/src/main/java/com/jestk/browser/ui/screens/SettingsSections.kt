@@ -57,6 +57,7 @@ internal fun SettingsAppearanceSection(
     Spacer(modifier = Modifier.height(8.dp))
 
     SettingsGroup {
+        dockOptionRows(uiState.settings.dockOptions, onEvent)
         row {
             SettingToggleRow(
                 icon = Icons.Default.FilterNone,

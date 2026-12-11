@@ -8,6 +8,7 @@ import com.jestk.browser.data.mapper.serializeSiteSet
 import com.jestk.browser.data.mapper.toBrowserSettings
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.repository.SettingsRepository
@@ -158,6 +159,13 @@ class SettingsRepositoryImpl(
     override suspend fun setDockLayout(layout: DockLayout) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_LAYOUT, layout.name))
+        }
+
+    override suspend fun setDockOptions(options: DockOptions) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.DOCK_SEARCH_BUTTON_ENABLED, options.showSearchButton.toString()))
+            settingDao.setSetting(SettingEntity(SettingKeys.DOCK_CLOSE_BUTTON_ENABLED, options.showCloseButton.toString()))
+            settingDao.setSetting(SettingEntity(SettingKeys.DOCK_ADDRESS_ENABLED, options.showAddress.toString()))
         }
 
     override fun getBlockedAdsCount(): Flow<Long> =

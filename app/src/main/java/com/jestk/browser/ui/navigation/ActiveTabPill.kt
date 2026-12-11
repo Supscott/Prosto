@@ -58,8 +58,13 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
  */
 object ActiveTabPillDefaults {
     val MinWidth = 80.dp
+    /** The widest the pill gets, as a share of the tab strip. */
+    const val MaxStripShare = 0.45f
+    const val MaxStripShareAddress = 0.55f
     // Internal fixed overhead: start pad (14dp) + favicon (18dp) + spacing (8dp) + text-to-close spacing (4dp) + close button (22dp) + end pad (8dp) = 74dp
     val ContentOverhead = 74.dp
+    // Without the close button: start pad (14dp) + favicon (18dp) + spacing (8dp) + end pad (14dp) = 54dp
+    val ContentOverheadNoClose = 54.dp
     val TitleFontSizeStandard = 12.5.sp
     val TitleFontSizeWithDomain = 11.5.sp
     val DomainFontSize = 9.5.sp
@@ -77,7 +82,7 @@ object ActiveTabPillDefaults {
  * - Tap to edit URL / open search.
  * - Long press to initiate horizontal drag reordering across tabs when moved > touchSlop (8dp);
  *   or opens contextual actions menu if released without moving.
- * - Close tab button.
+ * - Close tab button, unless [showClose] is off.
  */
 @Composable
 fun ActiveTabPill(
@@ -112,6 +117,7 @@ fun ActiveTabPill(
     isCertificateError: Boolean = false,
     /** Null in the dock, where the strip's own gesture handles the long press. */
     onLongClick: (() -> Unit)? = null,
+    showClose: Boolean = true,
 ) {
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
@@ -168,7 +174,7 @@ fun ActiveTabPill(
                                     Modifier.combinedClickable(onClick = onOpenSearch, onLongClick = onLongClick)
                                 },
                             )
-                            .padding(start = 14.dp, end = 8.dp),
+                            .padding(start = 14.dp, end = if (showClose) 8.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                 // Bare favicon container (no background box)
@@ -254,28 +260,30 @@ fun ActiveTabPill(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                if (showClose) {
+                    Spacer(modifier = Modifier.width(4.dp))
 
-                // Close Tab Action Glyph (exact 22.dp with 4.dp text margin and 8.dp end pad)
-                Box(
-                    modifier =
-                        Modifier
-                            .size(22.dp)
-                            .clip(CircleShape)
-                            .clickable(
-                                onClick = onClose,
-                                role = Role.Button,
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = ripple(bounded = true, radius = 11.dp),
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.a11y_close_tab),
-                        tint = closeTint,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    // Close Tab Action Glyph (exact 22.dp with 4.dp text margin and 8.dp end pad)
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .clickable(
+                                    onClick = onClose,
+                                    role = Role.Button,
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = ripple(bounded = true, radius = 11.dp),
+                                ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.a11y_close_tab),
+                            tint = closeTint,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
                 }
             }
