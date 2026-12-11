@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.Tab
@@ -55,13 +56,17 @@ class DockOptionsPreviewTest {
     @Test
     fun renderDockVariants() {
         listOf(ThemeMode.LIGHT to 1f, ThemeMode.DARK to 1.3f).forEach { (mode, scale) ->
-            renderComposePreview("dock_options_${mode.name.lowercase()}.png", width = 786, height = 900, fontScale = scale) {
+            renderComposePreview("dock_options_${mode.name.lowercase()}.png", width = 786, height = 1150, fontScale = scale) {
                 JestkBrowserTheme(themeMode = mode) {
                     Column(
                         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
                         verticalArrangement = Arrangement.SpaceEvenly,
                     ) {
                         variants.forEach { UnifiedBottomBar(uiState = state(it), onEvent = {}) }
+                        // The address-bar layouts follow the same switches.
+                        listOf(DockOptions(), DockOptions(showCloseButton = false, showAddress = true)).forEach {
+                            AddressBar(uiState = state(it).run { copy(settings = settings.copy(dockLayout = DockLayout.ADDRESS_TOP)) }, onEvent = {})
+                        }
                     }
                 }
             }

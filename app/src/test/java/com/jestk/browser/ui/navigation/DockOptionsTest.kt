@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
@@ -30,20 +31,19 @@ class DockOptionsTest {
     private val events = mutableListOf<BrowserUiEvent>()
     private val url = "https://www.example.com/docs"
 
+    private fun state(settings: BrowserSettings) =
+        BrowserUiState(
+            tabs = listOf(Tab(id = "a", url = url, title = "Example", isActive = true)),
+            activeTabId = "a",
+            currentUrl = url,
+            pageTitle = "Example",
+            settings = settings,
+        )
+
     private fun show(options: DockOptions) {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                UnifiedBottomBar(
-                    uiState =
-                        BrowserUiState(
-                            tabs = listOf(Tab(id = "a", url = url, title = "Example", isActive = true)),
-                            activeTabId = "a",
-                            currentUrl = url,
-                            pageTitle = "Example",
-                            settings = BrowserSettings(dockOptions = options),
-                        ),
-                    onEvent = { events += it },
-                )
+                UnifiedBottomBar(uiState = state(BrowserSettings(dockOptions = options)), onEvent = { events += it })
             }
         }
     }
@@ -78,6 +78,23 @@ class DockOptionsTest {
 
         closeButtons().assertCountEquals(0)
         composeRule.onNodeWithText("Example").assertExists()
+    }
+
+    @Test
+    fun theAddressBarFollowsTheSameSwitches() {
+        val settings =
+            BrowserSettings(
+                dockLayout = DockLayout.ADDRESS_TOP,
+                dockOptions = DockOptions(showCloseButton = false, showAddress = true),
+            )
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                AddressBar(uiState = state(settings), onEvent = {})
+            }
+        }
+
+        composeRule.onNodeWithText("example.com/docs").assertExists()
+        closeButtons().assertCountEquals(0)
     }
 
     @Test
