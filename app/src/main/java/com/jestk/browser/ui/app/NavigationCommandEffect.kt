@@ -10,6 +10,7 @@ import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.engine.adblock.goBackPastBlockPages
+import com.jestk.browser.ui.launchExternalApp
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.util.findActivity
@@ -30,6 +31,10 @@ internal fun NavigationCommandEffect(
             }
             if (command is NavigationCommand.ReturnToCallerApp) {
                 context.findActivity()?.moveTaskToBack(true)
+                return@collectLatest
+            }
+            if (command is NavigationCommand.OpenStorePage) {
+                context.launchExternalApp(command.prompt)
                 return@collectLatest
             }
             if (command is NavigationCommand.DropWebView) {
@@ -89,7 +94,7 @@ internal fun NavigationCommandEffect(
                 }
 
                 is NavigationCommand.DropWebView, is NavigationCommand.ReloadTab, is NavigationCommand.GoBackInTab,
-                is NavigationCommand.ExitApp, NavigationCommand.ReturnToCallerApp -> {
+                is NavigationCommand.ExitApp, NavigationCommand.ReturnToCallerApp, is NavigationCommand.OpenStorePage -> {
                     Unit
                 }
             }

@@ -24,6 +24,12 @@ internal class ExternalAppPrompts(
         val current = getCurrentState()
         if (current.tabs.none { it.id == tabId }) return
 
+        // An app that is not installed gets no pill: a tap opens its Play page at once.
+        if (!prompt.isInstalled) {
+            if (userInitiated && current.activeTabId == tabId) emitNavigation(NavigationCommand.OpenStorePage(prompt))
+            return
+        }
+
         // A site the user opted out of gets no passive pill, even after a tap on an ordinary link
         // to it (userInitiated). A deliberate tap on the site's own "Open in app" control arrives
         // with requiresConfirmation and still asks: a user gesture must never become a no-op.

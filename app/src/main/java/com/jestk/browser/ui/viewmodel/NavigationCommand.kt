@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.viewmodel
 
+import com.jestk.browser.domain.model.ExternalAppPrompt
+
 sealed interface NavigationCommand {
     data class LoadUrl(val url: String) : NavigationCommand
     data object GoBack : NavigationCommand
@@ -18,4 +20,7 @@ sealed interface NavigationCommand {
     /** Sends the browser to the background, back to the app that opened the link. */
     data object ReturnToCallerApp : NavigationCommand
     data object ExitFullscreen : NavigationCommand
+
+    /** Opens the Play page of the app [prompt] names, which is not installed. */
+    data class OpenStorePage(val prompt: ExternalAppPrompt) : NavigationCommand
 }

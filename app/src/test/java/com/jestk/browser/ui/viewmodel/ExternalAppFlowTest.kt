@@ -25,6 +25,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -290,6 +291,34 @@ class ExternalAppFlowTest {
             assertThat(viewModel.uiState.value.externalAppPrompt).isNull()
             client.handleExternalNavigation(webView, "tg://resolve?domain=durov", userInitiated = true)
             assertThat(viewModel.uiState.value.externalAppPrompt?.requiresConfirmation).isTrue()
+        }
+
+    @Test
+    fun uninstalledApp_tapOpensItsPlayPage_andNothingElseOffersIt() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://example.com"))
+            advanceUntilIdle()
+            val client = createClient(viewModel, viewModel.uiState.value.activeTabId!!)
+            val webView = WebView(context)
+            val commands = mutableListOf<NavigationCommand>()
+            val job = backgroundScope.launch { viewModel.navigationCommands.collect { commands += it } }
+            runCurrent()
+            // The market:// fallback a site declares itself, as Suno does (PRO-14).
+            val url = "intent://suno.example/#Intent;scheme=suno;package=com.suno.android;" +
+                "S.browser_fallback_url=market%3A%2F%2Fdetails%3Fid%3Dcom.suno.android;end"
+
+            client.handleExternalNavigation(webView, url, userInitiated = false)
+            runCurrent()
+            assertThat(commands).isEmpty()
+
+            assertThat(client.handleExternalNavigation(webView, url, userInitiated = true)).isTrue()
+            runCurrent()
+            val opened = commands.single() as NavigationCommand.OpenStorePage
+            assertThat(opened.prompt.intentUri).isEqualTo("market://details?id=com.suno.android")
+            assertThat(viewModel.uiState.value.externalAppPrompt).isNull()
+            job.cancel()
         }
 
     @Test
