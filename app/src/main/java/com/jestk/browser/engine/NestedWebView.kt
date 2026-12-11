@@ -29,6 +29,8 @@ class NestedWebView @JvmOverloads constructor(
         const val PULL_TO_REFRESH_SLOP_DP = 40f
         const val PULL_RESISTANCE_FACTOR = 0.5f
         const val MAX_PTR_INITIAL_DOWN_Y_DP = 120f
+        /** The renderer reports stale scroll positions for this long after the viewport moved. */
+        const val VIEWPORT_ECHO_MS = 150L
     }
 
     @Volatile var loadedUrl: String? = null
@@ -165,8 +167,29 @@ class NestedWebView @JvmOverloads constructor(
 
     private val finger by lazy { FingerDirection(touchSlop) }
 
-    /** True for a scroll the page made by moving under the finger, see [FingerDirection]. */
-    fun isScrollAgainstFinger(dy: Int): Boolean = finger.opposes(dy, SystemClock.uptimeMillis())
+    /**
+     * True for a scroll nobody asked for: one against the finger (see [FingerDirection]), or any while
+     * [followViewportTop] moves the page. The top of the page is always reported.
+     */
+    fun isUnaskedScroll(dy: Int): Boolean {
+        val now = SystemClock.uptimeMillis()
+        return scrollY > 0 && (now - viewportMovedAt < VIEWPORT_ECHO_MS || finger.opposes(dy, now))
+    }
+
+    private var viewportMovedAt = -VIEWPORT_ECHO_MS
+
+    /** How far [followViewportTop] has moved this view down since the finger went down. */
+    private var movedSinceDown = 0
+
+    /**
+     * The top of the viewport moves down by [dy] pixels (up when negative). Scrolls by as much, so the
+     * page stays where it is on the screen; a page at its top moves with the edge instead.
+     */
+    fun followViewportTop(dy: Int) {
+        movedSinceDown += dy
+        viewportMovedAt = SystemClock.uptimeMillis()
+        if (scrollY > 0) scrollTo(scrollX, (scrollY + dy).coerceAtLeast(0))
+    }
 
     fun isPullToRefreshEligible(): Boolean {
         val atTop = !canScrollVertically(-1) && scrollY <= 0
@@ -217,6 +240,9 @@ class NestedWebView @JvmOverloads constructor(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) movedSinceDown = 0
+        // The view moving under a still finger is not the finger moving.
+        event.offsetLocation(0f, movedSinceDown.toFloat())
         scrollSettle.onTouch(event)
         finger.onTouch(event)
         val action = event.actionMasked

@@ -70,6 +70,7 @@ fun WebViewContainer(
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh.toArgb()
 
     val viewportPadding = rememberPageViewportPadding(uiState)
+    HoldPageStill(viewportPadding.top) { webViewPool.getWebView(tabId) as? NestedWebView }
 
     val context = LocalContext.current
     // After the first frame: spawn the renderer and prepare a spare WebView for the next tab.
@@ -107,7 +108,7 @@ fun WebViewContainer(
 
             wv.setOnScrollChangeListener { v, _, scrollY, _, oldScrollY ->
                 val dy = scrollY - oldScrollY
-                if ((v as? NestedWebView)?.isScrollAgainstFinger(dy) == true) return@setOnScrollChangeListener
+                if ((v as? NestedWebView)?.isUnaskedScroll(dy) == true) return@setOnScrollChangeListener
                 val viewportHeight = if (v.height > 0) v.height else v.resources.displayMetrics.heightPixels
                 val scrollThreshold = viewportHeight / 2
                 val crossedThreshold = (oldScrollY > scrollThreshold && scrollY <= scrollThreshold) ||

@@ -6,9 +6,8 @@ import kotlin.math.sign
 
 /**
  * Which way the finger last went on the screen, to tell a real change of scroll direction from one
- * the page made up. When something above the page hides or returns, the WebView moves under the
- * finger, reads that as the finger going back and scrolls the other way, which toggled the dock again
- * in a loop. Screen (raw) coordinates do not move with the view.
+ * the page made up: a viewport that grows as the dock hides can pull the scroll position back, which
+ * would show the dock again in a loop. Screen (raw) coordinates do not move with the view.
  */
 internal class FingerDirection(private val slop: Int) {
     private var anchorY = 0f
