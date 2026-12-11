@@ -19,6 +19,7 @@ import com.jestk.browser.ui.viewmodel.RecordOpenInAppDismissal
 import com.jestk.browser.ui.viewmodel.DownloadCoordinator
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.SetBackgroundPlaybackEnabled
+import com.jestk.browser.ui.viewmodel.SetDockLayout
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
 import com.jestk.browser.ui.viewmodel.UpdateCoordinator
@@ -164,6 +165,13 @@ internal class SettingsEventHandler(
                 updateUiState { it.copy(settings = it.settings.copy(isGrayUnloadedTabsEnabled = event.enabled)) }
                 scope.launch(ioDispatcher) {
                     settingsRepository.setGrayUnloadedTabsEnabled(event.enabled)
+                }
+            }
+
+            is SetDockLayout -> {
+                updateUiState { it.copy(settings = it.settings.copy(dockLayout = event.layout)) }
+                scope.launch(ioDispatcher) {
+                    settingsRepository.setDockLayout(event.layout)
                 }
             }
 

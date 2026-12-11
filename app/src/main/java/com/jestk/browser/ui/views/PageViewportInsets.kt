@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.views
 
-import com.jestk.browser.ui.components.DockTopAboveNavBar
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -17,34 +16,43 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.app.DockChrome
+import com.jestk.browser.ui.app.pageChrome
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /**
- * Space under the page viewport: [DockTopAboveNavBar], so the page ends just above the dock. Zero
- * while the dock is hidden, the keyboard is up or a video is fullscreen.
+ * Space between the system bars and the page viewport: [pageChrome], so the page starts and ends next
+ * to the dock and the address bar. Zero while they are hidden, the keyboard is up or a video is fullscreen.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun rememberPageViewportBottomPadding(uiState: BrowserUiState): Dp {
+internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
     val isFullscreen = uiState.isFullscreenCustomView
     val target = when {
-        isFullscreen -> 0.dp
-        WindowInsets.isImeVisible -> 0.dp
-        !uiState.isBottomBarVisible -> 0.dp
-        else -> DockTopAboveNavBar
+        isFullscreen -> DockChrome.None
+        WindowInsets.isImeVisible -> DockChrome.None
+        !uiState.isBottomBarVisible -> DockChrome.None
+        else -> uiState.pageChrome()
     }
+    val top = animatedViewportEdge(target.top, "WebViewTopPadding")
+    val bottom = animatedViewportEdge(target.bottom, "WebViewBottomPadding")
+    return if (isFullscreen) DockChrome.None else DockChrome(top, bottom)
+}
+
+@Composable
+private fun animatedViewportEdge(target: Dp, label: String): Dp {
     val animated by animateDpAsState(
         targetValue = target,
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "WebViewBottomPadding",
+        label = label,
     )
-    return if (isFullscreen) 0.dp else animated
+    return animated.coerceAtLeast(0.dp)
 }
 
-/** The page viewport: the screen minus the status bar, the dock strip, the navigation bar and the keyboard. */
-internal fun Modifier.pageViewportInsets(bottomPadding: Dp): Modifier = this
+/** The page viewport: the screen minus the system bars, the dock, the address bar and the keyboard. */
+internal fun Modifier.pageViewportInsets(padding: DockChrome): Modifier = this
     .fillMaxSize()
     .statusBarsPadding()
-    .padding(bottom = bottomPadding)
+    .padding(top = padding.top, bottom = padding.bottom)
     .navigationBarsPadding()
     .imePadding()

@@ -7,6 +7,7 @@ import com.jestk.browser.data.local.entity.SettingKeys
 import com.jestk.browser.data.local.entity.TabEntity
 import com.jestk.browser.data.local.entity.TabFolderEntity
 import com.jestk.browser.data.local.entity.WorkspaceEntity
+import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.HistoryItem
@@ -211,6 +212,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         isBackgroundPlaybackEnabled = isBackgroundPlaybackEnabled,
         isAskBeforeDownloadEnabled = isAskBeforeDownloadEnabled,
         festiveThemeChoice = festiveThemeChoice,
+        dockLayout = DockLayout.entries.firstOrNull { it.name == map[SettingKeys.DOCK_LAYOUT] } ?: DockLayout.TAB_PILL,
         isLoaded = true,
     )
 }

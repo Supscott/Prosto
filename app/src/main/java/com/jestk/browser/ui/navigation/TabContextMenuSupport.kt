@@ -16,6 +16,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 /**
  * Custom PopupPositionProvider that anchors the tab context menu horizontally to the
  * pressed tab and vertically aligns its bottom edge to [DockCardBottom], like ActionPopupMenu.
+ * Mirrored for an anchor at the top of the screen.
  */
 internal class TabContextMenuPositionProvider(
     private val density: Density,
@@ -33,8 +34,14 @@ internal class TabContextMenuPositionProvider(
         val x = (anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2)
             .coerceIn(marginPx, (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx))
 
-        val targetBottomY = anchorBounds.top - bottomGapPx
-        val y = (targetBottomY - popupContentSize.height).coerceAtLeast(marginPx)
+        // An anchor in the upper half (the address bar, a dock on top) opens the menu below itself.
+        val y = if (anchorBounds.center.y < windowSize.height / 2) {
+            (anchorBounds.bottom + bottomGapPx)
+                .coerceAtMost(windowSize.height - popupContentSize.height - marginPx)
+                .coerceAtLeast(marginPx)
+        } else {
+            (anchorBounds.top - bottomGapPx - popupContentSize.height).coerceAtLeast(marginPx)
+        }
 
         return IntOffset(x, y)
     }

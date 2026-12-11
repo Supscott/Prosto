@@ -41,13 +41,13 @@ internal fun TabSwitchPageHost(
         bottomColor = bottomColor.toArgb(),
     )
     PageCoverEffect(uiState, isExitCardShown = transition.frame != null)
-    val bottomPadding = rememberPageViewportBottomPadding(uiState)
+    val viewportPadding = rememberPageViewportPadding(uiState)
     var viewportOffset by remember { mutableStateOf(Offset.Zero) }
     if (transition.frame != null) {
         Box(modifier = modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
-                    .pageViewportInsets(bottomPadding)
+                    .pageViewportInsets(viewportPadding)
                     .onPlaced { viewportOffset = it.positionInParent() },
             ) {
                 TabSwitchPageOverlay(

@@ -69,7 +69,7 @@ fun WebViewContainer(
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh.toArgb()
 
-    val bottomPadding = rememberPageViewportBottomPadding(uiState)
+    val viewportPadding = rememberPageViewportPadding(uiState)
 
     val context = LocalContext.current
     // After the first frame: spawn the renderer and prepare a spare WebView for the next tab.
@@ -151,7 +151,7 @@ fun WebViewContainer(
         label = "WebViewContainerBottomBg"
     )
 
-    val contentModifier = Modifier.pageViewportInsets(bottomPadding)
+    val contentModifier = Modifier.pageViewportInsets(viewportPadding)
 
     val siteBackgroundBrush = remember(animatedTopBg, animatedBottomBg) {
         Brush.verticalGradient(

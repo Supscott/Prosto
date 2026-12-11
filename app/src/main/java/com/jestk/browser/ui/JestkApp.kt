@@ -1,12 +1,7 @@
 package com.jestk.browser.ui
 
-import com.jestk.browser.ui.theme.DockTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -36,7 +31,9 @@ import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.app.AppDialogs
 import com.jestk.browser.ui.app.AppNotificationPills
 import com.jestk.browser.ui.app.AppOverlays
+import com.jestk.browser.ui.app.DockHost
 import com.jestk.browser.ui.app.DockPromptHost
+import com.jestk.browser.ui.app.isDockShown
 import com.jestk.browser.ui.app.hasDockPrompt
 import com.jestk.browser.ui.app.NavigationCommandEffect
 import com.jestk.browser.ui.app.WebViewPoolBindingEffects
@@ -47,7 +44,6 @@ import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.rememberFestiveClock
 import com.jestk.browser.ui.festive.rememberFestiveFade
 import com.jestk.browser.ui.festive.rememberFestiveState
-import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.overlays.FullscreenVideoLayer
 import com.jestk.browser.ui.overlays.WORKSPACE_CARD_CORNER_RADIUS_DP
 import com.jestk.browser.ui.overlays.rememberWorkspaceSwitcherState
@@ -225,46 +221,15 @@ fun JestkApp(
                 )
             }
 
-            // Unified Single-Tier Bottom Navigation Bar
-            val isBottomBarVisible = uiState.isBottomBarVisible &&
-                !uiState.isFullscreenCustomView &&
-                !WindowInsets.isImeVisible &&
-                !uiState.isSettingsVisible &&
-                !uiState.isDownloadsVisible
-
-            val bottomBarSlideOffset by animateDpAsState(
-                targetValue = if (isBottomBarVisible) 0.dp else 120.dp,
-                animationSpec = tween(durationMillis = if (isBottomBarVisible) 260 else 220, easing = FastOutSlowInEasing),
-                label = "BottomBarSlide",
-            )
-            val bottomBarAlpha by animateFloatAsState(
-                targetValue = if (isBottomBarVisible) 1f else 0f,
-                animationSpec = tween(durationMillis = if (isBottomBarVisible) 220 else 180, easing = FastOutSlowInEasing),
-                label = "BottomBarAlpha",
-            )
-            val effectiveBottomBarSlide = if (uiState.isFullscreenCustomView) 120.dp else bottomBarSlideOffset
-            val effectiveBottomBarAlpha = if (uiState.isFullscreenCustomView) 0f else bottomBarAlpha
-
-            if (effectiveBottomBarAlpha > 0f) {
-                // An incognito tab gets the dark violet dock whatever the app theme is.
-                DockTheme(isIncognito = uiState.activeTab?.isIncognito == true) {
-                    CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
-                        UnifiedBottomBar(
-                            uiState = uiState,
-                            onEvent = handleUiEvent,
-                            workspaceSwitcher = workspaceSwitcher,
-                            pagePressCount = { pagePresses },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .graphicsLayer {
-                                    translationY = effectiveBottomBarSlide.toPx()
-                                    // The dock fades out quickly while the screen shrinks into the carousel.
-                                    val switcherFade = (1f - workspaceSwitcher.progress.value * 3f).coerceIn(0f, 1f)
-                                    alpha = effectiveBottomBarAlpha * switcherFade
-                                },
-                        )
-                    }
-                }
+            val isDockShown = uiState.isDockShown(isImeVisible = WindowInsets.isImeVisible)
+            CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
+                DockHost(
+                    uiState = uiState,
+                    onEvent = handleUiEvent,
+                    isShown = isDockShown,
+                    workspaceSwitcher = workspaceSwitcher,
+                    pagePressCount = { pagePresses },
+                )
             }
 
             // The Home miniatures of the tab grid and the workspace switcher follow the festive theme too.
@@ -273,7 +238,7 @@ fun JestkApp(
             }
 
             if (!hasDockPrompt(uiState)) {
-                AppNotificationPills(uiState, handleUiEvent, isBottomBarVisible)
+                AppNotificationPills(uiState, handleUiEvent, isDockShown)
             }
 
             AppDialogs(uiState, handleUiEvent, isDark, webViewPool)

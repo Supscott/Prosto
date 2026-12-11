@@ -21,12 +21,12 @@ internal fun CertificateErrorLayer(
     modifier: Modifier = Modifier,
 ) {
     val error = uiState.shownCertificateError ?: return
-    val bottomPadding = rememberPageViewportBottomPadding(uiState)
+    val viewportPadding = rememberPageViewportPadding(uiState)
     CertificateErrorScreen(
         host = UrlSecurityUtils.extractHost(error.failedUrl).ifEmpty { error.failedUrl },
         onGoBack = { onEvent(BrowserUiEvent.HandleBackPress) },
         isDark = LocalIsDarkTheme.current,
         modifier = modifier.pointerInput(Unit) { detectTapGestures {} },
-        contentModifier = Modifier.pageViewportInsets(bottomPadding),
+        contentModifier = Modifier.pageViewportInsets(viewportPadding),
     )
 }

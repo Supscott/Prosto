@@ -33,6 +33,7 @@ import com.jestk.browser.ui.viewmodel.RemoveAllSitePermissionSites
 import com.jestk.browser.ui.viewmodel.RemoveSitePermissionSite
 import com.jestk.browser.ui.viewmodel.SetAskBeforeDownloadEnabled
 import com.jestk.browser.ui.viewmodel.SetBackgroundPlaybackEnabled
+import com.jestk.browser.ui.viewmodel.SetDockLayout
 import com.jestk.browser.util.DefaultBrowserHelper
 import com.jestk.browser.util.VibrationFeedback
 
@@ -45,6 +46,12 @@ internal fun SettingsAppearanceSection(
     SegmentedThemeControl(
         selectedMode = uiState.settings.themeMode,
         onSelectMode = { onEvent(BrowserUiEvent.SetThemeMode(it)) },
+    )
+
+    SettingsSectionHeader(title = stringResource(R.string.dock_layout_title))
+    DockLayoutPicker(
+        selected = uiState.settings.dockLayout,
+        onSelect = { onEvent(SetDockLayout(it)) },
     )
 
     Spacer(modifier = Modifier.height(8.dp))

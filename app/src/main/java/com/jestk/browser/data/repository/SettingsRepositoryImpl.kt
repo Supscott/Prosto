@@ -6,6 +6,7 @@ import com.jestk.browser.data.local.entity.SettingKeys
 import com.jestk.browser.data.mapper.serializeSiteCounts
 import com.jestk.browser.data.mapper.serializeSiteSet
 import com.jestk.browser.data.mapper.toBrowserSettings
+import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.ThemeMode
@@ -152,6 +153,11 @@ class SettingsRepositoryImpl(
     override suspend fun setFestiveThemeEnabled(enabled: Boolean) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.FESTIVE_THEME_ENABLED, enabled.toString()))
+        }
+
+    override suspend fun setDockLayout(layout: DockLayout) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.DOCK_LAYOUT, layout.name))
         }
 
     override fun getBlockedAdsCount(): Flow<Long> =
