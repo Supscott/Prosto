@@ -2,6 +2,7 @@ package com.jestk.browser.engine
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -162,6 +163,11 @@ class NestedWebView @JvmOverloads constructor(
         PULL_TO_REFRESH_SLOP_DP * resources.displayMetrics.density
     }
 
+    private val finger by lazy { FingerDirection(touchSlop) }
+
+    /** True for a scroll the page made by moving under the finger, see [FingerDirection]. */
+    fun isScrollAgainstFinger(dy: Int): Boolean = finger.opposes(dy, SystemClock.uptimeMillis())
+
     fun isPullToRefreshEligible(): Boolean {
         val atTop = !canScrollVertically(-1) && scrollY <= 0
         return if (isGestureActive) {
@@ -212,6 +218,7 @@ class NestedWebView @JvmOverloads constructor(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         scrollSettle.onTouch(event)
+        finger.onTouch(event)
         val action = event.actionMasked
         val y = event.y.toInt()
 

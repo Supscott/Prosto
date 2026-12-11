@@ -107,6 +107,7 @@ fun WebViewContainer(
 
             wv.setOnScrollChangeListener { v, _, scrollY, _, oldScrollY ->
                 val dy = scrollY - oldScrollY
+                if ((v as? NestedWebView)?.isScrollAgainstFinger(dy) == true) return@setOnScrollChangeListener
                 val viewportHeight = if (v.height > 0) v.height else v.resources.displayMetrics.heightPixels
                 val scrollThreshold = viewportHeight / 2
                 val crossedThreshold = (oldScrollY > scrollThreshold && scrollY <= scrollThreshold) ||
