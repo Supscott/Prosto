@@ -1,0 +1,111 @@
+package com.jestk.browser.ui.screens
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.FilterNone
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.jestk.browser.R
+import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.ui.components.WorkspaceColorPicker
+import com.jestk.browser.ui.festive.LocalFestiveState
+import com.jestk.browser.ui.festive.WinterThemeButton
+import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.HomeUiEvent
+import com.jestk.browser.ui.viewmodel.SetDockLayout
+
+/** Settings "Appearance": theme, workspace colour, the dock, tab look and the home card. */
+@Composable
+internal fun SettingsAppearanceSection(
+    uiState: BrowserUiState,
+    onEvent: (BrowserUiEvent) -> Unit,
+) {
+    SettingsSectionHeader(title = stringResource(R.string.settings_tile_theme))
+    SegmentedThemeControl(
+        selectedMode = uiState.settings.themeMode,
+        onSelectMode = { onEvent(BrowserUiEvent.SetThemeMode(it)) },
+    )
+    if (!LocalFestiveState.current.inSeason) {
+        Spacer(modifier = Modifier.height(8.dp))
+        WinterThemeButton(onEvent = onEvent)
+    }
+
+    uiState.activeWorkspace?.let { workspace ->
+        SettingsSectionHeader(title = stringResource(R.string.workspace_color_title))
+        WorkspaceColorPicker(
+            selected = workspace.color,
+            onSelect = { onEvent(BrowserUiEvent.UpdateWorkspace(workspace.copy(color = it))) },
+            tagPrefix = "settings_workspace_color",
+        )
+    }
+
+    SettingsSectionHeader(title = stringResource(R.string.dock_layout_title))
+    DockLayoutPicker(
+        selected = uiState.settings.dockLayout,
+        onSelect = { onEvent(SetDockLayout(it)) },
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    SettingsGroup { dockOptionRows(uiState.settings.dockOptions, onEvent) }
+
+    SettingsSectionHeader(title = stringResource(R.string.settings_group_tabs))
+    SettingsGroup {
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.FilterNone,
+                title = stringResource(R.string.gray_unloaded_tabs_title),
+                summary = stringResource(R.string.gray_unloaded_tabs_summary),
+                checked = uiState.settings.isGrayUnloadedTabsEnabled,
+                onCheckedChange = { onEvent(BrowserUiEvent.SetGrayUnloadedTabsEnabled(it)) },
+            )
+        }
+    }
+
+    SettingsSectionHeader(title = stringResource(R.string.settings_group_home))
+    SettingsGroup {
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.Shield,
+                title = stringResource(R.string.settings_home_privacy_card_title),
+                summary = stringResource(R.string.settings_home_privacy_card_summary),
+                checked = uiState.settings.isHomePrivacyCardEnabled,
+                onCheckedChange = { onEvent(HomeUiEvent.SetHomePrivacyCardEnabled(it)) },
+            )
+        }
+    }
+}
+
+@Composable
+fun SegmentedThemeControl(
+    selectedMode: ThemeMode,
+    onSelectMode: (ThemeMode) -> Unit,
+) {
+    SettingsSegmentedControl(
+        options = ThemeMode.entries,
+        selected = selectedMode,
+        label = { mode ->
+            stringResource(
+                when (mode) {
+                    ThemeMode.SYSTEM -> R.string.theme_mode_system
+                    ThemeMode.LIGHT -> R.string.theme_mode_light
+                    ThemeMode.DARK -> R.string.theme_mode_dark
+                },
+            )
+        },
+        onSelect = onSelectMode,
+        icon = { mode ->
+            when (mode) {
+                ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+                ThemeMode.LIGHT -> Icons.Default.LightMode
+                ThemeMode.DARK -> Icons.Default.DarkMode
+            }
+        },
+    )
+}

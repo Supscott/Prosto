@@ -13,8 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
@@ -43,10 +44,11 @@ enum class SettingsCategory(
     @StringRes val titleRes: Int,
     @StringRes val summaryRes: Int,
 ) {
-    GENERAL(Icons.Default.Tune, R.string.settings_category_general, R.string.settings_category_general_summary),
+    APPEARANCE(Icons.Default.Palette, R.string.settings_category_appearance, R.string.settings_category_appearance_summary),
+    BROWSING(Icons.Default.Language, R.string.settings_category_browsing, R.string.settings_category_browsing_summary),
     SEARCH(Icons.Default.Search, R.string.settings_category_search, R.string.settings_category_search_summary),
     PROTECTION(Icons.Default.Shield, R.string.settings_category_protection, R.string.settings_category_protection_summary),
-    SCRIPTS(Icons.Default.Code, R.string.settings_category_scripts, R.string.settings_category_scripts_summary),
+    ADVANCED(Icons.Default.Tune, R.string.settings_category_advanced, R.string.settings_category_advanced_summary),
     ABOUT(Icons.Default.Info, R.string.settings_category_about, R.string.settings_category_about_summary),
 }
 

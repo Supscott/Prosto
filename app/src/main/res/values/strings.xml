@@ -59,8 +59,20 @@
     <string name="external_app_open_in">Open in %1$s</string>
     <string name="external_app_open_generic">Open in app</string>
     <string name="external_app_open_action">Open</string>
-    <string name="settings_category_general">General</string>
-    <string name="settings_category_general_summary">Theme, tabs, links, vibration</string>
+    <string name="settings_category_appearance">Appearance</string>
+    <string name="settings_category_appearance_summary">Theme, dock, tabs, home</string>
+    <string name="settings_category_browsing">Browsing</string>
+    <string name="settings_category_browsing_summary">Links, video, downloads, vibration</string>
+    <string name="settings_category_advanced">Advanced</string>
+    <string name="settings_category_advanced_summary">Default browser, user scripts</string>
+    <string name="settings_group_tabs">Tabs</string>
+    <string name="settings_group_home">Home</string>
+    <string name="settings_group_links">Links</string>
+    <string name="settings_group_video">Video</string>
+    <string name="settings_group_downloads">Downloads</string>
+    <string name="settings_group_haptics">Haptics</string>
+    <string name="settings_group_sites">Sites</string>
+    <string name="settings_group_default_browser">Default browser</string>
     <string name="settings_category_search">Search</string>
     <string name="settings_category_search_summary">Search engine and providers</string>
     <string name="settings_category_protection">Protection</string>
@@ -71,8 +83,6 @@
     <string name="settings_tile_off">Off</string>
     <string name="settings_tile_theme">Theme</string>
     <string name="settings_send_feedback">Send feedback</string>
-    <string name="settings_group_appearance">Appearance</string>
-    <string name="settings_group_behavior">Behavior</string>
     <string name="settings_group_privacy">Privacy</string>
     <string name="settings_group_content_blocking">Content blocking</string>
     <string name="open_in_apps_setting_title">Open in apps</string>
@@ -297,7 +307,6 @@
     <string name="festive_theme_off">Winter theme: off</string>
     <string name="winter_theme_try">Try winter theme</string>
     <string name="winter_theme_turn_off">Turn off winter theme</string>
-    <string name="settings_group_themes">Themes</string>
     <string name="workspaces_title">Workspaces</string>
     <string name="workspace_personal">Personal</string>
     <string name="workspace_work">Work</string>
@@ -440,7 +449,6 @@
     <string name="dock_address_title">Page address on the active tab</string>
     <string name="dock_address_summary">Instead of the title and domain</string>
     <string name="settings_category_scripts">User scripts</string>
-    <string name="settings_category_scripts_summary">Your own JavaScript on web pages</string>
     <string name="user_scripts_note">Add only code you trust: a script can read and change everything on the pages it runs on. Changes apply when a page is reloaded.</string>
     <string name="user_scripts_unsupported">Update Android System WebView to run user scripts.</string>
     <string name="user_scripts_add">Add script</string>

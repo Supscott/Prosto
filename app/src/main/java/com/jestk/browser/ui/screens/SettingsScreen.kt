@@ -103,11 +103,11 @@ fun SettingsScreenDarkPreview() = SettingsPreview(ThemeMode.DARK, null)
 
 @Preview(name = "Settings General Light", showBackground = true, widthDp = 412, heightDp = 800)
 @Composable
-fun SettingsGeneralLightPreview() = SettingsPreview(ThemeMode.LIGHT, SettingsCategory.GENERAL)
+fun SettingsAppearanceLightPreview() = SettingsPreview(ThemeMode.LIGHT, SettingsCategory.APPEARANCE)
 
 @Preview(name = "Settings General Dark", showBackground = true, widthDp = 412, heightDp = 800)
 @Composable
-fun SettingsGeneralDarkPreview() = SettingsPreview(ThemeMode.DARK, SettingsCategory.GENERAL)
+fun SettingsAppearanceDarkPreview() = SettingsPreview(ThemeMode.DARK, SettingsCategory.APPEARANCE)
 
 @Preview(name = "Settings Search Light", showBackground = true, widthDp = 412, heightDp = 800)
 @Composable

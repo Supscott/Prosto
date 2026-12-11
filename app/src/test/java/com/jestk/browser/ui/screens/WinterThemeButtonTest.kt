@@ -61,8 +61,8 @@ class WinterThemeButtonTest {
     }
 
     @Test
-    fun inSeason_generalHasNoThemesGroup() {
-        show(inSeason = true, enabled = false, category = SettingsCategory.GENERAL)
+    fun inSeason_appearanceHasNoThemesGroup() {
+        show(inSeason = true, enabled = false, category = SettingsCategory.APPEARANCE)
 
         composeRule.onNodeWithTag("winter_theme_button").assertDoesNotExist()
     }
@@ -75,9 +75,9 @@ class WinterThemeButtonTest {
     }
 
     @Test
-    fun afterTheSeason_theButtonLivesUnderGeneralThemes() {
-        show(inSeason = false, enabled = false, category = SettingsCategory.GENERAL)
-        composeRule.capturePreview("winter_button_general.png")
+    fun afterTheSeason_theButtonLivesUnderAppearanceTheme() {
+        show(inSeason = false, enabled = false, category = SettingsCategory.APPEARANCE)
+        composeRule.capturePreview("winter_button_appearance.png")
 
         composeRule.onNodeWithTag("winter_theme_button").assertExists()
     }

@@ -47,9 +47,11 @@ class SettingsScreenPreviewTest {
     fun settingsRoot_listsAllCategories() {
         show(null)
 
-        composeRule.onNodeWithText("General").assertExists()
+        composeRule.onNodeWithText("Appearance").assertExists()
+        composeRule.onNodeWithText("Browsing").assertExists()
         composeRule.onNodeWithText("Search").assertExists()
         composeRule.onNodeWithText("Protection").assertExists()
+        composeRule.onNodeWithText("Advanced").assertExists()
         composeRule.onNodeWithText("About Prosto").assertExists()
         composeRule.onNodeWithText("Ad blocking, cookies, tracking").assertExists()
     }
@@ -58,9 +60,9 @@ class SettingsScreenPreviewTest {
     fun settingsRoot_opensCategoryOnClick() {
         show(null)
 
-        composeRule.onNodeWithText("General").performClick()
+        composeRule.onNodeWithText("Browsing").performClick()
         composeRule.onNodeWithText("Vibration").assertExists()
-        composeRule.onNodeWithText("Appearance").assertExists()
+        composeRule.onNodeWithText("Downloads").assertExists()
     }
 
     @Test
@@ -105,7 +107,7 @@ class SettingsScreenPreviewTest {
     @Test
     fun settingsCategory_backReturnsToRoot() {
         var capturedEvent: BrowserUiEvent? = null
-        show(SettingsCategory.GENERAL) { capturedEvent = it }
+        show(SettingsCategory.APPEARANCE) { capturedEvent = it }
 
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Ad blocking, cookies, tracking").assertExists()
@@ -113,18 +115,24 @@ class SettingsScreenPreviewTest {
     }
 
     @Test
-    fun generalCategory_showsVibrationAndGrayTabsToggles() {
-        show(SettingsCategory.GENERAL)
+    fun browsingCategory_showsVibrationToggle() {
+        show(SettingsCategory.BROWSING)
 
         composeRule.onNodeWithText("Vibration").assertExists()
+    }
+
+    @Test
+    fun appearanceCategory_showsGrayTabsToggle() {
+        show(SettingsCategory.APPEARANCE)
+
         composeRule.onNodeWithText("Gray unloaded tabs").assertExists()
         composeRule.onNodeWithText("Show inactive tabs not loaded in RAM in gray").assertExists()
     }
 
     @Test
-    fun generalCategory_colorSwatchRecolorsActiveWorkspace() {
+    fun appearanceCategory_colorSwatchRecolorsActiveWorkspace() {
         var capturedEvent: BrowserUiEvent? = null
-        show(SettingsCategory.GENERAL) { capturedEvent = it }
+        show(SettingsCategory.APPEARANCE) { capturedEvent = it }
         val color = TabFolder.PALETTE.last()
 
         composeRule.onNodeWithTag("settings_workspace_color_$color").performScrollTo().performClick()
@@ -168,10 +176,10 @@ class SettingsScreenPreviewTest {
     fun renderSettingsScreenDarkPreview() = render("settings_screen_dark_preview", ThemeMode.DARK, null, true)
 
     @Test
-    fun renderSettingsGeneralLightPreview() = render("settings_general_light_preview", ThemeMode.LIGHT, SettingsCategory.GENERAL, false)
+    fun renderSettingsAppearanceLightPreview() = render("settings_appearance_light_preview", ThemeMode.LIGHT, SettingsCategory.APPEARANCE, false)
 
     @Test
-    fun renderSettingsGeneralDarkPreview() = render("settings_general_dark_preview", ThemeMode.DARK, SettingsCategory.GENERAL, true)
+    fun renderSettingsAppearanceDarkPreview() = render("settings_appearance_dark_preview", ThemeMode.DARK, SettingsCategory.APPEARANCE, true)
 
     @Test
     fun renderSettingsSearchLightPreview() = render("settings_search_light_preview", ThemeMode.LIGHT, SettingsCategory.SEARCH, false)

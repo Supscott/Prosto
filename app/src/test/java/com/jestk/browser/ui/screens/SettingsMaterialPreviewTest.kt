@@ -33,7 +33,13 @@ class SettingsMaterialPreviewTest {
     fun renderSettingsRootLargeFont() = screen("m3_settings_root_ru_1_3.png", null)
 
     @Test
-    fun renderSettingsGeneralLargeFont() = screen("m3_settings_general_ru_1_3.png", SettingsCategory.GENERAL)
+    fun renderSettingsAppearanceLargeFont() = screen("m3_settings_appearance_ru_1_3.png", SettingsCategory.APPEARANCE)
+
+    @Test
+    fun renderSettingsBrowsingLargeFont() = screen("m3_settings_browsing_ru_1_3.png", SettingsCategory.BROWSING)
+
+    @Test
+    fun renderSettingsAdvancedLargeFont() = screen("m3_settings_advanced_ru_1_3.png", SettingsCategory.ADVANCED)
 
     @Test
     fun renderSettingsSearchLargeFont() = screen("m3_settings_search_ru_1_3.png", SettingsCategory.SEARCH)

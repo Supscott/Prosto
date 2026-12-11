@@ -42,7 +42,7 @@ class UserScriptPreviewTest {
                 SettingsScreen(
                     uiState = BrowserUiState(activeScreen = ScreenType.SETTINGS, userScripts = shown),
                     onEvent = {},
-                    initialCategory = SettingsCategory.SCRIPTS,
+                    initialCategory = SettingsCategory.ADVANCED,
                 )
             }
         }

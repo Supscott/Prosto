@@ -59,8 +59,20 @@
     <string name="external_app_open_in">Открыть в %1$s</string>
     <string name="external_app_open_generic">Открыть в приложении</string>
     <string name="external_app_open_action">Открыть</string>
-    <string name="settings_category_general">Общие</string>
-    <string name="settings_category_general_summary">Тема, вкладки, ссылки, вибрация</string>
+    <string name="settings_category_appearance">Внешний вид</string>
+    <string name="settings_category_appearance_summary">Тема, док, вкладки, главная</string>
+    <string name="settings_category_browsing">Просмотр</string>
+    <string name="settings_category_browsing_summary">Ссылки, видео, загрузки, вибрация</string>
+    <string name="settings_category_advanced">Дополнительно</string>
+    <string name="settings_category_advanced_summary">Браузер по умолчанию, скрипты</string>
+    <string name="settings_group_tabs">Вкладки</string>
+    <string name="settings_group_home">Главная</string>
+    <string name="settings_group_links">Ссылки</string>
+    <string name="settings_group_video">Видео</string>
+    <string name="settings_group_downloads">Загрузки</string>
+    <string name="settings_group_haptics">Отклик</string>
+    <string name="settings_group_sites">Сайты</string>
+    <string name="settings_group_default_browser">Браузер по умолчанию</string>
     <string name="settings_category_search">Поиск</string>
     <string name="settings_category_search_summary">Поисковая система и провайдеры</string>
     <string name="settings_category_protection">Защита</string>
@@ -71,8 +83,6 @@
     <string name="settings_tile_off">Выкл</string>
     <string name="settings_tile_theme">Тема</string>
     <string name="settings_send_feedback">Отправить отзыв</string>
-    <string name="settings_group_appearance">Внешний вид</string>
-    <string name="settings_group_behavior">Поведение</string>
     <string name="settings_group_privacy">Конфиденциальность</string>
     <string name="settings_group_content_blocking">Блокировка контента</string>
     <string name="open_in_apps_setting_title">Открывать в приложениях</string>
@@ -303,7 +313,6 @@
     <string name="festive_theme_off">Зимняя тема: выключена</string>
     <string name="winter_theme_try">Попробовать зимнюю тему</string>
     <string name="winter_theme_turn_off">Выключить зимнюю тему</string>
-    <string name="settings_group_themes">Темы</string>
     <string name="workspaces_title">Пространства</string>
     <string name="workspace_personal">Личное</string>
     <string name="workspace_work">Рабочее</string>
@@ -450,7 +459,6 @@
     <string name="dock_address_title">Адрес на активной вкладке</string>
     <string name="dock_address_summary">Вместо заголовка и домена</string>
     <string name="settings_category_scripts">Скрипты</string>
-    <string name="settings_category_scripts_summary">Свой JavaScript на страницах сайтов</string>
     <string name="user_scripts_note">Добавляйте только код, которому доверяете: скрипт видит и меняет всё на страницах, где работает. Изменения вступают в силу после перезагрузки страницы.</string>
     <string name="user_scripts_unsupported">Чтобы скрипты работали, обновите Android System WebView.</string>
     <string name="user_scripts_add">Добавить скрипт</string>

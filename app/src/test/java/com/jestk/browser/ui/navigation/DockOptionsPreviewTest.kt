@@ -80,7 +80,7 @@ class DockOptionsPreviewTest {
                 SettingsScreen(
                     uiState = BrowserUiState(activeScreen = ScreenType.SETTINGS, isDefaultBrowser = false),
                     onEvent = {},
-                    initialCategory = SettingsCategory.GENERAL,
+                    initialCategory = SettingsCategory.APPEARANCE,
                 )
             }
         }

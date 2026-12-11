@@ -15,8 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
-import com.jestk.browser.ui.festive.LocalFestiveState
-import com.jestk.browser.ui.festive.WinterThemeButton
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.DefaultBrowserHelper
@@ -50,30 +48,28 @@ internal fun SettingsCategoryContent(
     ) {
         ScreenTitle(title = stringResource(category.titleRes))
         when (category) {
-            SettingsCategory.GENERAL -> {
-                SettingsAppearanceSection(uiState = uiState, onEvent = onEvent)
-                if (!LocalFestiveState.current.inSeason) {
-                    SettingsSectionHeader(title = stringResource(R.string.settings_group_themes))
-                    WinterThemeButton(onEvent = onEvent)
-                }
-                SettingsGeneralSection(
-                    uiState = uiState,
-                    onEvent = onEvent,
-                    context = context,
-                    vibration = vibration,
-                    defaultBrowserLauncher = defaultBrowserLauncher,
-                )
-            }
+            SettingsCategory.APPEARANCE -> SettingsAppearanceSection(uiState = uiState, onEvent = onEvent)
+            SettingsCategory.BROWSING ->
+                SettingsBrowsingSection(uiState = uiState, onEvent = onEvent, vibration = vibration)
             SettingsCategory.SEARCH -> {
                 Spacer(modifier = Modifier.height(18.dp))
                 SettingsSearchSection(uiState = uiState, onEvent = onEvent)
             }
-            SettingsCategory.PROTECTION -> {
-                SettingsPrivacySection(uiState = uiState, onEvent = onEvent)
-                SettingsContentBlockingSection(uiState = uiState, onEvent = onEvent)
-            }
-            SettingsCategory.SCRIPTS -> {
-                Spacer(modifier = Modifier.height(18.dp))
+            SettingsCategory.PROTECTION -> SettingsProtectionSection(uiState = uiState, onEvent = onEvent)
+            SettingsCategory.ADVANCED -> {
+                if (!uiState.isDefaultBrowser) {
+                    SettingsSectionHeader(title = stringResource(R.string.settings_group_default_browser))
+                    SettingsGroup {
+                        row {
+                            DefaultBrowserSettingTile(
+                                onClick = {
+                                    DefaultBrowserHelper.openDefaultBrowserSettings(context, defaultBrowserLauncher)
+                                },
+                            )
+                        }
+                    }
+                }
+                SettingsSectionHeader(title = stringResource(R.string.settings_category_scripts))
                 SettingsUserScriptsSection(uiState = uiState, onEvent = onEvent)
             }
             SettingsCategory.ABOUT -> {

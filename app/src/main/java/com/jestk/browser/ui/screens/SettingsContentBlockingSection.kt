@@ -55,8 +55,7 @@ internal fun SettingsContentBlockingSection(
     onEvent: (BrowserUiEvent) -> Unit,
 ) {
     val status = uiState.contentBlocking
-    SettingsSectionHeader(title = stringResource(R.string.settings_group_content_blocking))
-
+    Spacer(Modifier.height(8.dp))
     SettingsSegmentedControl(
         options = ProtectionLevel.entries,
         selected = status.level,
