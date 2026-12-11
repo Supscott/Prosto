@@ -1,33 +1,69 @@
 <div align="center">
 
-❄️ **The New Year theme is here.** Snow falls on the home page and behind the dock, a garland hangs under the active tab, and your other tabs become ornaments. It is on by default through 10 January; tap the snowflake on the home page to turn it off or back on.
+<img src="assets/banner.png" alt="Prosto, a browser for Android: your tabs always in sight. One-handed, fast, private." width="100%" />
 
-  <img src="assets/banner-new-year.png" alt="Prosto, a browser for Android, with the New Year theme: your tabs always in sight. One-handed, fast, private." width="800" />
+# Prosto
 
-[![Download APK](https://img.shields.io/badge/Download-prosto.apk-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk)
-[![Add to Obtainium](https://img.shields.io/badge/Add_to-Obtainium-6438B5?style=for-the-badge&logo=obtainium&logoColor=white)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Supscott/Prosto)
-[![Buy me a coffee: support indie dev](https://img.shields.io/badge/Buy_me_a_coffee-Support_indie_dev-087E78?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/jestk)
+**A free, open-source Android browser that keeps your tabs in sight, with a Material 3 interface.**
 
-[![Release](https://img.shields.io/github/v/release/Supscott/Prosto?style=flat-square&color=2563EB&label=Release)](https://github.com/Supscott/Prosto/releases)
+<p align="center">
+  <a href="https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/download-apk.svg"><img src="assets/readme/light/download-apk.svg" alt="Download prosto.apk" width="31%"></picture></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Supscott/Prosto"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/obtainium.svg"><img src="assets/readme/light/obtainium.svg" alt="Get it on Obtainium" width="31%"></picture></a>
+  <a href="https://forms.gle/2txbUY8orJMC7czk6"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/google-play.svg"><img src="assets/readme/light/google-play.svg" alt="Join the closed test on Google Play" width="31%"></picture></a>
+  <br>
+  <a href="https://prostobrowser.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/website.svg"><img src="assets/readme/light/website.svg" alt="Website: prostobrowser.com" width="31%"></picture></a>
+  <a href="https://ko-fi.com/jestk"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/ko-fi.svg"><img src="assets/readme/light/ko-fi.svg" alt="Support on Ko-fi" width="31%"></picture></a>
+  <a href="https://github.com/Supscott/Prosto/issues"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/report-issue.svg"><img src="assets/readme/light/report-issue.svg" alt="Report an issue" width="31%"></picture></a>
+</p>
+
+[![Release](https://img.shields.io/github/v/release/Supscott/Prosto?style=flat-square&color=0B57D0&label=Release)](https://github.com/Supscott/Prosto/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL_v3-3B82F6.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0)
 [![Android Min SDK](<https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-34D399.svg?style=flat-square>)](https://developer.android.com/about/versions/oreo)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7C3AED.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Material 3](https://img.shields.io/badge/Material-3-0B57D0.svg?style=flat-square&logo=materialdesign&logoColor=white)](https://m3.material.io)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.12-4285F4.svg?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
 
-<sub>Android 8.0+ · free · GPL-3.0 · no telemetry</sub>
+[Screenshots](#screenshots) · [Features](#features) · [Install](#install) · [Privacy](#privacy) · [Known limitations](#known-limitations) · [Build](#build-from-source) · [Contributing](#contributing)
 
 <sub>If Prosto is useful to you, a ⭐ helps others find it.</sub>
 
-**[prostobrowser.com](https://prostobrowser.com)**
-
-[Features](#features) · [Install](#install) · [Privacy](#privacy) · [Known limitations](#known-limitations) · [Build](#build-from-source) · [Contributing](#contributing)
-
 </div>
 
-**Prosto is a free, open-source browser for Android that keeps your tabs in sight.** The dock at the bottom of the screen shows them all, so you switch with one tap or swipe, with one hand.
+**Prosto is for people who keep many tabs open.** The dock at the bottom of the screen shows them all, so you switch with one tap or swipe, with one hand. Ads and trackers are blocked by a real engine with standard filter lists, and the app sends no telemetry.
 
-**It is for people who keep many tabs open.** Ads and trackers are blocked by a real engine with standard filter lists, and the app sends no telemetry.
+❄️ **The New Year theme is on through 10 January.** Snow falls on the home page and behind the dock, a garland hangs under the active tab, and your other tabs become ornaments. Tap the snowflake on the home page to turn it off or back on.
+
+---
+
+## Quick facts
+
+|                         |                                                                               |
+| :---------------------- | :---------------------------------------------------------------------------- |
+| **Platform**            | Android 8.0+ (API 26), phones                                                 |
+| **Engine**              | Android System WebView                                                        |
+| **Interface**           | Jetpack Compose, Material 3, light and dark themes, colour per workspace      |
+| **Ad & tracker blocking** | [adblock-rust](https://github.com/brave/adblock-rust) with EasyList, EasyPrivacy, uBlock Origin, AdGuard and RU AdList |
+| **Telemetry**           | None                                                                          |
+| **Languages**           | English, Russian                                                              |
+| **Price and license**   | Free, GPL-3.0                                                                 |
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="assets/home-light.png" alt="Home page in the light theme: protection statistics, favorites and the tab dock" width="240" /><br/><sub>Light theme</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="assets/home-dark.png" alt="Home page in the dark theme: protection statistics, favorites and the tab dock" width="240" /><br/><sub>Dark theme</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="assets/settings-dark.png" alt="Settings: quick-toggle tiles and six categories" width="240" /><br/><sub>Settings</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -35,30 +71,28 @@
 
 <table>
   <tr>
-    <td valign="top">
-      <b>Your tabs are always on the dock.</b><br/>
-      Tap a tab to switch. Drag to reorder with spring physics, or drag a tab up off the dock to close it. The dock hides while you scroll down and returns on a slight upward flick.
+    <td valign="top" width="33%">
+      <h4>Your tabs are always on the dock</h4>
+      Tap a tab to switch. Drag to reorder with spring physics, or drag a tab up off the dock to close it, with Undo. The dock hides while you scroll down and returns on a slight upward flick.
     </td>
-    <td align="center" width="260">
-      <a href="assets/switch-tabs-new-year.gif"><img src="assets/switch-tabs-new-year.gif" alt="Switching tabs in the dock" width="240" /></a><br/><sub>Tabs always on the dock</sub>
+    <td valign="top" width="33%">
+      <h4>Workspaces keep your contexts apart</h4>
+      Each workspace has its own tabs, favorites and history, with isolated cookies and logins. Pick a color per workspace and the whole interface is tinted to match. Swipe up on the dock to choose one from a carousel, like Android Recents.
     </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <b>Folders open in place.</b><br/>
+    <td valign="top" width="33%">
+      <h4>Folders open in place</h4>
       Group tabs into folders in the dock and in the tab grid. In the grid a folder opens right there, not in a modal dialog. When three or more tabs are open on the same site, Prosto offers to group them.
     </td>
-    <td align="center" width="260">
-      <a href="assets/folder.gif"><img src="assets/folder.gif" alt="Opening and closing a folder in the tab grid" width="240" /></a><br/><sub>Folders open in place</sub>
-    </td>
   </tr>
   <tr>
-    <td valign="top">
-      <b>Workspaces keep your contexts apart.</b><br/>
-      Each workspace has its own tabs, favorites, history, with isolated cookies and logins. Pick a color per workspace and the whole interface is tinted to match. Swipe up on the dock to choose one from a carousel, like picking an app in Android Recents.
+    <td align="center">
+      <a href="assets/dock.gif"><img src="assets/dock.gif" alt="Switching, reordering and closing tabs in the dock" width="240" /></a>
     </td>
-    <td align="center" width="260">
-      <a href="assets/workspaces.gif"><img src="assets/workspaces.gif" alt="Switching between workspaces" width="240" /></a><br/><sub>Swipe up to pick a workspace</sub>
+    <td align="center">
+      <a href="assets/workspaces.gif"><img src="assets/workspaces.gif" alt="Swiping up on the dock to pick a workspace from the carousel" width="240" /></a>
+    </td>
+    <td align="center">
+      <a href="assets/folders.gif"><img src="assets/folders.gif" alt="Opening and closing a folder in the tab grid" width="240" /></a>
     </td>
   </tr>
 </table>
@@ -80,7 +114,9 @@
 - **Video:** open a YouTube video in the Clean YouTube Player, without distractions or ads. Turn on background playback in Settings and audio and video keep playing with the screen off. Fullscreen video continues in picture-in-picture when you leave the app, and turns to landscape on its own.
 - **Open in app:** links that have an app (Telegram, Instagram and others) offer to open it. You can turn the offer off per site.
 - **Downloads:** a download started by a page waits for your confirmation. Pause, resume and cancel. Interrupted transfers resume via HTTP `Range`. Prosto asks before downloading a file you already have, and a failed download says so in an in-app pill.
-- **Settings and tour:** settings are grouped into categories with their own screens, plus quick-toggle tiles for the switches you use most. A short stories-style tour shows the gestures; start it from the Home screen card or from Settings → About.
+- **Material 3 design:** light, dark or system theme, and the interface takes the color of the current workspace.
+- **User scripts:** add your own scripts in Settings → Advanced. They need a recent Android System WebView.
+- **Settings and tour:** settings are grouped into six categories with their own screens, plus quick-toggle tiles for the switches you use most. A short stories-style tour shows the gestures; start it from the Home screen card or from Settings → About.
 - **In-app updates:** Prosto checks GitHub Releases for a new version, shows an update card and opens the release page to download it.
 
 ---
@@ -121,7 +157,7 @@ Also good to know:
 ## Known limitations
 
 - **The engine is Android WebView, not our own Chromium.** Page compatibility and speed follow the WebView version on your phone. Keep Android System WebView updated.
-- **No extensions.** Ad blocking is built in, with the standard lists. User scripts and add-ons are [planned](#planned).
+- **No extensions.** Ad blocking is built in, with the standard lists, and you can add your own user scripts. Add-ons are [planned](#planned).
 - **No sync.** Tabs, favorites and settings live on one phone. Cross-device sync is [planned](#planned).
 - **Android 8.0 (API 26) and newer only.** There is no iOS or desktop version.
 - **Not on Google Play yet.** Install the APK from GitHub or join the [closed test](#join-the-closed-test). Updates come from GitHub Releases.
@@ -174,7 +210,7 @@ Prosto follows Clean Architecture principles with Jetpack Compose.
 
 - [ ] **Smart tab auto-grouping** _(partly done)_: Prosto already suggests a folder for tabs of one site; automatic grouping by topic is next.
 - [ ] **Cross-device sync:** secure cloud synchronization for open tabs, favorites and settings.
-- [ ] **Plugins and mods:** user-scriptable extensions and community add-ons.
+- [ ] **Plugins and mods:** community add-ons on top of user scripts.
 
 ---
 
