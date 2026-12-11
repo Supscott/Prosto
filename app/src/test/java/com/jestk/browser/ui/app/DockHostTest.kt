@@ -8,15 +8,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.R
@@ -171,5 +175,37 @@ class DockHostTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("tab_t15").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a hidden dock comes back as it was, and while hidden is not on screen`() {
+        val tabs = List(20) { Tab(id = "t$it", url = "https://site$it.com", title = "Site $it") }
+        val tabState = state().copy(tabs = tabs, activeTabId = "t0", currentUrl = "https://site0.com")
+        var isShown by mutableStateOf(true)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalVibrationFeedback provides vibration) {
+                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                    val switcher = rememberWorkspaceSwitcherState()
+                    Box(Modifier.fillMaxSize()) {
+                        DockHost(tabState, { events += it }, isShown = isShown, workspaceSwitcher = switcher, pagePressCount = { 0 })
+                    }
+                }
+            }
+        }
+        // The strip scrolled by hand away from the active tab.
+        composeRule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag("tab_t15"))
+        composeRule.onNodeWithTag("tab_t15").assertIsDisplayed()
+
+        isShown = false
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("address_bar").assertIsNotDisplayed()
+        composeRule.onNodeWithTag("tab_t15").assertIsNotDisplayed()
+
+        // Rebuilt from scratch, the strip would start over from the first tab.
+        isShown = true
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("tab_t15").assertIsDisplayed()
+        composeRule.onNodeWithTag("address_bar").assertIsDisplayed()
+        assertThat(events).isEmpty()
     }
 }
