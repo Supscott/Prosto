@@ -46,8 +46,8 @@ internal fun SettingsAboutSection(
     context: Context,
     appVersion: String,
 ) {
+    SettingsSectionHeader(title = stringResource(R.string.settings_group_updates))
     SettingsGroup {
-        // Auto-update Toggle Row
         row {
             SettingToggleRow(
                 icon = Icons.Default.SystemUpdate,
@@ -58,17 +58,6 @@ internal fun SettingsAboutSection(
             )
         }
 
-        // Replay the tour
-        row {
-            HyperlinkRow(
-                icon = Icons.Default.School,
-                title = stringResource(R.string.settings_tutorial_title),
-                subtitle = stringResource(R.string.settings_tutorial_summary),
-                onClick = { onEvent(HomeUiEvent.OpenTutorial) },
-            )
-        }
-
-        // Manual Check for Updates
         row {
             HyperlinkRow(
                 icon = Icons.Default.SystemUpdate,
@@ -80,7 +69,34 @@ internal fun SettingsAboutSection(
             )
         }
 
-        // Website link
+    }
+
+    SettingsSectionHeader(title = stringResource(R.string.settings_group_help))
+    SettingsGroup {
+        row {
+            HyperlinkRow(
+                icon = Icons.Default.School,
+                title = stringResource(R.string.settings_tutorial_title),
+                subtitle = stringResource(R.string.settings_tutorial_summary),
+                onClick = { onEvent(HomeUiEvent.OpenTutorial) },
+            )
+        }
+
+        row {
+            HyperlinkRow(
+                icon = Icons.AutoMirrored.Filled.Chat,
+                title = stringResource(R.string.settings_about_feedback_title),
+                subtitle = stringResource(R.string.settings_about_feedback_summary),
+                onClick = {
+                    onEvent(BrowserUiEvent.OpenFeedbackSheet)
+                },
+            )
+        }
+
+    }
+
+    SettingsSectionHeader(title = stringResource(R.string.settings_group_project))
+    SettingsGroup {
         row {
             HyperlinkRow(
                 icon = Icons.Default.Public,
@@ -97,7 +113,6 @@ internal fun SettingsAboutSection(
             )
         }
 
-        // GitHub link
         row {
             HyperlinkRow(
                 icon = Icons.Default.Code,
@@ -110,18 +125,6 @@ internal fun SettingsAboutSection(
                     } catch (_: Exception) {
                         Toast.makeText(context, R.string.error_cannot_open_link, Toast.LENGTH_SHORT).show()
                     }
-                },
-            )
-        }
-
-        // Feedback and Community
-        row {
-            HyperlinkRow(
-                icon = Icons.AutoMirrored.Filled.Chat,
-                title = stringResource(R.string.settings_about_feedback_title),
-                subtitle = stringResource(R.string.settings_about_feedback_summary),
-                onClick = {
-                    onEvent(BrowserUiEvent.OpenFeedbackSheet)
                 },
             )
         }

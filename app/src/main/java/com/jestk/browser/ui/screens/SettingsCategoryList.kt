@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,6 +40,7 @@ import com.jestk.browser.ui.festive.WinterThemeButton
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.util.DefaultBrowserHelper
 
 /** Top-level Settings categories; each one opens its own sub-screen. */
 enum class SettingsCategory(
@@ -60,6 +64,13 @@ internal fun SettingsCategoryList(
     onSelect: (SettingsCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val defaultBrowserLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult(),
+        ) {
+            onEvent(BrowserUiEvent.UpdateDefaultBrowserStatus(DefaultBrowserHelper.isDefaultBrowser(context)))
+        }
     Column(
         modifier =
             modifier
@@ -72,6 +83,16 @@ internal fun SettingsCategoryList(
         Spacer(modifier = Modifier.height(18.dp))
         if (LocalFestiveState.current.inSeason) {
             WinterThemeButton(onEvent = onEvent)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        if (!uiState.isDefaultBrowser) {
+            SettingsGroup {
+                row {
+                    DefaultBrowserSettingTile(
+                        onClick = { DefaultBrowserHelper.openDefaultBrowserSettings(context, defaultBrowserLauncher) },
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(8.dp))
         }
         SettingsQuickTiles(uiState = uiState, onEvent = onEvent)

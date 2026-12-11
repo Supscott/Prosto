@@ -60,7 +60,7 @@ class SettingsScreenPreviewTest {
     fun settingsRoot_opensCategoryOnClick() {
         show(null)
 
-        composeRule.onNodeWithText("Browsing").performClick()
+        composeRule.onNodeWithText("Browsing").performScrollTo().performClick()
         composeRule.onNodeWithText("Vibration").assertExists()
         composeRule.onNodeWithText("Downloads").assertExists()
     }
