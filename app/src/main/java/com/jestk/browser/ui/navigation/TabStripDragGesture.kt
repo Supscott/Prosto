@@ -44,6 +44,8 @@ internal fun rememberTabStripDragReorderModifier(
     edgeSlackPx: Float,
     removeThresholdPx: Float = with(LocalDensity.current) { 36.dp.toPx() },
     onLongPress: (String) -> Unit,
+    /** A dock on top closes a tab by pulling it down: the drag state still counts "negative = close". */
+    isDockAtTop: Boolean = false,
 ): Modifier {
     val currentMetrics by rememberUpdatedState(layoutMetrics)
     val currentTabs by rememberUpdatedState(displayTabs)
@@ -65,6 +67,7 @@ internal fun rememberTabStripDragReorderModifier(
         rightPinnedOffsetPx,
         edgeSlackPx,
         removeThresholdPx,
+        isDockAtTop,
     ) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -152,7 +155,7 @@ internal fun rememberTabStripDragReorderModifier(
                             totalChipWidthPx = totalChipWidthPx,
                             rightPinnedOffsetPx = rightPinnedOffsetPx,
                             edgeSlackPx = edgeSlackPx,
-                            dragOffsetYPx = change.position.y - startTouchY,
+                            dragOffsetYPx = (change.position.y - startTouchY) * dockDragSign(isDockAtTop),
                             removeThresholdPx = removeThresholdPx,
                         )
                     }
@@ -179,6 +182,9 @@ internal fun rememberTabStripDragReorderModifier(
         }
     }
 }
+
+/** Turns a screen offset into the drag state's (negative = towards closing), and back for drawing. */
+internal fun dockDragSign(isDockAtTop: Boolean): Float = if (isDockAtTop) -1f else 1f
 
 internal fun dragTabToViewportPosition(
     lazyListState: LazyListState,

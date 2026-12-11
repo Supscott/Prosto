@@ -2,7 +2,6 @@ package com.jestk.browser.ui.app
 
 import com.jestk.browser.ui.components.PillAction
 import com.jestk.browser.ui.components.NoticePill
-import com.jestk.browser.ui.components.DockNoticeBottom
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -57,7 +56,7 @@ internal fun BoxScope.AppNotificationPills(
 ) {
     val context = LocalContext.current
     val snackbarBaseBottomOffset by animateDpAsState(
-        targetValue = if (isBottomBarVisible) DockNoticeBottom else 16.dp,
+        targetValue = noticeBottom(uiState.drawnChrome().bottom, isBottomBarVisible),
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "SnackbarBaseBottomOffset",
     )

@@ -69,6 +69,7 @@ internal fun AppDialogs(
             onDefaultBrowserChanged = { onEvent(BrowserUiEvent.UpdateDefaultBrowserStatus(it)) },
             onClose = { onEvent(HomeUiEvent.CloseTutorial) },
             onComplete = { onEvent(HomeUiEvent.CompleteTutorial) },
+            isDockAtTop = uiState.settings.dockLayout.isDockAtTop,
         )
     }
 

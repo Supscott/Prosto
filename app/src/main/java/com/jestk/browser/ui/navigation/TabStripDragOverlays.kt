@@ -51,6 +51,7 @@ internal fun TabStripDragOverlays(
     certificateTitle: String,
 ) {
     val isHome = uiState.isHome
+    val dragSign = dockDragSign(uiState.settings.dockLayout.isDockAtTop)
 
     // Floating Dragged / Settling Tab Overlay (outside LazyRow to prevent clipping above dock)
     val elevatedKey = dragState.draggingTabId ?: dragState.settlingTabId
@@ -150,7 +151,7 @@ internal fun TabStripDragOverlays(
                         .zIndex(20f)
                         .graphicsLayer {
                             translationX = overlayX
-                            translationY = overlayY
+                            translationY = overlayY * dragSign
                             scaleX = effectiveScale
                             scaleY = effectiveScale
                             alpha = itemAlpha
@@ -194,7 +195,7 @@ internal fun TabStripDragOverlays(
                         .zIndex(20f)
                         .graphicsLayer {
                             translationX = overlayX
-                            translationY = overlayY
+                            translationY = overlayY * dragSign
                             scaleX = effectiveScale
                             scaleY = effectiveScale
                             alpha = itemAlpha
@@ -246,7 +247,7 @@ internal fun TabStripDragOverlays(
                     .zIndex(20f)
                     .graphicsLayer {
                         translationX = overlayX
-                        translationY = overlayY
+                        translationY = overlayY * dragSign
                         scaleX = effectiveScale
                         scaleY = effectiveScale
                         shadowElevation = LiftShadow.toPx()
@@ -264,7 +265,7 @@ internal fun TabStripDragOverlays(
                     .size(DockTabSize)
                     .graphicsLayer {
                         translationX = dragState.removingVisualX
-                        translationY = dragState.removeOffsetYAnim.value
+                        translationY = dragState.removeOffsetYAnim.value * dragSign
                         scaleX = dragState.removeScaleAnim.value
                         scaleY = dragState.removeScaleAnim.value
                         alpha = dragState.removeAlphaAnim.value

@@ -47,6 +47,8 @@ private val DockLayout.nameRes: Int
         when (this) {
             DockLayout.TAB_PILL -> R.string.dock_layout_tab_pill
             DockLayout.ADDRESS_TOP -> R.string.dock_layout_address_top
+            DockLayout.DOCK_TOP -> R.string.dock_layout_dock_top
+            DockLayout.ADDRESS_BOTTOM -> R.string.dock_layout_address_bottom
         }
 
 /** One card per [DockLayout]: a small phone showing where the tabs and the address sit. */
@@ -134,9 +136,12 @@ private fun PhoneDrawing(layout: DockLayout) {
                 .padding(6.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        if (layout.hasAddressBar) DrawnAddressBar() else Spacer(Modifier.height(1.dp))
+        val dock: @Composable () -> Unit = { DrawnDock(activeIsPill = !layout.hasAddressBar) }
+        // Keeps the page lines in the middle when one edge is empty.
+        val bar: @Composable () -> Unit = { if (layout.hasAddressBar) DrawnAddressBar() else Spacer(Modifier.height(1.dp)) }
+        if (layout.isDockAtTop) dock() else bar()
         DrawnPage()
-        DrawnDock(activeIsPill = !layout.hasAddressBar)
+        if (layout.isDockAtTop) bar() else dock()
     }
 }
 

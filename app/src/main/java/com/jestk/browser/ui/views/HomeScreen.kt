@@ -74,7 +74,11 @@ fun HomeScreen(
                     .navigationBarsPadding()
                     // A miniature does not scroll: measured without a height limit, it crops the bottom instead of squeezing.
                     .then(if (isPreview) Modifier.wrapContentHeight(Alignment.Top, unbounded = true) else Modifier.verticalScroll(scrollState))
-                    .padding(top = 16.dp, bottom = DockTopAboveNavBar + 64.dp),
+                    // Room for the dock and the swipe hint next to it, on whichever edge the dock is.
+                    .padding(
+                        top = if (settings.dockLayout.isDockAtTop) DockTopAboveNavBar + 40.dp else 16.dp,
+                        bottom = if (settings.dockLayout.isDockAtTop) 24.dp else DockTopAboveNavBar + 64.dp,
+                    ),
         ) {
             val workspaceTitle = activeWorkspace?.let { workspaceDisplayName(it) } ?: stringResource(R.string.home_greeting)
 
@@ -156,7 +160,10 @@ fun HomeScreen(
 
         FestiveThemeToggle(
             onEvent = onEvent,
-            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 4.dp, end = 4.dp),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = if (settings.dockLayout.isDockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp),
         )
     }
 }

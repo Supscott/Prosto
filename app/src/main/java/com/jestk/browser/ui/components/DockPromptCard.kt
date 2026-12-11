@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -74,6 +75,9 @@ val LocalDockPromptAnimateEnter = staticCompositionLocalOf { true }
 /** Previews set this to simulate an open keyboard (bottom inset of the IME, including the nav bar). */
 val LocalDockPromptImeBottom = staticCompositionLocalOf<Dp?> { null }
 
+/** What stands above the navigation bar: the dock, an address bar or nothing. Cards sit above it. */
+val LocalDockBottomChrome = compositionLocalOf { DockTopAboveNavBar }
+
 /** Gap between the top edge of the keyboard and the card while the keyboard is open. */
 private val CardAboveImeGap = 8.dp
 
@@ -96,12 +100,13 @@ fun DockPromptCard(
     message: String? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
     stackActions: Boolean = false,
-    undimmedBottom: Dp = DockTopAboveNavBar,
+    undimmedBottom: Dp = LocalDockBottomChrome.current,
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // The IME inset animates with the keyboard, so the card follows it frame by frame.
     val imeBottom = LocalDockPromptImeBottom.current ?: WindowInsets.ime.asPaddingValues().calculateBottomPadding()
-    val cardBottom = maxOf(navBarBottom + DockCardBottom, imeBottom + CardAboveImeGap)
+    val cardAboveNavBar = LocalDockBottomChrome.current + (DockCardBottom - DockTopAboveNavBar)
+    val cardBottom = maxOf(navBarBottom + cardAboveNavBar, imeBottom + CardAboveImeGap)
     val animateEnter = LocalDockPromptAnimateEnter.current
     val colors = MaterialTheme.colorScheme
     val visibleState = remember { MutableTransitionState(!animateEnter).apply { targetState = true } }

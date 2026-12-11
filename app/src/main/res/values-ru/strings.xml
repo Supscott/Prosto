@@ -279,6 +279,8 @@
     <string name="dock_layout_title">Расположение дока</string>
     <string name="dock_layout_tab_pill">Адрес во вкладке</string>
     <string name="dock_layout_address_top">Адрес сверху</string>
+    <string name="dock_layout_dock_top">Док сверху</string>
+    <string name="dock_layout_address_bottom">Адрес снизу</string>
     <string name="dock_search">Поиск</string>
     <string name="search_engine_shortcut_compact">(%1$s)</string>
     <string name="search_engine_shortcut_value">Быстрый вызов: %1$s</string>
@@ -386,10 +388,12 @@
     <string name="tutorial_make_default">Сделать браузером по умолчанию</string>
     <string name="tutorial_dock_title">Вкладки живут в доке</string>
     <string name="tutorial_dock_body">Нажмите на вкладку, чтобы переключиться, листайте док, а «+» откроет новую. Удерживайте вкладку и потяните вверх, чтобы закрыть её.</string>
+    <string name="tutorial_dock_body_top_dock">Нажмите на вкладку, чтобы переключиться, листайте док, а «+» откроет новую. Удерживайте вкладку и потяните вниз, чтобы закрыть её.</string>
     <string name="tutorial_folders_title">Группируйте вкладки в папки</string>
     <string name="tutorial_folders_body">Удерживайте вкладку и перетащите её на папку. Нажмите на папку, чтобы увидеть её вкладки.</string>
     <string name="tutorial_workspaces_title">Отдельные пространства</string>
     <string name="tutorial_workspaces_body">Смахните док вверх, чтобы переключить воркспейс. У каждого свои вкладки, избранное и логины.</string>
+    <string name="tutorial_workspaces_body_top_dock">Смахните док вниз, чтобы переключить воркспейс. У каждого свои вкладки, избранное и логины.</string>
     <string name="tutorial_incognito_title">Вкладки инкогнито</string>
     <string name="tutorial_incognito_body">Удерживайте «+» и выберите «Вкладка инкогнито». История, куки и логины не сохранятся после закрытия.</string>
     <string name="tutorial_search_title">Переключайте поисковики</string>

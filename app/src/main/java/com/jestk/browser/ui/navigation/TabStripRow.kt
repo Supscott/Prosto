@@ -237,6 +237,7 @@ fun TabStripRow(
                 rightPinnedOffsetPx = rightPinnedOffsetPx,
                 edgeSlackPx = edgeSlackPx,
                 removeThresholdPx = removeThresholdPx,
+                isDockAtTop = uiState.settings.dockLayout.isDockAtTop,
                 onLongPress = { key ->
                     if (key.startsWith("folder_")) {
                         contextMenuFolderId = key.removePrefix("folder_")

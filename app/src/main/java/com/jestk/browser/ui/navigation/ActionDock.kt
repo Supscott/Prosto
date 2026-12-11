@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -78,24 +79,27 @@ fun ActionPopupMenu(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    fromTop: Boolean = false,
 ) {
     val isHome = uiState.isHome
+    // The menu slides out of the dock: from below it, or from above for a dock on top.
+    val slideSign = if (fromTop) -1 else 1
     AnimatedVisibility(
         visible = expanded,
         enter =
             fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
                 scaleIn(initialScale = 0.90f, animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                slideInVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 3 },
+                slideInVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 3 * slideSign },
         exit =
             fadeOut(animationSpec = tween(150, easing = FastOutSlowInEasing)) +
                 scaleOut(targetScale = 0.90f, animationSpec = tween(160, easing = FastOutSlowInEasing)) +
-                slideOutVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 3 },
+                slideOutVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 3 * slideSign },
         modifier = modifier,
     ) {
         GroupedMenu(
             modifier =
                 Modifier
-                    .padding(bottom = 8.dp, end = 16.dp)
+                    .padding(top = if (fromTop) 8.dp else 0.dp, bottom = if (fromTop) 0.dp else 8.dp, end = 16.dp)
                     // Follows the widest label (also at a large font scale), within the clamp.
                     .widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH)
                     .width(IntrinsicSize.Max),
@@ -201,6 +205,7 @@ private const val SWIPE_HINT_BOUNCES = 3
 fun SwipeUpHint(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    downward: Boolean = false,
 ) {
     // A few bounces draw the eye, then the hint rests. A finite animation also lets tests and
     // Robolectric reach idle without detecting the test environment.
@@ -223,7 +228,7 @@ fun SwipeUpHint(
         modifier =
             modifier
                 .offset {
-                    IntOffset(0, bounceOffset.value.dp.roundToPx())
+                    IntOffset(0, (if (downward) -bounceOffset.value else bounceOffset.value).dp.roundToPx())
                 }
                 .clip(CircleShape)
                 .clickable(onClick = onClick),
@@ -234,7 +239,7 @@ fun SwipeUpHint(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.KeyboardArrowUp,
+                imageVector = if (downward) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
                 contentDescription = stringResource(R.string.dock_swipe_up_hint),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),

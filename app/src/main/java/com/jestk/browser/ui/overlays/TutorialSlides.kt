@@ -23,13 +23,15 @@ internal data class TutorialSlide(
     val accent: Color,
     @StringRes val title: Int,
     @StringRes val body: Int,
+    /** The body for a dock on top, where the gestures point the other way. */
+    @StringRes val topDockBody: Int = body,
     val durationMs: Int = 7000,
     val scene: (@Composable (progress: Float, isDark: Boolean) -> Unit)? = null,
 )
 
 internal val TutorialSlides: List<TutorialSlide> =
     listOf(
-        TutorialSlide(Icons.Default.Tab, Color(0xFF14B8A6), R.string.tutorial_dock_title, R.string.tutorial_dock_body, durationMs = DOCK_SCENE_DURATION_MS) { p, dark ->
+        TutorialSlide(Icons.Default.Tab, Color(0xFF14B8A6), R.string.tutorial_dock_title, R.string.tutorial_dock_body, topDockBody = R.string.tutorial_dock_body_top_dock, durationMs = DOCK_SCENE_DURATION_MS) { p, dark ->
             TutorialDockScene(p, dark)
         },
         TutorialSlide(Icons.Default.Folder, Color(0xFFF59E0B), R.string.tutorial_folders_title, R.string.tutorial_folders_body, durationMs = FOLDER_SCENE_DURATION_MS) { p, dark ->
@@ -40,6 +42,7 @@ internal val TutorialSlides: List<TutorialSlide> =
             Color(0xFF6366F1),
             R.string.tutorial_workspaces_title,
             R.string.tutorial_workspaces_body,
+            topDockBody = R.string.tutorial_workspaces_body_top_dock,
             durationMs = WORKSPACE_SCENE_DURATION_MS,
         ) { p, dark ->
             TutorialWorkspaceScene(p, dark)

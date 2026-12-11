@@ -6,8 +6,11 @@ package com.jestk.browser.domain.model
  * address. The entry order is the order of the picker in Settings.
  */
 enum class DockLayout(
+    val isDockAtTop: Boolean,
     val hasAddressBar: Boolean,
 ) {
-    TAB_PILL(hasAddressBar = false),
-    ADDRESS_TOP(hasAddressBar = true),
+    TAB_PILL(isDockAtTop = false, hasAddressBar = false),
+    ADDRESS_TOP(isDockAtTop = false, hasAddressBar = true),
+    DOCK_TOP(isDockAtTop = true, hasAddressBar = false),
+    ADDRESS_BOTTOM(isDockAtTop = true, hasAddressBar = true),
 }

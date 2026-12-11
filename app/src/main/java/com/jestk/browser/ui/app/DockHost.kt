@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
@@ -65,19 +66,25 @@ internal fun BoxScope.DockHost(
 ) {
     val slide = rememberChromeSlide(isShown, uiState.isFullscreenCustomView)
     if (slide.alpha <= 0f) return
+    val dockAtTop = uiState.settings.dockLayout.isDockAtTop
     // An incognito tab gets the dark violet dock whatever the app theme is.
     DockTheme(isIncognito = uiState.activeTab?.isIncognito == true) {
         // Before the dock: the dock's menu opens over the bar. Home has none.
         if (uiState.settings.dockLayout.hasAddressBar && !uiState.isHome) {
+            val edge =
+                if (dockAtTop) {
+                    Modifier.navigationBarsPadding().padding(bottom = DockBottomMargin)
+                } else {
+                    Modifier.statusBarsPadding().padding(top = DockBottomMargin)
+                }
             AddressBar(
                 uiState = uiState,
                 onEvent = onEvent,
                 modifier =
                     Modifier
-                        .align(Alignment.TopCenter)
-                        .chromeSlide(slide, towardsTop = true, workspaceSwitcher)
-                        .statusBarsPadding()
-                        .padding(top = DockBottomMargin),
+                        .align(if (dockAtTop) Alignment.BottomCenter else Alignment.TopCenter)
+                        .chromeSlide(slide, towardsTop = !dockAtTop, workspaceSwitcher)
+                        .then(edge),
             )
         }
         UnifiedBottomBar(
@@ -85,7 +92,10 @@ internal fun BoxScope.DockHost(
             onEvent = onEvent,
             workspaceSwitcher = workspaceSwitcher,
             pagePressCount = pagePressCount,
-            modifier = Modifier.align(Alignment.BottomCenter).chromeSlide(slide, towardsTop = false, workspaceSwitcher),
+            modifier =
+                Modifier
+                    .align(if (dockAtTop) Alignment.TopCenter else Alignment.BottomCenter)
+                    .chromeSlide(slide, towardsTop = dockAtTop, workspaceSwitcher),
         )
     }
 }

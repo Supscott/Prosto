@@ -79,6 +79,7 @@ internal fun TutorialStoriesScreen(
     onClose: () -> Unit,
     onComplete: () -> Unit,
     modifier: Modifier = Modifier,
+    isDockAtTop: Boolean = false,
 ) {
     val context = LocalContext.current
     val lastIndex = TutorialSlides.lastIndex
@@ -162,7 +163,7 @@ internal fun TutorialStoriesScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    SlideText(slide = slide, textColor = textColor)
+                    SlideText(slide = slide, textColor = textColor, isDockAtTop = isDockAtTop)
                     if (slideIndex == lastIndex) {
                         Spacer(modifier = Modifier.height(32.dp))
                         FinalActions(
@@ -239,7 +240,7 @@ private fun SlideGlyph(slide: TutorialSlide, isDark: Boolean) {
 }
 
 @Composable
-private fun SlideText(slide: TutorialSlide, textColor: Color) {
+private fun SlideText(slide: TutorialSlide, textColor: Color, isDockAtTop: Boolean) {
     Text(
         text = stringResource(slide.title),
         style = LocalProstoTypography.current.headlineLg,
@@ -248,7 +249,7 @@ private fun SlideText(slide: TutorialSlide, textColor: Color) {
     )
     Spacer(modifier = Modifier.height(12.dp))
     Text(
-        text = stringResource(slide.body),
+        text = stringResource(if (isDockAtTop) slide.topDockBody else slide.body),
         style = LocalProstoTypography.current.bodyMd,
         color = ProstoMutedSlate,
         textAlign = TextAlign.Center,

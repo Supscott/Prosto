@@ -32,6 +32,8 @@ import com.jestk.browser.ui.app.AppDialogs
 import com.jestk.browser.ui.app.AppNotificationPills
 import com.jestk.browser.ui.app.AppOverlays
 import com.jestk.browser.ui.app.DockHost
+import com.jestk.browser.ui.app.drawnChrome
+import com.jestk.browser.ui.components.LocalDockBottomChrome
 import com.jestk.browser.ui.app.DockPromptHost
 import com.jestk.browser.ui.app.isDockShown
 import com.jestk.browser.ui.app.hasDockPrompt
@@ -136,133 +138,136 @@ fun JestkApp(
                 )
             }
 
-        Box(
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .background(appBackgroundBrush)
-                    .onSizeChanged { workspaceSwitcher.rootSize = it },
-        ) {
-            // Workspace switcher backdrop: revealed around the live app as it shrinks into a card.
-            if (uiState.isWorkspacesOverviewVisible) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = workspaceSwitcher.progress.value.coerceIn(0f, 1f) }
-                            .background(MaterialTheme.colorScheme.surface),
-                )
-            }
-
-            // Main Viewport: WebView Container and Home Screen (NO BLUR).
-            // It is the active workspace card itself while the workspace switcher is open.
+        // Prompt cards stand above whatever the layout puts at the bottom.
+        CompositionLocalProvider(LocalDockBottomChrome provides uiState.drawnChrome().bottom) {
             Box(
                 modifier =
-                    Modifier
+                    modifier
                         .fillMaxSize()
-                        .onPagePress { pagePresses++ }
-                        .workspaceSwitcherLiveContent(
-                            state = workspaceSwitcher,
-                            cornerRadiusPx = switcherCornerRadiusPx,
-                            shadowElevationPx = switcherShadowPx,
-                        )
-                        // Paints the status bar strip inside the card when the app is shrunk.
-                        .background(appBackgroundBrush),
+                        .background(appBackgroundBrush)
+                        .onSizeChanged { workspaceSwitcher.rootSize = it },
             ) {
-                uiState.activeTabId?.let { activeId ->
-                    WebViewContainer(
-                        tabId = activeId,
-                        webViewPool = webViewPool,
-                        uiState = uiState,
-                        onEvent = viewModel::onEvent,
-                        shouldInterceptForCleanPlayer = viewModel::shouldInterceptForCleanPlayer,
-                        liveUiState = { viewModel.uiState.value },
-                        modifier = Modifier.fillMaxSize(),
+                // Workspace switcher backdrop: revealed around the live app as it shrinks into a card.
+                if (uiState.isWorkspacesOverviewVisible) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = workspaceSwitcher.progress.value.coerceIn(0f, 1f) }
+                                .background(MaterialTheme.colorScheme.surface),
                     )
                 }
 
-                if (showHomeScreen) {
-                    CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
-                        HomeScreen(
-                            uiState = uiState,
-                            onEvent = handleUiEvent,
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .recordHomePage(homeLayer)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                    ) {},
-                        )
-                    }
-                }
-
-                CertificateErrorLayer(uiState, handleUiEvent)
-
-                // Card animation of a tab switch, above both the WebView container and Home.
-                TabSwitchPageHost(uiState, webViewPool, homeLayer, animatedStatusBarBg, animatedBottomBarBg)
-            }
-
-            // Outside dim scrim to close expanded menu or edit popup when tapping on webpage
-            if (uiState.isMenuExpanded || uiState.isSearchEngineSwitcherEditExpanded) {
+                // Main Viewport: WebView Container and Home Screen (NO BLUR).
+                // It is the active workspace card itself while the workspace switcher is open.
                 Box(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.25f))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                if (uiState.isMenuExpanded) viewModel.onEvent(BrowserUiEvent.SetMenuExpanded(false))
-                                if (uiState.isSearchEngineSwitcherEditExpanded) viewModel.onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
-                            },
-                )
-            }
+                            .onPagePress { pagePresses++ }
+                            .workspaceSwitcherLiveContent(
+                                state = workspaceSwitcher,
+                                cornerRadiusPx = switcherCornerRadiusPx,
+                                shadowElevationPx = switcherShadowPx,
+                            )
+                            // Paints the status bar strip inside the card when the app is shrunk.
+                            .background(appBackgroundBrush),
+                ) {
+                    uiState.activeTabId?.let { activeId ->
+                        WebViewContainer(
+                            tabId = activeId,
+                            webViewPool = webViewPool,
+                            uiState = uiState,
+                            onEvent = viewModel::onEvent,
+                            shouldInterceptForCleanPlayer = viewModel::shouldInterceptForCleanPlayer,
+                            liveUiState = { viewModel.uiState.value },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
 
-            val isDockShown = uiState.isDockShown(isImeVisible = WindowInsets.isImeVisible)
-            CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
-                DockHost(
-                    uiState = uiState,
-                    onEvent = handleUiEvent,
-                    isShown = isDockShown,
-                    workspaceSwitcher = workspaceSwitcher,
-                    pagePressCount = { pagePresses },
-                )
-            }
+                    if (showHomeScreen) {
+                        CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
+                            HomeScreen(
+                                uiState = uiState,
+                                onEvent = handleUiEvent,
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .recordHomePage(homeLayer)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                        ) {},
+                            )
+                        }
+                    }
 
-            // The Home miniatures of the tab grid and the workspace switcher follow the festive theme too.
-            CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
-                AppOverlays(uiState, handleUiEvent, workspaceSwitcher)
-            }
+                    CertificateErrorLayer(uiState, handleUiEvent)
 
-            if (!hasDockPrompt(uiState)) {
-                AppNotificationPills(uiState, handleUiEvent, isDockShown)
-            }
+                    // Card animation of a tab switch, above both the WebView container and Home.
+                    TabSwitchPageHost(uiState, webViewPool, homeLayer, animatedStatusBarBg, animatedBottomBarBg)
+                }
 
-            AppDialogs(uiState, handleUiEvent, isDark, webViewPool)
+                // Outside dim scrim to close expanded menu or edit popup when tapping on webpage
+                if (uiState.isMenuExpanded || uiState.isSearchEngineSwitcherEditExpanded) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.25f))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    if (uiState.isMenuExpanded) viewModel.onEvent(BrowserUiEvent.SetMenuExpanded(false))
+                                    if (uiState.isSearchEngineSwitcherEditExpanded) viewModel.onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
+                                },
+                    )
+                }
 
-            DockPromptHost(uiState, handleUiEvent)
+                val isDockShown = uiState.isDockShown(isImeVisible = WindowInsets.isImeVisible)
+                CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
+                    DockHost(
+                        uiState = uiState,
+                        onEvent = handleUiEvent,
+                        isShown = isDockShown,
+                        workspaceSwitcher = workspaceSwitcher,
+                        pagePressCount = { pagePresses },
+                    )
+                }
 
-            // Fullscreen Custom View (HTML5 Video Fullscreen)
-            val customView = uiState.fullscreenCustomView
-            FullscreenVideoLayer(
-                customView = customView,
-                isFullscreen = uiState.isFullscreenCustomView,
-                onExitFullscreen = { viewModel.onEvent(BrowserUiEvent.ExitFullscreen) },
-            )
+                // The Home miniatures of the tab grid and the workspace switcher follow the festive theme too.
+                CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
+                    AppOverlays(uiState, handleUiEvent, workspaceSwitcher)
+                }
 
-            // In-app Floating Draggable Video Mini-Player (when video plays in background)
-            if (uiState.isVideoPlaying && customView != null && !uiState.isFullscreenCustomView) {
-                FloatingVideoMiniPlayer(
+                if (!hasDockPrompt(uiState)) {
+                    AppNotificationPills(uiState, handleUiEvent, isDockShown)
+                }
+
+                AppDialogs(uiState, handleUiEvent, isDark, webViewPool)
+
+                DockPromptHost(uiState, handleUiEvent)
+
+                // Fullscreen Custom View (HTML5 Video Fullscreen)
+                val customView = uiState.fullscreenCustomView
+                FullscreenVideoLayer(
                     customView = customView,
-                    onClose = {
-                        viewModel.onEvent(BrowserUiEvent.SetVideoPlaying(false))
-                        viewModel.onEvent(BrowserUiEvent.SetFullscreenCustomView(null, false))
-                    },
-                    modifier = Modifier.align(Alignment.TopEnd),
+                    isFullscreen = uiState.isFullscreenCustomView,
+                    onExitFullscreen = { viewModel.onEvent(BrowserUiEvent.ExitFullscreen) },
                 )
+
+                // In-app Floating Draggable Video Mini-Player (when video plays in background)
+                if (uiState.isVideoPlaying && customView != null && !uiState.isFullscreenCustomView) {
+                    FloatingVideoMiniPlayer(
+                        customView = customView,
+                        onClose = {
+                            viewModel.onEvent(BrowserUiEvent.SetVideoPlaying(false))
+                            viewModel.onEvent(BrowserUiEvent.SetFullscreenCustomView(null, false))
+                        },
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    )
+                }
             }
         }
     }
