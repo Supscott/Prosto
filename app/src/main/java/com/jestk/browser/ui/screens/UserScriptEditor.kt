@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -25,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,11 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -121,7 +127,9 @@ internal fun UserScriptEditor(
                 }
             }
 
-            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            Column(
+                modifier = Modifier.weight(1f).testTag("user_script_scroll").verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+            ) {
                 CodeField(code = code, onCodeChange = { code = it })
                 if (code.isNotBlank()) {
                     EditorNote(stringResource(R.string.user_scripts_runs_on, userScriptSites(header)))
@@ -156,9 +164,21 @@ private fun CodeField(
     onCodeChange: (String) -> Unit,
 ) {
     val style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+    var field by remember { mutableStateOf(TextFieldValue(code)) }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    // The screen scrolls, not the field, and it does not follow the cursor by itself:
+    // after a long paste the cursor stayed under the keyboard.
+    val cursor = remember { BringIntoViewRequester() }
+    LaunchedEffect(field.selection, layout) {
+        layout?.let { cursor.bringIntoView(it.getCursorRect(field.selection.end.coerceAtMost(it.layoutInput.text.length))) }
+    }
     BasicTextField(
-        value = code,
-        onValueChange = onCodeChange,
+        value = field,
+        onValueChange = {
+            field = it
+            onCodeChange(it.text)
+        },
+        onTextLayout = { layout = it },
         textStyle = style,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         // Code: the keyboard must not capitalise or correct it.
@@ -175,9 +195,9 @@ private fun CodeField(
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
                 .padding(14.dp)
                 .testTag("user_script_code"),
-        decorationBox = { field ->
+        decorationBox = { text ->
             if (code.isEmpty()) Text(SAMPLE, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            field()
+            Box(modifier = Modifier.bringIntoViewRequester(cursor), propagateMinConstraints = true) { text() }
         },
     )
 }

@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -95,5 +96,20 @@ class UserScriptSettingsTest {
         composeRule.onNodeWithText("Save").performClick()
 
         assertThat(saved).containsExactly(script.code to null)
+    }
+
+    @Test
+    fun theEditorScrollsToTheCursorOfALongPaste() {
+        composeRule.setContent {
+            JestkBrowserTheme {
+                UserScriptEditor(script = null, workspaces = emptyList(), onSave = { _, _ -> }, onDelete = {}, onDismiss = {})
+            }
+        }
+
+        composeRule.onNodeWithTag("user_script_code").performTextInput("a();\n".repeat(200))
+        composeRule.waitForIdle()
+
+        val scroll = composeRule.onNodeWithTag("user_script_scroll").fetchSemanticsNode()
+        assertThat(scroll.config[SemanticsProperties.VerticalScrollAxisRange].value()).isGreaterThan(0f)
     }
 }
