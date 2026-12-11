@@ -114,6 +114,8 @@
 - **Video:** open a YouTube video in the Clean YouTube Player, without distractions or ads. Turn on background playback in Settings and audio and video keep playing with the screen off. Fullscreen video continues in picture-in-picture when you leave the app, and turns to landscape on its own.
 - **Open in app:** links that have an app (Telegram, Instagram and others) offer to open it. You can turn the offer off per site.
 - **Downloads:** a download started by a page waits for your confirmation. Pause, resume and cancel. Interrupted transfers resume via HTTP `Range`. Prosto asks before downloading a file you already have, and a failed download says so in an in-app pill.
+- **Dock layouts:** choose where the dock sits, at the bottom or the top of the screen, with the address bar in it or a strip of circles only. Switches in Settings turn the search button, the close button and the address on or off.
+- **Per-tab and per-workspace switches:** turn JavaScript and the desktop User-Agent on or off for one tab or for a whole workspace.
 - **Material 3 design:** light, dark or system theme, and the interface takes the color of the current workspace.
 - **User scripts:** add your own scripts in Settings → Advanced. They need a recent Android System WebView.
 - **Settings and tour:** settings are grouped into six categories with their own screens, plus quick-toggle tiles for the switches you use most. A short stories-style tour shows the gestures; start it from the Home screen card or from Settings → About.
