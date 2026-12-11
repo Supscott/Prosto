@@ -3,7 +3,11 @@ package com.jestk.browser.ui.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -145,5 +149,27 @@ class DockHostTest {
         show(state(DockLayout.TAB_PILL))
 
         composeRule.onNodeWithTag("address_bar").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the circle strip scrolls to the tab that becomes active`() {
+        val tabs = List(20) { Tab(id = "t$it", url = "https://site$it.com", title = "Site $it") }
+        var shown by mutableStateOf(state().copy(tabs = tabs, activeTabId = "t0", currentUrl = "https://site0.com"))
+        composeRule.setContent {
+            CompositionLocalProvider(LocalVibrationFeedback provides vibration) {
+                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                    val switcher = rememberWorkspaceSwitcherState()
+                    Box(Modifier.fillMaxSize()) {
+                        DockHost(shown, {}, isShown = true, workspaceSwitcher = switcher, pagePressCount = { 0 })
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("tab_t15").assertDoesNotExist()
+
+        shown = shown.copy(activeTabId = "t15", currentUrl = "https://site15.com")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("tab_t15").assertIsDisplayed()
     }
 }
