@@ -6,12 +6,14 @@ import androidx.compose.runtime.remember
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.ServiceWorkerBlocking
+import com.jestk.browser.engine.userscript.syncUserScripts
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.viewmodel.ShowPopupBlocked
 import com.jestk.browser.ui.views.WebViewClientDeps
 import com.jestk.browser.ui.views.bindWebViewClients
 import com.jestk.browser.ui.views.openCleanPlayerIfIntercepted
+import com.jestk.browser.ui.views.userScriptsFor
 
 @Composable
 internal fun WebViewPoolBindingEffects(
@@ -28,6 +30,13 @@ internal fun WebViewPoolBindingEffects(
     LaunchedEffect(currentTabIds) {
         if (currentTabIds.isNotEmpty()) {
             webViewPool.retainTabs(currentTabIds)
+        }
+    }
+
+    // A changed list of user scripts reaches the loaded tabs at once; their pages follow on the next load.
+    LaunchedEffect(uiState.userScripts, uiState.allTabs) {
+        webViewPool.getLoadedTabIds().forEach { tabId ->
+            webViewPool.getWebView(tabId)?.let { syncUserScripts(it, uiState.userScriptsFor(tabId)) }
         }
     }
 

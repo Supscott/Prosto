@@ -16,6 +16,7 @@ import com.jestk.browser.domain.repository.SitePermissionStore
 import com.jestk.browser.domain.repository.SiteAllowlistRepository
 import com.jestk.browser.domain.repository.TabFolderRepository
 import com.jestk.browser.domain.repository.TabRepository
+import com.jestk.browser.domain.repository.UserScriptRepository
 import com.jestk.browser.domain.repository.WorkspaceRepository
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.preconnect
@@ -33,6 +34,7 @@ import com.jestk.browser.engine.adblock.ContentBlockingControls
 import com.jestk.browser.ui.viewmodel.events.ContentBlockingEventHandler
 import com.jestk.browser.ui.viewmodel.events.SiteAllowlistEventHandler
 import com.jestk.browser.ui.viewmodel.events.SettingsEventHandler
+import com.jestk.browser.ui.viewmodel.events.UserScriptEventHandler
 import com.jestk.browser.ui.viewmodel.events.TabEventHandler
 import com.jestk.browser.util.UrlSecurityUtils
 import com.jestk.browser.util.YouTubeUrlHelper
@@ -68,6 +70,7 @@ class BrowserViewModel(
     private val siteAllowlistRepository: SiteAllowlistRepository? = null,
     private val contentBlockingControls: ContentBlockingControls? = null,
     sitePermissionStore: SitePermissionStore? = null,
+    private val userScriptRepository: UserScriptRepository? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val currentTimeProvider: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
@@ -204,6 +207,9 @@ class BrowserViewModel(
             ioDispatcher = ioDispatcher,
         )
 
+    private val userScriptEvents =
+        UserScriptEventHandler(userScriptRepository, { _uiState.value }, { _uiState.update(it) }, viewModelScope, ioDispatcher)
+
     private val settingsEvents =
         SettingsEventHandler(
             searchCoordinator = searchCoordinator,
@@ -216,6 +222,7 @@ class BrowserViewModel(
             currentTimeProvider = currentTimeProvider,
             dismissDownloadSnackbar = this::dismissDownloadSnackbar,
             updateDefaultBrowserStatus = this::updateDefaultBrowserStatus,
+            userScripts = userScriptEvents,
         )
 
     private val siteAllowlistEvents =
@@ -288,6 +295,7 @@ class BrowserViewModel(
                 _uiState,
                 currentTimeProvider,
                 tabCoordinator.sessionSync,
+                userScriptRepository,
             )
             observeDatabaseFlows()
         }
@@ -316,6 +324,7 @@ class BrowserViewModel(
 
     private fun observeDatabaseFlows() {
         siteAllowlistEvents.observe()
+        userScriptEvents.observe()
         contentBlockingEvents.observe()
         tabCoordinator.sessionSync.observeDatabaseFlows()
         searchCoordinator.observeDatabaseFlows()

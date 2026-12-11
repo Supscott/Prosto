@@ -438,4 +438,21 @@
     <string name="dock_close_button_summary">Without it, close a tab from its long-press menu or by dragging it off the dock</string>
     <string name="dock_address_title">Page address on the active tab</string>
     <string name="dock_address_summary">Instead of the title and domain</string>
+    <string name="settings_category_scripts">User scripts</string>
+    <string name="settings_category_scripts_summary">Your own JavaScript on web pages</string>
+    <string name="user_scripts_note">Add only code you trust: a script can read and change everything on the pages it runs on. Changes apply when a page is reloaded.</string>
+    <string name="user_scripts_unsupported">Update Android System WebView to run user scripts.</string>
+    <string name="user_scripts_add">Add script</string>
+    <string name="user_scripts_new">New script</string>
+    <string name="user_scripts_edit">Script</string>
+    <string name="user_scripts_close">Close</string>
+    <string name="user_scripts_delete">Delete script</string>
+    <string name="user_scripts_delete_question">Delete this script?</string>
+    <string name="user_scripts_untitled">Untitled script</string>
+    <string name="user_scripts_all_sites">All sites</string>
+    <string name="user_scripts_runs_on">Runs on: %1$s</string>
+    <string name="user_scripts_needs_unsupported">This script asks for GM_ functions or @require, which Prosto does not provide. It may not work.</string>
+    <string name="user_scripts_too_long">The script is too long.</string>
+    <string name="user_scripts_all_workspaces">All workspaces</string>
+    <string name="user_scripts_no_workspaces">No workspace</string>
 </resources>

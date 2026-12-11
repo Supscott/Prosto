@@ -14,6 +14,7 @@ import com.jestk.browser.data.repository.SettingsBlockedRequestStats
 import com.jestk.browser.data.repository.SettingsRepositoryImpl
 import com.jestk.browser.data.repository.SharedPrefsSitePermissionStore
 import com.jestk.browser.data.repository.SiteAllowlistRepositoryImpl
+import com.jestk.browser.data.repository.UserScriptRepositoryImpl
 import com.jestk.browser.data.repository.TabFolderRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
@@ -26,6 +27,7 @@ import com.jestk.browser.domain.repository.SiteAllowlistRepository
 import com.jestk.browser.engine.adblock.FilterListControls
 import com.jestk.browser.domain.repository.TabFolderRepository
 import com.jestk.browser.domain.repository.TabRepository
+import com.jestk.browser.domain.repository.UserScriptRepository
 import com.jestk.browser.domain.repository.WorkspaceRepository
 import com.jestk.browser.engine.AdBlockerEngine
 import com.jestk.browser.engine.FaviconManager
@@ -41,6 +43,7 @@ interface AppContainer {
     val tabFolderRepository: TabFolderRepository
     val workspaceRepository: WorkspaceRepository
     val siteAllowlistRepository: SiteAllowlistRepository
+    val userScriptRepository: UserScriptRepository
     val historyRepository: HistoryRepository
     val favoriteRepository: FavoriteRepository
     val settingsRepository: SettingsRepository
@@ -104,6 +107,10 @@ class DefaultAppContainer(
         SiteAllowlistRepositoryImpl(database.siteAllowlistDao())
     }
 
+    override val userScriptRepository: UserScriptRepository by lazy {
+        UserScriptRepositoryImpl(database.userScriptDao())
+    }
+
     override val historyRepository: HistoryRepository by lazy {
         HistoryRepositoryImpl(database.historyDao())
     }
@@ -134,6 +141,7 @@ class DefaultAppContainer(
                     tabFolderRepository = tabFolderRepository,
                     workspaceRepository = workspaceRepository,
                     siteAllowlistRepository = siteAllowlistRepository,
+                    userScriptRepository = userScriptRepository,
                     contentBlockingControls = FilterListControls.create(context),
                     sitePermissionStore = SharedPrefsSitePermissionStore(context),
                     historyRepository = historyRepository,

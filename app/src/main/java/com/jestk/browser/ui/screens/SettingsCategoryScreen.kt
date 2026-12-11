@@ -72,6 +72,10 @@ internal fun SettingsCategoryContent(
                 SettingsPrivacySection(uiState = uiState, onEvent = onEvent)
                 SettingsContentBlockingSection(uiState = uiState, onEvent = onEvent)
             }
+            SettingsCategory.SCRIPTS -> {
+                Spacer(modifier = Modifier.height(18.dp))
+                SettingsUserScriptsSection(uiState = uiState, onEvent = onEvent)
+            }
             SettingsCategory.ABOUT -> {
                 Spacer(modifier = Modifier.height(18.dp))
                 SettingsAboutSection(

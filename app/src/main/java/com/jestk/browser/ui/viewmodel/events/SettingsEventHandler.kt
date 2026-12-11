@@ -24,6 +24,7 @@ import com.jestk.browser.ui.viewmodel.SetDockOptions
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
 import com.jestk.browser.ui.viewmodel.UpdateCoordinator
+import com.jestk.browser.ui.viewmodel.UserScriptEvent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -41,6 +42,7 @@ internal class SettingsEventHandler(
     private val currentTimeProvider: () -> Long,
     private val dismissDownloadSnackbar: () -> Unit,
     private val updateDefaultBrowserStatus: (Boolean) -> Unit,
+    private val userScripts: UserScriptEventHandler,
 ) {
     private val openInAppExclusions =
         OpenInAppExclusionHandler(settingsRepository, updateUiState, scope, ioDispatcher)
@@ -49,6 +51,8 @@ internal class SettingsEventHandler(
         when (event) {
             is RecordOpenInAppDismissal, is ExcludeOpenInAppSite, is IncludeOpenInAppSite,
             is DismissOpenInAppExclusionPrompt -> openInAppExclusions.handle(event)
+
+            is UserScriptEvent -> userScripts.handle(event)
 
             is BrowserUiEvent.DismissDownloadSnackbar -> {
                 dismissDownloadSnackbar()

@@ -15,6 +15,7 @@ import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.domain.model.UserScript
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.download.DownloadProgressInfo
 
@@ -22,6 +23,8 @@ data class BrowserUiState(
     // Workspaces
     val workspaces: List<Workspace> = Workspace.DEFAULT_WORKSPACES,
     val activeWorkspaceId: String = Workspace.DEFAULT_PERSONAL_ID,
+    // Scripts the user added in Settings
+    val userScripts: List<UserScript> = emptyList(),
     // Tabs & Sessions
     val tabs: List<Tab> = emptyList(),
     val allTabs: List<Tab> = emptyList(),

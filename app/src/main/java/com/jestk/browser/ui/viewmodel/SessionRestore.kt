@@ -5,6 +5,7 @@ import com.jestk.browser.domain.model.FeedbackPromptState
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.repository.SearchEngineRepository
 import com.jestk.browser.domain.repository.SettingsRepository
+import com.jestk.browser.domain.repository.UserScriptRepository
 import com.jestk.browser.domain.repository.WorkspaceRepository
 import com.jestk.browser.ui.viewmodel.tabs.TabSessionSync
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,12 +31,16 @@ internal suspend fun restoreSession(
     state: MutableStateFlow<BrowserUiState>,
     currentTimeProvider: () -> Long,
     sessionSync: TabSessionSync,
+    userScriptRepository: UserScriptRepository? = null,
 ) {
     Log.d(TAG, "Restoring session")
     workspaceRepository?.ensureDefaultWorkspaces()
     // Before any tab shows: its first load must already follow its workspace's switches.
     val storedWorkspaces = workspaceRepository?.getAllWorkspacesSync().orEmpty()
     if (storedWorkspaces.isNotEmpty()) state.update { it.copy(workspaces = storedWorkspaces) }
+    // Likewise the user's scripts, or the first page would load without them.
+    val userScripts = userScriptRepository?.getAll().orEmpty()
+    state.update { it.copy(userScripts = userScripts) }
     val initialSettings = settingsRepository.getCurrentSettings()
     state.update { it.copy(isFeedbackCardVisible = calculateFeedbackCardVisible(initialSettings, currentTimeProvider)) }
     val currentEngines =

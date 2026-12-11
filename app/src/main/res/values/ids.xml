@@ -4,4 +4,6 @@
     <item name="page_cover" type="id" />
     <!-- Tag of a pooled WebView: the workspace values it has (WorkspaceWebPrefs). -->
     <item name="web_prefs" type="id" />
+    <!-- Tag of a pooled WebView: the user scripts it runs (UserScriptInjector). -->
+    <item name="user_scripts" type="id" />
 </resources>

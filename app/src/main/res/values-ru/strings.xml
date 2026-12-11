@@ -448,4 +448,21 @@
     <string name="dock_close_button_summary">Без него вкладку закрывают через меню по долгому нажатию или вытянув из дока</string>
     <string name="dock_address_title">Адрес на активной вкладке</string>
     <string name="dock_address_summary">Вместо заголовка и домена</string>
+    <string name="settings_category_scripts">Скрипты</string>
+    <string name="settings_category_scripts_summary">Свой JavaScript на страницах сайтов</string>
+    <string name="user_scripts_note">Добавляйте только код, которому доверяете: скрипт видит и меняет всё на страницах, где работает. Изменения вступают в силу после перезагрузки страницы.</string>
+    <string name="user_scripts_unsupported">Чтобы скрипты работали, обновите Android System WebView.</string>
+    <string name="user_scripts_add">Добавить скрипт</string>
+    <string name="user_scripts_new">Новый скрипт</string>
+    <string name="user_scripts_edit">Скрипт</string>
+    <string name="user_scripts_close">Закрыть</string>
+    <string name="user_scripts_delete">Удалить скрипт</string>
+    <string name="user_scripts_delete_question">Удалить этот скрипт?</string>
+    <string name="user_scripts_untitled">Скрипт без названия</string>
+    <string name="user_scripts_all_sites">Все сайты</string>
+    <string name="user_scripts_runs_on">Работает на: %1$s</string>
+    <string name="user_scripts_needs_unsupported">Скрипту нужны GM_-функции или @require, которых в Prosto нет. Он может не работать.</string>
+    <string name="user_scripts_too_long">Скрипт слишком длинный.</string>
+    <string name="user_scripts_all_workspaces">Все пространства</string>
+    <string name="user_scripts_no_workspaces">Ни одного пространства</string>
 </resources>

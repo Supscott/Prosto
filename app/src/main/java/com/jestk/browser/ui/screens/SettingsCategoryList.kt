@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
@@ -45,6 +46,7 @@ enum class SettingsCategory(
     GENERAL(Icons.Default.Tune, R.string.settings_category_general, R.string.settings_category_general_summary),
     SEARCH(Icons.Default.Search, R.string.settings_category_search, R.string.settings_category_search_summary),
     PROTECTION(Icons.Default.Shield, R.string.settings_category_protection, R.string.settings_category_protection_summary),
+    SCRIPTS(Icons.Default.Code, R.string.settings_category_scripts, R.string.settings_category_scripts_summary),
     ABOUT(Icons.Default.Info, R.string.settings_category_about, R.string.settings_category_about_summary),
 }
 

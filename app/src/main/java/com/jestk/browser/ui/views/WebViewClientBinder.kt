@@ -8,6 +8,8 @@ import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.WebViewClientHooks
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.engine.userscript.syncUserScripts
+import com.jestk.browser.ui.viewmodel.tabById
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.engine.webPrefsFor
@@ -57,8 +59,9 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
     // A popup has no tab until it is revealed; it belongs to the workspace in use.
     (webView as? NestedWebView)?.workspaceIdProvider = {
         val state = deps.uiState()
-        state.tabs.find { it.id == tabId }?.workspaceId ?: state.activeWorkspaceId
+        state.tabById(tabId)?.workspaceId ?: state.activeWorkspaceId
     }
+    syncUserScripts(webView, deps.uiState().userScriptsFor(tabId))
     webView.webViewClient = JestkWebViewClient(
         tabId = tabId,
         hooks = WebViewClientHooks(
