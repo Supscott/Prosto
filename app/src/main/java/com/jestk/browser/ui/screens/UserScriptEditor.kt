@@ -128,7 +128,8 @@ internal fun UserScriptEditor(
                 }
                 if (header.needsUnsupported) EditorNote(stringResource(R.string.user_scripts_needs_unsupported), isError = true)
                 if (isTooLong) EditorNote(stringResource(R.string.user_scripts_too_long), isError = true)
-                if (workspaces.size > 1) {
+                // A limit saved before the other workspaces were deleted must stay editable.
+                if (workspaces.size > 1 || script?.workspaceIds != null) {
                     WorkspaceChoice(workspaces = workspaces, chosen = workspaceIds, onChange = { workspaceIds = it })
                 }
             }

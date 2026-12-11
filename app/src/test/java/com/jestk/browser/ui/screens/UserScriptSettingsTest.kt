@@ -76,4 +76,24 @@ class UserScriptSettingsTest {
 
         assertThat(saved).containsExactly("alert(1)" to setOf(Workspace.DEFAULT_PERSONAL_ID))
     }
+
+    @Test
+    fun aLimitToADeletedWorkspaceCanBeLiftedWhenOneWorkspaceIsLeft() {
+        composeRule.setContent {
+            JestkBrowserTheme {
+                UserScriptEditor(
+                    script = script.copy(workspaceIds = setOf("deleted")),
+                    workspaces = Workspace.DEFAULT_WORKSPACES.take(1),
+                    onSave = { code, ids -> saved += code to ids },
+                    onDelete = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("All workspaces").performScrollTo().performClick()
+        composeRule.onNodeWithText("Save").performClick()
+
+        assertThat(saved).containsExactly(script.code to null)
+    }
 }
