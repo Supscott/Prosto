@@ -15,10 +15,7 @@ captures
 .freebuff/
 __pycache__/
 
-.claude/*
-!.claude/skills
-!.claude/agents
-!.claude/settings.json
+.claude/
 runs/
 .scratch/
 .env
