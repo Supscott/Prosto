@@ -295,6 +295,8 @@ abstract class AppDatabase : RoomDatabase() {
             })
             .allowMainThreadQueries()
             .build()
+            // Opened here: close() while a background thread is still opening deadlocks inside Room (PRO-480).
+            .apply { openHelper.writableDatabase }
         }
     }
 }
