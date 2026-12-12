@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -112,7 +111,7 @@ class BottomBarSwipeUpTest {
     @Test
     fun shortSwipe_opensTheMenuUnderTheDock() {
         show()
-        composeRule.onNodeWithText(string(R.string.downloads_title)).assertIsNotDisplayed()
+        composeRule.onNodeWithText(string(R.string.downloads_title)).assertDoesNotExist()
 
         onStrip { slowDrag(up = 70f) }
 

@@ -42,7 +42,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,9 +88,8 @@ internal fun Modifier.dockSheetPanel(
 }
 
 /**
- * The room the lifted dock leaves towards its screen edge, with the menu in it. The row is always
- * measured, so its height is known before the first swipe, and placed only while the dock is raised:
- * a closed menu draws nothing and takes no touch.
+ * The room the lifted dock leaves towards its screen edge, with the menu in it. The menu exists only
+ * while the dock is raised; its measured height replaces the state's estimate on the first frame.
  */
 @Composable
 internal fun DockMenuSlot(
@@ -101,26 +99,23 @@ internal fun DockMenuSlot(
     atTop: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    // Measured but unplaced, the closed row would still be read out: its semantics go too.
-    val hidden = if (state.isRaised) Modifier else Modifier.clearAndSetSemantics {}
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
-                .then(hidden)
                 .layout { measurable, constraints ->
                     val row = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-                    state.menuHeightPx = row.height.toFloat()
+                    if (row.height > 0) state.menuHeightPx = row.height.toFloat()
                     val lift = state.liftPx.roundToInt()
                     // Past its own height the row stays in the middle of the stretched room.
                     val spare = (lift - row.height).coerceAtLeast(0) / 2
                     layout(row.width, lift) {
-                        if (lift > 0) row.place(0, if (atTop) lift - row.height - spare else spare)
+                        row.place(0, if (atTop) lift - row.height - spare else spare)
                     }
                 }
                 .graphicsLayer { alpha = ((state.menuFraction - 0.2f) / 0.65f).coerceIn(0f, 1f) },
     ) {
-        DockMenuRow(uiState, onEvent)
+        if (state.isRaised) DockMenuRow(uiState, onEvent)
     }
 }
 
