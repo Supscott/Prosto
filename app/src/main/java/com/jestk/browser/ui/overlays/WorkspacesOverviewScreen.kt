@@ -122,7 +122,7 @@ fun WorkspacesOverviewScreen(
     // Programmatic opens (hint tap, tests) shrink the live app on their own;
     // a dock drag already drives the progress with the finger.
     LaunchedEffect(Unit) {
-        if (!switcher.isDragging && switcher.progress.value < 1f) switcher.animateOpen()
+        if (switcher.progress.value < 1f) switcher.animateOpen()
     }
 
     // The live card follows the active card while the carousel scrolls.
@@ -141,7 +141,7 @@ fun WorkspacesOverviewScreen(
 
     val coordinates = remember { CoordinatesHolder() }
     var overviewSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    val isSettled by remember { derivedStateOf { switcher.progress.value >= 1f && !switcher.isDragging } }
+    val isSettled by remember { derivedStateOf { switcher.progress.value >= 1f } }
     var isClosing by remember { mutableStateOf(false) }
 
     // Selecting another workspace: its snapshot scales from its own center to full screen.
@@ -293,7 +293,7 @@ fun WorkspacesOverviewScreen(
                         // Outside the transform too, so finger travel is measured in screen space.
                         .carouselSwipeDownGesture(
                             onStart = start@{
-                                if (isClosing || selectionActive || switcher.isDragging) return@start false
+                                if (isClosing || selectionActive) return@start false
                                 val workspace = workspaces.getOrNull(pagerState.currentPage) ?: return@start false
                                 if (workspace.id != activeWorkspaceId) {
                                     if (!isSettled) return@start false

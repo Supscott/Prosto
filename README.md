@@ -73,11 +73,11 @@
   <tr>
     <td valign="top" width="33%">
       <h4>Your tabs are always on the dock</h4>
-      Tap a tab to switch. Drag to reorder with spring physics, or drag a tab up off the dock to close it, with Undo. The dock hides while you scroll down and returns on a slight upward flick.
+      Tap a tab to switch, swipe the dock up for the menu. Drag to reorder with spring physics, or drag a tab up off the dock to close it, with Undo. The dock hides while you scroll down and returns on a slight upward flick.
     </td>
     <td valign="top" width="33%">
       <h4>Workspaces keep your contexts apart</h4>
-      Each workspace has its own tabs, favorites and history, with isolated cookies and logins. Pick a color per workspace and the whole interface is tinted to match. Swipe up on the dock to choose one from a carousel, like Android Recents.
+      Each workspace has its own tabs, favorites and history, with isolated cookies and logins. Pick a color per workspace and the whole interface is tinted to match. Pull the dock up and let go to choose one from a carousel, like Android Recents.
     </td>
     <td valign="top" width="33%">
       <h4>Folders open in place</h4>
@@ -101,7 +101,7 @@
 
 - **Tab menu:** long-press a tab to copy or share its link, add it to favorites or reload it, turn blocking off for the site, put it in a folder, move it to another workspace or close it.
 - **Camera and microphone:** Prosto asks before a site can use them. Allow once, always or block, and revoke access in Settings.
-- **History:** open it from the three-dots menu. Each workspace keeps its own.
+- **History:** open it from the dock menu. Each workspace keeps its own.
 - **Certificate errors:** a page with an invalid certificate is not opened. Prosto says why and offers a way back.
 - **Incognito tabs:** long-press "+" and pick an incognito tab. It runs in a separate profile, keeps its cookies and storage apart, saves no history, blocks screenshots and is wiped when you close it. A violet dock and a mask badge show you are in one.
 - **Fresh start:** come back after 30 minutes away and a new tab is waiting, with a pill that takes you back to the last one.

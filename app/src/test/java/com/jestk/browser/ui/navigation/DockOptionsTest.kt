@@ -67,7 +67,7 @@ class DockOptionsTest {
         show(DockOptions(showSearchButton = false))
 
         searchButtons().assertCountEquals(0)
-        composeRule.onNodeWithTag("dock_menu_button").assertExists()
+        composeRule.onNodeWithTag("dock_bar").assertExists()
         composeRule.onNodeWithText("Example").performClick()
         assertThat(events).contains(BrowserUiEvent.OpenSearch(prefilledUrl = url, openInNewTab = false))
     }

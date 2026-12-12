@@ -86,7 +86,7 @@ private val CardAboveImeGap = 8.dp
  * area behind it can get a blur later). It fills its parent: a light dim consumes every touch so the
  * page below cannot be used, a tap on the dim or system Back calls [onDismiss].
  *
- * The enter animation mirrors [com.jestk.browser.ui.navigation.ActionPopupMenu]. Put it in a Box
+ * The card slides out of the dock. Put it in a Box
  * that spans the screen. [icon] on top turns red when an action is destructive. The buttons share
  * one row in equal widths when their labels fit, otherwise (or with [stackActions]) they stack.
  */

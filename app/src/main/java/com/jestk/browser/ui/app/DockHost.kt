@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.components.DockBottomMargin
 import com.jestk.browser.ui.navigation.AddressBar
+import com.jestk.browser.ui.navigation.DockSheetState
+import com.jestk.browser.ui.navigation.rememberDockSheetState
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.overlays.WorkspaceSwitcherState
 import com.jestk.browser.ui.theme.DockTheme
@@ -95,12 +97,13 @@ internal fun BoxScope.DockHost(
     isShown: Boolean,
     workspaceSwitcher: WorkspaceSwitcherState,
     pagePressCount: () -> Int,
+    sheet: DockSheetState = rememberDockSheetState(),
 ) {
     val slide = rememberChromeSlide(isShown, uiState.isFullscreenCustomView)
     val dockAtTop = uiState.settings.dockLayout.isDockAtTop
     // An incognito tab gets the dark violet dock whatever the app theme is.
     DockTheme(isIncognito = uiState.activeTab?.isIncognito == true) {
-        // Before the dock: the dock's menu opens over the bar. Home has none.
+        // Before the dock: the dock's context menus open over the bar. Home has none.
         if (uiState.settings.dockLayout.hasAddressBar && !uiState.isHome) {
             val edge =
                 if (dockAtTop) {
@@ -121,7 +124,7 @@ internal fun BoxScope.DockHost(
         UnifiedBottomBar(
             uiState = uiState,
             onEvent = onEvent,
-            workspaceSwitcher = workspaceSwitcher,
+            sheet = sheet,
             pagePressCount = pagePressCount,
             modifier =
                 Modifier

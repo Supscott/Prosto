@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.CircleShape
 import com.jestk.browser.ui.components.DockBottomMargin
 import com.jestk.browser.ui.components.DockCapsuleHeight
-import com.jestk.browser.ui.components.DockTopAboveNavBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
@@ -23,8 +22,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,20 +48,22 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.festive.FestiveDockSnow
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.overlays.WorkspaceSwitcherState
-import com.jestk.browser.ui.overlays.rememberWorkspaceSwitcherState
+import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.launch
 
+/** How much the capsule narrows and grows at the end of the pull. */
+private const val DOCK_PULL_SQUEEZE = 0.03f
+private const val DOCK_PULL_STRETCH = 0.1f
+
 /**
  * Top-level orchestrator composable for bottom navigation bar.
- * - One flat tonal capsule ([DockCapsuleHeight], primaryContainer) holds [TabStripRow] and the search /
- *   menu [DockSideButton]s; the colours come from the theme, which [com.jestk.browser.ui.theme.DockTheme]
+ * - One flat tonal capsule ([DockCapsuleHeight], primaryContainer) holds [TabStripRow] and the search
+ *   [DockSideButton]; the colours come from the theme, which [com.jestk.browser.ui.theme.DockTheme]
  *   turns violet for an incognito tab.
- * - Assembles [ActionPopupMenu] and [SwipeUpHint] next to it.
- * - Swiping up on the tab strip drives [workspaceSwitcher]: the whole screen follows the finger into
- *   the workspaces carousel.
+ * - Swiping up on the dock drives [sheet]: a short swipe lifts the dock and shows the menu under it,
+ *   a longer pull released past the threshold opens the workspaces.
  * - In the top-dock layouts (it keeps its name) it sits under the status bar, everything next to it
  *   opens downward and the swipe goes down.
  */
@@ -65,20 +72,48 @@ fun UnifiedBottomBar(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     modifier: Modifier = Modifier,
-    workspaceSwitcher: WorkspaceSwitcherState = rememberWorkspaceSwitcherState(),
+    sheet: DockSheetState = rememberDockSheetState(),
     pagePressCount: () -> Int = { 0 },
 ) {
     val currentOnEvent by rememberUpdatedState(onEvent)
     val currentUiState by rememberUpdatedState(uiState)
-    val switcherScope = rememberCoroutineScope()
+    val sheetScope = rememberCoroutineScope()
+    val vibration = LocalVibrationFeedback.current
     val isDark = LocalIsDarkTheme.current
     val isHome = uiState.isHome
     val dockAtTop = uiState.settings.dockLayout.isDockAtTop
 
+    // The menu follows the state: the back button, a tap on the page or a scroll close it too.
+    LaunchedEffect(sheet, uiState.isMenuExpanded, sheet.menuHeightPx) {
+        if (!sheet.isDragging) sheet.settle(uiState.isMenuExpanded)
+    }
+    LaunchedEffect(sheet) {
+        snapshotFlow { sheet.isPastThreshold }.collect { past -> if (past && sheet.isDragging) vibration.tick() }
+    }
+    val swipe =
+        Modifier.dockSwipeUpGesture(
+            downward = dockAtTop,
+            isOpen = { currentUiState.isMenuExpanded },
+            onDragStart = { sheet.startDrag() },
+            onDrag = { dragPx -> sheetScope.launch { sheet.dragTo(dragPx) } },
+            onDragEnd = { velocity, cancelled ->
+                sheetScope.launch {
+                    val wasOpen = currentUiState.isMenuExpanded
+                    val release = sheet.release(velocity)
+                    val open = if (cancelled) wasOpen else release == DockRelease.MENU
+                    if (!cancelled && release == DockRelease.WORKSPACES) {
+                        currentOnEvent(BrowserUiEvent.OpenWorkspacesOverview)
+                    }
+                    if (open != wasOpen) currentOnEvent(BrowserUiEvent.SetMenuExpanded(open))
+                    sheet.settle(open)
+                }
+            },
+        )
+
     val workspaceHint: @Composable () -> Unit = {
         // 1. "Swipe to change" workspace hint (visible when active tab is Home)
         AnimatedVisibility(
-            visible = isHome && !uiState.isMenuExpanded,
+            visible = isHome && !uiState.isMenuExpanded && !sheet.isRaised,
             enter = fadeIn(animationSpec = tween(200)) + slideInVertically(animationSpec = tween(200)) { it / 2 },
             exit = fadeOut(animationSpec = tween(150)) + slideOutVertically(animationSpec = tween(150)) { it / 2 },
             modifier = Modifier.padding(vertical = 3.dp)
@@ -148,11 +183,14 @@ fun UnifiedBottomBar(
             }
         }
     }
+    val menuLabel = stringResource(R.string.dock_menu)
+    val panelColor = MaterialTheme.colorScheme.surfaceContainer
     val dock: @Composable () -> Unit = {
-        // 3. The dock
+        // 3. The dock and, under it (over it for a top dock), the menu it uncovers
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .dockSheetPanel(sheet, panelColor, dockAtTop)
                 .then(
                     if (dockAtTop) {
                         Modifier.statusBarsPadding().padding(top = DockBottomMargin)
@@ -163,119 +201,94 @@ fun UnifiedBottomBar(
             contentAlignment = Alignment.BottomCenter
         ) {
             // New Year snow band behind the whole dock (the capsule draws over it); it lies on the ground only
-            if (!dockAtTop) FestiveDockSnow(Modifier.align(Alignment.TopStart))
+            if (!dockAtTop && !sheet.isRaised) FestiveDockSnow(Modifier.align(Alignment.TopStart))
 
-            // Not clipped: a dragged tab and the folder menus leave the capsule.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(DockCapsuleHeight)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-                    .systemGestureExclusion()
-                    // Test tags show up as resource ids in uiautomator dumps (tools/device.sh dock).
-                    .semantics { testTagsAsResourceId = true }
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Tab strip
-                Box(
+            val menu: @Composable () -> Unit = {
+                DockMenuSlot(sheet, uiState, onEvent, atTop = dockAtTop, modifier = swipe)
+            }
+            Column {
+                if (dockAtTop) menu()
+                // Not clipped: a dragged tab and the folder menus leave the capsule.
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .testTag("dock_capsule")
-                        .dockSwipeUpGesture(
-                            downward = dockAtTop,
-                            onDragStart = {
-                                workspaceSwitcher.startDrag()
-                                if (!currentUiState.isWorkspacesOverviewVisible) {
-                                    currentOnEvent(BrowserUiEvent.OpenWorkspacesOverview)
-                                }
-                            },
-                            onDrag = { upwardPx ->
-                                switcherScope.launch { workspaceSwitcher.dragTo(upwardPx) }
-                            },
-                            onDragEnd = { upwardVelocity, cancelled ->
-                                switcherScope.launch {
-                                    val opened = workspaceSwitcher.endDrag(
-                                        if (cancelled) Float.NEGATIVE_INFINITY else upwardVelocity,
-                                    )
-                                    if (!opened) currentOnEvent(BrowserUiEvent.CloseWorkspacesOverview)
-                                }
-                            },
-                        )
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .height(DockCapsuleHeight)
+                        // Outside the stretch, so the finger is measured in unscaled pixels.
+                        .then(swipe)
+                        .graphicsLayer {
+                            scaleX = 1f - DOCK_PULL_SQUEEZE * sheet.pull
+                            scaleY = 1f + DOCK_PULL_STRETCH * sheet.pull
+                        }
+                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                        .systemGestureExclusion()
+                        // Test tags show up as resource ids in uiautomator dumps (tools/device.sh dock).
+                        .semantics {
+                            testTagsAsResourceId = true
+                            // The menu without a swipe, for TalkBack.
+                            contentDescription = menuLabel
+                            role = Role.Button
+                            onClick(label = menuLabel) {
+                                currentOnEvent(BrowserUiEvent.ToggleMenu())
+                                true
+                            }
+                        }
+                        .testTag("dock_bar")
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TabStripRow(
-                        uiState = uiState,
-                        onEvent = onEvent,
-                        isDark = isDark,
-                        pagePressCount = pagePressCount,
-                    )
-                }
+                    // Tab strip
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .testTag("dock_capsule")
+                    ) {
+                        TabStripRow(
+                            uiState = uiState,
+                            onEvent = onEvent,
+                            isDark = isDark,
+                            pagePressCount = pagePressCount,
+                        )
+                    }
 
-                if (uiState.settings.dockOptions.showSearchButton) {
-                    DockSideButton(
-                        icon = Icons.Default.Search,
-                        contentDescription = stringResource(R.string.dock_search),
-                        isActive = false,
-                        onClick = {
-                            onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = true))
-                        },
-                        modifier = Modifier.testTag("dock_search_button"),
-                    )
+                    if (uiState.settings.dockOptions.showSearchButton) {
+                        DockSideButton(
+                            icon = Icons.Default.Search,
+                            contentDescription = stringResource(R.string.dock_search),
+                            isActive = false,
+                            onClick = {
+                                onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = true))
+                            },
+                            modifier = Modifier.testTag("dock_search_button"),
+                        )
+                    }
                 }
-
-                DockSideButton(
-                    icon = Icons.Default.Menu,
-                    contentDescription = stringResource(R.string.dock_menu),
-                    isActive = uiState.isMenuExpanded,
-                    onClick = {
-                        onEvent(BrowserUiEvent.ToggleMenu())
-                    },
-                    modifier = Modifier.testTag("dock_menu_button"),
-                )
+                if (!dockAtTop) menu()
             }
         }
     }
 
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = if (dockAtTop) Alignment.TopCenter else Alignment.BottomCenter
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // The hint and the engine switcher stand on the dock's inner side.
-            if (dockAtTop) {
-                dock()
-                engineSwitcher()
-                workspaceHint()
-            } else {
-                workspaceHint()
-                engineSwitcher()
-                dock()
-            }
-        }
+    val pullHint: @Composable () -> Unit = {
+        if (sheet.isPulled) DockPullHint(sheet, Modifier.padding(bottom = 22.dp, top = 22.dp))
+    }
 
-        // The menu is anchored independently, next to the Menu button
-        ActionPopupMenu(
-            expanded = uiState.isMenuExpanded,
-            uiState = uiState,
-            onEvent = onEvent,
-            fromTop = dockAtTop,
-            modifier = if (dockAtTop) {
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = DockTopAboveNavBar)
-            } else {
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .navigationBarsPadding()
-                    .padding(bottom = DockTopAboveNavBar)
-            }
-        )
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // The hint and the engine switcher stand on the dock's inner side.
+        if (dockAtTop) {
+            dock()
+            pullHint()
+            engineSwitcher()
+            workspaceHint()
+        } else {
+            workspaceHint()
+            engineSwitcher()
+            pullHint()
+            dock()
+        }
     }
 }
 

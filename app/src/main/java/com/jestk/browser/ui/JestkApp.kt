@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -57,7 +58,9 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.views.CertificateErrorLayer
 import com.jestk.browser.ui.views.HomeScreen
+import com.jestk.browser.ui.navigation.dockPullStretch
 import com.jestk.browser.ui.navigation.onPagePress
+import com.jestk.browser.ui.navigation.rememberDockSheetState
 import com.jestk.browser.ui.views.TabSwitchPageHost
 import com.jestk.browser.ui.views.recordHomePage
 import com.jestk.browser.ui.views.WebViewClientDeps
@@ -117,10 +120,11 @@ fun JestkApp(
         val workspaceSwitcher = rememberWorkspaceSwitcherState()
         LaunchedEffect(uiState.isWorkspacesOverviewVisible) {
             // Any close path (switch, back, VM-driven) leaves the live app untransformed.
-            if (!uiState.isWorkspacesOverviewVisible && !workspaceSwitcher.isDragging) {
+            if (!uiState.isWorkspacesOverviewVisible) {
                 workspaceSwitcher.reset()
             }
         }
+        val dockSheet = rememberDockSheetState()
         val switcherCornerRadiusPx = with(LocalDensity.current) { WORKSPACE_CARD_CORNER_RADIUS_DP.dp.toPx() }
         val switcherShadowPx = with(LocalDensity.current) { 8.dp.toPx() }
 
@@ -148,12 +152,15 @@ fun JestkApp(
                         .onSizeChanged { workspaceSwitcher.rootSize = it },
             ) {
                 // Workspace switcher backdrop: revealed around the live app as it shrinks into a card.
-                if (uiState.isWorkspacesOverviewVisible) {
+                // The same backdrop shows around the page while the dock is pulled towards the workspaces.
+                if (uiState.isWorkspacesOverviewVisible || dockSheet.isPulled) {
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .graphicsLayer { alpha = workspaceSwitcher.progress.value.coerceIn(0f, 1f) }
+                                .graphicsLayer {
+                                    alpha = maxOf(workspaceSwitcher.progress.value, dockSheet.pull).coerceIn(0f, 1f)
+                                }
                                 .background(MaterialTheme.colorScheme.surface),
                     )
                 }
@@ -165,6 +172,7 @@ fun JestkApp(
                         Modifier
                             .fillMaxSize()
                             .onPagePress { pagePresses++ }
+                            .dockPullStretch(dockSheet)
                             .workspaceSwitcherLiveContent(
                                 state = workspaceSwitcher,
                                 cornerRadiusPx = switcherCornerRadiusPx,
@@ -208,20 +216,31 @@ fun JestkApp(
                     TabSwitchPageHost(uiState, webViewPool, homeLayer, animatedStatusBarBg, animatedBottomBarBg)
                 }
 
-                // Outside dim scrim to close expanded menu or edit popup when tapping on webpage
-                if (uiState.isMenuExpanded || uiState.isSearchEngineSwitcherEditExpanded) {
+                // Outside dim scrim to close expanded menu or edit popup when tapping on webpage.
+                // Under the menu it darkens with the swipe.
+                val isScrimTappable = uiState.isMenuExpanded || uiState.isSearchEngineSwitcherEditExpanded
+                if (isScrimTappable || dockSheet.isRaised) {
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.25f))
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) {
-                                    if (uiState.isMenuExpanded) viewModel.onEvent(BrowserUiEvent.SetMenuExpanded(false))
-                                    if (uiState.isSearchEngineSwitcherEditExpanded) viewModel.onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
-                                },
+                                .drawBehind {
+                                    val dim = if (uiState.isSearchEngineSwitcherEditExpanded) 1f else dockSheet.menuFraction
+                                    drawRect(Color.Black, alpha = 0.25f * dim)
+                                }
+                                .then(
+                                    if (isScrimTappable) {
+                                        Modifier.clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                        ) {
+                                            if (uiState.isMenuExpanded) viewModel.onEvent(BrowserUiEvent.SetMenuExpanded(false))
+                                            if (uiState.isSearchEngineSwitcherEditExpanded) viewModel.onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                     )
                 }
 
@@ -233,6 +252,7 @@ fun JestkApp(
                         isShown = isDockShown,
                         workspaceSwitcher = workspaceSwitcher,
                         pagePressCount = { pagePresses },
+                        sheet = dockSheet,
                     )
                 }
 

@@ -141,7 +141,7 @@ class WorkspacesOverviewScreenPreviewTest {
     @Test
     fun overview_tappingOtherWorkspaceCard_switchesAfterExpanding() {
         val events = mutableListOf<BrowserUiEvent>()
-        val switcher = WorkspaceSwitcherState(flingVelocityPxPerSec = 900f)
+        val switcher = WorkspaceSwitcherState()
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 WorkspacesOverviewScreen(

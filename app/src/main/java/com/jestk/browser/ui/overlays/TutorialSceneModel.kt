@@ -25,9 +25,9 @@ internal object MockDockMetrics {
     const val PAGE_TO_DOCK = 16f
 
     /** Width of the tab strip, from the capsule's left edge to the search button. */
-    fun capsuleWidth(sceneWidth: Float): Float = sceneWidth - 2 * SIDE_BUTTON - CAPSULE_END
+    fun capsuleWidth(sceneWidth: Float): Float = sceneWidth - SIDE_BUTTON - CAPSULE_END
 
-    fun sceneWidth(capsuleWidth: Float): Float = capsuleWidth + 2 * SIDE_BUTTON + CAPSULE_END
+    fun sceneWidth(capsuleWidth: Float): Float = capsuleWidth + SIDE_BUTTON + CAPSULE_END
 
     /** Vertical centre of the dock inside a scene. */
     val dockCenterY: Float get() = PAGE_HEIGHT + PAGE_TO_DOCK + DOCK_HEIGHT / 2

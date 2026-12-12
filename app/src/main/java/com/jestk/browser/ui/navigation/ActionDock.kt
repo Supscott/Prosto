@@ -1,43 +1,28 @@
 package com.jestk.browser.ui.navigation
 
-import com.jestk.browser.ui.components.GroupedMenu
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockPillHeight
 import com.jestk.browser.ui.components.DockTabSize
-import com.jestk.browser.ui.components.MenuGroupGap
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FilterNone
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,110 +43,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
-import com.jestk.browser.domain.model.OverlayType
-import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.viewmodel.BrowserUiEvent
-import com.jestk.browser.ui.viewmodel.BrowserUiState
-import com.jestk.browser.ui.viewmodel.OpenHistory
 
-/** The three-dots menu is at least this wide, grows to its widest label, and never past the max. */
+/** The context menus of the dock are at least this wide, grows to its widest label, and never past the max. */
 internal val ACTION_MENU_MIN_WIDTH = 172.dp
 internal val ACTION_MENU_MAX_WIDTH = 240.dp
 
 /**
- * Animated popup actions menu anchored above the Menu button: flat tonal groups with a
- * [MenuGroupGap] between them instead of dividers. 48.dp touch targets, NO BLUR.
- */
-@Composable
-fun ActionPopupMenu(
-    expanded: Boolean,
-    uiState: BrowserUiState,
-    onEvent: (BrowserUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    fromTop: Boolean = false,
-) {
-    val isHome = uiState.isHome
-    // The menu slides out of the dock: from below it, or from above for a dock on top.
-    val slideSign = if (fromTop) -1 else 1
-    AnimatedVisibility(
-        visible = expanded,
-        enter =
-            fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
-                scaleIn(initialScale = 0.90f, animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                slideInVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 3 * slideSign },
-        exit =
-            fadeOut(animationSpec = tween(150, easing = FastOutSlowInEasing)) +
-                scaleOut(targetScale = 0.90f, animationSpec = tween(160, easing = FastOutSlowInEasing)) +
-                slideOutVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 3 * slideSign },
-        modifier = modifier,
-    ) {
-        GroupedMenu(
-            modifier =
-                Modifier
-                    .padding(top = if (fromTop) 8.dp else 0.dp, bottom = if (fromTop) 0.dp else 8.dp, end = 16.dp)
-                    // Follows the widest label (also at a large font scale), within the clamp.
-                    .widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH)
-                    .width(IntrinsicSize.Max),
-        ) {
-            group {
-                PopupMenuItem(
-                    icon = Icons.Default.Home,
-                    label = stringResource(R.string.tab_home_title),
-                    isActive = isHome && uiState.activeOverlay == OverlayType.HOME,
-                    onClick = {
-                        onEvent(BrowserUiEvent.OpenHome)
-                        onEvent(BrowserUiEvent.SetMenuExpanded(false))
-                    },
-                )
-                PopupMenuItem(
-                    icon = Icons.Default.FilterNone,
-                    label = stringResource(R.string.menu_tabs),
-                    isActive = uiState.activeOverlay == OverlayType.TAB_GRID,
-                    trailingLabel = uiState.tabs.size.toString(),
-                    onClick = {
-                        onEvent(BrowserUiEvent.OpenTabGrid)
-                        onEvent(BrowserUiEvent.SetMenuExpanded(false))
-                    },
-                )
-            }
-            group {
-                PopupMenuItem(
-                    icon = Icons.Default.History,
-                    label = stringResource(R.string.menu_history),
-                    isActive = false,
-                    onClick = {
-                        onEvent(OpenHistory)
-                        onEvent(BrowserUiEvent.SetMenuExpanded(false))
-                    },
-                )
-                PopupMenuItem(
-                    icon = Icons.Default.Download,
-                    label = stringResource(R.string.downloads_title),
-                    isActive = uiState.activeScreen == ScreenType.DOWNLOADS,
-                    onClick = {
-                        onEvent(BrowserUiEvent.OpenDownloads)
-                        onEvent(BrowserUiEvent.SetMenuExpanded(false))
-                    },
-                )
-            }
-            group {
-                PopupMenuItem(
-                    icon = Icons.Default.Settings,
-                    label = stringResource(R.string.settings),
-                    isActive = uiState.activeScreen == ScreenType.SETTINGS,
-                    onClick = {
-                        onEvent(BrowserUiEvent.OpenSettings)
-                        onEvent(BrowserUiEvent.SetMenuExpanded(false))
-                    },
-                )
-            }
-        }
-    }
-}
-
-/**
- * Search or menu button inside the dock capsule.
+ * Search button inside the dock capsule.
  * [isActive] puts the icon on a disc like the active tab's pill, in the accent colour.
  */
 @Composable

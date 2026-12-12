@@ -17,7 +17,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -25,10 +24,8 @@ import androidx.compose.ui.util.lerp
 /** Corner radius of a workspace card preview at rest, in dp. */
 internal const val WORKSPACE_CARD_CORNER_RADIUS_DP = 32f
 
-/** Share of the root height a dock swipe must travel to shrink the app fully into the carousel. */
+/** Share of the root height a swipe down on the carousel travels to bring the app back to full screen. */
 private const val FULL_DRAG_HEIGHT_FRACTION = 0.32f
-private const val SETTLE_OPEN_PROGRESS = 0.25f
-private const val SETTLE_FLING_VELOCITY_DP_PER_S = 300f
 private const val FALLBACK_CARD_SCALE = 0.62f
 
 /**
@@ -44,10 +41,7 @@ private const val FALLBACK_CARD_SCALE = 0.62f
  * everything else, including the live card (see [liveAlphaOverride]), fades out.
  */
 @Stable
-class WorkspaceSwitcherState(
-    /** Release velocity that settles a drag in its direction regardless of distance. */
-    private val flingVelocityPxPerSec: Float,
-) {
+class WorkspaceSwitcherState {
     val progress = Animatable(0f)
 
     /** Size of the app root; the live content fills it at progress 0. */
@@ -59,16 +53,11 @@ class WorkspaceSwitcherState(
     /** Horizontal shift of the active card caused by carousel scrolling; read in the draw phase. */
     var activeCardScrollX by mutableStateOf<() -> Float>({ 0f })
 
-    /** True while a finger on the dock drives [progress]. */
-    var isDragging by mutableStateOf(false)
-
     /**
      * Set while a non-active workspace card expands: the live card fades with the other cards.
      * Read in the draw phase; null means fully opaque.
      */
     var liveAlphaOverride by mutableStateOf<(() -> Float)?>(null)
-
-    private var dragStartProgress = 0f
 
     val rootRect: Rect
         get() = Rect(0f, 0f, rootSize.width.toFloat(), rootSize.height.toFloat())
@@ -99,33 +88,6 @@ class WorkspaceSwitcherState(
     fun fullDragDistancePx(): Float =
         (rootSize.height * FULL_DRAG_HEIGHT_FRACTION).coerceAtLeast(1f)
 
-    /** Starts a dock drag from the current progress; the next [dragTo] interrupts any animation. */
-    fun startDrag() {
-        isDragging = true
-        dragStartProgress = progress.value
-    }
-
-    /** [upwardDragPx] is the total upward finger travel since the drag started. */
-    suspend fun dragTo(upwardDragPx: Float) {
-        progress.snapTo((dragStartProgress + upwardDragPx / fullDragDistancePx()).coerceIn(0f, 1f))
-    }
-
-    /**
-     * Settles a released dock drag; [upwardVelocityPxPerSec] is positive for an upward fling.
-     * Returns true if the carousel opened, false if the app sprang back to full screen.
-     */
-    suspend fun endDrag(upwardVelocityPxPerSec: Float): Boolean {
-        val open = when {
-            upwardVelocityPxPerSec > flingVelocityPxPerSec -> true
-            upwardVelocityPxPerSec < -flingVelocityPxPerSec -> false
-            else -> progress.value >= SETTLE_OPEN_PROGRESS
-        }
-        // Cleared before animating: a new drag may interrupt this settle and set it again.
-        isDragging = false
-        if (open) animateOpen() else animateClose()
-        return open
-    }
-
     suspend fun animateOpen() {
         progress.animateTo(1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
     }
@@ -137,18 +99,12 @@ class WorkspaceSwitcherState(
     /** Resets every transform so the live app is plain full screen again. */
     suspend fun reset() {
         liveAlphaOverride = null
-        isDragging = false
         progress.snapTo(0f)
     }
 }
 
 @Composable
-fun rememberWorkspaceSwitcherState(): WorkspaceSwitcherState {
-    val density = LocalDensity.current
-    return remember(density) {
-        WorkspaceSwitcherState(flingVelocityPxPerSec = with(density) { SETTLE_FLING_VELOCITY_DP_PER_S.dp.toPx() })
-    }
-}
+fun rememberWorkspaceSwitcherState(): WorkspaceSwitcherState = remember { WorkspaceSwitcherState() }
 
 /**
  * Draws the live app content (WebView / Home) as the active workspace card: scaled into

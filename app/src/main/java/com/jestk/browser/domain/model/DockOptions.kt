@@ -1,6 +1,6 @@
 package com.jestk.browser.domain.model
 
-/** What the user chose to show on the dock (PRO-447). The menu button always stays: it leads to Settings. */
+/** What the user chose to show on the dock (PRO-447). The menu has no button: a swipe on the dock opens it. */
 data class DockOptions(
     /** Without it, search opens with a tap on the active tab. */
     val showSearchButton: Boolean = true,

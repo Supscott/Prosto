@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +45,7 @@ import com.jestk.browser.ui.overlays.MockDockMetrics as M
 
 /**
  * A non-interactive copy of the browser screen bottom: a page card and the dock capsule with its
- * tab strip, "+", search and menu, plus a finger showing the gesture. It draws only, so taps fall
+ * tab strip, "+" and search, plus a finger showing the gesture. It draws only, so taps fall
  * through to the stories screen. [frame] is computed from the story progress by the scene.
  * Colours come from [MaterialTheme], so a scene themes a mock by wrapping it.
  */
@@ -176,10 +175,8 @@ private fun MockDockRow(frame: DockSceneFrame) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
             }
         }
-        listOf(Icons.Default.Search, Icons.Default.Menu).forEach { icon ->
-            Box(modifier = Modifier.size(M.SIDE_BUTTON.dp), contentAlignment = Alignment.Center) {
-                Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-            }
+        Box(modifier = Modifier.size(M.SIDE_BUTTON.dp), contentAlignment = Alignment.Center) {
+            Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
         }
     }
 }

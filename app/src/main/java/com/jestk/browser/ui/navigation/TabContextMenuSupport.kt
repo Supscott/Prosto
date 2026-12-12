@@ -15,7 +15,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 
 /**
  * Custom PopupPositionProvider that anchors the tab context menu horizontally to the
- * pressed tab and vertically aligns its bottom edge to [DockCardBottom], like ActionPopupMenu.
+ * pressed tab and vertically aligns its bottom edge to [DockCardBottom].
  * Mirrored for an anchor at the top of the screen.
  */
 internal class TabContextMenuPositionProvider(

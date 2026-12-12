@@ -20,10 +20,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
-/** The three-dots menu keeps Home, Tabs, History, Downloads and Settings; its rows read once to TalkBack (PRO-194, PRO-192, PRO-323). */
+/** The dock's menu keeps Home, Tabs, History, Downloads and Settings; its rows read once to TalkBack (PRO-194, PRO-192, PRO-323). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ActionPopupMenuItemsTest {
+class DockMenuRowTest {
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -40,7 +40,7 @@ class ActionPopupMenuItemsTest {
             )
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                ActionPopupMenu(expanded = true, uiState = state, onEvent = {})
+                DockMenuRow(uiState = state, onEvent = {})
             }
         }
     }

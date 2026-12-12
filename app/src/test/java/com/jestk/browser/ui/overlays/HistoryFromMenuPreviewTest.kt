@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
-import com.jestk.browser.ui.navigation.ActionPopupMenu
+import com.jestk.browser.ui.navigation.DockMenuRow
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
@@ -82,7 +82,7 @@ class HistoryFromMenuPreviewTest {
     fun menuWithHistory() {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                ActionPopupMenu(expanded = true, uiState = BrowserUiState(), onEvent = {})
+                DockMenuRow(uiState = BrowserUiState(), onEvent = {})
             }
         }
 

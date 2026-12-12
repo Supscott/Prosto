@@ -48,8 +48,8 @@ class WorkspaceSwitcherTransitionPreviewTest {
 
     @Test
     fun liveContentShrinksOntoActiveCardSlot() {
-        // A held drag keeps the overview from auto-animating, so frames can be set by hand.
-        val switcher = WorkspaceSwitcherState(flingVelocityPxPerSec = 900f).apply { startDrag() }
+        // Setting progress by hand below cancels the overview's own opening animation.
+        val switcher = WorkspaceSwitcherState()
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 Box(Modifier.fillMaxSize().onSizeChanged { switcher.rootSize = it }) {
