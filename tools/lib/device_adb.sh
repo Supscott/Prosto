@@ -24,3 +24,20 @@ adb() {
     done
     wait "$job"
 }
+
+# One phone on USB and Wi-Fi at once is two devices to adb, and every call then fails with "more than
+# one device". Sets ANDROID_SERIAL to its USB transport; with two different phones it stays unset.
+adb_pick_transport() {
+    [[ -z "${ANDROID_SERIAL:-}" ]] || return 0
+    local list serial id phone="" pick=""
+    list="$(adb devices 2>/dev/null | awk -F'\t' '$2 == "device" {print $1}')"
+    [[ "$list" == *$'\n'* ]] || return 0
+    while read -r serial; do
+        id="$(adb -s "$serial" shell getprop ro.serialno </dev/null 2>/dev/null)" || return 0
+        [[ -n "$id" && ( -z "$phone" || "$id" == "$phone" ) ]] || return 0
+        phone="$id"
+        # Wi-Fi transports are "address:port" or an mDNS name; anything else is USB.
+        if [[ -z "$pick" || ( "$serial" != *:* && "$serial" != *._adb-tls-connect._tcp ) ]]; then pick="$serial"; fi
+    done <<<"$list"
+    export ANDROID_SERIAL="$pick"
+}

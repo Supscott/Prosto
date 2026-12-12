@@ -49,7 +49,10 @@ device_hold() {
         hold_locked
     fi
     command -v scrcpy >/dev/null 2>&1 || die "hold needs scrcpy: brew install scrcpy"
-    [[ "$(adb shell dumpsys battery 2>/dev/null)" =~ (AC|USB|Wireless|Dock)\ powered:\ true ]] \
+    local battery
+    # An adb that fails says why (two phones, unauthorized): that is not a missing charger.
+    battery="$(adb shell dumpsys battery 2>&1)" || die "hold: $battery"
+    [[ "$battery" =~ (AC|USB|Wireless|Dock)\ powered:\ true ]] \
         || die "hold needs the phone on a charger (without power it would sleep after its timeout)"
     if [[ "$(screen_state)" != on ]]; then
         adb shell input keyevent KEYCODE_WAKEUP

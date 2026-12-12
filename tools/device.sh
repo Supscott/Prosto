@@ -224,6 +224,10 @@ record_start_screenrecord() {
 require_device() {
     local err status=0
     err="$(ADB_LIMIT=10 adb get-state 2>&1 >/dev/null)" || status=$?
+    if [[ "$err" == *"more than one device"* ]]; then
+        adb_pick_transport
+        if [[ -n "${ANDROID_SERIAL:-}" ]]; then return 0; fi
+    fi
     if [[ $status -eq 0 ]]; then
         return 0
     fi

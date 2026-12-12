@@ -33,7 +33,13 @@ F="$FAKE_DIR"
 echo "$*" >>"$F/log"
 cat_or_null() { if [[ -f "$1" ]]; then cat "$1"; else echo null; fi; }
 case "$1" in
-    get-state) echo device; exit 0 ;;
+    # devices: two transports of one phone when $F/devices lists them; get-state then needs a chosen one.
+    devices) cat "$F/devices" 2>/dev/null; exit 0 ;;
+    -s) cat "$F/serialno_$2" 2>/dev/null; exit 0 ;;
+    get-state)
+        if [[ -f "$F/devices" && -z "${ANDROID_SERIAL:-}" ]]; then echo "error: more than one device/emulator" >&2; exit 1; fi
+        echo "${ANDROID_SERIAL:-}" >"$F/serial"
+        echo device; exit 0 ;;
     exec-out)
         case "$2" in
             screencap*) printf 'PNG' ;;
@@ -479,6 +485,20 @@ fresh ""
 : >"$FAKE/scrcpy_fails"
 run hold
 check "hold reports why scrcpy failed" '[[ $RC -eq 1 && "$ERR" == *"could not connect"* && -z "$(holder)" ]]'
+
+# 22. One phone on USB and Wi-Fi: the USB transport is used (PRO-469); two phones are left to the user.
+two_transports() {
+    fresh "com.android.launcher"
+    printf 'List of devices attached\nadb-X1._adb-tls-connect._tcp\tdevice\nUSB123\tdevice\n' >"$FAKE/devices"
+    echo X1 >"$FAKE/serialno_adb-X1._adb-tls-connect._tcp"
+    echo "$1" >"$FAKE/serialno_USB123"
+}
+two_transports X1
+ANDROID_SERIAL="" run top
+check "one phone on two transports: the USB one is picked" '[[ $RC -eq 0 && "$OUT" == com.android.launcher ]] && logged "^-s USB123 shell getprop"'
+two_transports X2
+ANDROID_SERIAL="" run top
+check "two phones: none is picked for the user" '! [[ -s "$FAKE/serial" ]]'
 
 # 17. kill confirms the pid is gone (PRO-345): a pid that survives the first am kill and dies on the second.
 fresh ""
