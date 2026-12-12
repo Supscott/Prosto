@@ -58,7 +58,6 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.views.CertificateErrorLayer
 import com.jestk.browser.ui.views.HomeScreen
-import com.jestk.browser.ui.navigation.dockPullStretch
 import com.jestk.browser.ui.navigation.onPagePress
 import com.jestk.browser.ui.navigation.rememberDockSheetState
 import com.jestk.browser.ui.views.TabSwitchPageHost
@@ -128,7 +127,14 @@ fun JestkApp(
         val switcherCornerRadiusPx = with(LocalDensity.current) { WORKSPACE_CARD_CORNER_RADIUS_DP.dp.toPx() }
         val switcherShadowPx = with(LocalDensity.current) { 8.dp.toPx() }
 
-        val handleUiEvent: (BrowserUiEvent) -> Unit = viewModel::onEvent
+        val handleUiEvent: (BrowserUiEvent) -> Unit =
+            remember(viewModel, dockSheet) {
+                { event ->
+                    // Read before the dock settles back: the switcher carries the pulled page on.
+                    if (event is BrowserUiEvent.OpenWorkspacesOverview) workspaceSwitcher.entryPull = dockSheet.pull
+                    viewModel.onEvent(event)
+                }
+            }
         // The dock goes back to the active tab when the user returns to the page.
         var pagePresses by remember { mutableIntStateOf(0) }
 
@@ -153,13 +159,14 @@ fun JestkApp(
             ) {
                 // Workspace switcher backdrop: revealed around the live app as it shrinks into a card.
                 // The same backdrop shows around the page while the dock is pulled towards the workspaces.
-                if (uiState.isWorkspacesOverviewVisible || dockSheet.isPulled) {
+                if (uiState.isWorkspacesOverviewVisible || dockSheet.isPulled || workspaceSwitcher.entryPull > 0f) {
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    alpha = maxOf(workspaceSwitcher.progress.value, dockSheet.pull).coerceIn(0f, 1f)
+                                    val progress = workspaceSwitcher.progress.value
+                                    alpha = maxOf(progress, dockSheet.pull, workspaceSwitcher.entryPull).coerceIn(0f, 1f)
                                 }
                                 .background(MaterialTheme.colorScheme.surface),
                     )
@@ -172,11 +179,11 @@ fun JestkApp(
                         Modifier
                             .fillMaxSize()
                             .onPagePress { pagePresses++ }
-                            .dockPullStretch(dockSheet)
                             .workspaceSwitcherLiveContent(
                                 state = workspaceSwitcher,
                                 cornerRadiusPx = switcherCornerRadiusPx,
                                 shadowElevationPx = switcherShadowPx,
+                                dockPull = { dockSheet.pull },
                             )
                             // Paints the status bar strip inside the card when the app is shrunk.
                             .background(appBackgroundBrush),

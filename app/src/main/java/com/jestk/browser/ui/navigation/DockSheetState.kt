@@ -3,7 +3,6 @@ package com.jestk.browser.ui.navigation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -12,8 +11,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -28,8 +25,6 @@ private val WorkspacesPull = 118.dp
 private val MaxStretch = 46.dp
 private val StretchSoftness = 80.dp
 private const val FLING_DP_PER_S = 300f
-private const val PAGE_SHRINK = 0.09f
-private val PulledPageCorner = 36.dp
 
 /**
  * The dock's swipe: the finger lifts the dock and shows the menu under it; pulled further it resists,
@@ -115,14 +110,4 @@ class DockSheetState(density: Density) {
 fun rememberDockSheetState(): DockSheetState {
     val density = LocalDensity.current
     return remember(density) { DockSheetState(density) }
-}
-
-/** The page shrinks as the dock is pulled towards the workspaces. */
-fun Modifier.dockPullStretch(state: DockSheetState): Modifier = graphicsLayer {
-    val pull = state.pull
-    if (pull <= 0f) return@graphicsLayer
-    scaleX = 1f - PAGE_SHRINK * pull
-    scaleY = scaleX
-    shape = RoundedCornerShape(PulledPageCorner.toPx() * pull)
-    clip = true
 }
