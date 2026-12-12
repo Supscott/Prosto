@@ -225,6 +225,23 @@ class TabContextMenuSiteActionsTest {
     }
 
     @Test
+    fun whileTheActiveTabLoadsItsReloadButtonStops() {
+        val (state, tabs) = stateOf("https://example.com/a", inactiveUrl = "https://other.example/")
+        val events = mutableListOf<BrowserUiEvent>()
+
+        val loading = tabMenuSiteActions(tabs.first(), state.copy(isLoading = true)) { events += it }
+        loading.onReload!!()
+        val idle = tabMenuSiteActions(tabs.first(), state) { events += it }
+        idle.onReload!!()
+
+        assertThat(loading.isLoading).isTrue()
+        assertThat(idle.isLoading).isFalse()
+        assertThat(events).containsExactly(BrowserUiEvent.StopLoading, ReloadTab(tabs.first().id)).inOrder()
+        // The state knows only the active tab's load.
+        assertThat(tabMenuSiteActions(tabs.last(), state.copy(isLoading = true)) {}.isLoading).isFalse()
+    }
+
+    @Test
     fun homeAndInternalTabsHaveNeitherStarNorBlockingRow() {
         for (url in listOf("", "about:blank", "chrome://version")) {
             val (state, tabs) = stateOf("https://example.com/a", inactiveUrl = url)

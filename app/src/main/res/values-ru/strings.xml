@@ -5,6 +5,7 @@
     <string name="settings">Настройки</string>
     <string name="close_tab">Закрыть вкладку</string>
     <string name="reload_tab">Обновить</string>
+    <string name="stop_loading">Остановить</string>
     <string name="clear_history">Очистить историю</string>
     <string name="clear_history_confirm_title">Очистить всю историю?</string>
     <string name="clear_history_confirm_message">Все посещённые страницы в этом пространстве будут удалены. Это действие нельзя отменить.</string>

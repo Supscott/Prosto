@@ -50,6 +50,7 @@ fun TabContextMenu(
     onToggleBlocking: (() -> Unit)? = null,
     onShareLink: (() -> Unit)? = null,
     onReload: (() -> Unit)? = null,
+    isLoading: Boolean = false,
     folderId: String? = null,
     availableFolders: List<TabFolder> = emptyList(),
     onCreateFolder: (() -> Unit)? = null,
@@ -82,6 +83,7 @@ fun TabContextMenu(
             onToggleBlocking = onToggleBlocking,
             onShareLink = onShareLink,
             onReload = onReload,
+            isLoading = isLoading,
             folderId = folderId,
             availableFolders = availableFolders,
             onCreateFolder = onCreateFolder,
@@ -116,6 +118,7 @@ internal fun TabContextMenuCard(
     onMoveToWorkspace: ((workspaceId: String) -> Unit)?,
     webPrefs: WebPrefs = WebPrefs(),
     onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
+    isLoading: Boolean = false,
 ) {
     var showFolderPicker by remember { mutableStateOf(false) }
     var showWorkspacePicker by remember { mutableStateOf(false) }
@@ -176,6 +179,7 @@ internal fun TabContextMenuCard(
                         onCopyUrl()
                     },
                     onReload = onReload?.let { reload -> { onDismissRequest(); reload() } },
+                    isLoading = isLoading,
                     onShareLink = onShareLink?.let { share -> { onDismissRequest(); share() } },
                     isFavorite = isFavorite,
                     onToggleFavorite = onToggleFavorite?.let { toggle -> { onDismissRequest(); toggle() } },

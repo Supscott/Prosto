@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
@@ -49,6 +50,7 @@ internal fun TabMenuActionRow(
     onShareLink: (() -> Unit)?,
     isFavorite: Boolean,
     onToggleFavorite: (() -> Unit)?,
+    isLoading: Boolean = false,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -69,7 +71,13 @@ internal fun TabMenuActionRow(
             )
         }
         if (onReload != null) {
-            TabMenuIconButton(Icons.Default.Refresh, stringResource(R.string.reload_tab), false, onReload, "tab_context_reload")
+            TabMenuIconButton(
+                icon = if (isLoading) Icons.Default.Close else Icons.Default.Refresh,
+                description = stringResource(if (isLoading) R.string.stop_loading else R.string.reload_tab),
+                isActive = false,
+                onClick = onReload,
+                testTag = "tab_context_reload",
+            )
         }
     }
 }

@@ -25,6 +25,8 @@ data class TabMenuSiteActions(
     val isSiteAllowlisted: Boolean = false,
     val onToggleBlocking: (() -> Unit)? = null,
     val onReload: (() -> Unit)? = null,
+    /** The page is loading: the reload button stops it instead. */
+    val isLoading: Boolean = false,
     val webPrefs: WebPrefs = WebPrefs(),
     val onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
 ) {
@@ -42,6 +44,8 @@ fun tabMenuSiteActions(
     val url = uiState.webPageUrl(tab) ?: return TabMenuSiteActions.None
     val allowlisted = uiState.isSiteAllowlisted(url, tab.workspaceId)
     val canFavorite = uiState.favoritablePageUrl(tab) != null
+    // Only the active tab's load is known to the state, and StopLoading stops that one.
+    val isLoading = uiState.isLoading && tab.id == uiState.activeTabId
     return TabMenuSiteActions(
         isFavorite = canFavorite && uiState.favoriteOf(tab) != null,
         onToggleFavorite = if (canFavorite) ({ onEvent(ToggleTabFavorite(tab.id)) }) else null,
@@ -51,7 +55,8 @@ fun tabMenuSiteActions(
                 if (allowlisted) EnableBlockingForSite(url, tab.workspaceId) else OpenDisableBlockingPrompt(url, tab.workspaceId),
             )
         },
-        onReload = { onEvent(ReloadTab(tab.id)) },
+        onReload = { onEvent(if (isLoading) BrowserUiEvent.StopLoading else ReloadTab(tab.id)) },
+        isLoading = isLoading,
         webPrefs = webPrefsFor(tab, uiState.workspaces, tab.workspaceId),
         onWebPrefsChange = { onEvent(SetTabWebPrefs(tab.id, it)) },
     )
