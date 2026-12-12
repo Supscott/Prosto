@@ -7,6 +7,7 @@
 # Builds and installs the debug app first, so the phone never runs a stale build; pass
 # --no-install to test what is already installed. The app's data is wiped first (leftover tabs
 # change which tab is shown in step 4); pass --keep-state to keep it.
+# A failed step that the next ones stand on (6a, 6b, 6, 7a) ends the run there.
 #
 # Steps:
 #   1. A link opened from another app shows its own page.
@@ -23,6 +24,10 @@
 set -uo pipefail
 
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/device.sh"
+# For the adb calls made here, not through device.sh: one phone on USB and Wi-Fi is two devices.
+# shellcheck source=lib/device_adb.sh
+source "$(dirname "$D")/lib/device_adb.sh"
+adb_pick_transport
 URL_A="https://example.com/"
 URL_B="https://www.iana.org/help/example-domains"
 URL_C="https://www.wikipedia.org/"
@@ -34,6 +39,9 @@ failures=0
 pass() { echo "PASS $*"; }
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 
+# The later steps would only wait out their timeouts one by one.
+stop_run() { echo; echo "SMOKE FAILED: stopped, the later steps need this one"; exit 1; }
+
 # Waits until the page on screen starts with the expected URL prefix.
 expect_visible() {
     local expected="$1" step="$2" shown=""
@@ -43,6 +51,7 @@ expect_visible() {
         sleep 1
     done
     fail "$step: expected $expected on screen, got '${shown:-nothing}'"
+    return 1
 }
 
 expect_top() {
@@ -113,19 +122,20 @@ fi
 
 # Steps 3 and 4b may have closed the link tabs; open both again.
 "$D" open "$URL_A"
-expect_visible "$URL_A" "6a. link opens a tab"
+expect_visible "$URL_A" "6a. link opens a tab" || stop_run
 "$D" open "$URL_B"
-expect_visible "$URL_B" "6b. second link opens a second tab"
+expect_visible "$URL_B" "6b. second link opens a second tab" || stop_run
 sleep 2
 if "$D" tapui "$TITLE_A"; then
-    expect_visible "$URL_A" "6. dock tap switches to the other tab"
+    expect_visible "$URL_A" "6. dock tap switches to the other tab" || stop_run
 else
     fail "6. no dock tab labelled '$TITLE_A'"
+    stop_run
 fi
 
 "$D" eval "$URL_A" "addEventListener('pageshow', e => { window.__smokeRestored = e.persisted }), 'ok'" >/dev/null
 CDP_GESTURE=1 "$D" eval "$URL_A" "location.href = '$URL_D', 'ok'" >/dev/null
-expect_visible "$URL_D" "7a. same-tab navigation"
+expect_visible "$URL_D" "7a. same-tab navigation" || stop_run
 sleep 2
 "$D" back
 expect_visible "$URL_A" "7b. Back shows the previous page"
