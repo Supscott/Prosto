@@ -25,7 +25,6 @@ class ExternalAppResolverTest {
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         packageManager = context.packageManager
-        ExternalAppResolver.clearBrowserPackagesCache()
     }
 
     @Test

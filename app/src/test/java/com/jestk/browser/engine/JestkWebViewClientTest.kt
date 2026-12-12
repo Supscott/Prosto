@@ -362,7 +362,6 @@ class JestkWebViewClientTest {
     @Test
     fun onPageStarted_offersExternalApp_whenDedicatedAppInstalled() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        ExternalAppResolver.clearBrowserPackagesCache()
         val pm = context.packageManager
 
         val vkIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://vk.com/feed"))
@@ -401,7 +400,6 @@ class JestkWebViewClientTest {
     @Test
     fun doUpdateVisitedHistory_offersExternalApp_whenDedicatedAppInstalled() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        ExternalAppResolver.clearBrowserPackagesCache()
         val pm = context.packageManager
 
         val ytIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://youtube.com/watch?v=123"))
@@ -430,8 +428,11 @@ class JestkWebViewClientTest {
             externalAppExecutor = { it.run() },
         )
 
-        val webView = android.webkit.WebView(context)
+        // Attached, so that the posted lookup runs.
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val webView = android.webkit.WebView(activity).also { activity.setContentView(it) }
         client.doUpdateVisitedHistory(webView, "https://youtube.com/watch?v=123", false)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
 
         assertThat(offeredPrompt).isNotNull()
         assertThat(offeredPrompt?.appPackage).isEqualTo("com.google.android.youtube")
@@ -499,7 +500,6 @@ class JestkWebViewClientTest {
     @Test
     fun shouldOverrideUrlLoading_subframeCustomScheme_offersAppAndBlocksNavigation() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        ExternalAppResolver.clearBrowserPackagesCache()
         registerTelegramApp(context)
 
         var offeredPrompt: ExternalAppPrompt? = null
@@ -513,6 +513,7 @@ class JestkWebViewClientTest {
                 onSnapshotReady = { _, _ -> },
                 onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt }
             ),
+            externalAppExecutor = { it.run() },
         )
         val webView = android.webkit.WebView(context)
 
@@ -552,7 +553,6 @@ class JestkWebViewClientTest {
     @Test
     fun shouldOverrideUrlLoading_intentWithBrowserFallback_loadsFallbackPage() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        ExternalAppResolver.clearBrowserPackagesCache()
         val client = JestkWebViewClient(
             tabId = "tab_1",
             hooks = WebViewClientHooks(
@@ -562,6 +562,7 @@ class JestkWebViewClientTest {
                 onNavigationStateChanged = { _, _, _ -> },
                 onSnapshotReady = { _, _ -> }
             ),
+            externalAppExecutor = { it.run() },
         )
         val webView = android.webkit.WebView(context)
 
@@ -581,7 +582,6 @@ class JestkWebViewClientTest {
     @Test
     fun handleExternalNavigation_withProgrammaticCustomScheme_offersApp() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        ExternalAppResolver.clearBrowserPackagesCache()
         registerTelegramApp(context)
 
         var offeredPrompt: ExternalAppPrompt? = null
@@ -595,6 +595,7 @@ class JestkWebViewClientTest {
                 onSnapshotReady = { _, _ -> },
                 onExternalAppOffered = { _, prompt, _ -> offeredPrompt = prompt }
             ),
+            externalAppExecutor = { it.run() },
         )
         val webView = android.webkit.WebView(context)
 
@@ -607,7 +608,6 @@ class JestkWebViewClientTest {
     @Test
     fun shouldOverrideUrlLoading_reportsUserGestureOriginOfTheOffer() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        ExternalAppResolver.clearBrowserPackagesCache()
         registerTelegramApp(context)
 
         val gestures = mutableListOf<Boolean>()
@@ -621,6 +621,7 @@ class JestkWebViewClientTest {
                 onSnapshotReady = { _, _ -> },
                 onExternalAppOffered = { _, _, userInitiated -> gestures += userInitiated }
             ),
+            externalAppExecutor = { it.run() },
         )
         val webView = android.webkit.WebView(context)
 
@@ -641,7 +642,6 @@ class JestkWebViewClientTest {
     @Test
     fun shouldOverrideUrlLoading_requiresConfirmationOnlyForDeliberateAppHandoff() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        ExternalAppResolver.clearBrowserPackagesCache()
         registerTelegramApp(context)
 
         fun newClient(confirmations: MutableList<Boolean>) = JestkWebViewClient(
@@ -654,6 +654,7 @@ class JestkWebViewClientTest {
                 onSnapshotReady = { _, _ -> },
                 onExternalAppOffered = { _, prompt, _ -> confirmations += prompt.requiresConfirmation },
             ),
+            externalAppExecutor = { it.run() },
         )
         val webView = android.webkit.WebView(context)
 
@@ -710,7 +711,6 @@ class JestkWebViewClientTest {
     @Test
     fun onPageStarted_reportsPassiveOrigin() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        ExternalAppResolver.clearBrowserPackagesCache()
         val tmeUrl = "https://t.me/animates"
         val tmeIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(tmeUrl)).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)

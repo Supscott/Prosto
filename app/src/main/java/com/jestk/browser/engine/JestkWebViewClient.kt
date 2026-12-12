@@ -23,7 +23,9 @@ class JestkWebViewClient(
     externalAppExecutor: Executor = ExternalNavigationHandler.DEFAULT_EXECUTOR,
 ) : LoadFailureWebViewClient() {
 
-    private val externalNavigation = ExternalNavigationHandler(tabId, hooks, externalAppExecutor)
+    private val externalNavigation = ExternalNavigationHandler(tabId, hooks, externalAppExecutor) { view ->
+        navigationToken to (view as? NestedWebView)?.loadedUrl
+    }
 
     @Volatile
     private var lastGestureNavigationAtMs = Long.MIN_VALUE / 2
@@ -351,14 +353,16 @@ class JestkWebViewClient(
         if (validUrl.isNotBlank() && validUrl != "about:blank") {
             (view as? NestedWebView)?.loadedUrl = validUrl
             hooks.onPageStarted(tabId, validUrl)
-            externalNavigation.checkExternalAppOffer(view, validUrl)
-            // Only a same-document (history API) navigation already has its own title here; a
-            // cross-document one still reports the previous page's title. Its onPageStarted may
+            // Only a same-document (history API) navigation already has its own title here and
+            // no onPageStarted of its own to offer an app; a cross-document one still reports the
+            // previous page's title. Its onPageStarted may
             // come just before or after this callback, so decide once both have run.
             view?.post {
                 val crossDocument = navigationState == NavigationState.STARTED && startedUrl == validUrl
+                if (crossDocument) return@post
+                externalNavigation.checkExternalAppOffer(view, validUrl)
                 val title = view.title
-                if (!crossDocument && !title.isNullOrBlank() && validUrl != blockPageUrl) hooks.onTitleReceived?.invoke(tabId, title)
+                if (!title.isNullOrBlank() && validUrl != blockPageUrl) hooks.onTitleReceived?.invoke(tabId, title)
             }
         }
         view?.let { wv ->

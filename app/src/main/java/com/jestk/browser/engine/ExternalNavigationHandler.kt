@@ -1,6 +1,7 @@
 package com.jestk.browser.engine
 
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
@@ -11,8 +12,10 @@ import java.util.concurrent.Executors
 internal class ExternalNavigationHandler(
     private val tabId: String,
     private val hooks: WebViewClientHooks,
-    /** Runs the PackageManager lookups for web URLs; they must not block the UI thread. */
+    /** Runs the PackageManager lookups; they must not block the UI thread. */
     private val executor: Executor,
+    /** Identifies the page the tab is on; a fallback page is loaded only while it stays the same. */
+    private val currentPage: (WebView) -> Any,
 ) {
 
     /**
@@ -43,32 +46,36 @@ internal class ExternalNavigationHandler(
             offerAppInBackground(context, url, userInitiated)
             return false
         }
-        return when (val resolution = ExternalAppResolver.resolve(context, url, tabId)) {
-            is ExternalAppResolution.Offer -> {
-                // A deliberate tap on the site's own "Open app" control asks for confirmation
-                // instead of showing the passive hint that disappears after a few seconds.
-                val prompt = if (isDeliberateAppHandoff(resolution, userInitiated)) {
-                    resolution.prompt.copy(requiresConfirmation = true)
-                } else {
-                    resolution.prompt
+        val scheme = Uri.parse(url.trim()).scheme?.lowercase()
+        if (scheme == null || scheme in ExternalAppResolver.INTERNAL_SCHEMES) return false
+        handOffInBackground(view, url, allowFallbackNavigation, userInitiated)
+        // The WebView cannot load a non-web URL itself, whatever the lookup finds.
+        return true
+    }
+
+    private fun handOffInBackground(
+        view: WebView,
+        url: String,
+        allowFallbackNavigation: Boolean,
+        userInitiated: Boolean,
+    ) {
+        val context = view.context
+        val startedOn = currentPage(view)
+        executor.execute {
+            val resolution = ExternalAppResolver.resolve(context, url, tabId)
+            onMainThread {
+                if (resolution is ExternalAppResolution.Offer) {
+                    // A deliberate tap on the site's own "Open app" control asks for confirmation
+                    // instead of showing the passive hint that disappears after a few seconds.
+                    val prompt = if (isDeliberateAppHandoff(resolution, userInitiated)) {
+                        resolution.prompt.copy(requiresConfirmation = true)
+                    } else {
+                        resolution.prompt
+                    }
+                    hooks.onExternalAppOffered?.invoke(tabId, prompt, userInitiated)
+                } else if (resolution is ExternalAppResolution.BrowserFallback) {
+                    if (allowFallbackNavigation && currentPage(view) == startedOn) view.loadUrl(resolution.url)
                 }
-                hooks.onExternalAppOffered?.invoke(tabId, prompt, userInitiated)
-                resolution.isCustomScheme
-            }
-
-            is ExternalAppResolution.BrowserFallback -> {
-                if (allowFallbackNavigation) {
-                    view?.loadUrl(resolution.url)
-                }
-                true
-            }
-
-            is ExternalAppResolution.UnresolvableScheme -> {
-                true
-            }
-
-            is ExternalAppResolution.NoApp -> {
-                false
             }
         }
     }
@@ -100,9 +107,12 @@ internal class ExternalNavigationHandler(
         executor.execute {
             val resolution = ExternalAppResolver.resolve(context, url, tabId)
             if (resolution !is ExternalAppResolution.Offer) return@execute
-            val deliver = { hooks.onExternalAppOffered?.invoke(tabId, resolution.prompt, userInitiated) }
-            if (Looper.myLooper() == Looper.getMainLooper()) deliver() else mainHandler.post { deliver() }
+            onMainThread { hooks.onExternalAppOffered?.invoke(tabId, resolution.prompt, userInitiated) }
         }
+    }
+
+    private fun onMainThread(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post { block() }
     }
 
     companion object {

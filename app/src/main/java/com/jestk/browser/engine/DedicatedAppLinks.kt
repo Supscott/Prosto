@@ -27,8 +27,9 @@ internal object DedicatedAppLinks {
     fun resolve(context: Context, url: String, tabId: String): ExternalAppPrompt? {
         val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
         val pm = context.packageManager
-        val excluded = ExternalAppResolver.getGenericBrowserPackages(pm, context.packageName)
-        val match = findExactPathHandler(pm, uri, excluded) ?: return null
+        val match = findExactPathHandler(pm, uri) {
+            ExternalAppResolver.getGenericBrowserPackages(pm, context.packageName)
+        } ?: return null
         val pkg = match.activityInfo.packageName
         return promptFor(
             match = match,
@@ -52,8 +53,11 @@ internal object DedicatedAppLinks {
         return true
     }
 
-    /** The first non-browser activity whose filter names the path of [uri] literally. */
-    fun findExactPathHandler(pm: PackageManager, uri: Uri, excludedPackages: Set<String>): ResolveInfo? {
+    /**
+     * The first non-browser activity whose filter names the path of [uri] literally. This runs on
+     * the UI thread for every tap, so [excludedPackages] is only asked when a filter does.
+     */
+    fun findExactPathHandler(pm: PackageManager, uri: Uri, excludedPackages: () -> Set<String>): ResolveInfo? {
         val path = uri.path?.takeIf { it.length > 1 } ?: return null
         val intent = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
         val matches = try {
@@ -61,9 +65,10 @@ internal object DedicatedAppLinks {
         } catch (t: Throwable) {
             emptyList()
         }
-        return matches.firstOrNull { info ->
-            info.activityInfo.packageName !in excludedPackages && info.filter?.namesPathLiterally(path) == true
-        }
+        val literal = matches.filter { it.filter?.namesPathLiterally(path) == true }
+        if (literal.isEmpty()) return null
+        val excluded = excludedPackages()
+        return literal.firstOrNull { it.activityInfo.packageName !in excluded }
     }
 
     private fun IntentFilter.namesPathLiterally(path: String): Boolean {

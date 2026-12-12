@@ -28,15 +28,12 @@ object ExternalAppResolver {
 
     fun areDomainAliases(d1: String?, d2: String?): Boolean = KnownDomainApps.areDomainAliases(d1, d2)
 
-    private val INTERNAL_SCHEMES = setOf(
+    internal val INTERNAL_SCHEMES = setOf(
         "about", "data", "javascript", "file", "blob", "content"
     )
 
-    @Volatile
-    private var cachedBrowserPackages: Set<String>? = null
-
+    /** Not cached: browsers are installed and removed while the process lives. */
     fun getGenericBrowserPackages(packageManager: PackageManager, selfPackageName: String): Set<String> {
-        cachedBrowserPackages?.let { return it }
         val probeIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://generic-browser-probe.example.internal")).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
         }
@@ -45,13 +42,7 @@ object ExternalAppResolver {
         } catch (t: Throwable) {
             emptyList()
         }
-        val packages = matches.map { it.activityInfo.packageName }.toSet() + selfPackageName
-        cachedBrowserPackages = packages
-        return packages
-    }
-
-    fun clearBrowserPackagesCache() {
-        cachedBrowserPackages = null
+        return matches.map { it.activityInfo.packageName }.toSet() + selfPackageName
     }
 
     fun extractDomain(url: String): String {

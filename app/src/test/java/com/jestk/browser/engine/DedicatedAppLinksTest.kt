@@ -20,7 +20,6 @@ class DedicatedAppLinksTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        ExternalAppResolver.clearBrowserPackagesCache()
         // The Linear app's manifest: verified https links for /auth/redirect and /<team>/issue/...
         val component = ComponentName("app.linear", "app.linear.ui.MainActivity")
         val pm = shadowOf(context.packageManager)

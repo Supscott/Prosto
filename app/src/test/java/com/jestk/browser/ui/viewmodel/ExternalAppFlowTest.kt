@@ -63,7 +63,6 @@ class ExternalAppFlowTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         context = ApplicationProvider.getApplicationContext()
-        ExternalAppResolver.clearBrowserPackagesCache()
         db = AppDatabase.createInMemory(context)
         tabRepo = TabRepositoryImpl(db.tabDao(), testDispatcher)
         historyRepo = HistoryRepositoryImpl(db.historyDao(), testDispatcher)
@@ -75,7 +74,6 @@ class ExternalAppFlowTest {
 
     @After
     fun teardown() {
-        ExternalAppResolver.clearBrowserPackagesCache()
         Dispatchers.resetMain()
         db.close()
     }
