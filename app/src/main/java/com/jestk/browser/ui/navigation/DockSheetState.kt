@@ -49,6 +49,7 @@ class DockSheetState(density: Density) {
         private set
 
     private var dragStartPx = 0f
+    private var reachedThreshold by mutableStateOf(false)
 
     val travelPx: Float get() = travel.value.coerceAtLeast(0f)
 
@@ -65,6 +66,12 @@ class DockSheetState(density: Density) {
     val isPulled: Boolean by derivedStateOf { pull > 0f }
     val isPastThreshold: Boolean by derivedStateOf { pull >= 1f }
 
+    /**
+     * This drag has reached the threshold and still pulls: the workspaces are likely next, so their
+     * screen is composed now, while the dock barely moves, instead of stalling the release.
+     */
+    val expectsWorkspaces: Boolean by derivedStateOf { reachedThreshold && isPulled }
+
     /** How far the dock itself moves: with the finger up to the menu, then with growing resistance. */
     val liftPx: Float
         get() {
@@ -76,12 +83,14 @@ class DockSheetState(density: Density) {
 
     fun startDrag() {
         isDragging = true
+        reachedThreshold = false
         dragStartPx = travelPx
     }
 
     /** [dragPx] is the total finger travel since the drag started, positive away from the dock's edge. */
     suspend fun dragTo(dragPx: Float) {
         travel.snapTo((dragStartPx + dragPx).coerceAtLeast(0f))
+        if (isPastThreshold) reachedThreshold = true
     }
 
     /**

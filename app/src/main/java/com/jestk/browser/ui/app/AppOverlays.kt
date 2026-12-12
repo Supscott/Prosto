@@ -29,6 +29,7 @@ internal fun AppOverlays(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     workspaceSwitcher: WorkspaceSwitcherState,
+    prepareWorkspaces: () -> Boolean = { false },
 ) {
     // Overlays with smooth animated transitions
     AnimatedVisibility(
@@ -64,7 +65,7 @@ internal fun AppOverlays(
     // Enter is driven by the switcher progress (the live app shrinks into the carousel);
     // the short exit fade only hides the hand-off after a workspace switch.
     AnimatedVisibility(
-        visible = uiState.isWorkspacesOverviewVisible,
+        visible = uiState.isWorkspacesOverviewVisible || prepareWorkspaces(),
         enter = EnterTransition.None,
         exit = fadeOut(tween(180, easing = FastOutSlowInEasing)),
     ) {
@@ -72,6 +73,7 @@ internal fun AppOverlays(
             uiState = uiState,
             onEvent = onEvent,
             switcher = workspaceSwitcher,
+            isShown = uiState.isWorkspacesOverviewVisible,
             modifier = Modifier.fillMaxSize(),
         )
     }

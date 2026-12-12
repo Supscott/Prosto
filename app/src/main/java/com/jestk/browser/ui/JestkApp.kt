@@ -265,7 +265,7 @@ fun JestkApp(
 
                 // The Home miniatures of the tab grid and the workspace switcher follow the festive theme too.
                 CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
-                    AppOverlays(uiState, handleUiEvent, workspaceSwitcher)
+                    AppOverlays(uiState, handleUiEvent, workspaceSwitcher) { dockSheet.expectsWorkspaces }
                 }
 
                 if (!hasDockPrompt(uiState)) {

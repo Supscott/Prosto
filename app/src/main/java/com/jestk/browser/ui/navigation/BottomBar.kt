@@ -270,7 +270,8 @@ fun UnifiedBottomBar(
     }
 
     val pullHint: @Composable () -> Unit = {
-        if (sheet.isPulled) DockPullHint(sheet, Modifier.padding(bottom = 22.dp, top = 22.dp))
+        // Only under the finger: on the way back it would read "pull further" again.
+        if (sheet.isPulled && sheet.isDragging) DockPullHint(sheet, Modifier.padding(bottom = 22.dp, top = 22.dp))
     }
 
     Column(

@@ -47,6 +47,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
@@ -74,6 +75,8 @@ private fun chromeAlphaFor(progress: Float): Float = ((progress - 0.45f) / 0.55f
 /** Neighbour cards slide in with the live card; they only fade at the very start. */
 private fun neighbourAlphaFor(progress: Float): Float = (progress * 2.5f).coerceIn(0f, 1f)
 
+private val HiddenOverview = Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {}
+
 /** Plain holder so layout callbacks can share coordinates without triggering recomposition. */
 private class CoordinatesHolder {
     var root: LayoutCoordinates? = null
@@ -98,7 +101,11 @@ fun WorkspacesOverviewScreen(
     onEvent: (BrowserUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     switcher: WorkspaceSwitcherState = rememberWorkspaceSwitcherState(),
+    isShown: Boolean = true,
 ) {
+    // Composed ahead of opening, the screen is laid out but not drawn, read out or listening.
+    var wasShown by remember { mutableStateOf(isShown) }
+    if (isShown) wasShown = true
     val isDark = LocalIsDarkTheme.current
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -121,8 +128,8 @@ fun WorkspacesOverviewScreen(
 
     // Programmatic opens (hint tap, tests) shrink the live app on their own;
     // a dock drag already drives the progress with the finger.
-    LaunchedEffect(Unit) {
-        if (switcher.progress.value < 1f) switcher.animateOpen()
+    LaunchedEffect(isShown) {
+        if (isShown && switcher.progress.value < 1f) switcher.animateOpen()
     }
 
     // The live card follows the active card while the carousel scrolls.
@@ -199,7 +206,7 @@ fun WorkspacesOverviewScreen(
         }
     }
 
-    BackHandler { closeToActive(true) }
+    BackHandler(enabled = isShown) { closeToActive(true) }
 
     val selectionEase = selectProgress.value
     val selectionActive = selectingWorkspaceId != null
@@ -228,7 +235,7 @@ fun WorkspacesOverviewScreen(
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
             .statusBarsPadding()
             .navigationBarsPadding()
-            .testTag("workspaces_overview_screen"),
+            .then(if (wasShown) Modifier.testTag("workspaces_overview_screen") else HiddenOverview),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             WorkspacesOverviewHeader(
