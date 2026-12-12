@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,10 +101,13 @@ internal fun DockMenuSlot(
     atTop: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // Measured but unplaced, the closed row would still be read out: its semantics go too.
+    val hidden = if (state.isRaised) Modifier else Modifier.clearAndSetSemantics {}
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(hidden)
                 .layout { measurable, constraints ->
                     val row = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
                     state.menuHeightPx = row.height.toFloat()
