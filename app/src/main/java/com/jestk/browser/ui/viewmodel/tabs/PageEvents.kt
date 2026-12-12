@@ -96,26 +96,8 @@ internal class PageEvents(
         certificateErrors.clear(activeId)
         ctx.httpsUpgrades.drop(activeId)
         if (finalUrl.isEmpty()) {
-            tabLoadingProgress[activeId] = 100
-            updateUiState {
-                val updatedTabs =
-                    it.tabs.map { tab ->
-                        if (tab.id == activeId) tab.copy(url = "", title = "", faviconUrl = null) else tab
-                    }
-                it.copy(
-                    tabs = updatedTabs,
-                    currentUrl = "",
-                    pageTitle = "",
-                    isLoading = false,
-                    loadingProgress = 0f,
-                    isMenuExpanded = false,
-                    isSearchEngineSwitcherEditExpanded = false,
-                    activeOverlay = OverlayType.HOME,
-                    homeHoldTabIds = it.homeHoldTabIds - activeId,
-                    awaitingResponseTabIds = it.awaitingResponseTabIds - activeId,
-                )
-            }
-            clearStoredAddress(activeId)
+            resetToHome(activeId)
+            updateUiState { it.copy(isMenuExpanded = false, isSearchEngineSwitcherEditExpanded = false) }
             return
         }
 
@@ -201,7 +183,7 @@ internal class PageEvents(
                 activeOverlay = if (it.activeOverlay == OverlayType.NONE) OverlayType.HOME else it.activeOverlay,
             )
         }
-        clearStoredAddress(tabId, forgetColors = true)
+        clearStoredAddress(tabId)
         return true
     }
 
@@ -244,18 +226,16 @@ internal class PageEvents(
                 activeOverlay = OverlayType.HOME,
             )
         }
-        clearStoredAddress(tabId, forgetColors = true)
+        clearStoredAddress(tabId)
         emitNavigation(NavigationCommand.DropWebView(tabId))
     }
 
-    private fun clearStoredAddress(tabId: String, forgetColors: Boolean = false) {
-        if (forgetColors) {
-            tabThemeColors.remove(tabId)
-            ctx.tabBottomThemeColors.remove(tabId)
-        }
+    private fun clearStoredAddress(tabId: String) {
+        tabThemeColors.remove(tabId)
+        ctx.tabBottomThemeColors.remove(tabId)
         scope.launch(ioDispatcher) {
             // The colour goes first: the tab list emitted by a later write must not carry it.
-            if (forgetColors) tabRepository.updateThemeColor(tabId, null)
+            tabRepository.updateThemeColor(tabId, null)
             tabRepository.updateTabDetails(tabId, "", "", canGoBack = false, canGoForward = false)
             tabRepository.updateFavicon(tabId, null)
         }

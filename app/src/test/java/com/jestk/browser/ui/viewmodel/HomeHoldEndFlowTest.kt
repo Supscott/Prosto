@@ -55,6 +55,7 @@ class HomeHoldEndFlowTest {
     private lateinit var webViewPool: WebViewPool
     private lateinit var coordinator: TabCoordinator
     private var uiState = BrowserUiState()
+    private val commands = mutableListOf<NavigationCommand>()
     private val publishedPopups = mutableListOf<String>()
 
     private val url = "https://slow.example/"
@@ -77,7 +78,7 @@ class HomeHoldEndFlowTest {
             tabThemeColors = tabThemeColors,
             getCurrentState = { uiState },
             updateUiState = { transform -> uiState = transform(uiState) },
-            emitNavigation = {},
+            emitNavigation = { commands += it },
             scope = testScope,
             ioDispatcher = testDispatcher,
             workspaceRepository = WorkspaceRepositoryImpl(db.workspaceDao(), testDispatcher),
@@ -168,6 +169,18 @@ class HomeHoldEndFlowTest {
         events.navigateToUrl("https://other.example/")
         advanceUntilIdle()
         assertNoPageColour(tab)
+    }
+
+    @Test
+    fun anEmptyAddressDropsThePageAndItsColours() = runTest(testDispatcher) {
+        val tab = submitFromHome()
+        showColouredPage(tab)
+
+        events.navigateToUrl("")
+        advanceUntilIdle()
+
+        assertNoPageColour(tab)
+        assertThat(commands.last()).isEqualTo(NavigationCommand.DropWebView(tab))
     }
 
     @Test
