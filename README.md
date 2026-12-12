@@ -41,7 +41,7 @@
 | :---------------------- | :---------------------------------------------------------------------------- |
 | **Platform**            | Android 8.0+ (API 26), phones                                                 |
 | **Engine**              | Android System WebView                                                        |
-| **Interface**           | Jetpack Compose, Material 3, light and dark themes, colour per workspace      |
+| **Interface**           | Jetpack Compose, Material 3, light and dark themes, colour per workspace or from the wallpaper |
 | **Ad & tracker blocking** | [adblock-rust](https://github.com/brave/adblock-rust) with EasyList, EasyPrivacy, uBlock Origin, AdGuard and RU AdList |
 | **Telemetry**           | None                                                                          |
 | **Languages**           | English, Russian                                                              |
@@ -77,7 +77,7 @@
     </td>
     <td valign="top" width="33%">
       <h4>Workspaces keep your contexts apart</h4>
-      Each workspace has its own tabs, favorites and history, with isolated cookies and logins. Pick a color per workspace and the whole interface is tinted to match. Pull the dock up and let go to choose one from a carousel, like Android Recents.
+      Each workspace has its own tabs, favorites and history, with isolated cookies and logins. Pick a color per workspace, or take the colors of your wallpaper (Material You, Android 12+), and the whole interface is tinted to match. Pull the dock up and let go to choose one from a carousel, like Android Recents.
     </td>
     <td valign="top" width="33%">
       <h4>Folders open in place</h4>
@@ -116,7 +116,7 @@
 - **Downloads:** a download started by a page waits for your confirmation. Pause, resume and cancel. Interrupted transfers resume via HTTP `Range`. Prosto asks before downloading a file you already have, and a failed download says so in an in-app pill.
 - **Dock layouts:** choose where the dock sits, at the bottom or the top of the screen, with the address bar in it or a strip of circles only. Switches in Settings turn the search button, the close button and the address on or off.
 - **Per-tab and per-workspace switches:** turn JavaScript and the desktop User-Agent on or off for one tab or for a whole workspace.
-- **Material 3 design:** light, dark or system theme, and the interface takes the color of the current workspace.
+- **Material 3 design:** light, dark or system theme, and the interface takes the color of the current workspace. On Android 12 and newer that color can be your wallpaper's (Material You); a new install starts with it.
 - **User scripts:** add your own scripts in Settings → Advanced. They need a recent Android System WebView.
 - **Settings and tour:** settings are grouped into six categories with their own screens, plus quick-toggle tiles for the switches you use most. A short stories-style tour shows the gestures; start it from the Home screen card or from Settings → About.
 - **In-app updates:** Prosto checks GitHub Releases for a new version, shows an update card and opens the release page to download it.
