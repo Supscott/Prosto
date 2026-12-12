@@ -49,7 +49,7 @@ internal class TabEventHandler(
 
             is BrowserUiEvent.OpenPopupTab -> {
                 Log.d(TAG, "Navigation command: open popup tab for ${event.tabId}")
-                tabCoordinator.opening.openPopupTab(event.tabId)
+                tabCoordinator.opening.openPopupTab(event.tabId, event.openerTabId)
             }
 
             is BrowserUiEvent.SelectTab -> {

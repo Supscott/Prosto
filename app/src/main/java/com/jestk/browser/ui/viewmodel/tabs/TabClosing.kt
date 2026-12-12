@@ -43,10 +43,13 @@ internal class TabClosing(
         dismissedExternalAppDomains.remove(tabId)
         pendingExternalAppPrompts.remove(tabId)
         timedOutExternalAppDomains.remove(tabId)
+        ctx.popupOpeners.remove(tabId)
     }
 
-    fun closeTab(tabId: String) {
+    /** [returnTo] is the tab to show next when [tabId] is the active one; its neighbour otherwise. */
+    fun closeTab(tabId: String, returnTo: String? = null) {
         Log.d(TAG, "Closing tab $tabId")
+        val neverPublished = WindowTransportHandler.isPopupPending(tabId) && getCurrentState().tabs.none { it.id == tabId }
         forgetTabCaches(tabId)
         val isIncognito = getCurrentState().allTabs.find { it.id == tabId }?.isIncognito == true
         val isLastIncognito = isIncognito && getCurrentState().allTabs.none { it.isIncognito && it.id != tabId }
@@ -58,6 +61,8 @@ internal class TabClosing(
         if (isLastIncognito) IncognitoProfile.endSession()
         ctx.forgetTabSafetyState(tabId)
         WebViewStateStore.onTabClosed(tabId)
+        // A popup that got no tab leaves the undo snackbar as it was.
+        if (neverPublished) return
         if (tabId in getCurrentState().externalAppTabIds) {
             updateUiState { it.copy(externalAppTabIds = it.externalAppTabIds - tabId) }
         }
@@ -130,7 +135,10 @@ internal class TabClosing(
                         recentlyClosedTabsByWorkspace[effectiveWorkspaceId] = tabToSave
                     }
                     tabRepository.closeTab(tabId)
-                    val newTab = tabRepository.createTab(url = "", title = "", workspaceId = getCurrentState().activeWorkspaceId)
+                    // A workspace switch may have taken the lock first: its tabs are shown now, and
+                    // switching back to an empty workspace makes the Home tab then.
+                    if (getCurrentState().activeWorkspaceId != effectiveWorkspaceId) return@withLock
+                    val newTab = tabRepository.createTab(url = "", title = "", workspaceId = effectiveWorkspaceId)
                     tabRepository.setActiveTab(newTab.id)
                     webViewPool?.onTabActivated(newTab.id, false)
                     tabLoadingProgress[newTab.id] = 100
@@ -154,11 +162,8 @@ internal class TabClosing(
             }
         } else {
             val nextActive =
-                if (closedIdx > 0) {
-                    currentTabs[closedIdx - 1]
-                } else {
-                    remainingTabs.first()
-                }
+                remainingTabs.find { it.id == returnTo }
+                    ?: if (closedIdx > 0) currentTabs[closedIdx - 1] else remainingTabs.first()
 
             activation.activateTabInternal(
                 selected = nextActive,
@@ -176,7 +181,8 @@ internal class TabClosing(
                         recentlyClosedTabsByWorkspace[effectiveWorkspaceId] = tabToSave
                     }
                     tabRepository.closeTab(tabId)
-                    tabRepository.setActiveTab(nextActive.id)
+                    // A tab picked or a workspace switched to since then stays the active one.
+                    if (getCurrentState().activeTabId == nextActive.id) tabRepository.setActiveTab(nextActive.id)
                 }
             }
         }

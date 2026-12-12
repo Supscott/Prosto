@@ -13,6 +13,9 @@ import com.jestk.browser.data.repository.IncognitoAwareTabRepository
 import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.ui.viewmodel.events.SafetyEventHandler
+import com.jestk.browser.domain.model.InsecureNavigationTarget
+import com.jestk.browser.domain.model.InsecureHttpPrompt
 import com.jestk.browser.domain.repository.TabRepository
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.IncognitoProfile
@@ -38,6 +41,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
@@ -316,5 +320,88 @@ class PopupPublishFlowTest {
 
         assertThat(failure).isNotNull()
         assertThat(WindowTransportHandler.isPopupPending(popup)).isFalse()
+    }
+
+    /** Runs [onCreated] after the tab row is written: what reaches the app while the publish waits. */
+    private fun interruptedRepo(onCreated: () -> Unit) = object : TabRepository by tabRepo {
+        override suspend fun createTab(
+            url: String,
+            title: String,
+            isIncognito: Boolean,
+            id: String,
+            workspaceId: String,
+            reuseExisting: Boolean,
+        ): Tab = tabRepo.createTab(url, title, isIncognito, id, workspaceId, reuseExisting).also { onCreated() }
+    }
+
+    @Test
+    fun popupClosedWhileItsTabIsBeingMadeLeavesNoTab() = runTest(testDispatcher) {
+        coordinator = coordinator(interruptedRepo { coordinator.closing.closeTab(popup) }, testScope)
+        revealedPopup()
+
+        publish()
+
+        assertThat(uiState.tabs.map { it.id }).doesNotContain(popup)
+        assertThat(uiState.activeTabId).isNotEqualTo(popup)
+        assertThat(tabRepo.getTabById(popup)).isNull()
+        assertThat(webViewPool.getWebView(popup)).isNull()
+    }
+
+    @Test
+    fun closingAPopupWithoutATabKeepsTheUndoSnackbar() = runTest(testDispatcher) {
+        val closed = Tab(id = "closed", url = target, title = title, lastActiveTimestamp = 0, position = 0)
+        uiState = uiState.copy(recentlyClosedTab = closed, showUndoTabCloseSnackbar = true)
+        revealedPopup()
+
+        coordinator.closing.closeTab(popup)
+        advanceUntilIdle()
+
+        assertThat(uiState.recentlyClosedTab).isEqualTo(closed)
+        assertThat(uiState.showUndoTabCloseSnackbar).isTrue()
+    }
+
+    private fun dismissHttpWarning(tabId: String) {
+        uiState = uiState.copy(
+            insecureHttpPrompt = InsecureHttpPrompt(
+                url = "http://popup.example/",
+                tabId = tabId,
+                target = InsecureNavigationTarget.ACTIVE_TAB,
+                hasGesture = true,
+            ),
+        )
+        SafetyEventHandler(coordinator, { uiState }, { uiState = it(uiState) }, loadUrl = {})
+            .handle(BrowserUiEvent.DismissInsecureHttpWarning)
+    }
+
+    /** A popup opened by "opener", which is not the popup's neighbour in the list. */
+    private suspend fun TestScope.publishFromOpener() {
+        for (id in listOf("opener", "other")) tabRepo.createTab(url = "https://$id.example/", title = id, id = id)
+        uiState = uiState.copy(tabs = tabRepo.getInitialTabs(), activeTabId = "opener")
+        coordinator.opening.openPopupTab(popup, openerTabId = "opener")
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun goBackOnThePopupsFirstLoadWarningReturnsToItsOpener() = runTest(testDispatcher) {
+        webViewPool.getOrCreateWebView(popup, context)
+        publishFromOpener()
+
+        dismissHttpWarning(popup)
+        advanceUntilIdle()
+
+        assertThat(uiState.tabs.map { it.id }).containsExactly("opener", "other")
+        assertThat(uiState.activeTabId).isEqualTo("opener")
+    }
+
+    @Test
+    fun goBackOnAWarningOfALoadedPopupKeepsIt() = runTest(testDispatcher) {
+        revealedPopup(progress = 100, documentTitle = title)
+        shadowOf(webViewPool.getWebView(popup)!!).pushEntryToHistory(target)
+        publishFromOpener()
+
+        dismissHttpWarning(popup)
+        advanceUntilIdle()
+
+        assertThat(uiState.activeTabId).isEqualTo(popup)
     }
 }

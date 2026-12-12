@@ -54,8 +54,22 @@ internal class TabCoordinatorContext(
     val recentlyClosedTabsByWorkspace = ConcurrentHashMap<String, Tab>()
     val activeWorkspaceIdFlow = MutableStateFlow(Workspace.DEFAULT_PERSONAL_ID)
 
+    /** The tab that opened each popup tab of this session. */
+    val popupOpeners = ConcurrentHashMap<String, String>()
+
     /** Certificate failures of tabs that are not in the state yet: a popup loads before its tab exists. */
     val unpublishedCertificateErrors = ConcurrentHashMap<String, CertificateError>()
+
+    /**
+     * At a cold start, before anything picks a workspace: shows the one used last. `setActiveTab`
+     * leaves one active tab across all workspaces, so that tab names it. Call under the tab lock.
+     */
+    suspend fun restoreLastWorkspace() {
+        if (getCurrentState().tabs.isNotEmpty()) return
+        val workspaceId = tabRepository.getInitialTabs().firstOrNull { it.isActive }?.workspaceId ?: return
+        activeWorkspaceIdFlow.value = workspaceId
+        updateUiState { it.copy(activeWorkspaceId = workspaceId) }
+    }
 
     /**
      * A tab activated without a live WebView gets a fresh one that shows nothing until its first

@@ -9,9 +9,11 @@ import com.jestk.browser.engine.IncognitoProfile
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.NavigationCommand
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 private const val TAG = "TabCoordinator"
@@ -38,6 +40,7 @@ internal class TabOpening(
     fun openNewTabForSearch(onSearchOpened: () -> Unit) {
         scope.launch(ioDispatcher) {
             tabOperationMutex.withLock {
+                ctx.restoreLastWorkspace()
                 val activeWorkspaceId = getCurrentState().activeWorkspaceId
                 val created = tabRepository.createTab(url = "", title = "", workspaceId = activeWorkspaceId)
                 Log.d(TAG, "Created search tab ${created.id}")
@@ -81,8 +84,9 @@ internal class TabOpening(
         pageTitle: String,
         cachedFavicon: String?,
         isWebLoading: Boolean,
-        isHome: Boolean
-    ) {
+        isHome: Boolean,
+        publishIf: (() -> Boolean)? = null,
+    ): Boolean {
         tabRepository.setActiveTab(created.id)
         dismissedExternalAppDomains.remove(created.id)
         pendingExternalAppPrompts.remove(created.id)
@@ -90,9 +94,24 @@ internal class TabOpening(
         if (cachedFavicon != null) {
             tabRepository.updateFavicon(created.id, cachedFavicon)
         }
-        webViewPool?.onTabActivated(created.id, false)
         val fallbackTabs = loadFallbackTabs(created.id, getCurrentState().activeWorkspaceId)
-        publishActiveTab(created, url, pageTitle, cachedFavicon, isWebLoading, isHome, fallbackTabs)
+        fun publish() {
+            webViewPool?.onTabActivated(created.id, false)
+            publishActiveTab(created, url, pageTitle, cachedFavicon, isWebLoading, isHome, fallbackTabs)
+        }
+        if (publishIf == null) {
+            publish()
+            return true
+        }
+        // On the main thread, where the WebViews close: nothing can happen between check and publish.
+        return withContext(Dispatchers.Main.immediate) { publishIf().also { if (it) publish() } }
+    }
+
+    /** The opener of popup [tabId] while the popup has no page of its own yet. */
+    fun openerOfUnloadedPopup(tabId: String): String? {
+        val opener = ctx.popupOpeners[tabId] ?: return null
+        val page = webViewPool?.getWebView(tabId)?.copyBackForwardList()?.currentItem?.url
+        return opener.takeIf { page == null || page == "about:blank" }
     }
 
     /**
@@ -163,6 +182,7 @@ internal class TabOpening(
     fun openNewTab(url: String, openedByExternalApp: Boolean = false, isIncognito: Boolean? = null) {
         scope.launch(ioDispatcher) {
             tabOperationMutex.withLock {
+                ctx.restoreLastWorkspace()
                 val isHome = url.isEmpty() || url == "about:blank"
                 val title = ""
                 val incognito = isIncognito
@@ -183,7 +203,7 @@ internal class TabOpening(
         }
     }
 
-    fun openPopupTab(tabId: String) {
+    fun openPopupTab(tabId: String, openerTabId: String? = null) {
         scope.launch(ioDispatcher) {
             tabOperationMutex.withLock {
                 // The page can close its popup (window.close()) before this runs: there is no tab to make.
@@ -193,7 +213,16 @@ internal class TabOpening(
                 val incognito = IncognitoProfile.isIncognito(webViewPool?.getProfileForTab(tabId))
                 val created = tabRepository.createTab(url = "", title = "", isIncognito = incognito, id = tabId, workspaceId = activeWorkspaceId)
                 Log.d(TAG, "Created popup tab ${created.id}")
-                activateNewTabState(created, "", "", null, isWebLoading = true, isHome = false)
+                val published = activateNewTabState(created, "", "", null, isWebLoading = true, isHome = false) {
+                    webViewPool?.getWebView(tabId) != null
+                }
+                if (!published) {
+                    // Closed while the tab was being made.
+                    tabRepository.deleteTab(created.id)
+                    getCurrentState().activeTabId?.let { tabRepository.setActiveTab(it) }
+                    return@withLock
+                }
+                openerTabId?.let { ctx.popupOpeners[created.id] = it }
                 // On the main thread, so it cannot interleave with the WebView callbacks of the page.
                 scope.launch {
                     certificateErrors.showAfterPublish(tabId)
@@ -210,6 +239,7 @@ internal class TabOpening(
     fun openTabInBackground(url: String) {
         scope.launch(ioDispatcher) {
             tabOperationMutex.withLock {
+                ctx.restoreLastWorkspace()
                 val title = ""
                 val cachedFavicon = if (url.isNotEmpty() && url != "about:blank") {
                     FaviconManager.getCachedFaviconForUrl(url)

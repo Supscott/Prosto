@@ -17,9 +17,7 @@ sealed interface BrowserUiEvent {
         val openedByExternalApp: Boolean = false,
     ) : TabUiEvent
 
-    data class OpenPopupTab(
-        val tabId: String,
-    ) : TabUiEvent
+    data class OpenPopupTab(val tabId: String, val openerTabId: String? = null) : TabUiEvent
 
     data class SelectTab(
         val tabId: String,

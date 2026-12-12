@@ -188,10 +188,17 @@ internal class SafetyEventHandler(
 
     // A page that redirected by itself has nothing worth staying on, so dismissing its warning
     // acts as Back in the tab that raised it, which stays where it is: on screen or behind.
+    // A popup stopped at its first load has no page at all: it closes, back to its opener.
     private fun leaveSelfRedirectingPage(prompt: InsecureHttpPrompt) {
-        if (prompt.target != InsecureNavigationTarget.ACTIVE_TAB || prompt.hasGesture) return
+        if (prompt.target != InsecureNavigationTarget.ACTIVE_TAB) return
         val state = getCurrentState()
         val tab = state.tabs.find { it.id == prompt.tabId } ?: state.allTabs.find { it.id == prompt.tabId } ?: return
+        val opener = tabCoordinator.opening.openerOfUnloadedPopup(tab.id)
+        if (opener != null) {
+            tabCoordinator.closing.closeTab(tab.id, returnTo = opener)
+            return
+        }
+        if (prompt.hasGesture) return
         when {
             !tab.canGoBack -> tabCoordinator.pageEvents.resetToHome(tab.id)
             tab.id == state.activeTabId -> emitNavigation(NavigationCommand.GoBack)

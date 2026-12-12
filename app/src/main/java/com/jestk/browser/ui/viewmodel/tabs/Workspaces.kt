@@ -1,19 +1,23 @@
 package com.jestk.browser.ui.viewmodel.tabs
 
+import androidx.annotation.MainThread
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
-import com.jestk.browser.engine.WebViewStateStore
+import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.ProfileCleanup
+import com.jestk.browser.engine.SnapshotEngine
+import com.jestk.browser.engine.WebViewStateStore
 import com.jestk.browser.engine.applyTabWebPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 internal class Workspaces(
     private val ctx: TabCoordinatorContext,
@@ -215,8 +219,12 @@ internal class Workspaces(
                     timedOutExternalAppDomains.remove(tab.id)
                     ctx.forgetTabSafetyState(tab.id)
                     WebViewStateStore.delete(tab.id)
+                    SnapshotEngine.deleteTabSnapshot(tab.id)
+                    FaviconManager.deleteTabFavicons(tab.id)
                     tabRepository.deleteTab(tab.id)
                 }
+
+                recentlyClosedTabsByWorkspace.remove(workspaceId)
 
                 // Clean up folders in the deleted workspace
                 val allFolders = if (cachedAllFolders.isNotEmpty()) cachedAllFolders else (tabFolderRepository?.getAllFoldersSync() ?: emptyList())
@@ -239,66 +247,77 @@ internal class Workspaces(
             tabOperationMutex.withLock {
                 val tab = tabRepository.getTabById(tabId) ?: return@withLock
                 if (tab.workspaceId == targetWorkspaceId) return@withLock
-
                 val sourceWorkspaceId = tab.workspaceId
-                val isCurrentActive = (getCurrentState().activeTabId == tabId)
-                val currentUiTabs = getCurrentState().tabs
 
                 // Move tab in DB: update workspaceId and clear folderId
                 tabRepository.updateWorkspaceId(id = tabId, workspaceId = targetWorkspaceId, folderId = null)
 
-                val remainingTabs = currentUiTabs.filter { it.id != tabId }
                 // Prune folder in source workspace if needed
-                tab.folderId?.let { oldFolderId -> ctx.checkAndPruneEmptyFolder(oldFolderId, remainingTabs) }
-
-                val inShownWorkspace = sourceWorkspaceId == getCurrentState().activeWorkspaceId
-                val needsNextActive = inShownWorkspace && isCurrentActive
-                val newTab = if (needsNextActive && remainingTabs.isEmpty()) {
-                    tabRepository.createTab(url = "", title = "", workspaceId = sourceWorkspaceId)
-                } else {
-                    null
+                tab.folderId?.let { oldFolderId ->
+                    ctx.checkAndPruneEmptyFolder(oldFolderId, getCurrentState().tabs.filter { it.id != tabId })
                 }
-                val nextActive = if (needsNextActive && remainingTabs.isNotEmpty()) {
-                    val closedIdx = currentUiTabs.indexOfFirst { it.id == tabId }
-                    if (closedIdx > 0) currentUiTabs[closedIdx - 1] else remainingTabs.first()
-                } else {
-                    null
-                }
-                (newTab ?: nextActive)?.let { tabRepository.setActiveTab(it.id) }
 
                 // One main block: no frame may see the moved tab still active without its WebView
                 // and create it again.
-                withContext(Dispatchers.Main.immediate) {
+                val replacement = withContext(Dispatchers.Main.immediate) {
                     webViewPool?.removeWebView(tabId)
-                    if (newTab != null) {
-                        webViewPool?.onTabActivated(newTab.id, false)
-                        tabLoadingProgress[newTab.id] = 100
-                        updateUiState { state ->
-                            state.copy(
-                                tabs = listOf(newTab.copy(isActive = true)),
-                                activeTabId = newTab.id,
-                                currentUrl = "",
-                                pageTitle = "",
-                                isLoading = false,
-                                loadingProgress = 0f,
-                                activeThemeColor = null,
-                                activeBottomThemeColor = null,
-                                activeOverlay = OverlayType.HOME,
-                            )
-                        }
-                    } else if (nextActive != null) {
-                        activation.activateTabInternal(
-                            selected = nextActive,
-                            removedTabId = tabId,
-                            keepOverlayIfTabGrid = true,
-                        )
-                    } else if (inShownWorkspace) {
-                        updateUiState { state ->
-                            state.copy(tabs = state.tabs.filterNot { it.id == tabId })
-                        }
+                    leaveMovedTab(tabId, sourceWorkspaceId)
+                }
+                if (replacement != null) {
+                    // A Home tab made for an emptied list is not stored yet.
+                    if (tabRepository.getTabById(replacement.id) == null) {
+                        tabRepository.createTab(url = "", title = "", id = replacement.id, workspaceId = sourceWorkspaceId)
                     }
+                    // A pick or close made since the main block is queued behind this lock.
+                    tabRepository.setActiveTab(replacement.id)
                 }
             }
         }
+    }
+
+    /**
+     * Takes a moved tab off the shown list and returns the tab that became active instead, if any.
+     * Reads the state at this moment: the user may have picked or closed a tab while the database
+     * was being written.
+     */
+    @MainThread
+    private fun leaveMovedTab(tabId: String, sourceWorkspaceId: String): Tab? {
+        val state = getCurrentState()
+        if (state.activeWorkspaceId != sourceWorkspaceId) return null
+        if (state.activeTabId != tabId) {
+            updateUiState { it.copy(tabs = it.tabs.filterNot { tab -> tab.id == tabId }) }
+            return null
+        }
+        val others = state.tabs.filter { it.id != tabId }
+        if (others.isNotEmpty()) {
+            val movedIndex = state.tabs.indexOfFirst { it.id == tabId }
+            val next = if (movedIndex > 0) state.tabs[movedIndex - 1] else others.first()
+            activation.activateTabInternal(selected = next, removedTabId = tabId, keepOverlayIfTabGrid = true)
+            return next
+        }
+        val home = Tab(
+            id = UUID.randomUUID().toString(),
+            url = "",
+            title = "",
+            lastActiveTimestamp = System.currentTimeMillis(),
+            isActive = true,
+            workspaceId = sourceWorkspaceId,
+        )
+        webViewPool?.onTabActivated(home.id, false)
+        tabLoadingProgress[home.id] = 100
+        updateUiState {
+            it.copy(
+                tabs = listOf(home),
+                activeTabId = home.id,
+                currentUrl = "",
+                pageTitle = "",
+                isLoading = false,
+                loadingProgress = 0f,
+                activeThemeColor = null,
+                activeBottomThemeColor = null,
+                activeOverlay = OverlayType.HOME,
+            )
+        }
+        return home
     }
 }

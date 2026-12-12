@@ -74,6 +74,8 @@ internal class TabSessionSync(
                 ?: currentEngines.first()
             val effectiveSettings = initialSettings.copy(searchEngine = resolvedEngine)
 
+            ctx.restoreLastWorkspace()
+
             // If tabs were already populated in state (e.g. openNewTab ran first during quick user interaction)
             val currentUiTabs = getCurrentState().tabs
             if (currentUiTabs.isNotEmpty()) {
