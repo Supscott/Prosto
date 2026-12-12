@@ -8,6 +8,7 @@ import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewStateStore
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.ui.viewmodel.NavigationCommand
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -201,7 +202,7 @@ internal class TabClosing(
                         isIncognito = tabToRestore.isIncognito,
                         workspaceId = tabToRestore.workspaceId,
                     )
-                Log.d(TAG, "Restored closed tab as ${created.id} (url=${tabToRestore.url})")
+                Log.d(TAG, "Restored closed tab as ${created.id} (url=${UrlForLog.redact(tabToRestore.url)})")
                 WebViewStateStore.move(tabToRestore.id, created.id)
                 tabToRestore.snapshotPath?.let { tabRepository.updateSnapshot(created.id, it) }
                 tabToRestore.faviconUrl?.let { tabRepository.updateFavicon(created.id, it) }

@@ -16,7 +16,6 @@ import com.jestk.browser.data.repository.FavoriteRepositoryImpl
 import com.jestk.browser.data.repository.HistoryRepositoryImpl
 import com.jestk.browser.data.repository.SettingsRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
-import com.jestk.browser.engine.ExternalAppResolver
 import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.WebViewClientHooks
 import kotlinx.coroutines.Dispatchers

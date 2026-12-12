@@ -3,6 +3,7 @@ package com.jestk.browser.engine.update
 import android.content.Context
 import android.util.Log
 import com.jestk.browser.domain.model.AppUpdate
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -76,7 +77,7 @@ open class AppUpdateManager(
         withContext(Dispatchers.IO) {
             runCatching {
                 val url = "${baseUrl.trimEnd('/')}/repos/$repo/releases/latest"
-                Log.d(TAG, "Fetching latest release from $url (etag=${etag != null})")
+                Log.d(TAG, "Fetching latest release from ${UrlForLog.redact(url)} (etag=${etag != null})")
                 val request =
                     Request
                         .Builder()

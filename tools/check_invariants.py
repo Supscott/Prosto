@@ -28,6 +28,7 @@ from invariants_engine import (
     check_webkit_crash_resilience,
     check_webview_client_no_favicon,
 )
+from invariants_logging import check_no_raw_urls_in_logs
 from invariants_repo import (
     check_no_local_home_paths,
     check_script_modes,
@@ -76,6 +77,7 @@ CHECKS = (
     Check((check_no_test_environment_detection,), "No Test Detection"),
     Check((check_english_only_comments,), "English Comments"),
     Check((check_security_challenge_protection,), "Security Challenge Protection"),
+    Check((check_no_raw_urls_in_logs,), "No Raw URLs In Logs"),
     Check((check_injected_script_stealth,), "Script Stealth"),
     Check((check_fullscreen_view_attached_synchronously,), "Fullscreen Sync Attach"),
     Check((check_refresh_spinner_only_on_pull,), "Pull-Only Refresh Spinner"),

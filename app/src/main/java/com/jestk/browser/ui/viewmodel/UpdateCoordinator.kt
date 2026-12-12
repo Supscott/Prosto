@@ -10,6 +10,7 @@ import com.jestk.browser.domain.repository.SettingsRepository
 import com.jestk.browser.engine.update.AppUpdateManager
 import com.jestk.browser.engine.update.UpdateFetchResult
 import com.jestk.browser.util.UpdateCheckStore
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -170,7 +171,7 @@ class UpdateCoordinator(
         if (state is AppUpdateUiState.Available) {
             val targetUrl = state.update.releaseUrl
             if (targetUrl.isNotBlank()) {
-                Log.d(TAG, "onRedirectRequested: launching browser for $targetUrl")
+                Log.d(TAG, "onRedirectRequested: launching browser for ${UrlForLog.redact(targetUrl)}")
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }

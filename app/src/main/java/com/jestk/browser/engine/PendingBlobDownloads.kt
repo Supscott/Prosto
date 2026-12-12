@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import com.jestk.browser.util.UrlForLog
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 
@@ -91,7 +92,7 @@ internal class PendingBlobDownloads(
         mainHandler.post { webView.evaluateJavascript(js, null) }
         mainHandler.postDelayed({
             if (urls.remove(blobUrl)) {
-                Log.w(TAG, "No frame delivered blob download $blobUrl")
+                Log.w(TAG, "No frame delivered blob download ${UrlForLog.redact(blobUrl)}")
                 onTimeout()
             }
         }, timeoutMs)

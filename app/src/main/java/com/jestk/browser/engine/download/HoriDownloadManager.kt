@@ -8,6 +8,7 @@ import android.util.Log
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.DownloadStatus
 import com.jestk.browser.domain.repository.DownloadRepository
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -113,7 +114,7 @@ class HoriDownloadManager(
         }
 
         startServiceWithAction(HoriDownloadService.ACTION_START_DOWNLOAD, id)
-        Log.d(TAG, "Enqueued download $id for $url")
+        Log.d(TAG, "Enqueued download $id for ${UrlForLog.redact(url)}")
         id
     }
 

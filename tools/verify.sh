@@ -168,6 +168,9 @@ ensure_worktree_files "$ROOT"
 
 echo "==> Checking architectural invariants..."
 python3 tools/check_invariants.py
+if [[ "$MODE" == --all ]] || any_changed 'tools/invariants_*'; then
+    inv_out=$(python3 tools/invariants_logging_test.py 2>&1) || { echo "$inv_out"; exit 1; }
+fi
 
 if assets_changed; then
     echo "==> Checking the generated ad-block assets..."

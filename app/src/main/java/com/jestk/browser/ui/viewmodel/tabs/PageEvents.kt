@@ -11,6 +11,7 @@ import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.ui.viewmodel.isSameDomain
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -88,10 +89,10 @@ internal class PageEvents(
 
     fun navigateToUrl(finalUrl: String, matchedShortcutEngine: SearchEngine? = null) {
         val activeId = getCurrentState().activeTabId ?: run {
-            Log.w(TAG, "Navigation to $finalUrl ignored: no active tab")
+            Log.w(TAG, "Navigation to ${UrlForLog.redact(finalUrl)} ignored: no active tab")
             return
         }
-        Log.d(TAG, "Navigating tab $activeId to $finalUrl (engine=${matchedShortcutEngine?.id ?: "default"})")
+        Log.d(TAG, "Navigating tab $activeId to ${UrlForLog.redact(finalUrl)} (engine=${matchedShortcutEngine?.id ?: "default"})")
         webViewPool?.onTabActivated(activeId, false)
         certificateErrors.clear(activeId)
         ctx.httpsUpgrades.drop(activeId)
@@ -248,7 +249,7 @@ internal class PageEvents(
         // A new document has removed the certificate error screen by now (OnDocumentStarted), so
         // under it this is the covered page rewriting its history: the tab keeps the failed address.
         if (certificateErrors.holdUrl(tabId, url)) return
-        Log.d(TAG, "Page started in tab $tabId: $url")
+        Log.d(TAG, "Page started in tab $tabId: ${UrlForLog.redact(url)}")
         // A new navigation supersedes any offer queued for a previous page of this tab.
         pendingExternalAppPrompts.remove(tabId)
         tabLoadingProgress[tabId] = 15
@@ -328,7 +329,7 @@ internal class PageEvents(
     fun handlePageFinished(tabId: String, url: String, title: String) {
         // Under the certificate error screen only a late finish of the page underneath can arrive.
         if (url.isEmpty() || url == "about:blank" || certificateErrors.isShown(tabId)) return
-        Log.d(TAG, "Page finished in tab $tabId: $url")
+        Log.d(TAG, "Page finished in tab $tabId: ${UrlForLog.redact(url)}")
         endAwaitingResponse(tabId)
         ctx.httpsUpgrades.dropShown(tabId, url)
         tabLoadingProgress[tabId] = 100

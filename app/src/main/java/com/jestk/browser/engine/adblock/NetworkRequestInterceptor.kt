@@ -8,6 +8,7 @@ import android.webkit.WebResourceResponse
 import com.jestk.browser.R
 import com.jestk.browser.engine.AdBlockerEngine
 import com.jestk.browser.engine.NestedWebView
+import com.jestk.browser.util.UrlForLog
 import com.jestk.browser.util.UrlSecurityUtils
 import java.util.concurrent.ConcurrentHashMap
 
@@ -88,7 +89,7 @@ class NetworkRequestInterceptor(
         fun note(context: Context, url: String, headers: Map<String, String>) {
             if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
             val names = headers.keys.map { it.lowercase() }.sorted().joinToString(",")
-            if (seen.add(names)) Log.d("AdBlockHeaders", "request headers [$names] first seen on $url")
+            if (seen.add(names)) Log.d("AdBlockHeaders", "request headers [$names] first seen on ${UrlForLog.redact(url)}")
         }
     }
 }

@@ -13,6 +13,7 @@ import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnDocumentStarted
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
 import com.jestk.browser.ui.viewmodel.OnPageCommitted
+import com.jestk.browser.util.UrlForLog
 import com.jestk.browser.util.YouTubeUrlHelper
 
 private const val TAG = "BrowserViewModel"
@@ -37,12 +38,12 @@ internal class PageEventHandler(
     fun handle(event: PageUiEvent) {
         when (event) {
             is BrowserUiEvent.LoadUrl -> {
-                Log.d(TAG, "Navigation command: load url ${event.url}")
+                Log.d(TAG, "Navigation command: load url ${UrlForLog.redact(event.url)}")
                 loadUrl(event.url)
             }
 
             is BrowserUiEvent.SubmitSearch -> {
-                Log.d(TAG, "Navigation command: submit search \"${event.query}\"")
+                Log.d(TAG, "Navigation command: submit search (${event.query.length} chars)")
                 submitSearch(event.query)
             }
 

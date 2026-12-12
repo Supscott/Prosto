@@ -8,6 +8,7 @@ import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.engine.download.DownloadFileNameResolver
 import com.jestk.browser.engine.download.HoriDownloadManager
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -77,7 +78,7 @@ internal class WebViewDownloads(
 
         try {
             val fileName = DownloadFileNameResolver.resolveFileName(url, contentDisposition, mimeType)
-            Log.d(TAG, "Download requested: $fileName from $url")
+            Log.d(TAG, "Download requested: $fileName from ${UrlForLog.redact(url)}")
             val downloadMgr = resolveManager()
             val refererUrl = try {
                 webView?.url
@@ -142,7 +143,7 @@ internal class WebViewDownloads(
                 }
             }
         } catch (e: Throwable) {
-            Log.e(TAG, "Download failed for $url", e)
+            Log.e(TAG, "Download failed for ${UrlForLog.redact(url)}", e)
             onDownloadFailed(null, e.message.orEmpty())
         }
     }
@@ -215,7 +216,7 @@ internal class WebViewDownloads(
             return
         }
 
-        Log.d(TAG, "Preparing blob download: $blobUrl")
+        Log.d(TAG, "Preparing blob download: ${UrlForLog.redact(blobUrl)}")
         lastBlobHost = blobOriginHost(blobUrl) ?: downloadHostOf(webView.safeUrl())
 
         try {

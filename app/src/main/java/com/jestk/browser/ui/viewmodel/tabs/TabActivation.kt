@@ -5,6 +5,7 @@ import androidx.annotation.MainThread
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.adblock.canGoBackPastBlockPages
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -140,7 +141,7 @@ internal class TabActivation(
             )
         }
         externalAppPrompts.publishPendingExternalAppPrompt(tabId)
-        Log.d(TAG, "Activated tab $tabId (url=$effectiveUrl)")
+        Log.d(TAG, "Activated tab $tabId (url=${UrlForLog.redact(effectiveUrl)})")
         if (liveUrl != null || liveTitle != null) {
             scope.launch(ioDispatcher) {
                 tabRepository.updateTabDetails(

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.util.Log
+import com.jestk.browser.util.UrlForLog
 
 /**
  * `prosto-debug://add-list?url=<encoded>` loads one extra filter list (the ad-block fixture's
@@ -26,7 +27,7 @@ internal object DebugFilterListIntent {
         if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return false
         val url = intent.data?.getQueryParameter("url").orEmpty()
         val ok = controller.setDebugList(url)
-        Log.i(TAG, "url=${url.ifEmpty { "(removed)" }} ok=$ok")
+        Log.i(TAG, "url=${if (url.isEmpty()) "(removed)" else UrlForLog.redact(url)} ok=$ok")
         return ok
     }
 }

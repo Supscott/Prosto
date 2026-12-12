@@ -162,7 +162,7 @@ internal class SearchCoordinator(
 
         if (currentMatch?.first?.id == targetEngine.id) return
 
-        Log.d(TAG, "Switching search engine to ${targetEngine.id} for query \"$query\"")
+        Log.d(TAG, "Switching search engine to ${targetEngine.id} for a query of ${query.length} chars")
         val activeId = current.activeTabId
         val matchingTab = current.tabs
             .filter { tab ->

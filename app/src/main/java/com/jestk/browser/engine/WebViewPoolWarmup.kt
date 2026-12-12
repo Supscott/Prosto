@@ -6,6 +6,7 @@ import androidx.annotation.OptIn
 import androidx.webkit.Profile
 import androidx.webkit.WebViewFeature
 import com.jestk.browser.engine.WebViewPool.Companion.TAG
+import com.jestk.browser.util.UrlForLog
 
 /**
  * Warms the engine after the first frame: spawns the renderer process for [profileName] so
@@ -37,8 +38,8 @@ fun WebViewPool.preconnect(url: String, profileName: String?) {
     if (!isMultiProfileSupported() || !WebViewFeature.isFeatureSupported(WebViewFeature.PRECONNECT)) return
     try {
         profileProvider(profileName ?: Profile.DEFAULT_PROFILE_NAME)?.preconnect(url)
-        Log.d(TAG, "Preconnect $url")
+        Log.d(TAG, "Preconnect ${UrlForLog.redact(url)}")
     } catch (t: Throwable) {
-        Log.w(TAG, "Preconnect failed for $url", t)
+        Log.w(TAG, "Preconnect failed for ${UrlForLog.redact(url)}", t)
     }
 }

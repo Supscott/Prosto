@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.Log
 import com.jestk.browser.domain.model.ExternalAppPrompt
 import com.jestk.browser.domain.model.SearchEngineHosts
+import com.jestk.browser.util.UrlForLog
 
 sealed interface ExternalAppResolution {
     data class Offer(
@@ -164,7 +165,8 @@ object ExternalAppResolver {
         val parsedIntent = try {
             Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
         } catch (e: Exception) {
-            Log.w("ExternalAppResolver", "Failed to parse intent URI: $url", e)
+            // The exception message repeats the whole URI, so only its type is logged.
+            Log.w("ExternalAppResolver", "Failed to parse intent URI: ${UrlForLog.redact(url)} (${e.javaClass.simpleName})")
             return ExternalAppResolution.UnresolvableScheme
         }
 

@@ -9,6 +9,7 @@ import com.jestk.browser.engine.IncognitoProfile
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.NavigationCommand
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -190,7 +191,7 @@ internal class TabOpening(
                 val cachedFavicon = if (!isHome) FaviconManager.getCachedFaviconForUrl(url) else null
                 val activeWorkspaceId = getCurrentState().activeWorkspaceId
                 val created = tabRepository.createTab(url = url, title = title, isIncognito = incognito, workspaceId = activeWorkspaceId)
-                Log.d(TAG, "Created tab ${created.id} for $url")
+                Log.d(TAG, "Created tab ${created.id} for ${UrlForLog.redact(url)}")
                 val isWebLoading = !isHome && url.isNotEmpty()
                 activateNewTabState(created, url, title, cachedFavicon, isWebLoading, isHome)
                 if (openedByExternalApp) {
@@ -254,7 +255,7 @@ internal class TabOpening(
                     workspaceId = activeWorkspaceId,
                     reuseExisting = false,
                 )
-                Log.d(TAG, "Created background tab ${created.id} for $url")
+                Log.d(TAG, "Created background tab ${created.id} for ${UrlForLog.redact(url)}")
                 if (cachedFavicon != null) {
                     tabRepository.updateFavicon(created.id, cachedFavicon)
                 }

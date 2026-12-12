@@ -2,6 +2,7 @@ package com.jestk.browser.engine
 
 import android.os.SystemClock
 import android.util.Log
+import com.jestk.browser.util.UrlForLog
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -22,7 +23,7 @@ object PageLoadTimer {
     fun onLoadRequested(tabId: String?, url: String) {
         if (tabId == null || url.isBlank() || url == "about:blank") return
         timelines[tabId] = Timeline(SystemClock.elapsedRealtime())
-        Log.d(TAG, "tab=$tabId request $url")
+        Log.d(TAG, "tab=$tabId request ${UrlForLog.redact(url)}")
     }
 
     fun onPageStarted(tabId: String, url: String) {
@@ -30,22 +31,22 @@ object PageLoadTimer {
         val timeline = timelines[tabId]
         if (timeline == null || timeline.committed) {
             timelines[tabId] = Timeline(SystemClock.elapsedRealtime())
-            Log.d(TAG, "tab=$tabId started $url (page-initiated)")
+            Log.d(TAG, "tab=$tabId started ${UrlForLog.redact(url)} (page-initiated)")
             return
         }
-        Log.d(TAG, "tab=$tabId started +${elapsed(timeline)}ms $url")
+        Log.d(TAG, "tab=$tabId started +${elapsed(timeline)}ms ${UrlForLog.redact(url)}")
     }
 
     fun onFirstVisibleFrame(tabId: String, url: String) {
         val timeline = timelines[tabId] ?: return
         if (timeline.committed) return
         timeline.committed = true
-        Log.d(TAG, "tab=$tabId first-frame +${elapsed(timeline)}ms $url")
+        Log.d(TAG, "tab=$tabId first-frame +${elapsed(timeline)}ms ${UrlForLog.redact(url)}")
     }
 
     fun onPageFinished(tabId: String, url: String) {
         val timeline = timelines.remove(tabId) ?: return
-        Log.d(TAG, "tab=$tabId finished +${elapsed(timeline)}ms $url")
+        Log.d(TAG, "tab=$tabId finished +${elapsed(timeline)}ms ${UrlForLog.redact(url)}")
     }
 
     private fun elapsed(timeline: Timeline): Long = SystemClock.elapsedRealtime() - timeline.startMs

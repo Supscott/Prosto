@@ -3,6 +3,7 @@ package com.jestk.browser.ui.viewmodel.tabs
 import android.util.Log
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.ui.viewmodel.isSameDomain
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -32,7 +33,7 @@ internal class PageAppearance(
         // 1. If pageUrl is specified, verify that it matches current tab's domain
         if (!pageUrl.isNullOrBlank() && current.url.isNotBlank() && current.url != "about:blank") {
             if (!isSameDomain(current.url, pageUrl)) {
-                Log.d(TAG, "Ignoring favicon for tab $tabId: pageUrl ($pageUrl) does not match tab url (${current.url})")
+                Log.d(TAG, "Ignoring favicon for tab $tabId: pageUrl (${UrlForLog.redact(pageUrl)}) does not match tab url (${UrlForLog.redact(current.url)})")
                 return
             }
         }

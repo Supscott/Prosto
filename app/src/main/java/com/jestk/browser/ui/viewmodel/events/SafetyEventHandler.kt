@@ -22,6 +22,7 @@ import com.jestk.browser.ui.viewmodel.SitePermissionController
 import com.jestk.browser.ui.viewmodel.SitePermissionUiEvent
 import com.jestk.browser.ui.viewmodel.TabCoordinator
 import com.jestk.browser.ui.viewmodel.withDocumentAllowed
+import com.jestk.browser.util.UrlForLog
 import com.jestk.browser.util.UrlSecurityUtils
 
 private const val TAG = "BrowserViewModel"
@@ -51,7 +52,7 @@ internal class SafetyEventHandler(
             }
 
             is BrowserUiEvent.ShowInsecureHttpWarning -> {
-                Log.d(TAG, "Showing insecure HTTP warning for ${event.url}")
+                Log.d(TAG, "Showing insecure HTTP warning for ${UrlForLog.redact(event.url)}")
                 updateUiState {
                     it.copy(
                         insecureHttpPrompt = InsecureHttpPrompt(
@@ -106,7 +107,7 @@ internal class SafetyEventHandler(
             }
 
             is BrowserUiEvent.ShowBlockedAdNavigation -> {
-                Log.d(TAG, "Showing blocked ad navigation for ${event.url}")
+                Log.d(TAG, "Showing blocked ad navigation for ${UrlForLog.redact(event.url)}")
                 updateUiState {
                     it.copy(
                         blockedAdNavigation = BlockedAdNavigationPrompt(

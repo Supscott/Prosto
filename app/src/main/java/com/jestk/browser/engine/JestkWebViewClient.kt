@@ -13,6 +13,7 @@ import com.jestk.browser.engine.adblock.GuardVerdict
 import com.jestk.browser.engine.adblock.GuardedNavigation
 import com.jestk.browser.engine.adblock.NetworkRequestInterceptor
 import com.jestk.browser.engine.adblock.canGoBackPastBlockPages
+import com.jestk.browser.util.UrlForLog
 import com.jestk.browser.util.UrlSecurityUtils
 import com.jestk.browser.util.YouTubeUrlHelper
 import java.util.concurrent.Executor
@@ -255,7 +256,7 @@ class JestkWebViewClient(
         val finish = Runnable {
             if (token != navigationToken || navigationState != NavigationState.STARTED) return@Runnable
             val url = view.url ?: return@Runnable
-            Log.d("JestkWebViewClient", "No onPageFinished for $url (back/forward cache restore), finishing it")
+            Log.d("JestkWebViewClient", "No onPageFinished for ${UrlForLog.redact(url)} (back/forward cache restore), finishing it")
             navigationState = NavigationState.FINISH_SYNTHESIZED
             handlePageFinished(view, url)
         }

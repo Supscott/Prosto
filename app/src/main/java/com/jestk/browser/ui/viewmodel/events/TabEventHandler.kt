@@ -12,6 +12,7 @@ import com.jestk.browser.ui.viewmodel.OpenIncognitoTab
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.TabCoordinator
 import com.jestk.browser.ui.viewmodel.TabUiEvent
+import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -32,7 +33,7 @@ internal class TabEventHandler(
     fun handle(event: TabUiEvent) {
         when (event) {
             is BrowserUiEvent.OpenNewTab -> {
-                Log.d(TAG, "Navigation command: open new tab for ${event.url}")
+                Log.d(TAG, "Navigation command: open new tab for ${UrlForLog.redact(event.url)}")
                 if (shouldWarnForInsecureUrl(event.url)) {
                     dispatch(
                         BrowserUiEvent.ShowInsecureHttpWarning(
@@ -130,7 +131,7 @@ internal class TabEventHandler(
             }
 
             is BrowserUiEvent.OpenTabInBackground -> {
-                Log.d(TAG, "Navigation command: open tab in background for ${event.url}")
+                Log.d(TAG, "Navigation command: open tab in background for ${UrlForLog.redact(event.url)}")
                 if (shouldWarnForInsecureUrl(event.url)) {
                     dispatch(
                         BrowserUiEvent.ShowInsecureHttpWarning(
