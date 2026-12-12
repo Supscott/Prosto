@@ -313,4 +313,49 @@ class HttpsUpgradeFallbackTest {
         assertThat(state.insecureHttpPrompt).isNull()
         assertThat(state.currentUrl).isEqualTo("https://example.com")
     }
+
+    @Test
+    fun failureInABackgroundTab_offersHttpOnReturn() = upgradeTest {
+        type("neverssl.com")
+        val behind = tabId
+        send(BrowserUiEvent.OpenNewTab("https://example.com"))
+        fail("https://neverssl.com/", tab = behind)
+
+        send(BrowserUiEvent.SelectTab(behind))
+
+        assertThat(state.insecureHttpPrompt?.url).isEqualTo("http://neverssl.com")
+        assertThat(state.insecureHttpPrompt?.tabId).isEqualTo(behind)
+    }
+
+    @Test
+    fun failureUnderTheTabGrid_offersHttpOnceItCloses() = upgradeTest {
+        type("neverssl.com")
+        send(BrowserUiEvent.OpenTabGrid)
+        fail("https://neverssl.com/")
+
+        assertThat(state.insecureHttpPrompt).isNull()
+        assertThat(state.activeOverlay).isEqualTo(OverlayType.TAB_GRID)
+
+        send(BrowserUiEvent.HandleBackPress)
+        assertThat(state.insecureHttpPrompt?.url).isEqualTo("http://neverssl.com")
+    }
+
+    @Test
+    fun deferredOffer_isDroppedByAnotherLoad() = upgradeTest {
+        type("neverssl.com")
+        send(BrowserUiEvent.OpenTabGrid)
+        fail("https://neverssl.com/")
+        type("https://example.com")
+
+        assertThat(state.insecureHttpPrompt).isNull()
+        assertThat(state.currentUrl).isEqualTo("https://example.com")
+    }
+
+    @Test
+    fun hostWithSharpS_isRetried() = upgradeTest {
+        type("straße.de")
+        fail("https://xn--strae-oqa.de/")
+
+        assertThat(state.insecureHttpPrompt?.url).isEqualTo("http://straße.de")
+    }
 }

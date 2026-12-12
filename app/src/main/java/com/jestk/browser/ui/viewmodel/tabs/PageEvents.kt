@@ -66,11 +66,13 @@ internal class PageEvents(
             endAwaitingResponse(tabId)
             // The error page must be seen, and it may report no frame of its own.
             ctx.endFirstPaintHold(tabId)
-            val retryUrl = ctx.httpsUpgrades.takeHttpRetry(tabId, failedUrl, errorCode)
-            return retryUrl.takeIf { getCurrentState().activeTabId == tabId }
+            val retryUrl = ctx.httpsUpgrades.takeHttpRetry(tabId, failedUrl, errorCode) ?: return null
+            return ctx.offerHttpRetry(tabId, failedUrl, retryUrl)
         }
         return null
     }
+
+    fun takeDueHttpRetry(): String? = ctx.httpsUpgrades.takeDue(getCurrentState())
 
     private fun endAwaitingResponse(tabId: String) {
         if (tabId !in getCurrentState().awaitingResponseTabIds) return

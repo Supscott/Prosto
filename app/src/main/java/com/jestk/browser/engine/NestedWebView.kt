@@ -64,6 +64,22 @@ class NestedWebView @JvmOverloads constructor(
      */
     var unshownRestoredUrl: String? = null
 
+    /** The failed address an http retry is replacing; its error page then leaves Back. Main thread only. */
+    internal var replacedErrorUrl: String? = null
+    private val replacedEntries = mutableMapOf<Int, String>()
+
+    /** Call after every history update. */
+    internal fun noteReplacedError() {
+        val list = copyBackForwardList()
+        val index = list.currentIndex
+        replacedEntries.remove(index) // the user is on it again, or another page took its place
+        val failed = replacedErrorUrl?.takeIf { it != list.currentItem?.url } ?: return
+        replacedErrorUrl = null
+        if (index > 0 && list.getItemAtIndex(index - 1)?.url == failed) replacedEntries[index - 1] = failed
+    }
+
+    internal fun isReplacedError(index: Int, url: String?): Boolean = url != null && replacedEntries[index] == url
+
     /** The Back step under way, see [stepBack]. Main thread only. */
     internal var startedBackStep: StartedBackStep? = null
 
