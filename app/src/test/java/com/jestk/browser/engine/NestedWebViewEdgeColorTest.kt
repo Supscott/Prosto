@@ -145,4 +145,27 @@ class NestedWebViewEdgeColorTest {
         assertThat(themeAnswers).containsExactly(0xFF123456.toInt())
         assertThat(reports).isEmpty()
     }
+
+    @Test
+    fun aSampleTakenBeforeTheNewPagePaintsIsDropped() {
+        client.onPageStarted(webView, "https://example.com/next", null)
+        swipe()
+        advance(ScrollSettle.QUIET_MS)
+        assertThat(reports).isEmpty()
+
+        client.onPageCommitVisible(webView, "https://example.com/next")
+        swipe()
+        advance(ScrollSettle.QUIET_MS)
+        assertThat(reports).containsExactly(sample)
+    }
+
+    @Test
+    fun aFixedBarSiteTakesNoThemeColorFromThePage() {
+        webView.loadUrl("https://www.apple.com/")
+
+        client.extractThemeColor(webView)
+
+        assertThat(shadowOf(webView).lastEvaluatedJavascript).isNull()
+        assertThat(reports.map { it.isSampled }).containsExactly(false)
+    }
 }

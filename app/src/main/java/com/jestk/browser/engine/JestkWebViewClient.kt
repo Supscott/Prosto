@@ -186,6 +186,8 @@ class JestkWebViewClient(
         if (validUrl.isEmpty() || validUrl == "about:blank") return
         navigationState = NavigationState.STARTED
         startedUrl = validUrl
+        navigationToken++
+        pendingFinish?.let { view?.removeCallbacks(it) }
 
         if (openedInCleanPlayer(validUrl)) {
             view?.stopLoading()
@@ -219,6 +221,7 @@ class JestkWebViewClient(
         val validUrl = url.orEmpty()
         if (validUrl.isEmpty() || validUrl == "about:blank") return
         (view as? NestedWebView)?.markDocumentPainted()
+        paintedToken = navigationToken
         PageLoadTimer.onFirstVisibleFrame(tabId, validUrl)
         hooks.onFirstVisibleFrame?.invoke(tabId)
     }
@@ -230,6 +233,13 @@ class JestkWebViewClient(
     private var navigationState = NavigationState.IDLE
     private var startedUrl: String? = null
 
+    /** Counts the navigations; work queued for one of them must not run for the next. */
+    private var navigationToken = 0
+
+    /** The navigation whose page is on screen. Until it is, the pixels are the previous page's. */
+    private var paintedToken = 0
+    private var pendingFinish: Runnable? = null
+
     /**
      * Progress reached 100%. A page restored from the back/forward cache reports onPageStarted
      * and its first frame but never onPageFinished, so the end-of-load work (snapshot, title,
@@ -239,13 +249,17 @@ class JestkWebViewClient(
      */
     fun onProgressComplete(view: WebView) {
         if (navigationState != NavigationState.STARTED) return
-        view.postDelayed({
-            if (navigationState != NavigationState.STARTED) return@postDelayed
-            val url = view.url ?: return@postDelayed
+        val token = navigationToken
+        val finish = Runnable {
+            if (token != navigationToken || navigationState != NavigationState.STARTED) return@Runnable
+            val url = view.url ?: return@Runnable
             Log.d("JestkWebViewClient", "No onPageFinished for $url (back/forward cache restore), finishing it")
             navigationState = NavigationState.FINISH_SYNTHESIZED
             handlePageFinished(view, url)
-        }, SYNTHESIZED_FINISH_DELAY_MS)
+        }
+        pendingFinish?.let { view.removeCallbacks(it) }
+        pendingFinish = finish
+        view.postDelayed(finish, SYNTHESIZED_FINISH_DELAY_MS)
     }
 
     override fun onPageFinished(
@@ -269,6 +283,7 @@ class JestkWebViewClient(
         if (validUrl.isEmpty() || validUrl == "about:blank" || isFinishWithoutPage(view, validUrl)) return
         PageLoadTimer.onPageFinished(tabId, validUrl)
         // Some loads (errors, downloads, cached same-document pages) never report a commit.
+        paintedToken = navigationToken
         hooks.onFirstVisibleFrame?.invoke(tabId)
         (view as? NestedWebView)?.loadedUrl = validUrl
         (view as? NestedWebView)?.hasOpenerUserGesture = false
@@ -291,6 +306,8 @@ class JestkWebViewClient(
 
     /** Reports the colours under the page's edges, see [EdgeColorSampler]. Main thread only. */
     internal fun sampleEdgeColors(view: WebView, url: String = view.url.orEmpty()) {
+        // A sample of the previous page's pixels would outrank the theme-color of the new one.
+        if (paintedToken != navigationToken) return
         EdgeColorSampler.sample(view, url) { hooks.onThemeColorsDetected(tabId, it.top, it.bottom, true) }
     }
 
@@ -311,6 +328,13 @@ class JestkWebViewClient(
         webView: WebView,
         isPageStarted: Boolean = false,
     ) {
+        // A site with a fixed bar colour never takes the page's theme-color.
+        val isDark = hooks.isDarkTheme?.invoke() ?: false
+        val fixedBar = SiteThemeOverride.barColor(webView.url.orEmpty(), isDark)
+        if (fixedBar != null) {
+            hooks.onThemeColorsDetected(tabId, fixedBar, fixedBar, false)
+            return
+        }
         val js = ThemeColorScript.build(isPageStarted)
         webView.evaluateJavascript(js) { rawResult ->
             parseCssColor(rawResult)?.let { hooks.onThemeColorDetected(tabId, it) }

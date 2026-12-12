@@ -63,6 +63,31 @@ class JestkWebViewClientTest {
     }
 
     @Test
+    fun theFallbackFinishOfOnePageDoesNotFinishTheNext() {
+        val finished = mutableListOf<String>()
+        val client = JestkWebViewClient(
+            tabId = "tab_1",
+            hooks = WebViewClientHooks(
+                isAdBlockerEnabled = { false },
+                onPageStarted = { _, _ -> },
+                onPageFinished = { _, url, _ -> finished += url },
+                onNavigationStateChanged = { _, _, _ -> },
+                onSnapshotReady = { _, _ -> }
+            ),
+        )
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val webView = android.webkit.WebView(context)
+        webView.loadUrl("https://example.com/a")
+
+        client.onPageStarted(webView, "https://example.com/a", null)
+        client.onProgressComplete(webView)
+        client.onPageStarted(webView, "https://example.com/b", null)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+
+        assertThat(finished).isEmpty()
+    }
+
+    @Test
     fun shouldInterceptRequest_blocksAndInvokesTracking() {
         var interceptedTracker: Boolean? = null
         var interceptedUrl: String? = null
