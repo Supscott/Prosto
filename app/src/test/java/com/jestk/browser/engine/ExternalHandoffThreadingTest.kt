@@ -130,6 +130,18 @@ class ExternalHandoffThreadingTest {
     }
 
     @Test
+    fun fallbackPage_survivesTheFinishOfTheCancelledRedirect() {
+        val client = client()
+
+        client.shouldOverrideUrlLoading(webView, tap(intentWithFallback))
+        // A server redirect to the app link: WebView reports it finished, though it never started.
+        client.onPageFinished(webView, "intent://x")
+        runLookups()
+
+        assertThat(shadowOf(webView).lastLoadedUrl).isEqualTo(fallback)
+    }
+
+    @Test
     fun lateFallbackPage_isDroppedAfterTheUserMovedOn() {
         val client = client()
 

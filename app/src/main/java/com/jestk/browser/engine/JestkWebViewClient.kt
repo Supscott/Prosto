@@ -24,9 +24,7 @@ class JestkWebViewClient(
     externalAppExecutor: Executor = ExternalNavigationHandler.DEFAULT_EXECUTOR,
 ) : LoadFailureWebViewClient() {
 
-    private val externalNavigation = ExternalNavigationHandler(tabId, hooks, externalAppExecutor) { view ->
-        navigationToken to (view as? NestedWebView)?.loadedUrl
-    }
+    private val externalNavigation = ExternalNavigationHandler(tabId, hooks, externalAppExecutor) { navigationToken }
 
     @Volatile
     private var lastGestureNavigationAtMs = Long.MIN_VALUE / 2

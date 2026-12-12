@@ -14,8 +14,8 @@ internal class ExternalNavigationHandler(
     private val hooks: WebViewClientHooks,
     /** Runs the PackageManager lookups; they must not block the UI thread. */
     private val executor: Executor,
-    /** Identifies the page the tab is on; a fallback page is loaded only while it stays the same. */
-    private val currentPage: (WebView) -> Any,
+    /** Counts the tab's navigations; a fallback page is loaded only if none started meanwhile. */
+    private val navigationCount: () -> Int,
 ) {
 
     /**
@@ -60,7 +60,7 @@ internal class ExternalNavigationHandler(
         userInitiated: Boolean,
     ) {
         val context = view.context
-        val startedOn = currentPage(view)
+        val startedAt = navigationCount()
         executor.execute {
             val resolution = ExternalAppResolver.resolve(context, url, tabId)
             onMainThread {
@@ -74,7 +74,7 @@ internal class ExternalNavigationHandler(
                     }
                     hooks.onExternalAppOffered?.invoke(tabId, prompt, userInitiated)
                 } else if (resolution is ExternalAppResolution.BrowserFallback) {
-                    if (allowFallbackNavigation && currentPage(view) == startedOn) view.loadUrl(resolution.url)
+                    if (allowFallbackNavigation && navigationCount() == startedAt) view.loadUrl(resolution.url)
                 }
             }
         }
