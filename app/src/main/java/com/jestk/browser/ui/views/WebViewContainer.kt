@@ -153,7 +153,7 @@ fun WebViewContainer(
         label = "WebViewContainerBottomBg"
     )
 
-    val contentModifier = Modifier.pageViewportInsets(viewportPadding)
+    val contentModifier = pageViewportModifier(viewportPadding)
 
     val siteBackgroundBrush = remember(animatedTopBg, animatedBottomBg) {
         Brush.verticalGradient(

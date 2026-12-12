@@ -47,7 +47,7 @@ internal fun TabSwitchPageHost(
         Box(modifier = modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
-                    .pageViewportInsets(viewportPadding)
+                    .then(pageViewportModifier(viewportPadding))
                     .onPlaced { viewportOffset = it.positionInParent() },
             ) {
                 TabSwitchPageOverlay(

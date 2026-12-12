@@ -27,6 +27,6 @@ internal fun CertificateErrorLayer(
         onGoBack = { onEvent(BrowserUiEvent.HandleBackPress) },
         isDark = LocalIsDarkTheme.current,
         modifier = modifier.pointerInput(Unit) { detectTapGestures {} },
-        contentModifier = Modifier.pageViewportInsets(viewportPadding),
+        contentModifier = pageViewportModifier(viewportPadding),
     )
 }

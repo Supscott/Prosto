@@ -23,7 +23,7 @@ import com.jestk.browser.ui.overlays.rememberWorkspaceSwitcherState
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.views.HomeScreen
-import com.jestk.browser.ui.views.pageViewportInsets
+import com.jestk.browser.ui.views.pageViewportModifier
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.VibrationFeedback
 import org.junit.Test
@@ -74,7 +74,7 @@ class DockLayoutScreenPreviewTest {
                         if (isHome) {
                             HomeScreen(uiState = state, onEvent = {}, modifier = Modifier.fillMaxSize())
                         } else {
-                            Box(Modifier.pageViewportInsets(state.pageChrome())) {
+                            Box(pageViewportModifier(state.pageChrome())) {
                                 Column(
                                     Modifier.fillMaxSize().background(Color(0xFF808080).copy(alpha = 0.18f)).padding(16.dp),
                                     verticalArrangement = Arrangement.SpaceBetween,
