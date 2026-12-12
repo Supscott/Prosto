@@ -105,7 +105,7 @@
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:supportsPictureInPicture="true"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|navigation|keyboard">
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|navigation|keyboard|uiMode">
             
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

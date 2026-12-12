@@ -171,7 +171,7 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
         checkNotificationPermission()
         viewModel.sitePermissions.osPermissions = siteOsPermissions
 
-        // A recreated Activity (theme change, process restore) or a relaunch from Recents gets
+        // A recreated Activity (process restore, font or locale change) or a relaunch from Recents gets
         // the original intent again; its tab is already open.
         val isRedelivered = savedInstanceState != null ||
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
@@ -212,8 +212,8 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
 
     /**
      * Makes the Activity theme (and with it the WebView's `prefers-color-scheme` and algorithmic
-     * darkening) follow the in-app theme setting. The system persists the value per app, so the
-     * Activity is recreated only when the setting actually changes.
+     * darkening) follow the in-app theme setting. The system persists the value per app. The Activity
+     * handles `uiMode` itself (manifest `configChanges`): recreating it flickers.
      * Below Android 12 the WebView follows the system theme.
      */
     private fun applyAppNightMode(mode: ThemeMode) {
