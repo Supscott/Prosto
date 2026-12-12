@@ -2,6 +2,7 @@ package com.jestk.browser.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.CircleShape
+import com.jestk.browser.ui.app.shouldShowDomainGroupChip
 import com.jestk.browser.ui.components.DockBottomMargin
 import com.jestk.browser.ui.components.DockCapsuleHeight
 import androidx.compose.material3.MaterialTheme
@@ -111,9 +112,11 @@ fun UnifiedBottomBar(
         )
 
     val workspaceHint: @Composable () -> Unit = {
-        // 1. "Swipe to change" workspace hint (visible when active tab is Home)
+        // 1. "Swipe to change" workspace hint (visible when active tab is Home). The domain-group
+        // chip sits where it does, so the hint waits until the chip is answered.
         AnimatedVisibility(
-            visible = isHome && !uiState.isMenuExpanded && !sheet.isRaised,
+            visible = isHome && !uiState.isMenuExpanded && !sheet.isRaised &&
+                !uiState.shouldShowDomainGroupChip(isBottomBarVisible = true),
             enter = fadeIn(animationSpec = tween(200)) + slideInVertically(animationSpec = tween(200)) { it / 2 },
             exit = fadeOut(animationSpec = tween(150)) + slideOutVertically(animationSpec = tween(150)) { it / 2 },
             modifier = Modifier.padding(vertical = 3.dp)
