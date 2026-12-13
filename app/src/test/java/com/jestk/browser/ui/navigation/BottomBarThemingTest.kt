@@ -30,6 +30,12 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BottomBarThemingTest {
 
+    private companion object {
+        // The preview takes pixels: 411 × 180 dp at the xxhdpi of this class.
+        const val PREVIEW_WIDTH_PX = 411 * 3
+        const val PREVIEW_HEIGHT_PX = 180 * 3
+    }
+
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -100,10 +106,10 @@ class BottomBarThemingTest {
             // Render Light mode
             val fileLight = renderComposePreview(
                 fileName = "bottom_bar_workspace_${name}_light.png",
-                width = 440,
-                height = 180,
+                width = PREVIEW_WIDTH_PX,
+                height = PREVIEW_HEIGHT_PX,
                 content = {
-                    JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                    JestkBrowserTheme(themeMode = ThemeMode.LIGHT, workspaceColor = colorVal) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -125,10 +131,10 @@ class BottomBarThemingTest {
             // Render Dark mode
             val fileDark = renderComposePreview(
                 fileName = "bottom_bar_workspace_${name}_dark.png",
-                width = 440,
-                height = 180,
+                width = PREVIEW_WIDTH_PX,
+                height = PREVIEW_HEIGHT_PX,
                 content = {
-                    JestkBrowserTheme(themeMode = ThemeMode.DARK) {
+                    JestkBrowserTheme(themeMode = ThemeMode.DARK, workspaceColor = colorVal) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()

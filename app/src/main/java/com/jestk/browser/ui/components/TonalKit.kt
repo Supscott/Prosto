@@ -27,6 +27,9 @@ val MenuGroupGap = 3.dp
 /**
  * Shape of the [index]-th of [count] rows (or menu groups) of a grouped list:
  * large corners outside the list, small ones between its parts.
+ *
+ * A test that clicks inside such a shape needs `@GraphicsMode(NATIVE)`: Robolectric's legacy
+ * graphics silently drops `performClick` within uneven corner radii.
  */
 fun groupedShape(index: Int, count: Int, outer: Dp = 24.dp, inner: Dp = 4.dp): RoundedCornerShape {
     val top = if (index == 0) outer else inner
