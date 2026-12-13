@@ -3,9 +3,9 @@
 
 Reads changed paths on stdin (one per line) and prints the app/src/test/**Test.kt files that
 mention, as a whole word, a capitalized top-level name (class, object, interface, composable)
-declared in a changed app/src/main/**/*.kt file. It also takes one hop further: the main files
-that use a name declared in a changed file (its capitalized names and its lowercase extension
-functions such as `Modifier.swipeToDismissPill`) are callers, and their tests are added the same
+declared in a changed app/src/main/**/*.kt file, or one of its non-private lowercase top-level
+functions (`toAppIcon`, which may have just moved to a file no test names). It also takes one hop
+further: the main files that use any of those names are callers, and their tests are added the same
 way (a hub file with more than MAX_CALLERS callers skips this hop). One note per source file with
 hits goes to stderr. `tools/verify.sh` uses it, so an unedited test of an edited class runs too
 (a PRO-58/PRO-60 change once broke two such tests while the changed-tests run stayed green).
@@ -20,9 +20,10 @@ DECL = re.compile(
     re.MULTILINE,
 )
 
-# Lowercase extension functions (`fun Modifier.swipeToDismissPill(`), which DECL skips.
-EXT_DECL = re.compile(
-    r"^(?:(?:public|internal|private|inline)\s+)*fun\s+(?:<[^>]*>\s*)?[A-Za-z0-9_.]+\.([a-z][A-Za-z0-9_]*)\s*\(",
+# Lowercase top-level functions, plain or extension (`fun Drawable.toAppIcon(`), which DECL skips.
+# Private ones are left out: no other file can use them.
+FUN_DECL = re.compile(
+    r"^(?:(?:public|internal|inline|suspend)\s+)*fun\s+(?:<[^>]*>\s*)?(?:[A-Za-z0-9_.<>*?]+\.)?([a-z][A-Za-z0-9_]*)\s*\(",
     re.MULTILINE,
 )
 
@@ -52,13 +53,13 @@ def main():
         if not (rel.startswith("app/src/main/") and rel.endswith(".kt") and src.is_file()):
             continue
         text = src.read_text(errors="ignore")
-        names = set(DECL.findall(text)) | {src.stem}
+        names = set(DECL.findall(text)) | set(FUN_DECL.findall(text)) | {src.stem}
         hits = tests_for(tests, root, src.stem, names)
         if hits:
             print(f"related tests: {src.name} -> {len(hits)} ({short_list(hits)})", file=sys.stderr)
             out.update(hits)
         # Second hop: main files that use what this file declares, and their tests.
-        caller_pattern = name_pattern(names | set(EXT_DECL.findall(text)))
+        caller_pattern = name_pattern(names)
         callers = [p for p, body in sources.items() if p != src and caller_pattern.search(body)]
         if len(callers) > MAX_CALLERS:
             print(f"related tests: {src.name} -> hub file, second hop skipped ({len(callers)} callers)",
