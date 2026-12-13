@@ -8,6 +8,7 @@ Beyond static files it provides:
 - `/__hits`: JSON list of the request paths seen (what a blocker stopped never appears), and
   `/__hits/reset` to clear it;
 - `/app-redirect`: a 302 to an `intent://` URL with a fallback page (app handoff checks, PRO-430);
+  `/app-redirect-bare`: the same without one (the cancelled handoff must not become the page, PRO-486);
 - `/slow.bin`: 20 MiB at about 640 KiB/s with Range support, Referer and User-Agent in the log;
   `/slow.bin?fail-once` breaks off the download itself halfway, once (retry checks; links on downloads.html).
 
@@ -32,6 +33,7 @@ CSP = "default-src 'self'; script-src 'self'; style-src 'self'"
 GIF = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
 
 APP_REDIRECT = "intent://x#Intent;scheme=foo-unknown;S.browser_fallback_url=https%3A%2F%2Fexample.com%2F;end"
+APP_REDIRECT_BARE = "intent://x#Intent;scheme=foo-unknown;end"
 SLOW_SIZE = 20 * 1024 * 1024
 SLOW_CHUNK = 64 * 1024
 
@@ -100,9 +102,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_bytes(b"reset\n", "text/plain")
         with HITS_LOCK:
             HITS.append(self.path)
-        if path == "/app-redirect":
+        if path in ("/app-redirect", "/app-redirect-bare"):
             self.send_response(302)
-            self.send_header("Location", APP_REDIRECT)
+            self.send_header("Location", APP_REDIRECT if path == "/app-redirect" else APP_REDIRECT_BARE)
             self.end_headers()
             return
         if path == "/slow.bin":
