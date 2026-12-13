@@ -10,23 +10,22 @@ Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists
 - `rtk tools/verify.sh`, once, when the change is finished: invariants and the tests related to the changed files (generator, script and device-guard checks when their inputs changed). `--base <rev>` compares with that revision instead of the merge base with main; `--dry-run` prints the selection.
 - `rtk tools/verify.sh --all` (every test and Lint) belongs to a release. Before that, run it only after changing Gradle files or lint config, which nothing else checks.
 - Hooks run `tools/check_invariants.py` after every edit under `app/` and `tools/`, and refuse edits to generated files, naming the generator.
-- Unit tests by hand: `rtk tools/gradle_lock.sh ./gradlew testDebugUnitTest --tests …`; bare `./gradlew test` fails on `testReleaseUnitTest`. In coroutine tests `advanceUntilIdle()` skips `backgroundScope` work: use `runCurrent()`. Robolectric SDK is 35. On a mass `UnsatisfiedLinkError` (PRO-112), save the first exception from the XML before rerunning.
-- `verify.sh` cleans and reruns once on linkage errors from stale test classes; note its first real rerun in PRO-81.
+- Unit tests by hand: `rtk tools/gradle_lock.sh ./gradlew testDebugUnitTest --tests …`; bare `./gradlew test` fails on `testReleaseUnitTest`. In coroutine tests `advanceUntilIdle()` skips `backgroundScope` work: use `runCurrent()`.
 - Previews: `rtk tools/preview.sh <TestName> …` renders Compose previews to PNG without a device. For UI work look at light, dark and fontScale 1.3 (the user's phone is at 1.15); no fixed heights around text.
-- Phone: the `device-check` skill. Never touch `com.jestk.browser` (the user's own install). Changes to WebView attachment, tab switching, intents or the Activity need a `tools/smoke.sh` run.
+- Devices: the `device-check` skill. Check on the emulator (AVD `light34`, Android 34, 720×1560) whatever it can show; use the phone only for what the emulator's old WebView (113, does not update) would get wrong: WebView, site and anti-bot behaviour. Never touch `com.jestk.browser` (the user's own install). Changes to WebView attachment, tab switching, intents or the Activity need a `tools/smoke.sh` run.
 
 ## Tools
 - Prefix commands with `rtk` where its filtering helps (git, test runs). Never add a PreToolUse hook that rewrites Bash input: it voids auto mode's review of every call in that response.
 - Parallel Bash calls share one shell, so do not change its folder: use absolute paths or `git -C` (a later `cd` back gets its call refused).
 - Tracker: one file per issue, `../tracker/issues/PRO-N.md`, text edited directly. `python3 ../tracker/tools/tracker.py` (from the main checkout, `--help`) lists, creates (the only way to get a number), sets fields and log entries, and `sync`s; run `sync` after direct edits. Never rename an issue file or change its `id`, never delete a `*.sync-conflict-*` copy without the user. Subagents do not write to the tracker.
 - Large files: map with `python3 tools/outline.py <file>`, read by offset/limit. A move-only refactoring moves bodies verbatim, keeps public API, tests and log tags, and is checked with `python3 tools/move_check.py <base> [--sub OLD=NEW]`.
-- Gradle builds take a repo-wide lock (`tools/gradle_lock.sh`), so a second build waits. On a Kotlin `OutOfMemoryError` rerun with `LOW_MEM=1`.
-- A fresh worktree lacks `local.properties`: `bash tools/ensure_worktree_files.sh` (not through rtk, PRO-198). `CLAUDE.md` is a symlink the Edit tool refuses: edit `AGENTS.md`.
+- Gradle builds take a repo-wide lock (`tools/gradle_lock.sh`), so a second build waits. On a Kotlin `OutOfMemoryError` rerun `verify.sh` or `preview.sh` with `LOW_MEM=1`.
+- A fresh worktree lacks `local.properties`: `tools/ensure_worktree_files.sh`. `CLAUDE.md` is a symlink the Edit tool refuses: edit `AGENTS.md`.
 - Debug-only code and intent filters go in `src/debug`, never `src/main`.
 - Subagents are optional and start cold: use one when its output would swamp your context or the work runs in parallel. For a lookup with a checkable answer pass `model: "haiku"`.
 
 ## After the work
-- A non-obvious trap goes to `LESSONS.md` (`python3 tools/harness_reflect.py add`, 10–12 active); better, make it an invariant or a test.
+- A non-obvious trap goes to `LESSONS.md` (`python3 tools/harness_reflect.py add`; at most 12 are active, so `graduate` one when it is full); better, make it an invariant or a test.
 - Anything else you found goes to the tracker: search first (`tracker.py list --search <text>`), then `tracker.py new --project app|landing --type Bug|Improvement|Feature --labels agent[,harness] --title … --body -`. Status *Todo*; `harness` for scripts, invariants, docs and prompts; `verif` only on a `Bug` with evidence; `content` is the user's.
 
 ## Architecture invariants
@@ -43,8 +42,8 @@ Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists
 ### Content scripts and anti-bot
 - User-Agent metadata: read `WebSettingsCompat.getUserAgentMetadata`, keep Chromium's brands, GREASE and versions; only map `"Android WebView"` → `"Google Chrome"` (as DuckDuckGo does).
 - Never inject ad-blocking, auto-consent or user scripts into challenge pages (`challenges.cloudflare.com`, `cloudflarecaptcha.com`, `/cdn-cgi/challenge-platform`).
-- Injected scripts leave no trace: no `window.*` names (even non-enumerable), no replaced natives (`Function.prototype.toString.call` exposes them). Patch a native only while needed (see the fullscreen orientation bridge in `assets/scripts/content_bootstrap.js`). Theme goes through `UiModeManager.setApplicationNightMode`, never a `matchMedia` polyfill. Verify with the CDP probe in `docs/specs/2026-11-codebase-review.md` §5.
-- Ad-block assets (`adblock_domains.txt`, `adblock_popup_hosts.txt`, `assets/filters/**`, `assets/adblock/resources.json`) are generated: run `tools/update_filterlists.py` / `tools/build_adblock_resources.py`. The one hand-edited list is `tools/filterlists/prosto.txt`; then run `tools/update_filterlists.py --offline`. Never block a site on its own pages or the main-frame document.
+- Injected scripts leave no trace: no `window.*` names (even non-enumerable), no replaced natives (`Function.prototype.toString.call` exposes them). Patch a native only while needed (see the fullscreen orientation bridge in `assets/scripts/content_bootstrap.js`). Theme goes through `UiModeManager.setApplicationNightMode`, never a `matchMedia` polyfill. Verify on the phone with `tools/device.sh js`, against the signal table in `docs/specs/2026-11-codebase-review.md` §5.
+- Ad-block assets (`adblock_domains.txt`, `adblock_popup_hosts.txt`, `assets/filters/**`, `assets/adblock/**`, `assets/scripts/scriptlets.js`) and `app/schemas/**` are generated; the edit hook names the generator. The one hand-edited list is `tools/filterlists/prosto.txt`; then run `tools/update_filterlists.py --offline`. Never block a site on its own pages or the main-frame document.
 
 ### Code hygiene
 - English for docs, comments and commits; Russian only in `res/values-ru/strings.xml` and in chat with a Russian-speaking user.
