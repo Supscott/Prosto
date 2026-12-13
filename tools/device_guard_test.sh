@@ -36,6 +36,7 @@ case "$1" in
     # devices: two transports of one phone when $F/devices lists them; get-state then needs a chosen one.
     devices) cat "$F/devices" 2>/dev/null; exit 0 ;;
     -s) cat "$F/serialno_$2" 2>/dev/null; exit 0 ;;
+    get-serialno) echo "${ANDROID_SERIAL:-}"; exit 0 ;;
     get-state)
         if [[ -f "$F/devices" && -z "${ANDROID_SERIAL:-}" ]]; then echo "error: more than one device/emulator" >&2; exit 1; fi
         echo "${ANDROID_SERIAL:-}" >"$F/serial"
@@ -69,6 +70,7 @@ case "$c" in
     "dumpsys input | grep -m1 -E 'SurfaceOrientation|Viewport INTERNAL'") echo "SurfaceOrientation: $(cat "$F/rotation" 2>/dev/null || echo 0)" ;;
     "settings get global animator_duration_scale") cat_or_null "$F/settings/anim" ;;
     "settings get global low_power") echo 0 ;;
+    "getprop ro.serialno") cat "$F/serialno_${ANDROID_SERIAL:-}" 2>/dev/null ;;
     "settings get system screen_off_timeout") cat_or_null "$F/settings/timeout" ;;
     "settings put system screen_off_timeout "*) echo "${c##* }" >"$F/settings/timeout" ;;
     "settings delete system screen_off_timeout") rm -f "$F/settings/timeout" ;;
@@ -554,6 +556,16 @@ node "$HERE/cdp_eval.mjs" "https://example.com/" "document.readyState" "$cdp_por
 cdp_secs=$(( SECONDS - cdp_start ))
 CDP_ERR="$(cat "$T/cdp_err")"
 check "cdp_eval with a closed port: one cdp line, non-zero exit, no stack, within 4 s" '[[ $cdp_rc -ne 0 && $(grep -c . "$T/cdp_err") -eq 1 && "$CDP_ERR" == cdp:* && "$CDP_ERR" != *"    at "* && $cdp_secs -le 4 ]]'
+
+# 22. Saved values are per device (PRO-481): a sleep on the phone never writes what an emulator's wake saved.
+fresh "" 15000
+ANDROID_SERIAL=emulator-5580 run wake
+printf '%s\n' 600000 >"$FAKE/settings/timeout"
+printf '%s\n' HW123 >"$FAKE/serialno_USB123"
+ANDROID_SERIAL=USB123 run sleep
+check "sleep on another device restores nothing saved by the emulator" '[[ $RC -eq 0 && "$OUT" == "no saved screen timeout"* && "$(cat "$FAKE/settings/timeout")" == 600000 && -s "$T/state/emulator-5580/screen_timeout" ]]'
+ANDROID_SERIAL=emulator-5580 run sleep
+check "sleep on the emulator restores its own value" '[[ $RC -eq 0 && "$(cat "$FAKE/settings/timeout")" == 15000 && ! -e "$T/state/emulator-5580/screen_timeout" ]]'
 
 if [[ $fails -eq 0 ]]; then
     echo "==> device_guard: all checks passed"

@@ -135,7 +135,8 @@
 # Every adb call is bounded (tools/lib/device_adb.sh): 20 s by default, ADB_LIMIT=<s> overrides one call; an
 # adb that gives no answer in time prints "adb: no answer in N s" (or BLOCKED: no device for get-state, 10 s).
 # PROSTO_ALLOW_MAIN_APP=1 turns the foreground guard (exit 5) off. PROSTO_STATE_DIR and PROSTO_SHOT_DIR
-# move the saved state and the screenshot folder (the tests use temporary folders).
+# move the saved state and the screenshot folder (the tests use temporary folders). Saved values and the
+# hold are kept in one folder per device under it (PRO-481).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -148,6 +149,7 @@ CDP_PORT="${PROSTO_CDP_PORT:-9333}"
 SHOT_DIR="${PROSTO_SHOT_DIR:-$ROOT/build/device}"
 # Saved user settings (screen timeout, undo-pill timeout) live in the git common dir, so every worktree
 # sees the same saved value and a wake in one checkout cannot save another checkout's wake value (PRO-186).
+# A command that reads or writes them narrows the folder to its device (device_state_select).
 STATE_DIR="${PROSTO_STATE_DIR:-$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)/device-state}" || STATE_DIR="$SHOT_DIR/state"
 
 if [[ "$PKG" == "$MAIN_APP" && "${PROSTO_ALLOW_MAIN_APP:-0}" != "1" ]]; then
@@ -586,6 +588,32 @@ scroll_js() {
     local sel_json="$1" index="$2" dy="$3"
     printf '%s' "(async()=>{const e=document.querySelectorAll($sel_json)[$index];if(!e)return JSON.stringify(null);scrollBy(0,$dy/devicePixelRatio);await Promise.race([new Promise(r=>requestAnimationFrame(()=>r())),new Promise(r=>setTimeout(r,300))]);const b=e.getBoundingClientRect();return JSON.stringify([b.left+b.width/2,b.top+b.height/2,innerWidth,innerHeight,devicePixelRatio,$index]);})()"
 }
+
+# Narrows STATE_DIR to the connected device, so one device's saved values are never written to another
+# (PRO-481). A phone is named by ro.serialno, which is the same over USB and Wi-Fi; an emulator by its
+# adb serial. With no device to ask (a dropped phone), the one folder that holds a hold is taken.
+device_state_select() {
+    local key dir held=()
+    key="$(adb get-serialno </dev/null 2>/dev/null || true)"
+    if [[ "$key" != emulator-* ]]; then
+        key="$(adb shell getprop ro.serialno </dev/null 2>/dev/null | tr -d '\r[:space:]' || true)"
+    fi
+    key="${key//[^A-Za-z0-9._-]/_}"
+    if [[ -n "$key" ]]; then
+        STATE_DIR="$STATE_DIR/$key"
+        return 0
+    fi
+    for dir in "$STATE_DIR"/*/; do
+        if [[ -s "$dir/hold.pid" ]]; then held+=("${dir%/}"); fi
+    done
+    if (( ${#held[@]} == 1 )); then STATE_DIR="${held[0]}"; fi
+}
+
+# release with no hold anywhere asks the phone nothing.
+case "${1:-}" in
+    wake|sleep|hold|pill-timeout|fps) require_device; device_state_select ;;
+    release) if compgen -G "$STATE_DIR/*/hold.pid" >/dev/null; then device_state_select; fi ;;
+esac
 
 # The accessibility timeout that holds undo pills on screen (PRO-134). "pill-timeout <ms>" saves the
 # current value once, into its own file; "reset" and "sleep" restore it. Written through a temp file,
