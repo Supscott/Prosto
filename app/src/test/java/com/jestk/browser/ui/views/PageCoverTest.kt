@@ -128,7 +128,7 @@ class PageCoverTest {
     fun everyFieldOfTheUiStateWasCheckedForALayer() {
         val checked = """
             workspaces activeWorkspaceId tabs allTabs folders domainGroupDismissals domainGroupSuggestion
-            activeTabId loadedTabIds awaitingFirstPaintTabIds homeHoldTabIds awaitingResponseTabIds
+            activeTabId findInPageTabId loadedTabIds awaitingFirstPaintTabIds homeHoldTabIds awaitingResponseTabIds
             externalAppTabIds backgroundOpenedTabId lastTabPrompt recentlyClosedTab showUndoTabCloseSnackbar
             externalAppPrompt sitePermissionPrompt sitePermissionGrants openInAppExclusionPrompt activeOverlay
             activeScreen currentUrl pageTitle isLoading loadingProgress canGoBack canGoForward searchQuery
