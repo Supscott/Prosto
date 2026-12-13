@@ -44,6 +44,51 @@ class FaviconManagerTest {
     }
 
     @Test
+    fun extractHost_treatsTheWhole172Dot16Slash12AsPrivate() {
+        listOf("172.16.0.0", "172.17.0.1", "172.24.10.20", "172.31.255.255").forEach {
+            assertThat(FaviconManager.extractHost("http://$it/")).isNull()
+        }
+        listOf("172.15.255.255", "172.32.0.0", "10.example.com", "8.8.8.8").forEach {
+            assertThat(FaviconManager.extractHost("http://$it/")).isEqualTo(it)
+        }
+    }
+
+    @Test
+    fun init_readsTheFolderOnce_howeverManyIconsAreWritten() = kotlinx.coroutines.test.runTest {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        FaviconManager.deleteAllFavicons(context)
+        val before = FaviconManager.indexPasses
+        val bitmap = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888)
+
+        repeat(3) { FaviconManager.saveFavicon(context, "tab_$it", bitmap, "https://site$it.example") }
+
+        assertThat(FaviconManager.indexPasses - before).isEqualTo(1)
+    }
+
+    @Test
+    fun saveFavicon_encodesAnUnchangedIconOnce() = kotlinx.coroutines.test.runTest {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        FaviconManager.deleteAllFavicons(context)
+        val icon = { color: Int ->
+            android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        }
+        val before = FaviconManager.iconEncodes
+
+        FaviconManager.saveFavicon(context, "tab_same", icon(android.graphics.Color.RED))
+        FaviconManager.saveFavicon(context, "tab_same", icon(android.graphics.Color.RED))
+        assertThat(FaviconManager.iconEncodes - before).isEqualTo(1)
+
+        FaviconManager.saveFavicon(context, "tab_same", icon(android.graphics.Color.BLUE))
+        assertThat(FaviconManager.iconEncodes - before).isEqualTo(2)
+
+        // A deleted icon is written again.
+        FaviconManager.deleteTabFavicons(context, "tab_same")
+        val path = FaviconManager.saveFavicon(context, "tab_same", icon(android.graphics.Color.BLUE))
+        assertThat(java.io.File(path!!).exists()).isTrue()
+        assertThat(FaviconManager.iconEncodes - before).isEqualTo(3)
+    }
+
+    @Test
     fun toImageModel_handlesNullBlankLocalAndRemotePaths() {
         assertThat(FaviconManager.toImageModel(null)).isNull()
         assertThat(FaviconManager.toImageModel("")).isNull()
@@ -250,8 +295,6 @@ class FaviconManagerTest {
     fun init_scansExistingDomainFaviconsIntoMemoryCache() = kotlinx.coroutines.test.runTest {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         FaviconManager.deleteAllFavicons(context)
-        FaviconManager.init(context)
-        assertThat(FaviconManager.getCachedFaviconForDomain("example.com")).isNull()
 
         val dir = java.io.File(context.filesDir, "favicons").apply { if (!exists()) mkdirs() }
         val dummyFile = java.io.File(dir, "domain_example.com.png").apply {

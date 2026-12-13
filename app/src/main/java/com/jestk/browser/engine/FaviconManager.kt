@@ -8,7 +8,9 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.CRC32
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -43,32 +45,37 @@ object FaviconManager {
 
     private var applicationContext: Context? = null
     private val domainFaviconCache = ConcurrentHashMap<String, String>()
+    /** The favicons folder the domain cache was read from, null until it is. */
     @Volatile
-    private var isDomainCacheIndexed = false
+    private var indexedDir: File? = null
     private val cacheInitMutex = Any()
 
+    /** What each icon file was last written from, so an unchanged report is not encoded again. */
+    private val writtenIcons = ConcurrentHashMap<String, Long>()
+
+    internal var indexPasses = 0
+        private set
+    internal var iconEncodes = 0
+        private set
+
     fun init(context: Context) {
-        val appCtx = context.applicationContext
-        applicationContext = appCtx
-        synchronized(cacheInitMutex) {
-            val dir = File(appCtx.filesDir, "favicons")
-            indexDomainFavicons(dir)
-            isDomainCacheIndexed = true
-        }
+        applicationContext = context.applicationContext
+        ensureDomainCacheIndexed()
     }
 
-    private fun ensureDomainCacheIndexed(context: Context? = applicationContext) {
-        if (isDomainCacheIndexed) return
+    private fun ensureDomainCacheIndexed() {
+        val ctx = applicationContext ?: return
+        val dir = File(ctx.filesDir, "favicons")
+        if (indexedDir == dir) return
         synchronized(cacheInitMutex) {
-            if (isDomainCacheIndexed) return
-            val ctx = context ?: applicationContext ?: return
-            val dir = File(ctx.filesDir, "favicons")
+            if (indexedDir == dir) return
             indexDomainFavicons(dir)
-            isDomainCacheIndexed = true
+            indexedDir = dir
         }
     }
 
     private fun indexDomainFavicons(dir: File) {
+        indexPasses++
         if (!dir.exists() || !dir.isDirectory) return
         val files = dir.listFiles { _, name ->
             name.startsWith("domain_") && name.endsWith(".png")
@@ -88,16 +95,7 @@ object FaviconManager {
             val clean = if (urlOrDomain.contains("://")) urlOrDomain else "https://$urlOrDomain"
             val uri = Uri.parse(clean)
             val host = uri.host?.lowercase()?.trim() ?: return null
-            if (host.isBlank()) return null
-            if (host == "localhost" ||
-                host.startsWith("127.") ||
-                host.startsWith("10.") ||
-                host.startsWith("192.168.") ||
-                host.startsWith("172.16.") ||
-                host.endsWith(".local")
-            ) {
-                return null
-            }
+            if (host.isBlank() || SiteIcon.isPrivateHost(host)) return null
             host.removePrefix("www.")
         } catch (e: Throwable) {
             Log.w(TAG, "Failed to extract host from URL", e)
@@ -198,7 +196,8 @@ object FaviconManager {
 
     internal fun clearMemoryCache() {
         domainFaviconCache.clear()
-        isDomainCacheIndexed = false
+        writtenIcons.clear()
+        indexedDir = null
     }
 
     /**
@@ -231,12 +230,12 @@ object FaviconManager {
                 if (!exists()) mkdirs()
             }
             val targetFile = File(dir, "favicon_$tabId.png")
-            writeIconAtomically(targetFile, icon)
-
-            // Drop legacy timestamped files left by older versions of the app.
-            dir.listFiles { _, name ->
-                name.startsWith("favicon_${tabId}_")
-            }?.forEach { it.delete() }
+            if (writeIconAtomically(targetFile, icon)) {
+                // Drop legacy timestamped files left by older versions of the app.
+                dir.listFiles { _, name ->
+                    name.startsWith("favicon_${tabId}_")
+                }?.forEach { it.delete() }
+            }
 
             if (!pageUrl.isNullOrBlank()) {
                 cacheFaviconForDomain(pageUrl, icon, context)
@@ -254,22 +253,36 @@ object FaviconManager {
      *
      * The previous content is kept when the encoded bytes are identical, so the modification time
      * of an unchanged icon stays untouched and image loaders do not discard their cache entry.
+     * False when the file already holds this icon and nothing was done.
      */
-    private fun writeIconAtomically(target: File, icon: Bitmap) {
+    private fun writeIconAtomically(target: File, icon: Bitmap): Boolean {
+        val fingerprint = fingerprint(icon)
+        if (fingerprint != null && writtenIcons[target.path] == fingerprint && target.exists()) return false
+        iconEncodes++
         val encoded = java.io.ByteArrayOutputStream().use { out ->
             icon.compress(Bitmap.CompressFormat.PNG, 100, out)
             out.toByteArray()
         }
-        if (target.exists() && target.length() == encoded.size.toLong() && target.readBytes().contentEquals(encoded)) {
-            return
+        if (!(target.exists() && target.length() == encoded.size.toLong() && target.readBytes().contentEquals(encoded))) {
+            writeBytesAtomically(target, encoded)
         }
-        writeBytesAtomically(target, encoded)
+        if (fingerprint != null) writtenIcons[target.path] = fingerprint
+        return true
     }
+
+    /** Size and pixel checksum; null when the pixels cannot be read (a hardware bitmap). */
+    private fun fingerprint(icon: Bitmap): Long? = runCatching {
+        val pixels = ByteBuffer.allocate(icon.byteCount)
+        icon.copyPixelsToBuffer(pixels)
+        val checksum = CRC32().apply { update(pixels.array()) }.value
+        (icon.width.toLong() shl 48) or (icon.height.toLong() shl 32) or checksum
+    }.getOrNull()
 
     /**
      * Writes [bytes] to [target] through a temporary file so readers never observe a partial image.
      */
     private fun writeBytesAtomically(target: File, bytes: ByteArray) {
+        writtenIcons.remove(target.path)
         val temp = File(target.parentFile, "${target.name}.tmp")
         try {
             FileOutputStream(temp).use { out -> out.write(bytes) }
