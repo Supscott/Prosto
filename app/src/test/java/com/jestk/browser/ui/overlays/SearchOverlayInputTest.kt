@@ -1,6 +1,9 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -8,7 +11,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -42,6 +48,29 @@ class SearchOverlayInputTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Test
+    fun searchOverlay_allHistory_takesFocusFromTheFieldSoTheKeyboardStaysDown() {
+        var state by mutableStateOf(
+            BrowserUiState(searchHistorySuggestions = listOf(HistoryItem(url = "https://example.com", title = "Example"))),
+        )
+
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                SearchOverlay(
+                    uiState = state,
+                    onEvent = {
+                        if (it == BrowserUiEvent.ToggleSearchHistoryExpanded) state = state.copy(isSearchHistoryExpanded = true)
+                    },
+                )
+            }
+        }
+        composeTestRule.onNode(hasSetTextAction()).assertIsFocused()
+
+        composeTestRule.onNodeWithContentDescription("All History").performClick()
+
+        composeTestRule.onNode(hasSetTextAction()).assertIsNotFocused()
+    }
 
     @Test
     fun searchOverlay_typingText_dispatchesUpdateQueryEvent() {

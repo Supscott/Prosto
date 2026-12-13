@@ -41,18 +41,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.HistoryItem
@@ -86,6 +83,7 @@ fun SearchOverlay(
     nestedScrollDispatcher: NestedScrollDispatcher? = null,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val isDark = LocalIsDarkTheme.current
     val vibration = LocalVibrationFeedback.current
@@ -185,53 +183,16 @@ fun SearchOverlay(
         ) {
             val scrollState = rememberScrollState()
 
-            val currentIsImeVisible by rememberUpdatedState(effectiveIsImeVisible)
-            val currentOnEvent by rememberUpdatedState(onEvent)
-            val currentIsDropdownOpen by rememberUpdatedState(isDropdownOpen)
-            val dismissThresholdPx = with(density) { 40.dp.toPx() }
-
-            val nestedScrollConnection = remember(density) {
-                object : NestedScrollConnection {
-                    private var accumulatedDragY = 0f
-                    private var isDismissTriggered = false
-
-                    override fun onPostScroll(
-                        consumed: Offset,
-                        available: Offset,
-                        source: NestedScrollSource,
-                    ): Offset {
-                        if (source == NestedScrollSource.UserInput && !currentIsImeVisible && scrollState.value == 0) {
-                            if (available.y > 0f) {
-                                accumulatedDragY += available.y
-                                if (accumulatedDragY >= dismissThresholdPx && !isDismissTriggered) {
-                                    isDismissTriggered = true
-                                    if (currentIsDropdownOpen) {
-                                        isDropdownOpen = false
-                                    } else {
-                                        keyboardController?.hide()
-                                        currentOnEvent(BrowserUiEvent.DismissOverlay)
-                                    }
-                                }
-                            } else if (available.y < 0f) {
-                                accumulatedDragY = 0f
-                            }
-                        }
-                        return Offset.Zero
-                    }
-
-                    override suspend fun onPreFling(available: Velocity): Velocity {
-                        accumulatedDragY = 0f
-                        isDismissTriggered = false
-                        return Velocity.Zero
-                    }
-
-                    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                        accumulatedDragY = 0f
-                        isDismissTriggered = false
-                        return Velocity.Zero
-                    }
-                }
-            }
+            val nestedScrollConnection = rememberPullDownDismiss(
+                scrollState = scrollState,
+                isImeVisible = effectiveIsImeVisible,
+                isDropdownOpen = isDropdownOpen,
+                onCloseDropdown = { isDropdownOpen = false },
+                onDismiss = {
+                    keyboardController?.hide()
+                    onEvent(BrowserUiEvent.DismissOverlay)
+                },
+            )
 
             var prevSize by remember { mutableIntStateOf(uiState.searchHistorySuggestions.size) }
             var prevMaxValue by remember { mutableIntStateOf(0) }
@@ -340,7 +301,8 @@ fun SearchOverlay(
                         isLoadingMore = uiState.isLoadingMoreHistory,
                         onToggleExpand = {
                             isDropdownOpen = false
-                            keyboardController?.hide()
+                            // Not just hide(): the field stays focused, and its changed imeAction shows it again.
+                            focusManager.clearFocus()
                             // The address the field was opened with is not a history filter.
                             if (input.value.text == uiState.currentUrl) {
                                 input = InlineAutocompleteInput(TextFieldValue("", TextRange.Zero))
