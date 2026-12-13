@@ -127,13 +127,6 @@ class IncognitoAwareTabRepository(
 
     override suspend fun closeTab(id: String) = deleteTab(id)
 
-    override suspend fun deleteAllTabs() {
-        incognitoTabs.value = emptyList()
-        delegate.deleteAllTabs()
-    }
-
-    override suspend fun closeAllTabs() = deleteAllTabs()
-
     override suspend fun deleteTabsInWorkspace(workspaceId: String) {
         incognitoTabs.update { tabs -> tabs.filter { it.workspaceId != workspaceId } }
         delegate.deleteTabsInWorkspace(workspaceId)

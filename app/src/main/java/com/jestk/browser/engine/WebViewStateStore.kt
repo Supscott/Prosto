@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import android.webkit.WebView
+import androidx.annotation.VisibleForTesting
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -124,6 +125,8 @@ object WebViewStateStore {
         diskExecutor.execute { File(dir, fileName(tabId)).delete() }
     }
 
+    /** Tests reset the singleton with it; closing tabs deletes per tab. */
+    @VisibleForTesting
     fun deleteAll() {
         memory.clear()
         reloadPending.clear()

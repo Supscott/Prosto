@@ -195,7 +195,6 @@ class TabDaoStressTest {
 
         // Delete non-existent
         tabDao.deleteTabById("non-existent")
-        tabDao.deleteAllTabs()
 
         // setActive on non-existent tab
         tabDao.setActiveTab("non-existent")

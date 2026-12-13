@@ -135,13 +135,6 @@ class TabRepositoryImpl(
 
     override suspend fun closeTab(id: String) = deleteTab(id)
 
-    override suspend fun deleteAllTabs() =
-        withContext(ioDispatcher) {
-            tabDao.deleteAllTabs()
-        }
-
-    override suspend fun closeAllTabs() = deleteAllTabs()
-
     override suspend fun deleteTabsInWorkspace(workspaceId: String) =
         withContext(ioDispatcher) {
             tabDao.deleteTabsInWorkspace(workspaceId)

@@ -5,11 +5,12 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.DrawableRes
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.annotation.VisibleForTesting
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Typed description of where a favicon image comes from.
@@ -305,6 +306,8 @@ object FaviconManager {
         }
     }
 
+    /** Tests reset the singleton with it; closing tabs deletes per tab. */
+    @VisibleForTesting
     fun deleteAllFavicons(context: Context? = applicationContext) {
         clearMemoryCache()
         context?.let { ctx ->

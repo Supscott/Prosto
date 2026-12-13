@@ -106,16 +106,6 @@ class IncognitoAwareTabRepositoryTest {
     }
 
     @Test
-    fun closeAllTabs_dropsIncognitoTabsToo() = runTest(testDispatcher) {
-        repository.createTab(url = "https://a.example")
-        repository.createTab(url = "https://i.example", isIncognito = true)
-
-        repository.closeAllTabs()
-
-        assertThat(repository.getAllTabs().first()).isEmpty()
-    }
-
-    @Test
     fun reorderTabs_sendsOnlyRegularTabsToTheDatabase() = runTest(testDispatcher) {
         val regularA = repository.createTab(url = "https://a.example")
         val regularB = repository.createTab(url = "https://b.example")

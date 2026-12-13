@@ -7,18 +7,19 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.webkit.WebView
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.mutableStateMapOf
 import com.jestk.browser.util.atomicMoveTo
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.io.File
-import java.io.FileOutputStream
-import java.util.concurrent.atomic.AtomicLong
 
 object SnapshotEngine {
 
@@ -112,6 +113,8 @@ object SnapshotEngine {
         }
     }
 
+    /** Tests reset the singleton with it; closing tabs deletes per tab. */
+    @VisibleForTesting
     fun deleteAllSnapshots(context: Context? = applicationContext) {
         context?.let { ctx ->
             try {

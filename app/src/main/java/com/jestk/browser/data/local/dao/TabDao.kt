@@ -61,9 +61,6 @@ interface TabDao {
     @Query("DELETE FROM tabs WHERE id = :id")
     suspend fun deleteTabById(id: String)
 
-    @Query("DELETE FROM tabs")
-    suspend fun deleteAllTabs()
-
     @Query("DELETE FROM tabs WHERE workspaceId = :workspaceId")
     suspend fun deleteTabsInWorkspace(workspaceId: String)
 
