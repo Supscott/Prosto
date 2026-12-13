@@ -55,12 +55,15 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.engine.SearchInputAutocompleteMatcher
 import com.jestk.browser.ui.components.BottomCapsule
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.HistoryGrouping
 import com.jestk.browser.ui.viewmodel.RequestClearHistory
+import com.jestk.browser.ui.viewmodel.SetHistoryGrouping
 import com.jestk.browser.util.LocalVibrationFeedback
 import kotlinx.coroutines.flow.filter
 
@@ -286,10 +289,40 @@ fun SearchOverlay(
                     showClear = uiState.searchHistorySuggestions.isNotEmpty() || uiState.searchQuery.isNotBlank(),
                     onClearHistory = { onEvent(RequestClearHistory) },
                 )
+                HistoryGroupingChips(
+                    selected = uiState.historyGrouping,
+                    onSelect = { onEvent(SetHistoryGrouping(it)) },
+                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                )
+            }
+
+            val insertFromHistory: (HistoryItem) -> Unit = { item ->
+                val queryText = historyInsertText(item, uiState.searchEngines)
+                input = InlineAutocompleteInput(
+                    TextFieldValue(text = queryText, selection = TextRange(queryText.length)),
+                )
+                onEvent(BrowserUiEvent.UpdateSearchQuery(queryText))
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            }
+            val openFromHistory: (HistoryItem) -> Unit = { item ->
+                onEvent(BrowserUiEvent.LoadUrl(item.url))
+                onEvent(BrowserUiEvent.DismissOverlay)
+            }
+            val showSites = isHistory && uiState.historyGrouping == HistoryGrouping.SITE &&
+                uiState.searchHistorySuggestions.isNotEmpty()
+            if (showSites) {
+                HistorySiteList(
+                    items = uiState.searchHistorySuggestions,
+                    isFiltered = uiState.searchQuery.isNotBlank(),
+                    onItemClick = openFromHistory,
+                    onInsertQuery = insertFromHistory,
+                    modifier = Modifier.weight(1f).padding(bottom = 12.dp),
+                )
             }
 
             // Top Area: Scrollable column containing history suggestions
-            Column(
+            if (!showSites) Column(
                 modifier =
                     Modifier
                         .weight(1f)
@@ -311,21 +344,15 @@ fun SearchOverlay(
                         onToggleExpand = {
                             isDropdownOpen = false
                             keyboardController?.hide()
+                            // The address the field was opened with is not a history filter.
+                            if (input.value.text == uiState.currentUrl) {
+                                input = InlineAutocompleteInput(TextFieldValue("", TextRange.Zero))
+                                onEvent(BrowserUiEvent.UpdateSearchQuery(""))
+                            }
                             onEvent(BrowserUiEvent.ToggleSearchHistoryExpanded)
                         },
-                        onItemClick = { item ->
-                            onEvent(BrowserUiEvent.LoadUrl(item.url))
-                            onEvent(BrowserUiEvent.DismissOverlay)
-                        },
-                        onInsertQuery = { item ->
-                            val queryText = historyInsertText(item, uiState.searchEngines)
-                            input = InlineAutocompleteInput(
-                                TextFieldValue(text = queryText, selection = TextRange(queryText.length)),
-                            )
-                            onEvent(BrowserUiEvent.UpdateSearchQuery(queryText))
-                            focusRequester.requestFocus()
-                            keyboardController?.show()
-                        },
+                        onItemClick = openFromHistory,
+                        onInsertQuery = insertFromHistory,
                         onClearHistory = { onEvent(RequestClearHistory) },
                     )
                 } else if (isHistory && uiState.searchQuery.isNotBlank()) {

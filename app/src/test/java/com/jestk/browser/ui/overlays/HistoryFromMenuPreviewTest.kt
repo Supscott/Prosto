@@ -10,12 +10,14 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.navigation.DockMenuRow
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.HistoryGrouping
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +78,47 @@ class HistoryFromMenuPreviewTest {
 
         composeRule.onNodeWithText("Page 1").assertIsDisplayed()
         composeRule.onNodeWithText("Page 30").assertIsNotDisplayed()
+    }
+
+    private val overDays =
+        System.currentTimeMillis().let { now ->
+            val day = 24 * 60 * 60 * 1000L
+            listOf(
+                HistoryItem(id = 1, title = "Today's page", url = "https://news.example.com/a", timestamp = now),
+                HistoryItem(id = 2, title = "Yesterday's page", url = "https://docs.example.org/b", timestamp = now - day),
+                HistoryItem(id = 3, title = "Another news page", url = "https://news.example.com/c", timestamp = now - day),
+                HistoryItem(id = 4, title = "An older page", url = "https://news.example.com/d", timestamp = now - 40 * day),
+            )
+        }
+
+    @Test
+    fun days_haveHeadings() {
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.DARK) {
+                SearchOverlay(uiState = state.copy(searchHistorySuggestions = overDays), onEvent = {})
+            }
+        }
+
+        composeRule.onNodeWithText("Сегодня", ignoreCase = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Вчера", ignoreCase = true).assertIsDisplayed()
+        composeRule.capturePreview("history_by_day.png")
+    }
+
+    @Test
+    fun sites_foldTheirPages() {
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                SearchOverlay(
+                    uiState = state.copy(searchHistorySuggestions = overDays, historyGrouping = HistoryGrouping.SITE),
+                    onEvent = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Another news page").assertDoesNotExist()
+        composeRule.onNodeWithText("news.example.com").performClick()
+        composeRule.onNodeWithText("Another news page").assertIsDisplayed()
+        composeRule.capturePreview("history_by_site.png")
     }
 
     @Test

@@ -71,6 +71,8 @@ data class BrowserUiState(
     val isSearchHistoryExpanded: Boolean = false,
     /** The expanded history was opened from the menu: Back closes it instead of collapsing. */
     val isHistoryFromMenu: Boolean = false,
+    /** Kept while the app runs, so the history reopens as it was left. */
+    val historyGrouping: HistoryGrouping = HistoryGrouping.DAY,
     val isLoadingMoreHistory: Boolean = false,
     val hasMoreHistory: Boolean = true,
     // Favorites & Recents

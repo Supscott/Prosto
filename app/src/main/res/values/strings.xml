@@ -12,6 +12,16 @@
     <string name="clear_history_confirm">Clear</string>
     <string name="search_history_title">History</string>
     <string name="search_history_show_all">All</string>
+    <string name="history_by_day">By day</string>
+    <string name="history_by_site">By site</string>
+    <string name="history_day_today">Today</string>
+    <string name="history_day_yesterday">Yesterday</string>
+    <string name="history_site_expanded">Expanded</string>
+    <string name="history_site_collapsed">Collapsed</string>
+    <plurals name="history_site_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
     <string name="search_history_clear">Clear</string>
     <string name="expand_history">All History</string>
     <string name="search_history_hint">Search history</string>

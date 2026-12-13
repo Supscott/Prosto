@@ -74,15 +74,17 @@ internal class SearchCoordinator(
             val activeWorkspaceId = currentState.activeWorkspaceId
             if (isExpanded) {
                 updateUiState { it.copy(isLoadingMoreHistory = false) }
+                // A site's row counts all of its pages, so that view loads the whole history.
+                val pageSize = if (currentState.historyGrouping == HistoryGrouping.SITE) Int.MAX_VALUE else HISTORY_PAGE_SIZE
                 val initialPage = if (query.isBlank()) {
-                    historyRepository.getPagedHistory(limit = HISTORY_PAGE_SIZE, offset = 0, workspaceId = activeWorkspaceId)
+                    historyRepository.getPagedHistory(limit = pageSize, offset = 0, workspaceId = activeWorkspaceId)
                 } else {
-                    historyRepository.searchHistoryPaged(query = query, limit = HISTORY_PAGE_SIZE, offset = 0, workspaceId = activeWorkspaceId)
+                    historyRepository.searchHistoryPaged(query = query, limit = pageSize, offset = 0, workspaceId = activeWorkspaceId)
                 }
                 updateUiState {
                     it.copy(
                         searchHistorySuggestions = initialPage,
-                        hasMoreHistory = initialPage.size >= HISTORY_PAGE_SIZE,
+                        hasMoreHistory = initialPage.size >= pageSize,
                         isLoadingMoreHistory = false,
                     )
                 }

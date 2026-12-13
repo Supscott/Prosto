@@ -5,9 +5,11 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.DismissClearHistoryPrompt
 import com.jestk.browser.ui.viewmodel.DismissFavoriteNotice
+import com.jestk.browser.ui.viewmodel.HistoryGrouping
 import com.jestk.browser.ui.viewmodel.LibraryUiEvent
 import com.jestk.browser.ui.viewmodel.RequestClearHistory
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
+import com.jestk.browser.ui.viewmodel.SetHistoryGrouping
 import com.jestk.browser.ui.viewmodel.TabCoordinator
 import com.jestk.browser.ui.viewmodel.ToggleTabFavorite
 import kotlinx.coroutines.CoroutineDispatcher
@@ -92,6 +94,18 @@ internal class LibraryEventHandler(
                         isHistoryFromMenu = false,
                         isLoadingMoreHistory = false,
                         hasMoreHistory = true,
+                    )
+                }
+                searchCoordinator.updateHistorySuggestions(getCurrentState().searchQuery)
+            }
+
+            is SetHistoryGrouping -> {
+                // By day is paged: dropping the full list first keeps it from being drawn there at once.
+                updateUiState {
+                    it.copy(
+                        historyGrouping = event.grouping,
+                        searchHistorySuggestions =
+                            if (event.grouping == HistoryGrouping.DAY) emptyList() else it.searchHistorySuggestions,
                     )
                 }
                 searchCoordinator.updateHistorySuggestions(getCurrentState().searchQuery)

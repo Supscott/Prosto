@@ -45,6 +45,7 @@ import com.jestk.browser.ui.components.GroupedRow
 import com.jestk.browser.ui.components.SectionLabelAction
 import com.jestk.browser.ui.components.SectionLabelRow
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import java.time.ZoneId
 
 /** The title with the address under it; a visit without its own title shows the address alone. */
 @Composable
@@ -140,33 +141,54 @@ internal fun InsetGroupedHistoryCard(
                 ),
             verticalArrangement = Arrangement.spacedBy(GroupedListGap)
         ) {
-            reversedItems.forEachIndexed { index, item ->
-                GroupedRow(index = index, count = reversedItems.size, onClick = { onItemClick(item) }) {
-                    Icon(
-                        imageVector = Icons.Default.History,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
-
-                    HistoryRowText(item = item, modifier = Modifier.weight(1f))
-
-                    // Insert Arrow button
-                    IconButton(
-                        onClick = { onInsertQuery(item) },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.a11y_insert_in_search),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .rotate(45f)
-                        )
-                    }
+            // The full history stands under day headings; the few rows above the search field need none.
+            val sections = if (isExpanded) {
+                historyByDay(reversedItems, ZoneId.systemDefault()).map { historyDayLabel(it.date) to it.items }
+            } else {
+                listOf(null to reversedItems)
+            }
+            sections.forEach { (label, pages) ->
+                if (label != null) SectionLabelRow(title = label)
+                pages.forEachIndexed { index, item ->
+                    HistoryRow(item, index, pages.size, onItemClick, onInsertQuery)
                 }
             }
+        }
+    }
+}
+
+/** One visited page, with the arrow that puts it into the search field. */
+@Composable
+internal fun HistoryRow(
+    item: HistoryItem,
+    index: Int,
+    count: Int,
+    onItemClick: (HistoryItem) -> Unit,
+    onInsertQuery: (HistoryItem) -> Unit,
+) {
+    GroupedRow(index = index, count = count, onClick = { onItemClick(item) }) {
+        Icon(
+            imageVector = Icons.Default.History,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
+
+        HistoryRowText(item = item, modifier = Modifier.weight(1f))
+
+        // Insert Arrow button
+        IconButton(
+            onClick = { onInsertQuery(item) },
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.a11y_insert_in_search),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(20.dp)
+                    .rotate(45f)
+            )
         }
     }
 }

@@ -12,6 +12,18 @@
     <string name="clear_history_confirm">Очистить</string>
     <string name="search_history_title">История</string>
     <string name="search_history_show_all">Все</string>
+    <string name="history_by_day">По дням</string>
+    <string name="history_by_site">По сайтам</string>
+    <string name="history_day_today">Сегодня</string>
+    <string name="history_day_yesterday">Вчера</string>
+    <string name="history_site_expanded">Развёрнуто</string>
+    <string name="history_site_collapsed">Свёрнуто</string>
+    <plurals name="history_site_pages">
+        <item quantity="one">%d страница</item>
+        <item quantity="few">%d страницы</item>
+        <item quantity="many">%d страниц</item>
+        <item quantity="other">%d страницы</item>
+    </plurals>
     <string name="search_history_clear">Очистить</string>
     <string name="expand_history">Вся история</string>
     <string name="search_history_hint">Поиск в истории</string>
