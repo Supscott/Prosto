@@ -47,6 +47,7 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.festive.FestiveDockSnow
+import com.jestk.browser.ui.festive.festiveDockFrost
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.util.LocalVibrationFeedback
@@ -224,6 +225,7 @@ fun UnifiedBottomBar(
                             scaleY = 1f + DOCK_PULL_STRETCH * sheet.pull
                         }
                         .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                        .festiveDockFrost()
                         .systemGestureExclusion()
                         // Test tags show up as resource ids in uiautomator dumps (tools/device.sh dock).
                         .semantics {
