@@ -12,6 +12,7 @@ import com.jestk.browser.data.repository.IncognitoAwareTabRepository
 import com.jestk.browser.data.repository.SearchEngineRepositoryImpl
 import com.jestk.browser.data.repository.SettingsBlockedRequestStats
 import com.jestk.browser.data.repository.SettingsRepositoryImpl
+import com.jestk.browser.data.repository.SharedPrefsDomainGroupDismissalStore
 import com.jestk.browser.data.repository.SharedPrefsSitePermissionStore
 import com.jestk.browser.data.repository.SiteAllowlistRepositoryImpl
 import com.jestk.browser.data.repository.UserScriptRepositoryImpl
@@ -144,6 +145,7 @@ class DefaultAppContainer(
                     userScriptRepository = userScriptRepository,
                     contentBlockingControls = FilterListControls.create(context),
                     sitePermissionStore = SharedPrefsSitePermissionStore(context),
+                    domainGroupDismissalStore = SharedPrefsDomainGroupDismissalStore(context),
                     historyRepository = historyRepository,
                     favoriteRepository = favoriteRepository,
                     settingsRepository = settingsRepository,

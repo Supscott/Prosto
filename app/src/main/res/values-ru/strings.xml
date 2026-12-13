@@ -511,4 +511,11 @@
     <string name="find_close">Закрыть поиск</string>
     <string name="find_count">%1$d/%2$d</string>
     <string name="shortcut_unsupported">Ваш лаунчер не поддерживает ярлыки</string>
+    <plurals name="domain_group_add_message">
+        <item quantity="one">Добавить %1$d вкладку в «%2$s»</item>
+        <item quantity="few">Добавить %1$d вкладки в «%2$s»</item>
+        <item quantity="many">Добавить %1$d вкладок в «%2$s»</item>
+        <item quantity="other">Добавить %1$d вкладки в «%2$s»</item>
+    </plurals>
+    <string name="domain_group_add">Добавить</string>
 </resources>

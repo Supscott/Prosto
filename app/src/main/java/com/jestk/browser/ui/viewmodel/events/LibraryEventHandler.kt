@@ -24,6 +24,7 @@ internal class LibraryEventHandler(
     private val updateUiState: ((BrowserUiState) -> BrowserUiState) -> Unit,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
+    private val onHistoryCleared: (workspaceId: String) -> Unit = {},
 ) {
     private val pageFavorite = PageFavoriteToggle(tabCoordinator, getCurrentState, updateUiState)
 
@@ -71,6 +72,7 @@ internal class LibraryEventHandler(
 
             is BrowserUiEvent.ClearAllHistory -> {
                 updateUiState { it.copy(showClearHistoryPrompt = false) }
+                onHistoryCleared(getCurrentState().activeWorkspaceId)
                 searchCoordinator.clearAllHistory()
             }
 

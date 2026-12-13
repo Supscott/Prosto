@@ -499,4 +499,9 @@
     <string name="find_close">Close search</string>
     <string name="find_count">%1$d/%2$d</string>
     <string name="shortcut_unsupported">Your home screen does not support shortcuts</string>
+    <plurals name="domain_group_add_message">
+        <item quantity="one">Add %1$d tab to %2$s</item>
+        <item quantity="other">Add %1$d tabs to %2$s</item>
+    </plurals>
+    <string name="domain_group_add">Add</string>
 </resources>

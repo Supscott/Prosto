@@ -94,8 +94,8 @@ internal fun BoxScope.DomainGroupSuggestionHost(
         (suggestion ?: lastSuggestion)?.let { shown ->
             DomainGroupSuggestionPill(
                 suggestion = shown,
-                onCreate = { onEvent(CreateDomainGroup(shown.domain)) },
-                onDismiss = { onEvent(DismissDomainGroup(shown.domain, shown.tabIds.size)) },
+                onCreate = { onEvent(CreateDomainGroup(shown.domain, shown.folderId)) },
+                onDismiss = { onEvent(DismissDomainGroup(shown.domain, shown.tabIds.size, shown.folderId)) },
             )
         }
     }

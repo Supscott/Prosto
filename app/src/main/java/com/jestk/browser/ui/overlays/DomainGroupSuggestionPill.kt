@@ -21,8 +21,8 @@ import com.jestk.browser.domain.model.DomainGroupSuggestion
 import com.jestk.browser.ui.components.swipeToDismissPill
 
 /**
- * Chip above the dock offering to put the open tabs of one site into a folder: how many tabs, the
- * site, a "Create" action. It stays until the user answers or swipes it away.
+ * Chip above the dock offering to put the open tabs of one site into a folder: how many tabs, then the
+ * site and "Create", or the site's folder and "Add". It stays until the user answers or swipes it away.
  */
 @Composable
 internal fun DomainGroupSuggestionPill(
@@ -32,7 +32,7 @@ internal fun DomainGroupSuggestionPill(
     modifier: Modifier = Modifier,
 ) {
     val count = suggestion.tabIds.size
-    NoticePill(modifier = modifier.wrapContentSize().swipeToDismissPill(suggestion.domain, onDismiss)) {
+    NoticePill(modifier = modifier.wrapContentSize().swipeToDismissPill(suggestion.key, onDismiss)) {
         Icon(
             imageVector = Icons.Default.Folder,
             contentDescription = null,
@@ -40,12 +40,17 @@ internal fun DomainGroupSuggestionPill(
             modifier = Modifier.size(18.dp),
         )
         Text(
-            text = pluralStringResource(R.plurals.domain_group_message, count, count, suggestion.domain),
+            text = if (suggestion.folderId == null) {
+                pluralStringResource(R.plurals.domain_group_message, count, count, suggestion.domain)
+            } else {
+                pluralStringResource(R.plurals.domain_group_add_message, count, count, suggestion.folderTitle)
+            },
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
-        PillAction(stringResource(R.string.domain_group_create), onCreate)
+        val action = if (suggestion.folderId == null) R.string.domain_group_create else R.string.domain_group_add
+        PillAction(stringResource(action), onCreate)
     }
 }

@@ -155,4 +155,60 @@ class DomainGroupSuggestionTest {
         val allUsed = TabFolder.PALETTE.map { TabFolder(id = it.toString(), color = it, workspaceId = ws) }
         assertThat(pickFolderColor(allUsed, ws, Random(1))).isIn(TabFolder.PALETTE)
     }
+
+    private fun folder(id: String, title: String = "Mine") = TabFolder(id = id, title = title, color = 0, workspaceId = ws)
+
+    @Test
+    fun aSiteWithItsFolderIsOfferedThatFolderFromOneTab() {
+        val tabs = listOf(
+            tab("1", "https://a.com/1", folderId = "f"),
+            tab("2", "https://a.com/2", folderId = "f"),
+            tab("3", "https://a.com/3"),
+        )
+
+        val suggestion = suggestDomainGroup(tabs, ws, folders = listOf(folder("f", "Reading")))!!
+
+        assertThat(suggestion.folderId).isEqualTo("f")
+        assertThat(suggestion.folderTitle).isEqualTo("Reading")
+        assertThat(suggestion.tabIds).containsExactly("3")
+    }
+
+    @Test
+    fun aMixedFolderOrALoneTabUnderAnotherNameIsNotTheSitesFolder() {
+        val mixed = listOf(tab("1", "https://a.com/1", folderId = "f"), tab("2", "https://b.com/", folderId = "f"))
+        val lone = listOf(tab("1", "https://a.com/1", folderId = "f"))
+        val open = tab("3", "https://a.com/3")
+
+        assertThat(suggestDomainGroup(mixed + open, ws, folders = listOf(folder("f")))).isNull()
+        assertThat(suggestDomainGroup(lone + open, ws, folders = listOf(folder("f")))).isNull()
+        assertThat(suggestDomainGroup(lone + open, ws, folders = listOf(folder("f", "A")))?.folderId).isEqualTo("f")
+    }
+
+    @Test
+    fun theSiteOfTheOpenTabWinsOverALargerGroup() {
+        val tabs = listOf(
+            tab("1", "https://a.com/1", folderId = "f"),
+            tab("2", "https://a.com/2", folderId = "f"),
+            tab("3", "https://a.com/3"),
+            tab("4", "https://b.com/1"),
+            tab("5", "https://b.com/2"),
+            tab("6", "https://b.com/3"),
+        )
+
+        assertThat(suggestDomainGroup(tabs, ws, folders = listOf(folder("f")), activeTabId = "3")?.domain).isEqualTo("a.com")
+        assertThat(suggestDomainGroup(tabs, ws, folders = listOf(folder("f")), activeTabId = "4")?.domain).isEqualTo("b.com")
+    }
+
+    @Test
+    fun dismissingANewFolderDoesNotHideTheOfferToAddToOne() {
+        val tabs = listOf(
+            tab("1", "https://a.com/1", folderId = "f"),
+            tab("2", "https://a.com/2", folderId = "f"),
+            tab("3", "https://a.com/3"),
+        )
+        val dismissed = mapOf(DomainGroupKey(ws, "a.com") to 3)
+
+        assertThat(suggestDomainGroup(tabs, ws, dismissed, listOf(folder("f")))?.folderId).isEqualTo("f")
+        assertThat(suggestDomainGroup(tabs, ws, mapOf(DomainGroupKey(ws, "a.com", "f") to 1), listOf(folder("f")))).isNull()
+    }
 }

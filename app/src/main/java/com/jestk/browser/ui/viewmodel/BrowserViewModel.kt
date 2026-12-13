@@ -7,6 +7,7 @@ import com.jestk.browser.domain.model.DownloadConfirmRequest
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.FeedbackPromptState
 import com.jestk.browser.domain.model.InsecureNavigationTarget
+import com.jestk.browser.domain.repository.DomainGroupDismissalStore
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.domain.repository.FavoriteRepository
 import com.jestk.browser.domain.repository.HistoryRepository
@@ -71,6 +72,7 @@ class BrowserViewModel(
     private val contentBlockingControls: ContentBlockingControls? = null,
     sitePermissionStore: SitePermissionStore? = null,
     private val userScriptRepository: UserScriptRepository? = null,
+    domainGroupDismissalStore: DomainGroupDismissalStore? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val currentTimeProvider: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
@@ -156,6 +158,7 @@ class BrowserViewModel(
             getCurrentState = { _uiState.value },
             updateUiState = { transform -> _uiState.update(transform) },
             scope = viewModelScope,
+            store = domainGroupDismissalStore,
         )
 
     private val tabEvents =
@@ -206,6 +209,7 @@ class BrowserViewModel(
             updateUiState = { transform -> _uiState.update(transform) },
             scope = viewModelScope,
             ioDispatcher = ioDispatcher,
+            onHistoryCleared = domainGroupEvents::forget,
         )
 
     private val userScriptEvents =

@@ -7,6 +7,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.data.local.AppDatabase
 import com.jestk.browser.data.repository.FavoriteRepositoryImpl
 import com.jestk.browser.data.repository.HistoryRepositoryImpl
+import com.jestk.browser.data.repository.SharedPrefsDomainGroupDismissalStore
 import com.jestk.browser.data.repository.TabFolderRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.domain.model.DomainGroupKey
@@ -135,4 +136,74 @@ class DomainGroupEventHandlerTest {
                 suggestDomainGroup(uiState.tabs, uiState.activeWorkspaceId, uiState.domainGroupDismissals)?.tabIds,
             ).hasSize(4)
         }
+
+    @Test
+    fun add_putsTheTabsIntoTheSitesFolderAndOpensIt() =
+        runTest(testDispatcher) {
+            openTabs("https://a.com/1", "https://a.com/2", "https://a.com/3")
+            handler.handle(CreateDomainGroup("a.com"))
+            advanceUntilIdle()
+            val folder = uiState.folders.single()
+            coordinator.folders.toggleFolderCollapse(folder.id)
+            openTabs("https://a.com/4")
+
+            handler.handle(CreateDomainGroup("a.com", folder.id))
+            advanceUntilIdle()
+
+            assertThat(uiState.getTabsInFolder(folder.id)).hasSize(4)
+            assertThat(uiState.folders.single().isCollapsed).isFalse()
+        }
+
+    @Test
+    fun dismissal_outlivesARestartUntilTheHistoryIsCleared() =
+        runTest(testDispatcher) {
+            openTabs("https://a.com/1", "https://a.com/2", "https://a.com/3")
+            val workspace = uiState.activeWorkspaceId
+            newHandler().handle(DismissDomainGroup("a.com", 3))
+
+            uiState = uiState.copy(domainGroupDismissals = emptyMap())
+            val restarted = newHandler()
+
+            assertThat(uiState.domainGroupDismissals).containsExactly(DomainGroupKey(workspace, "a.com"), 3)
+
+            restarted.forget(workspace)
+            newHandler()
+
+            assertThat(uiState.domainGroupDismissals).isEmpty()
+        }
+
+    @Test
+    fun acceptingAnOfferForgetsTheSitesDismissals() =
+        runTest(testDispatcher) {
+            openTabs("https://a.com/1", "https://a.com/2", "https://a.com/3")
+            val handler = newHandler()
+            handler.handle(DismissDomainGroup("a.com", 3))
+
+            handler.handle(CreateDomainGroup("a.com"))
+            advanceUntilIdle()
+
+            assertThat(uiState.domainGroupDismissals).isEmpty()
+            assertThat(store().load()).isEmpty()
+        }
+
+    @Test
+    fun dismissal_ofASiteOpenInIncognitoIsNotSaved() =
+        runTest(testDispatcher) {
+            openTabs("https://a.com/1", "https://a.com/2", "https://a.com/3")
+            uiState = uiState.copy(tabs = uiState.tabs.map { it.copy(isIncognito = true) })
+
+            newHandler().handle(DismissDomainGroup("a.com", 3))
+
+            assertThat(store().load()).isEmpty()
+        }
+
+    private fun store() = SharedPrefsDomainGroupDismissalStore(ApplicationProvider.getApplicationContext<Context>())
+
+    private fun newHandler() = DomainGroupEventHandler(
+        tabCoordinator = coordinator,
+        getCurrentState = { uiState },
+        updateUiState = { transform -> uiState = transform(uiState) },
+        scope = testScope,
+        store = store(),
+    )
 }
