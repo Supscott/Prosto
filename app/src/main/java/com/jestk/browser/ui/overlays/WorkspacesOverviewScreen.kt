@@ -67,7 +67,6 @@ private const val DISMISS_THRESHOLD_DP = 100
 private const val DISMISS_FLING_VELOCITY_PX_PER_S = 1000f
 private const val SELECT_FULL_DRAG_DP = 240
 private const val SELECTION_DURATION_MS = 340
-private const val WIDE_FALLBACK_ASPECT = 9f / 16f
 
 /** Header and card chrome appear over the last part of the open transition. */
 private fun chromeAlphaFor(progress: Float): Float = ((progress - 0.45f) / 0.55f).coerceIn(0f, 1f)
@@ -216,12 +215,11 @@ fun WorkspacesOverviewScreen(
     // Card size keeps the root aspect ratio so the live app scales into it uniformly.
     val configuration = LocalConfiguration.current
     val rootSize = switcher.rootSize
-    val rootAspect = if (rootSize.width > 0 && rootSize.height > 0) {
+    val cardAspect = if (rootSize.width > 0 && rootSize.height > 0) {
         rootSize.width.toFloat() / rootSize.height.toFloat()
     } else {
         configuration.screenWidthDp.toFloat() / configuration.screenHeightDp.toFloat()
     }
-    val cardAspect = if (rootAspect > 16f / 9f) WIDE_FALLBACK_ASPECT else rootAspect
 
     Box(
         modifier = modifier

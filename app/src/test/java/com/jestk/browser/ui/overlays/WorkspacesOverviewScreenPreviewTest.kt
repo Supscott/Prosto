@@ -3,16 +3,19 @@ package com.jestk.browser.ui.overlays
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
+import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -20,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -339,5 +343,27 @@ class WorkspacesOverviewScreenPreviewTest {
         }
 
         composeTestRule.onNodeWithText("No open tabs").assertIsDisplayed()
+    }
+
+    /** A short, wide window must not shrink the cards to a few tens of dp (PRO-462). */
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi")
+    fun overview_inLandscape_keepsReadableCards() {
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                WorkspacesOverviewScreen(
+                    uiState = BrowserUiState(
+                        workspaces = sampleWorkspaces,
+                        activeWorkspaceId = Workspace.DEFAULT_PERSONAL_ID,
+                        tabs = sampleTabs.filter { it.workspaceId == Workspace.DEFAULT_PERSONAL_ID },
+                        allTabs = sampleTabs,
+                    ),
+                    onEvent = {},
+                )
+            }
+        }
+
+        composeTestRule.capturePreview("workspaces_landscape.png")
+        composeTestRule.onNodeWithTag("workspace_card_${Workspace.DEFAULT_PERSONAL_ID}").assertWidthIsAtLeast(160.dp)
     }
 }
