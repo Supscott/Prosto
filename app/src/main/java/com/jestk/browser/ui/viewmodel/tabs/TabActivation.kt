@@ -155,6 +155,14 @@ internal class TabActivation(
         }
     }
 
+    /** Drops the WebView of a background tab; its history is kept and restored on the next activation. */
+    @MainThread
+    fun freezeTab(tabId: String) {
+        if (tabId == getCurrentState().activeTabId) return
+        ctx.endTabLoad(tabId)
+        webViewPool?.removeWebView(tabId)
+    }
+
     fun switchAdjacentTab(delta: Int) {
         val currentTabs = getCurrentState().tabs
         if (currentTabs.isEmpty() || currentTabs.size <= 1 || currentTabs.lastIndex <= 0) return

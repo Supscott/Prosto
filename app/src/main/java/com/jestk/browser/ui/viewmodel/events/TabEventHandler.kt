@@ -6,6 +6,7 @@ import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.DomainGroupUiEvent
+import com.jestk.browser.ui.viewmodel.FreezeTab
 import com.jestk.browser.ui.viewmodel.LastTabCoordinator
 import com.jestk.browser.ui.viewmodel.LastTabUiEvent
 import com.jestk.browser.ui.viewmodel.OpenIncognitoTab
@@ -52,6 +53,8 @@ internal class TabEventHandler(
                 Log.d(TAG, "Navigation command: open popup tab for ${event.tabId}")
                 tabCoordinator.opening.openPopupTab(event.tabId, event.openerTabId)
             }
+
+            is FreezeTab -> tabCoordinator.activation.freezeTab(event.tabId)
 
             is BrowserUiEvent.SelectTab -> {
                 Log.d(TAG, "Navigation command: select tab ${event.tabId}")

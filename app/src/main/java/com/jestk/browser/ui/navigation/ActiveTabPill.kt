@@ -360,6 +360,7 @@ fun ActiveTabPill(
                 isLoading = siteActions.isLoading,
                 webPrefs = siteActions.webPrefs,
                 onWebPrefsChange = siteActions.onWebPrefsChange,
+                onFreeze = siteActions.onFreeze,
                 folderId = folderId,
                 availableFolders = availableFolders,
                 onCreateFolder = onCreateFolder,

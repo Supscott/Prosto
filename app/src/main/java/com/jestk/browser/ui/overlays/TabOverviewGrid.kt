@@ -388,6 +388,7 @@ fun TabOverviewGrid(
                 tab = contextTab,
                 webPrefs = siteActions.webPrefs,
                 onWebPrefsChange = siteActions.onWebPrefsChange,
+                onFreeze = siteActions.onFreeze,
                 availableWorkspaces = targetWorkspaces,
                 onMoveToWorkspace = { targetWsId ->
                     onEvent(BrowserUiEvent.MoveTabToWorkspace(contextTab.id, targetWsId))

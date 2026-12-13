@@ -39,6 +39,7 @@ import com.jestk.browser.ui.components.GroupedMenu
 import com.jestk.browser.ui.components.tabDisplayTitle
 import com.jestk.browser.ui.components.workspaceDisplayName
 import com.jestk.browser.ui.navigation.PopupMenuItem
+import com.jestk.browser.ui.navigation.TabMenuFreezeRow
 import com.jestk.browser.ui.navigation.TabMenuPickerRow
 import com.jestk.browser.ui.navigation.TabMenuWebPrefsRows
 import com.jestk.browser.ui.theme.workspaceSwatchColor
@@ -54,6 +55,7 @@ fun TabGridContextMenuBottomSheet(
     modifier: Modifier = Modifier,
     webPrefs: WebPrefs = WebPrefs(),
     onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
+    onFreeze: (() -> Unit)? = null,
 ) {
     var showWorkspacePicker by remember { mutableStateOf(false) }
 
@@ -122,6 +124,14 @@ fun TabGridContextMenuBottomSheet(
                         group {
                             TabMenuWebPrefsRows(webPrefs) {
                                 onWebPrefsChange(it)
+                                onDismiss()
+                            }
+                        }
+                    }
+                    if (onFreeze != null) {
+                        group {
+                            TabMenuFreezeRow {
+                                onFreeze()
                                 onDismiss()
                             }
                         }

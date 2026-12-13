@@ -60,6 +60,7 @@ fun TabContextMenu(
     onMoveToWorkspace: ((workspaceId: String) -> Unit)? = null,
     webPrefs: WebPrefs = WebPrefs(),
     onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
+    onFreeze: (() -> Unit)? = null,
 ) {
     if (!expanded) return
 
@@ -93,6 +94,7 @@ fun TabContextMenu(
             onMoveToWorkspace = onMoveToWorkspace,
             webPrefs = webPrefs,
             onWebPrefsChange = onWebPrefsChange,
+            onFreeze = onFreeze,
         )
     }
 }
@@ -119,6 +121,7 @@ internal fun TabContextMenuCard(
     webPrefs: WebPrefs = WebPrefs(),
     onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
     isLoading: Boolean = false,
+    onFreeze: (() -> Unit)? = null,
 ) {
     var showFolderPicker by remember { mutableStateOf(false) }
     var showWorkspacePicker by remember { mutableStateOf(false) }
@@ -210,7 +213,7 @@ internal fun TabContextMenuCard(
                 }
             }
 
-            if (canMove || canNewFolder || canAddToFolder || canRemoveFromFolder) {
+            if (canMove || canNewFolder || canAddToFolder || canRemoveFromFolder || onFreeze != null) {
                 group {
                     if (canNewFolder) {
                         PopupMenuItem(
@@ -244,6 +247,12 @@ internal fun TabContextMenuCard(
                             },
                             modifier = Modifier.testTag("tab_context_remove_from_folder"),
                         )
+                    }
+                    if (onFreeze != null) {
+                        TabMenuFreezeRow {
+                            onDismissRequest()
+                            onFreeze()
+                        }
                     }
                     if (canMove) {
                         PopupMenuItem(

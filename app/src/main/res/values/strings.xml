@@ -215,6 +215,7 @@
     <string name="folder_close">Close folder</string>
     <string name="tab_context_new_folder">New folder</string>
     <string name="tab_context_add_to_folder">Add to folder</string>
+    <string name="tab_context_freeze">Freeze tab</string>
     <string name="tab_context_remove_from_folder">Remove from folder</string>
     <string name="folder_collapse">Collapse folder</string>
     <string name="folder_expand">Expand folder</string>

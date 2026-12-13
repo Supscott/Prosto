@@ -6,6 +6,7 @@ import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.EnableBlockingForSite
+import com.jestk.browser.ui.viewmodel.FreezeTab
 import com.jestk.browser.ui.viewmodel.OpenDisableBlockingPrompt
 import com.jestk.browser.ui.viewmodel.ReloadTab
 import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
@@ -29,6 +30,8 @@ data class TabMenuSiteActions(
     val isLoading: Boolean = false,
     val webPrefs: WebPrefs = WebPrefs(),
     val onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
+    /** Only for a loaded background tab: the active page stays, an unloaded one has nothing to drop. */
+    val onFreeze: (() -> Unit)? = null,
 ) {
     companion object {
         val None = TabMenuSiteActions()
@@ -46,7 +49,10 @@ fun tabMenuSiteActions(
     val canFavorite = uiState.favoritablePageUrl(tab) != null
     // Only the active tab's load is known to the state, and StopLoading stops that one.
     val isLoading = uiState.isLoading && tab.id == uiState.activeTabId
+    // An incognito history is never saved, so unloading one would lose it.
+    val canFreeze = tab.id != uiState.activeTabId && tab.id in uiState.loadedTabIds && !tab.isIncognito
     return TabMenuSiteActions(
+        onFreeze = if (canFreeze) ({ onEvent(FreezeTab(tab.id)) }) else null,
         isFavorite = canFavorite && uiState.favoriteOf(tab) != null,
         onToggleFavorite = if (canFavorite) ({ onEvent(ToggleTabFavorite(tab.id)) }) else null,
         isSiteAllowlisted = allowlisted,

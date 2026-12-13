@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -164,5 +165,17 @@ internal fun TabMenuWebPrefsRows(
         activeTile = false,
         onClick = { onChange(prefs.copy(desktopUa = !prefs.desktopUa)) },
         modifier = Modifier.testTag("tab_context_user_agent"),
+    )
+}
+
+/** "Freeze tab": unloads a background tab from memory. Shared by the dock and the tab grid menus. */
+@Composable
+internal fun TabMenuFreezeRow(onClick: () -> Unit) {
+    PopupMenuItem(
+        icon = Icons.Default.AcUnit,
+        label = stringResource(R.string.tab_context_freeze),
+        isActive = false,
+        onClick = onClick,
+        modifier = Modifier.testTag("tab_context_freeze"),
     )
 }
