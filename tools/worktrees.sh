@@ -6,8 +6,10 @@
 #                                      have no uncommitted files, then delete every local branch
 #                                      merged into main (git branch -D, ancestors only); asks first (--yes skips it)
 #
-# Never touches the main checkout, the current worktree, a dirty worktree, an unmerged branch or
-# a "fresh" worktree (its branch has no commits of its own: an agent may be starting in it).
+# Never touches the main checkout, the current worktree, a dirty worktree, an unmerged branch, a
+# "fresh" worktree (its branch has no commits of its own: an agent may be starting in it) or one a
+# live process has locked (an agent's lock names its session, which outlives the agent). A lock whose
+# process is gone is removed with the worktree; a lock that names no process stays.
 set -uo pipefail
 
 BASE="${WORKTREES_BASE:-main}"
@@ -34,6 +36,22 @@ rows() {
         done
 }
 
+# The lock reason of the worktree at $1; fails when it is not locked.
+lock_reason() {
+    git worktree list --porcelain | awk -v w="worktree $1" '
+        $0 == w { here = 1; next }
+        /^worktree / { here = 0 }
+        here && /^locked/ { sub(/^locked ?/, ""); print; found = 1 }
+        END { exit !found }'
+}
+
+# True when the lock at $1 was taken by a process that no longer runs.
+lock_is_stale() {
+    local pid
+    pid="$(sed -n -E 's/.*\(pid ([0-9]+).*/\1/p' <<<"$1")"
+    [[ -n "$pid" ]] && ! ps -p "$pid" >/dev/null 2>&1
+}
+
 case "${1:-list}" in
     list)
         rows | sort | awk '{printf "%-12s dirty=%-3s %s  %s\n", $1, $2, $3, $4}'
@@ -56,6 +74,13 @@ case "${1:-list}" in
             [[ "$answer" == "y" || "$answer" == "Y" ]] || { echo "kept"; exit 0; }
         fi
         [[ -n "$candidates" ]] && echo "$candidates" | while read -r path; do
+            if reason="$(lock_reason "$path")"; then
+                if ! lock_is_stale "$reason"; then
+                    echo "kept (locked: ${reason:-no reason given}) $path"
+                    continue
+                fi
+                git worktree unlock "$path"
+            fi
             git worktree remove "$path" && echo "removed $path"
         done
         git worktree prune
