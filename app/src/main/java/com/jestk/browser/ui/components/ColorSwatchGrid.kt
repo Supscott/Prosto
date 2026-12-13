@@ -81,6 +81,25 @@ fun WorkspaceColorPicker(
     )
 }
 
+/** What a screen reader calls a swatch; the order is that of [TabFolder.PALETTE]. */
+private val PaletteNames = listOf(
+    R.string.color_blue,
+    R.string.color_cyan,
+    R.string.color_emerald,
+    R.string.color_amber,
+    R.string.color_coral,
+    R.string.color_rose,
+    R.string.color_violet,
+    R.string.color_graphite,
+)
+
+internal fun swatchName(color: Int): Int? =
+    if (color == Workspace.WALLPAPER_COLOR) {
+        R.string.workspace_color_wallpaper
+    } else {
+        PaletteNames.getOrNull(TabFolder.PALETTE.indexOf(color))
+    }
+
 @Composable
 private fun Swatch(color: Int, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val isWallpaper = color == Workspace.WALLPAPER_COLOR
@@ -92,7 +111,7 @@ private fun Swatch(color: Int, isSelected: Boolean, onClick: () -> Unit, modifie
     }
     // A selected swatch becomes a rounded square inside a ring.
     val shape = if (isSelected) RoundedCornerShape(14.dp) else CircleShape
-    val label = if (isWallpaper) stringResource(R.string.workspace_color_wallpaper) else null
+    val label = swatchName(color)?.let { stringResource(it) }
     Box(
         modifier = modifier
             .size(52.dp)

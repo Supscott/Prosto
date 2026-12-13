@@ -14,6 +14,9 @@ data class AppUpdate(
 sealed interface AppUpdateUiState {
     data object None : AppUpdateUiState
 
+    /** A check the user asked for found nothing newer. Shown only under "Check for updates". */
+    data object UpToDate : AppUpdateUiState
+
     /** A newer release exists and can be offered to the user. */
     data class Available(
         val update: AppUpdate,
@@ -21,7 +24,7 @@ sealed interface AppUpdateUiState {
 }
 
 val AppUpdateUiState.isVisible: Boolean
-    get() = this !is AppUpdateUiState.None
+    get() = this is AppUpdateUiState.Available
 
 private data class ParsedVersion(
     val numbers: List<Int>,

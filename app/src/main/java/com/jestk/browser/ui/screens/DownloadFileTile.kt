@@ -103,7 +103,7 @@ internal fun DownloadFileTile(
                     ProstoPaleBlue,
                     DarkSurfaceVariant,
                     ProstoMutedSlate,
-                    ProstoMutedSlate,
+                    ProstoPaleBlue,
                 )
             }
         }

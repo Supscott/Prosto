@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.AppUpdateUiState
 import com.jestk.browser.ui.overlays.SUPPORT_URL
 import com.jestk.browser.ui.overlays.launchFeedbackUrl
 import com.jestk.browser.ui.theme.LocalProstoTypography
@@ -62,7 +63,15 @@ internal fun SettingsAboutSection(
             HyperlinkRow(
                 icon = Icons.Default.SystemUpdate,
                 title = stringResource(R.string.update_check_manual),
-                subtitle = stringResource(R.string.update_check_up_to_date, appVersion),
+                subtitle = stringResource(
+                    // "Latest" is claimed only after a check has said so.
+                    if (uiState.updateState == AppUpdateUiState.UpToDate) {
+                        R.string.update_check_up_to_date
+                    } else {
+                        R.string.update_installed_version
+                    },
+                    appVersion,
+                ),
                 onClick = {
                     onEvent(BrowserUiEvent.CheckForUpdate(manual = true))
                 },

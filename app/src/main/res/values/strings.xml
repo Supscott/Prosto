@@ -146,6 +146,7 @@
     <string name="update_action_skip">Skip</string>
     <string name="update_check_manual">Check for updates</string>
     <string name="update_check_up_to_date">You are using the latest version (%1$s)</string>
+    <string name="update_installed_version">Installed version: %1$s</string>
     <string name="about_version">Prosto Browser %1$s • Prosto Canvas</string>
     <string name="settings_version">Version %1$s</string>
     <string name="switch_to_tab">Switch</string>
@@ -333,6 +334,14 @@
     <string name="workspace_name_placeholder">Workspace name</string>
     <string name="workspace_clear_name">Clear name</string>
     <string name="workspace_color_wallpaper">Wallpaper colors</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_cyan">Cyan</string>
+    <string name="color_emerald">Emerald</string>
+    <string name="color_amber">Amber</string>
+    <string name="color_coral">Coral</string>
+    <string name="color_rose">Rose</string>
+    <string name="color_violet">Violet</string>
+    <string name="color_graphite">Graphite</string>
     <string name="workspace_color_title">Workspace color</string>
     <string name="workspace_save">Save</string>
     <string name="workspace_create">Create</string>

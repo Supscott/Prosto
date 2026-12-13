@@ -101,7 +101,7 @@ fun WorkspaceEditBottomSheet(
         ) {
             SheetHeader(
                 title = stringResource(if (isEditing) R.string.workspace_edit else R.string.workspace_add),
-                closeDescription = stringResource(R.string.folder_close),
+                closeDescription = stringResource(R.string.action_close),
                 onClose = onDismiss,
             )
 

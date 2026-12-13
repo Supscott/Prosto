@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.AppUpdate
 import com.jestk.browser.domain.model.AppUpdateUiState
+import com.jestk.browser.domain.model.isVisible
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.ThemeMode
@@ -151,6 +152,18 @@ class UpdateCoordinatorTest {
         advanceUntilIdle()
 
         assertThat(uiState.updateState).isEqualTo(AppUpdateUiState.None)
+    }
+
+    /** "You are using the latest version" is claimed only after a check the user asked for (PRO-462). */
+    @Test
+    fun manualCheck_withNothingNewer_publishesUpToDate() = runTest(testDispatcher) {
+        fakeUpdateManager.currentVer = "0.5.0"
+        fakeUpdateManager.latestRelease = AppUpdate(versionName = "0.5.0", releaseUrl = "https://example.invalid/v0.5.0")
+
+        createCoordinator().checkForUpdate(manual = true)
+
+        assertThat(uiState.updateState).isEqualTo(AppUpdateUiState.UpToDate)
+        assertThat(uiState.updateState.isVisible).isFalse()
     }
 
     @Test

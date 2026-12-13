@@ -148,6 +148,7 @@ class UpdateCoordinator(
     private fun publishIfNewer(release: AppUpdate, skippedVersion: String?, manual: Boolean, currentVersion: String) {
         if (compareVersions(release.versionName, currentVersion) <= 0) {
             Log.d(TAG, "Current version is up to date ($currentVersion >= ${release.versionName})")
+            if (manual) publish(AppUpdateUiState.UpToDate)
             return
         }
         if (!manual && release.versionName == skippedVersion) {
@@ -187,7 +188,7 @@ class UpdateCoordinator(
         val version =
             when (val state = getCurrentState().updateState) {
                 is AppUpdateUiState.Available -> state.update.versionName
-                AppUpdateUiState.None -> null
+                AppUpdateUiState.None, AppUpdateUiState.UpToDate -> null
             } ?: return
         scope.launch(ioDispatcher) { settingsRepository.setSkippedUpdateVersion(version) }
         publish(AppUpdateUiState.None)

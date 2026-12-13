@@ -146,6 +146,7 @@
     <string name="update_action_skip">Пропустить</string>
     <string name="update_check_manual">Проверить обновления</string>
     <string name="update_check_up_to_date">У вас установлена последняя версия (%1$s)</string>
+    <string name="update_installed_version">Установлена версия %1$s</string>
     <string name="about_version">Prosto Browser %1$s • Prosto Canvas</string>
     <string name="settings_version">Версия %1$s</string>
     <string name="switch_to_tab">Перейти</string>
@@ -341,6 +342,14 @@
     <string name="workspace_name_placeholder">Название пространства</string>
     <string name="workspace_clear_name">Очистить название</string>
     <string name="workspace_color_wallpaper">Цвета из обоев</string>
+    <string name="color_blue">Синий</string>
+    <string name="color_cyan">Бирюзовый</string>
+    <string name="color_emerald">Изумрудный</string>
+    <string name="color_amber">Янтарный</string>
+    <string name="color_coral">Коралловый</string>
+    <string name="color_rose">Розовый</string>
+    <string name="color_violet">Фиолетовый</string>
+    <string name="color_graphite">Графитовый</string>
     <string name="workspace_color_title">Цвет пространства</string>
     <string name="workspace_save">Сохранить</string>
     <string name="workspace_create">Создать</string>

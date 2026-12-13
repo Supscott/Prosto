@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -166,7 +165,7 @@ internal fun GridTabCard(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = if (tab.isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Language,
+                                    imageVector = Icons.Default.Language,
                                     contentDescription = null,
                                     tint = colors.primary,
                                     modifier = Modifier.size(12.dp),
