@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -110,6 +111,34 @@ class TutorialScenesPreviewTest {
     fun incognitoSceneDark() = renderSheet("tutorial_incognito_scene_dark_preview.png", isDark = true, incognitoFrames) { p ->
         TutorialIncognitoScene(p)
     }
+
+    @Test
+    fun dockSceneTopDock() = renderSheet("tutorial_dock_scene_top_dock_preview.png", isDark = false, dockFrames) { p ->
+        AtTop { TutorialDockScene(p) }
+    }
+
+    @Test
+    fun folderSceneTopDock() = renderSheet("tutorial_folder_scene_top_dock_preview.png", isDark = false, folderFrames) { p ->
+        AtTop { TutorialFolderScene(p) }
+    }
+
+    @Test
+    fun workspaceSceneTopDock() = renderSheet("tutorial_workspace_scene_top_dock_preview.png", isDark = false, workspaceFrames) { p ->
+        AtTop { TutorialWorkspaceScene(p) }
+    }
+
+    @Test
+    fun incognitoSceneTopDock() = renderSheet("tutorial_incognito_scene_top_dock_preview.png", isDark = true, incognitoFrames) { p ->
+        AtTop { TutorialIncognitoScene(p) }
+    }
+
+    @Test
+    fun defaultSceneTopDock() = renderSheet("tutorial_default_scene_top_dock_preview.png", isDark = false, defaultFrames) { p ->
+        AtTop { TutorialDefaultBrowserScene(p) }
+    }
+
+    @Composable
+    private fun AtTop(scene: @Composable () -> Unit) = CompositionLocalProvider(LocalMockDockAtTop provides true, content = scene)
 
     private fun renderSheet(
         name: String,

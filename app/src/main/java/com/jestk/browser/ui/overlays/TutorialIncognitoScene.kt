@@ -32,8 +32,12 @@ internal object IncognitoSceneMetrics {
     const val CARD_ROW = 48f
     const val CARD_PAD = 4f
 
-    /** The card's bottom edge: the dock's top (page 140 + gap 16) minus the 10dp gap above the dock. */
-    const val CARD_BOTTOM = 146f
+    /** The gap between the card and the dock. */
+    const val CARD_GAP = 10f
+
+    /** The card stands above the dock, or hangs under a top dock. */
+    fun cardTop(atTop: Boolean): Float =
+        if (atTop) M.DOCK_HEIGHT + CARD_GAP else M.PAGE_HEIGHT + M.PAGE_TO_DOCK - CARD_GAP - CARD_HEIGHT
     const val WINDOW_MARGIN = 12f
     const val ACTIVE_INDEX = 2
 
@@ -44,7 +48,7 @@ internal object IncognitoSceneMetrics {
         (plusX(capsuleWidth) - CARD_WIDTH / 2).coerceIn(WINDOW_MARGIN, sceneWidth - CARD_WIDTH - WINDOW_MARGIN)
 
     /** The "Incognito tab" row is the first one in the card. */
-    fun incognitoRowY(): Float = CARD_BOTTOM - CARD_HEIGHT + CARD_PAD + CARD_ROW / 2
+    fun incognitoRowY(atTop: Boolean = false): Float = cardTop(atTop) + CARD_PAD + CARD_ROW / 2
 }
 
 /**
@@ -71,6 +75,7 @@ internal fun incognitoSceneFrame(
     pillWidths: List<Float>,
     incognitoSite: MockSite,
     incognitoPillWidth: Float,
+    atTop: Boolean = false,
 ): IncognitoSceneFrame {
     val sceneWidth = M.sceneWidth(capsuleWidth)
     val incognito = eased(p, 0.64f, 0.74f) * (1f - eased(p, 0.88f, 0.94f))
@@ -85,8 +90,8 @@ internal fun incognitoSceneFrame(
     val cardX = IncognitoSceneMetrics.cardLeft(sceneWidth, capsuleWidth) + IncognitoSceneMetrics.CARD_WIDTH / 2
     val touches =
         listOf(
-            TouchFrame(plus, M.dockCenterY, visible(p, 0.06f, 0.37f), pressed(p, 0.12f, 0.34f), phase(p, 0.28f, 0.36f)),
-            TouchFrame(cardX, IncognitoSceneMetrics.incognitoRowY(), visible(p, 0.42f, 0.66f), pressed(p, 0.52f, 0.56f), phase(p, 0.53f, 0.62f)),
+            TouchFrame(plus, M.dockCenterY(atTop), visible(p, 0.06f, 0.37f), pressed(p, 0.12f, 0.34f), phase(p, 0.28f, 0.36f)),
+            TouchFrame(cardX, IncognitoSceneMetrics.incognitoRowY(atTop), visible(p, 0.42f, 0.66f), pressed(p, 0.52f, 0.56f), phase(p, 0.53f, 0.62f)),
         )
     return IncognitoSceneFrame(entries, maxScroll * incognito, maxScroll, menu, incognito, touches.current())
 }
@@ -95,12 +100,13 @@ private val IncognitoSceneSite = MockSite("", "", "", Color.Transparent)
 
 @Composable
 internal fun TutorialIncognitoScene(progress: Float, modifier: Modifier = Modifier) {
+    val atTop = LocalMockDockAtTop.current
     val incognitoScheme = rememberIncognitoColorScheme()
     val site = IncognitoSceneSite.copy(title = stringResource(R.string.tab_home_title), color = incognitoScheme.primaryContainer)
     MockSceneBox(modifier) { capsuleWidth ->
         val sceneWidth = M.sceneWidth(capsuleWidth)
         val widths = rememberPillWidths(DockSceneSites.take(4) + site, capsuleWidth)
-        val frame = incognitoSceneFrame(progress, capsuleWidth, widths.take(4), site, widths.last())
+        val frame = incognitoSceneFrame(progress, capsuleWidth, widths.take(4), site, widths.last(), atTop)
         val normal = DockSceneFrame(frame.entries.dropLast(1), scroll = 0f, maxScroll = frame.maxScroll, touch = null)
         val violet = DockSceneFrame(frame.entries, frame.scroll, frame.maxScroll, touch = null)
         Box(modifier = Modifier.fillMaxWidth().height(MockScreenHeight.dp)) {
@@ -126,7 +132,11 @@ internal fun TutorialIncognitoScene(progress: Float, modifier: Modifier = Modifi
 
 @Composable
 private fun IncognitoPageGlyph() {
-    Box(modifier = Modifier.fillMaxWidth().height((M.PAGE_HEIGHT + 44f).dp), contentAlignment = Alignment.Center) {
+    val pageTop = if (LocalMockDockAtTop.current) M.DOCK_HEIGHT + M.PAGE_TO_DOCK else 0f
+    Box(
+        modifier = Modifier.offset(y = pageTop.dp).fillMaxWidth().height((M.PAGE_HEIGHT + 44f).dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(
             imageVector = Icons.Outlined.VisibilityOff,
             contentDescription = null,
@@ -142,7 +152,8 @@ private fun IncognitoPillMarks(frame: IncognitoSceneFrame) {
     val index = frame.entries.lastIndex
     val entry = frame.entries[index] as StripEntry.TabEntry
     val left = frame.entries.startOf(index) - frame.scroll
-    val top = M.dockCenterY - M.PILL_HEIGHT / 2
+    val dockY = M.dockCenterY(LocalMockDockAtTop.current)
+    val top = dockY - M.PILL_HEIGHT / 2
     Box(
         modifier =
             Modifier
@@ -154,7 +165,7 @@ private fun IncognitoPillMarks(frame: IncognitoSceneFrame) {
     Box(
         modifier =
             Modifier
-                .offset((left + 14f).dp, (M.dockCenterY - 9f).dp)
+                .offset((left + 14f).dp, (dockY - 9f).dp)
                 .size(18.dp)
                 .graphicsLayer { alpha = entry.expansion },
         contentAlignment = Alignment.Center,
@@ -163,18 +174,19 @@ private fun IncognitoPillMarks(frame: IncognitoSceneFrame) {
     }
 }
 
-/** The real [NewTabKindSheetContent] card, popping up from the "+" above the dock. */
+/** The real [NewTabKindSheetContent] card, popping out of the "+" towards the page. */
 @Composable
 private fun NewTabMenuCard(menu: Float, sceneWidth: Float, capsuleWidth: Float) {
     if (menu <= 0f) return
     val left = IncognitoSceneMetrics.cardLeft(sceneWidth, capsuleWidth)
+    val atTop = LocalMockDockAtTop.current
     val originX = (IncognitoSceneMetrics.plusX(capsuleWidth) - left) / IncognitoSceneMetrics.CARD_WIDTH
     Box(
         modifier =
             Modifier
-                .offset(left.dp, 0.dp)
-                .size(IncognitoSceneMetrics.CARD_WIDTH.dp, IncognitoSceneMetrics.CARD_BOTTOM.dp),
-        contentAlignment = Alignment.BottomStart,
+                .offset(left.dp, IncognitoSceneMetrics.cardTop(atTop).dp)
+                .size(IncognitoSceneMetrics.CARD_WIDTH.dp, IncognitoSceneMetrics.CARD_HEIGHT.dp),
+        contentAlignment = if (atTop) Alignment.TopStart else Alignment.BottomStart,
     ) {
         Box(
             modifier =
@@ -183,7 +195,7 @@ private fun NewTabMenuCard(menu: Float, sceneWidth: Float, capsuleWidth: Float) 
                     val scale = 0.85f + 0.15f * menu
                     scaleX = scale
                     scaleY = scale
-                    transformOrigin = TransformOrigin(originX.coerceIn(0f, 1f), 1f)
+                    transformOrigin = TransformOrigin(originX.coerceIn(0f, 1f), if (atTop) 0f else 1f)
                 },
         ) {
             NewTabKindSheetContent(onIncognito = {}, onRegular = {})

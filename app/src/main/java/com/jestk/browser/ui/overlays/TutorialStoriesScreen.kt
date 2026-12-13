@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -146,7 +147,7 @@ internal fun TutorialStoriesScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                slide.scene(lastProgress[0])
+                CompositionLocalProvider(LocalMockDockAtTop provides isDockAtTop) { slide.scene(lastProgress[0]) }
                 Spacer(modifier = Modifier.height(40.dp))
                 Column(
                     modifier = Modifier.padding(horizontal = 16.dp),

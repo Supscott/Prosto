@@ -69,20 +69,21 @@ internal data class CardPlacement(val centerX: Float, val centerY: Float, val sc
 internal const val WORKSPACE_SCENE_DURATION_MS = 8000
 
 /**
- * Workspaces story: swipe up on the dock and the app shrinks into its card, like Android Recents,
+ * Workspaces story: pull the dock towards the page and the app shrinks into its card, like Android Recents,
  * with the next workspace peeking from the right; swipe the cards to centre Work and tap it: the
  * card grows back into the app, now with Work's tabs and its amber dock.
  */
-internal fun workspaceSceneFrame(p: Float, sceneWidth: Float): WorkspaceSceneFrame {
+internal fun workspaceSceneFrame(p: Float, sceneWidth: Float, atTop: Boolean = false): WorkspaceSceneFrame {
     val open = eased(p, 0.10f, 0.30f)
     val close = eased(p, 0.65f, 0.80f)
     val pan = eased(p, 0.41f, 0.53f)
-    val lift = SWIPE_LIFT * eased(p, 0.10f, 0.24f) * (1f - eased(p, 0.26f, 0.34f))
+    // The finger pulls away from the dock's edge: up, or down from a top dock.
+    val lift = -M.awayFromEdge(atTop) * SWIPE_LIFT * eased(p, 0.10f, 0.24f) * (1f - eased(p, 0.26f, 0.34f))
     val base = WorkspaceSceneFrame(open * (1f - close), pan, activeIndex = if (p >= 0.64f) 1 else 0, touch = null, lift = lift)
     // The finger holds the dock of the shrinking card while it swipes up.
     val held = workspaceCardPlacement(0, base, sceneWidth)
     val swipeX = sceneWidth / 2 + (sceneWidth * 0.35f - sceneWidth / 2) * held.scale
-    val swipeY = held.centerY + (M.dockCenterY - MockScreenHeight / 2) * held.scale
+    val swipeY = held.centerY + (M.dockCenterY(atTop) - MockScreenHeight / 2) * held.scale
     val cardY = cardCenterY()
     val touches =
         listOf(
@@ -130,6 +131,7 @@ private fun staticDock(sites: List<MockSite>, widths: List<Float>, active: Int, 
 
 @Composable
 internal fun TutorialWorkspaceScene(progress: Float, modifier: Modifier = Modifier) {
+    val atTop = LocalMockDockAtTop.current
     val personalName = stringResource(R.string.workspace_personal)
     val workName = stringResource(R.string.workspace_work)
     val title = stringResource(R.string.workspaces_title)
@@ -159,7 +161,7 @@ internal fun TutorialWorkspaceScene(progress: Float, modifier: Modifier = Modifi
                     WorkSites.size,
                 ),
             )
-        val frame = workspaceSceneFrame(progress, sceneWidth)
+        val frame = workspaceSceneFrame(progress, sceneWidth, atTop)
         Box(modifier = Modifier.fillMaxWidth().height(WorkspaceSceneMetrics.SCENE_HEIGHT.dp).clipToBounds()) {
             OverviewHeader(title = title, alpha = phase(frame.overview, 0.6f, 1f))
             workspaces.forEachIndexed { i, workspace ->

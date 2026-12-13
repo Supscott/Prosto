@@ -29,8 +29,11 @@ internal object MockDockMetrics {
 
     fun sceneWidth(capsuleWidth: Float): Float = capsuleWidth + SIDE_BUTTON + CAPSULE_END
 
-    /** Vertical centre of the dock inside a scene. */
-    val dockCenterY: Float get() = PAGE_HEIGHT + PAGE_TO_DOCK + DOCK_HEIGHT / 2
+    /** Vertical centre of the dock inside a scene: under the page card, or over it in a top-dock layout. */
+    fun dockCenterY(atTop: Boolean): Float = if (atTop) DOCK_HEIGHT / 2 else PAGE_HEIGHT + PAGE_TO_DOCK + DOCK_HEIGHT / 2
+
+    /** The sign of a drag that leaves the dock towards the middle of the screen: up, or down from a top dock. */
+    fun awayFromEdge(atTop: Boolean): Float = if (atTop) 1f else -1f
 
     /** Same clamp as TabStripRow: overhead + text, at least the minimum, at most 45% of the strip. */
     fun pillWidth(textWidth: Float, capsuleWidth: Float): Float {

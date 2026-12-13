@@ -191,4 +191,16 @@ class TutorialSceneFrameTest {
         assertThat(end.opened).isEqualTo(1f)
         assertThat(end.touch).isNull()
     }
+
+    @Test
+    fun topDock_mirrorsTheDragsAwayFromTheEdge() {
+        val top = dockSceneFrame(0.81f, capsule, pills, home, homePillWidth = 90f, atTop = true)
+        val bottom = dockSceneFrame(0.81f, capsule, pills, home, homePillWidth = 90f)
+        assertThat(top.dragged!!.y).isGreaterThan(MockDockMetrics.dockCenterY(atTop = true))
+        assertThat(bottom.dragged!!.y).isLessThan(MockDockMetrics.dockCenterY(atTop = false))
+
+        // The finger on the dock takes the cards down from a top dock, up from a bottom one.
+        assertThat(workspaceSceneFrame(0.24f, 360f, atTop = true).lift).isLessThan(0f)
+        assertThat(workspaceSceneFrame(0.24f, 360f).lift).isGreaterThan(0f)
+    }
 }

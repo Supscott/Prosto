@@ -41,7 +41,8 @@ private const val REMOVE_THRESHOLD = 50f
  * Dock story ([DOCK_SCENE_DURATION_MS]): tap YouTube and it grows into the active pill while GitHub shrinks back to a
  * circle; swipe the strip to scroll to the tabs behind the edge; tap + and the new tab opens at
  * the end as the active pill, pushing the others behind the left edge; finally long-press Reddit,
- * pull it up above the dock until it turns into a cross and let go: it is closed and the gap closes.
+ * pull it off the dock towards the page until it turns into a cross and let go: it is closed and
+ * the gap closes.
  */
 internal fun dockSceneFrame(
     p: Float,
@@ -49,6 +50,7 @@ internal fun dockSceneFrame(
     pillWidths: List<Float>,
     home: MockSite,
     homePillWidth: Float,
+    atTop: Boolean = false,
 ): DockSceneFrame {
     val switch = eased(p, 0.14f, 0.23f)
     val swipe = eased(p, 0.33f, 0.45f)
@@ -72,11 +74,11 @@ internal fun dockSceneFrame(
         } + StripEntry.TabEntry(home, homePillWidth, newTab, appear = newTabAppear)
     val maxScroll = (entries.contentWidth() - capsuleWidth).coerceAtLeast(0f)
     val scroll = maxScroll * swipe
-    val y = M.dockCenterY
+    val y = M.dockCenterY(atTop)
     val youTubeX = M.PAD_START + M.TAB + M.SPACING + M.TAB / 2
     val addX = capsuleWidth - M.ADD_BUTTON_END - M.TAB / 2
     val removedX = entries.centerOf(removed, scroll)
-    val removedY = y - PULL_UP * pull
+    val removedY = y + M.awayFromEdge(atTop) * PULL_UP * pull
     val remove = (PULL_UP * pull / REMOVE_THRESHOLD).coerceAtMost(1f)
     val touches =
         listOf(
@@ -115,6 +117,7 @@ internal fun folderSceneFrame(
     workTitle: String,
     workChipWidth: Float,
     activePillWidth: Float,
+    atTop: Boolean = false,
 ): DockSceneFrame {
     val lift = eased(p, 0.10f, 0.14f)
     val carry = eased(p, 0.15f, 0.26f)
@@ -153,11 +156,11 @@ internal fun folderSceneFrame(
                 StripEntry.FolderEntry("", FolderSceneSecondColor, M.TAB, expanded = 0f),
             )
     val maxScroll = (entries.contentWidth() - capsuleWidth).coerceAtLeast(0f)
-    val y = M.dockCenterY
+    val y = M.dockCenterY(atTop)
     val chipX = M.PAD_START + workChipWidth / 2
     val incomingX = M.PAD_START + workChipWidth + M.SPACING + M.TAB / 2
     val dragX = lerp(incomingX, chipX, carry)
-    val dragY = y - 4f * lift
+    val dragY = y + M.awayFromEdge(atTop) * 4f * lift
     val touches =
         listOf(
             TouchFrame(dragX, dragY, visible(p, 0.04f, 0.46f), pressed(p, 0.08f, 0.40f)),
@@ -186,21 +189,23 @@ private const val FOLDER_BLINK_HALF_PERIOD = 300f / FOLDER_SCENE_DURATION_MS
 
 @Composable
 internal fun TutorialDockScene(progress: Float, modifier: Modifier = Modifier) {
+    val atTop = LocalMockDockAtTop.current
     val home = MockSite(letter = "", title = stringResource(R.string.tab_home_title), domain = "", color = MaterialTheme.colorScheme.primaryContainer, isHome = true)
     MockSceneBox(modifier) { capsuleWidth ->
         val widths = rememberPillWidths(DockSceneSites + home, capsuleWidth)
-        val frame = dockSceneFrame(progress, capsuleWidth, widths.dropLast(1), home, widths.last())
+        val frame = dockSceneFrame(progress, capsuleWidth, widths.dropLast(1), home, widths.last(), atTop)
         MockDockScene(frame = frame)
     }
 }
 
 @Composable
 internal fun TutorialFolderScene(progress: Float, modifier: Modifier = Modifier) {
+    val atTop = LocalMockDockAtTop.current
     val workTitle = stringResource(R.string.workspace_work)
     MockSceneBox(modifier) { capsuleWidth ->
         val chipWidth = rememberFolderChipWidth(workTitle)
         val pillWidth = rememberPillWidths(listOf(FolderSceneActive), capsuleWidth).first()
-        val frame = folderSceneFrame(progress, capsuleWidth, workTitle, chipWidth, pillWidth)
+        val frame = folderSceneFrame(progress, capsuleWidth, workTitle, chipWidth, pillWidth, atTop)
         MockDockScene(frame = frame)
     }
 }

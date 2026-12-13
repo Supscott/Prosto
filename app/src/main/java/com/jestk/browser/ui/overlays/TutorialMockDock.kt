@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,8 +44,11 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.navigation.tabStripEdgeFade
 import com.jestk.browser.ui.overlays.MockDockMetrics as M
 
+/** Whether the scenes mirror a top-dock layout; the stories screen provides it from the settings. */
+internal val LocalMockDockAtTop = staticCompositionLocalOf { false }
+
 /**
- * A non-interactive copy of the browser screen bottom: a page card and the dock capsule with its
+ * A non-interactive copy of the browser screen edge: a page card and the dock capsule with its
  * tab strip, "+" and search, plus a finger showing the gesture. It draws only, so taps fall
  * through to the stories screen. [frame] is computed from the story progress by the scene.
  * Colours come from [MaterialTheme], so a scene themes a mock by wrapping it.
@@ -59,15 +63,16 @@ internal fun MockDockScene(frame: DockSceneFrame, modifier: Modifier = Modifier)
 }
 
 /** Height of the page card plus the dock. */
-internal val MockScreenHeight: Float get() = M.dockCenterY + M.DOCK_HEIGHT / 2
+internal val MockScreenHeight: Float get() = M.PAGE_HEIGHT + M.PAGE_TO_DOCK + M.DOCK_HEIGHT
 
 /** The page card and the dock of one workspace, without the finger. */
 @Composable
 internal fun MockScreen(frame: DockSceneFrame, modifier: Modifier = Modifier) {
+    val atTop = LocalMockDockAtTop.current
     Column(modifier = modifier.fillMaxWidth()) {
-        MockPageCard(color = frame.entries.pageColor())
+        if (atTop) MockDockRow(frame = frame) else MockPageCard(color = frame.entries.pageColor())
         Spacer(modifier = Modifier.height(M.PAGE_TO_DOCK.dp))
-        MockDockRow(frame = frame)
+        if (atTop) MockPageCard(color = frame.entries.pageColor()) else MockDockRow(frame = frame)
     }
 }
 
