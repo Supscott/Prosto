@@ -77,7 +77,9 @@
 #   tools/device.sh type <text>     type into the focused field (adb input text): printable ASCII only;
 #                                   "%" and non-ASCII are refused, nothing is sent. Waits up to 1.5 s for the
 #                                   keyboard to show (mInputShown in dumpsys input_method, PRO-367); on timeout
-#                                   it types anyway and warns on stderr
+#                                   it types anyway and warns on stderr. The keys pass through the keyboard,
+#                                   which in a multiline field may reorder lines and capitalise at random
+#                                   (PRO-476): there, type on the on-screen keys instead
 #   tools/device.sh swipe <x1> <y1> <x2> <y2> [ms]   swipe at device pixels (default 400 ms)
 #   tools/device.sh top             package of the resumed activity
 #   tools/device.sh pages           WebView pages over CDP: "visible <url>" or "hidden <url>" (targets with
