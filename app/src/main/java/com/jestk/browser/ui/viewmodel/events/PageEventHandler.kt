@@ -2,6 +2,7 @@ package com.jestk.browser.ui.viewmodel.events
 
 import android.util.Log
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.viewmodel.OnAppLinkCancelled
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.ui.viewmodel.PageUiEvent
@@ -84,6 +85,8 @@ internal class PageEventHandler(
             }
 
             is OnPageCommitted -> tabCoordinator.pageEvents.handlePageCommitted(event.tabId, event.url)
+
+            is OnAppLinkCancelled -> tabCoordinator.pageEvents.handleAppLinkCancelled(event.tabId, event.page)
 
             is OnDocumentStarted -> {
                 tabCoordinator.pageEvents.certificateErrors.clear(event.tabId)

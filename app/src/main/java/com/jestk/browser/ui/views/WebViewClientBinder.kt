@@ -17,6 +17,7 @@ import com.jestk.browser.engine.adblock.BlockPageAction
 import com.jestk.browser.ui.FileChooserHandler
 import com.jestk.browser.ui.viewmodel.AllowBlockedDocument
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.viewmodel.OnAppLinkCancelled
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnDocumentStarted
@@ -108,6 +109,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
             isAutoConsentEnabled = { deps.uiState().settings.autoConsentEnabled },
             onRenderProcessGone = { id -> deps.webViewPool.discardCrashedWebView(id) },
             onFirstVisibleFrame = { id -> if (!isDropped()) deps.webViewPool.markFirstPaint(id) },
+            onAppLinkCancelled = { id, page -> onEvent(OnAppLinkCancelled(id, page)) },
         ),
     ).apply {
         onLoadFailureChanged = { url, errorCode -> onEvent(OnLoadFailureChanged(tabId, url, errorCode)) }

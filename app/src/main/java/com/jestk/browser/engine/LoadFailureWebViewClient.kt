@@ -11,6 +11,12 @@ import android.webkit.WebViewClient
 /** The committed page a WebView still holds after a failed navigation. */
 data class PageUnderneath(val url: String, val title: String)
 
+/** The page in [this] WebView's history, null when it has committed none. */
+internal fun WebView.pageUnderneath(): PageUnderneath? =
+    copyBackForwardList().currentItem
+        ?.takeIf { !it.url.isNullOrBlank() && it.url != "about:blank" }
+        ?.let { PageUnderneath(it.url, it.title.orEmpty()) }
+
 /**
  * Reports which URL the main frame failed to load, so that its error page is not taken for a visit.
  * The failure ends with the first page start after the failed load has finished; this holds whether
@@ -107,9 +113,7 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
     private fun failCertificate(view: WebView?, url: String) {
         fail(url, errorCode = null)
         // view.url does not identify the main frame here; the history's current entry does.
-        val page = view?.copyBackForwardList()?.currentItem
-            ?.takeIf { !it.url.isNullOrBlank() && it.url != "about:blank" }
-            ?.let { PageUnderneath(it.url, it.title.orEmpty()) }
+        val page = view?.pageUnderneath()
         val nested = view as? NestedWebView
         nested?.let {
             // What the WebView holds; the failed URL on a blank one, so it is not loaded again and again.

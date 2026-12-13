@@ -282,6 +282,8 @@ class JestkWebViewClient(
     ) {
         val validUrl = url.orEmpty()
         if (validUrl.isEmpty() || validUrl == "about:blank" || isFinishWithoutPage(view, validUrl)) return
+        // A server redirect to an app link is cancelled, yet WebView reports it finished.
+        if (isAppLink(validUrl)) return
         PageLoadTimer.onPageFinished(tabId, validUrl)
         // Some loads (errors, downloads, cached same-document pages) never report a commit.
         paintedToken = navigationToken
@@ -405,6 +407,12 @@ class JestkWebViewClient(
                     null
                 }
             return scheme == "http" || scheme == "https"
+        }
+
+        /** A URL WebView hands to another app and never shows itself. */
+        private fun isAppLink(url: String): Boolean {
+            val scheme = runCatching { Uri.parse(url).scheme?.lowercase() }.getOrNull() ?: return false
+            return !isWebUrl(url) && scheme !in ExternalAppResolver.INTERNAL_SCHEMES && !scheme.startsWith("chrome")
         }
 
         fun isHttpUrl(url: String): Boolean = UrlSecurityUtils.isHttpUrl(url)

@@ -7,6 +7,7 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.NestedWebView
+import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.ui.viewmodel.NavigationCommand
@@ -229,6 +230,26 @@ internal class PageEvents(
         }
         clearStoredAddress(tabId)
         emitNavigation(NavigationCommand.DropWebView(tabId))
+    }
+
+    /** An app link took [tabId] nowhere: it shows the [page] its WebView still holds, or Home. */
+    fun handleAppLinkCancelled(tabId: String, page: PageUnderneath?) {
+        handleStopLoading(tabId)
+        if (page == null) {
+            if (!resetHomeForDownload(tabId)) resetToHome(tabId)
+            return
+        }
+        val tab = getCurrentState().tabs.find { it.id == tabId } ?: return
+        // A typed address is both the URL and the title until its page answers.
+        if (tab.url == page.url || tab.url != tab.title) return
+        val title = page.title.ifEmpty { page.url }
+        updateUiState {
+            val tabs = it.tabs.map { t -> if (t.id == tabId) t.copy(url = page.url, title = title) else t }
+            if (it.activeTabId == tabId) it.copy(tabs = tabs, currentUrl = page.url, pageTitle = title) else it.copy(tabs = tabs)
+        }
+        scope.launch(ioDispatcher) {
+            tabRepository.updateTabDetails(tabId, page.url, title, tab.canGoBack, tab.canGoForward)
+        }
     }
 
     private fun clearStoredAddress(tabId: String) {

@@ -36,7 +36,9 @@ internal class ExternalNavigationHandler(
     ): Boolean {
         val isEnabled = hooks.isOpenInAppsEnabled?.invoke() ?: true
         if (!isEnabled) {
-            return if (JestkWebViewClient.isWebUrl(url)) false else true
+            if (JestkWebViewClient.isWebUrl(url)) return false
+            if (view != null && allowFallbackNavigation) view.post { reportCancelled(view) }
+            return true
         }
 
         val context = view?.context ?: return false
@@ -73,11 +75,19 @@ internal class ExternalNavigationHandler(
                         resolution.prompt
                     }
                     hooks.onExternalAppOffered?.invoke(tabId, prompt, userInitiated)
-                } else if (resolution is ExternalAppResolution.BrowserFallback) {
-                    if (allowFallbackNavigation && navigationCount() == startedAt) view.loadUrl(resolution.url)
+                }
+                if (allowFallbackNavigation && navigationCount() == startedAt) {
+                    if (resolution is ExternalAppResolution.BrowserFallback) view.loadUrl(resolution.url) else reportCancelled(view)
                 }
             }
         }
+    }
+
+    /** The main frame's navigation to an app link loads nothing: the tab keeps what the WebView shows. */
+    private fun reportCancelled(view: WebView) {
+        val page = view.pageUnderneath()
+        if (page != null) (view as? NestedWebView)?.loadedUrl = page.url
+        hooks.onAppLinkCancelled?.invoke(tabId, page)
     }
 
     /** Offers an app for a page the WebView is loading itself. */

@@ -15,6 +15,7 @@ import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.engine.WebViewPool
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.ConcurrentHashMap
 
-/** An address typed on Home that turns out to be a download leaves the tab on Home (PRO-349). */
+/** An address that turns out to have no page (a download, an app link) leaves the tab as it was. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class HomeDownloadResetTest {
@@ -174,5 +175,42 @@ class HomeDownloadResetTest {
         assertThat(state.value.isHome).isTrue()
         assertThat(state.value.isLoading).isFalse()
         assertThat(state.value.isAwaitingResponse).isFalse()
+    }
+
+    @Test
+    fun appLinkFromHome_leavesTheTabOnHome() = runTest(testDispatcher) {
+        bindPool()
+        val tab = openHomeTab()
+        submitDownload(tab)
+
+        events.handleAppLinkCancelled(tab, page = null)
+        advanceUntilIdle()
+
+        val result = state.value
+        assertThat(result.isHomeContentVisible).isTrue()
+        assertThat(result.homeHoldTabIds).isEmpty()
+        assertThat(result.isLoading).isFalse()
+        assertThat(result.activeTab?.url).isEmpty()
+        assertThat(tabRepository.getTabById(tab)?.url).isEmpty()
+    }
+
+    @Test
+    fun appLinkFromAPage_givesTheTabItsPageBack() = runTest(testDispatcher) {
+        bindPool()
+        val tab = openHomeTab()
+        events.navigateToUrl("https://example.com/")
+        events.handlePageFinished(tab, "https://example.com/", "Example")
+        advanceUntilIdle()
+        events.navigateToUrl("https://example.com/open-the-app")
+        advanceUntilIdle()
+
+        events.handleAppLinkCancelled(tab, PageUnderneath("https://example.com/", "Example"))
+        advanceUntilIdle()
+
+        assertThat(state.value.activeTab?.url).isEqualTo("https://example.com/")
+        assertThat(state.value.pageTitle).isEqualTo("Example")
+        assertThat(state.value.isLoading).isFalse()
+        assertThat(tabRepository.getTabById(tab)?.url).isEqualTo("https://example.com/")
+        assertThat(tabRepository.getTabById(tab)?.title).isEqualTo("Example")
     }
 }

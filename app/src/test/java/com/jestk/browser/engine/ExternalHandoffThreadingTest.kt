@@ -27,6 +27,8 @@ class ExternalHandoffThreadingTest {
     private val queued = mutableListOf<Runnable>()
     private var lookups = 0
     private var offers = 0
+    private val finished = mutableListOf<String>()
+    private val cancelled = mutableListOf<PageUnderneath?>()
 
     @Before
     fun setUp() {
@@ -42,10 +44,11 @@ class ExternalHandoffThreadingTest {
         hooks = WebViewClientHooks(
             isAdBlockerEnabled = { false },
             onPageStarted = { _, _ -> },
-            onPageFinished = { _, _, _ -> },
+            onPageFinished = { _, url, _ -> finished += url },
             onNavigationStateChanged = { _, _, _ -> },
             onSnapshotReady = { _, _ -> },
             onExternalAppOffered = { _, _, _ -> offers++ },
+            onAppLinkCancelled = { _, page -> cancelled += page },
         ),
         externalAppExecutor = {
             lookups++
@@ -139,6 +142,28 @@ class ExternalHandoffThreadingTest {
         runLookups()
 
         assertThat(shadowOf(webView).lastLoadedUrl).isEqualTo(fallback)
+    }
+
+    @Test
+    fun cancelledRedirect_isNotAFinishedPage_andIsReported() {
+        val client = client()
+
+        client.shouldOverrideUrlLoading(webView, tap("foo-unknown://x"))
+        client.onPageFinished(webView, "foo-unknown://x")
+        runLookups()
+
+        assertThat(finished).isEmpty()
+        assertThat(cancelled).containsExactly(null)
+    }
+
+    @Test
+    fun appLinkWithAFallbackPage_isNotReportedCancelled() {
+        val client = client()
+
+        client.shouldOverrideUrlLoading(webView, tap(intentWithFallback))
+        runLookups()
+
+        assertThat(cancelled).isEmpty()
     }
 
     @Test
