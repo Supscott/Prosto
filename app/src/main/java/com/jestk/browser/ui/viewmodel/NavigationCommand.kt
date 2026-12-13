@@ -21,6 +21,9 @@ sealed interface NavigationCommand {
     data object ReturnToCallerApp : NavigationCommand
     data object ExitFullscreen : NavigationCommand
 
+    /** Asks the launcher to pin a shortcut to [url] on the Home screen. */
+    data class PinShortcut(val url: String, val title: String, val faviconUrl: String?) : NavigationCommand
+
     /** Opens the Play page of the app [prompt] names, which is not installed. */
     data class OpenStorePage(val prompt: ExternalAppPrompt) : NavigationCommand
 }

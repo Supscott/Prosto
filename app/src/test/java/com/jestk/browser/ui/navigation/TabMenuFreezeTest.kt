@@ -38,4 +38,12 @@ class TabMenuFreezeTest {
         assertThat(freeze(unloaded)).isNull()
         assertThat(freeze(incognito)).isNull()
     }
+
+    @Test
+    fun incognitoTab_canBeSearchedButNotPinnedToTheHomeScreen() {
+        val actions = tabMenuSiteActions(incognito, state) {}
+
+        assertThat(actions.onFindInPage).isNotNull()
+        assertThat(actions.onAddToHomeScreen).isNull()
+    }
 }

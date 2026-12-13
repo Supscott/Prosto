@@ -54,7 +54,7 @@ class TabContextMenuPreviewTest {
                     modifier =
                         Modifier
                             .width(250.dp)
-                            .height(520.dp)
+                            .height(640.dp)
                             .background(if (dark) Color(0xFF0E1513) else Color(0xFFE9F6F2))
                             .padding(10.dp),
                     contentAlignment = Alignment.BottomStart,
@@ -78,6 +78,8 @@ class TabContextMenuPreviewTest {
                         onMoveToWorkspace = {},
                         webPrefs = WebPrefs(javaScript = !inFolder, desktopUa = inFolder),
                         onWebPrefsChange = if (web) ({}) else null,
+                        onFindInPage = if (web) ({}) else null,
+                        onAddToHomeScreen = if (web) ({}) else null,
                     )
                 }
             }
@@ -96,7 +98,7 @@ class TabContextMenuPreviewTest {
                     modifier =
                         Modifier
                             .width(250.dp)
-                            .height(520.dp)
+                            .height(640.dp)
                             .background(if (mode == ThemeMode.DARK) Color(0xFF0E1513) else Color(0xFFE9F6F2))
                             .padding(10.dp),
                     contentAlignment = Alignment.BottomStart,
@@ -119,7 +121,7 @@ class TabContextMenuPreviewTest {
         fileName: String,
         frames: @Composable () -> Unit,
     ) {
-        renderComposePreview(fileName, width = 2500, height = 1040) {
+        renderComposePreview(fileName, width = 2500, height = 1280) {
             Row(modifier = Modifier.fillMaxSize()) { frames() }
         }
     }

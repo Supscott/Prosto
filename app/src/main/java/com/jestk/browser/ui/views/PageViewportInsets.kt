@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.ui.app.DockChrome
+import com.jestk.browser.ui.app.FindBarAreaHeight
 import com.jestk.browser.ui.app.pageChrome
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
@@ -50,8 +51,11 @@ internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
         derivedStateOf { ime.getBottom(density) != imeTarget.getBottom(density) }
     }
     val isKeyboard = isKeyboardComing || isKeyboardMoving
+    val isFinding = uiState.findInPageTabId != null
     val target = when {
         isFullscreen -> DockChrome.None
+        // The find bar stands under the page, over the keyboard or the navigation bar.
+        isFinding -> DockChrome(top = 0.dp, bottom = FindBarAreaHeight)
         isKeyboardComing -> DockChrome.None
         !uiState.isBottomBarVisible -> DockChrome.None
         else -> uiState.pageChrome()
@@ -71,7 +75,7 @@ internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
     // With the keyboard the edges apply in this frame, together with its padding: an animation, even a
     // snap, lands a frame later and would resize the page twice.
     val top = if (isKeyboardComing) 0.dp else animatedTop
-    val bottom = if (isKeyboard) target.bottom else animatedBottom
+    val bottom = if (isKeyboard || isFinding) target.bottom else animatedBottom
     return if (isFullscreen) DockChrome.None else DockChrome(top, bottom)
 }
 

@@ -4,7 +4,12 @@ import androidx.compose.ui.geometry.Offset
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.viewmodel.AddToHomeScreen
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.CloseFindInPage
+import com.jestk.browser.ui.viewmodel.NavigationCommand
+import com.jestk.browser.ui.viewmodel.OpenFindInPage
+import com.jestk.browser.ui.viewmodel.webPageUrl
 import com.jestk.browser.ui.viewmodel.OpenHistory
 import com.jestk.browser.ui.viewmodel.OverlayUiEvent
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
@@ -17,9 +22,27 @@ internal class OverlayEventHandler(
     private val updateUiState: ((BrowserUiState) -> BrowserUiState) -> Unit,
     private val dispatch: (BrowserUiEvent) -> Unit,
     private val handleWebScroll: (Float, Int, Int) -> Unit,
+    private val emitNavigation: (NavigationCommand) -> Unit,
 ) {
     fun handle(event: OverlayUiEvent) {
         when (event) {
+            is OpenFindInPage -> {
+                if (event.tabId != getCurrentState().activeTabId) tabCoordinator.activation.selectTab(event.tabId)
+                updateUiState {
+                    it.copy(findInPageTabId = event.tabId, activeOverlay = OverlayType.NONE, isMenuExpanded = false)
+                }
+            }
+
+            // The dock may have been scrolled away by the search; it returns with the close.
+            is CloseFindInPage -> updateUiState { it.copy(findInPageTabId = null, isBottomBarVisible = true) }
+
+            is AddToHomeScreen -> {
+                val state = getCurrentState()
+                val tab = state.tabs.find { it.id == event.tabId } ?: return
+                val url = state.webPageUrl(tab) ?: return
+                emitNavigation(NavigationCommand.PinShortcut(url, tab.title, tab.faviconUrl))
+            }
+
             is BrowserUiEvent.OpenOverlay -> {
                 updateUiState { it.copy(activeOverlay = event.overlay) }
             }

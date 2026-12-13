@@ -33,6 +33,8 @@ data class BrowserUiState(
     val domainGroupDismissals: Map<com.jestk.browser.domain.model.DomainGroupKey, Int> = emptyMap(),
     /** The "create a folder for these tabs" chip; derived from tabs by [launchDomainGroupSuggestions]. */
     val domainGroupSuggestion: com.jestk.browser.domain.model.DomainGroupSuggestion? = null,
+    /** The tab whose page is being searched: the find bar replaces the dock. */
+    val findInPageTabId: String? = null,
     val activeTabId: String? = null,
     val loadedTabIds: Set<String> = emptySet(),
     /** Mirrors `WebViewPool.awaitingFirstPaintTabIds`: tabs whose WebView shows no page yet. */

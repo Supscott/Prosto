@@ -504,4 +504,11 @@
     <string name="user_scripts_too_long">Скрипт слишком длинный.</string>
     <string name="user_scripts_all_workspaces">Все пространства</string>
     <string name="user_scripts_no_workspaces">Ни одного пространства</string>
+    <string name="tab_context_find_in_page">Найти на странице</string>
+    <string name="tab_context_add_to_home">На главный экран</string>
+    <string name="find_previous">Предыдущее совпадение</string>
+    <string name="find_next">Следующее совпадение</string>
+    <string name="find_close">Закрыть поиск</string>
+    <string name="find_count">%1$d/%2$d</string>
+    <string name="shortcut_unsupported">Ваш лаунчер не поддерживает ярлыки</string>
 </resources>

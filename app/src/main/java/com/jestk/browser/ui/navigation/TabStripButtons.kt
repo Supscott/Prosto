@@ -224,6 +224,8 @@ fun TabCircleButton(
                 webPrefs = siteActions.webPrefs,
                 onWebPrefsChange = siteActions.onWebPrefsChange,
                 onFreeze = siteActions.onFreeze,
+                onFindInPage = siteActions.onFindInPage,
+                onAddToHomeScreen = siteActions.onAddToHomeScreen,
                 folderId = folderId,
                 availableFolders = availableFolders,
                 onCreateFolder = onCreateFolder,

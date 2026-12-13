@@ -33,6 +33,7 @@ import com.jestk.browser.ui.app.AppDialogs
 import com.jestk.browser.ui.app.AppNotificationPills
 import com.jestk.browser.ui.app.AppOverlays
 import com.jestk.browser.ui.app.DockHost
+import com.jestk.browser.ui.app.FindInPageHost
 import com.jestk.browser.ui.app.drawnChrome
 import com.jestk.browser.ui.components.LocalDockBottomChrome
 import com.jestk.browser.ui.app.DockPromptHost
@@ -267,6 +268,8 @@ fun JestkApp(
                 CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
                     AppOverlays(uiState, handleUiEvent, workspaceSwitcher) { dockSheet.expectsWorkspaces }
                 }
+
+                FindInPageHost(uiState, handleUiEvent, webViewPool, Modifier.align(Alignment.BottomCenter))
 
                 if (!hasDockPrompt(uiState)) {
                     AppNotificationPills(uiState, handleUiEvent, isDockShown)

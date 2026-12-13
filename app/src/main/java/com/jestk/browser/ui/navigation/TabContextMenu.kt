@@ -4,6 +4,8 @@ import com.jestk.browser.ui.components.GroupedMenu
 import androidx.compose.ui.graphics.toArgb
 import com.jestk.browser.ui.theme.workspaceSwatchColor
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -33,7 +35,8 @@ import com.jestk.browser.ui.components.workspaceDisplayName
 /**
  * Contextual dropdown menu on tabs (active or inactive); every action applies to that tab.
  * Layout, top to bottom: an icon row (Copy link, Share, Favorite toggle, Reload), Site settings (a second page
- * with the blocking, JavaScript and desktop site switches), the Organize group (folders, workspace) and Close tab in red.
+ * with the blocking, JavaScript and desktop site switches), the page group (Find in page, Add to Home screen), the
+ * Organize group (folders, workspace) and Close tab in red.
  * A null callback hides its item (Reload on home pages, Favorite and blocking on non-web URLs).
  * Flat tonal groups ([GroupedMenu]), 48dp touch targets for menu rows and icon buttons, NO BLUR.
  */
@@ -60,6 +63,8 @@ fun TabContextMenu(
     webPrefs: WebPrefs = WebPrefs(),
     onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
     onFreeze: (() -> Unit)? = null,
+    onFindInPage: (() -> Unit)? = null,
+    onAddToHomeScreen: (() -> Unit)? = null,
 ) {
     if (!expanded) return
 
@@ -94,6 +99,8 @@ fun TabContextMenu(
             webPrefs = webPrefs,
             onWebPrefsChange = onWebPrefsChange,
             onFreeze = onFreeze,
+            onFindInPage = onFindInPage,
+            onAddToHomeScreen = onAddToHomeScreen,
         )
     }
 }
@@ -121,6 +128,8 @@ internal fun TabContextMenuCard(
     onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
     isLoading: Boolean = false,
     onFreeze: (() -> Unit)? = null,
+    onFindInPage: (() -> Unit)? = null,
+    onAddToHomeScreen: (() -> Unit)? = null,
 ) {
     var showFolderPicker by remember { mutableStateOf(false) }
     var showWorkspacePicker by remember { mutableStateOf(false) }
@@ -132,7 +141,9 @@ internal fun TabContextMenuCard(
     val canRemoveFromFolder = folderId != null && onRemoveFromFolder != null
 
     GroupedMenu(
-        modifier = Modifier.widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH).width(IntrinsicSize.Max),
+        // Scrolls where the window is too low for it, as in landscape.
+        modifier = Modifier.widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH).width(IntrinsicSize.Max)
+            .verticalScroll(rememberScrollState()),
     ) {
         if (showSiteSettings) {
             tabMenuSiteSettingsPage(
@@ -203,6 +214,15 @@ internal fun TabContextMenuCard(
                         isSiteAllowlisted = isSiteAllowlisted,
                         prefs = webPrefs.takeIf { onWebPrefsChange != null },
                         onClick = { showSiteSettings = true },
+                    )
+                }
+            }
+
+            if (onFindInPage != null || onAddToHomeScreen != null) {
+                group {
+                    TabMenuPageRows(
+                        onFindInPage = onFindInPage?.let { find -> { onDismissRequest(); find() } },
+                        onAddToHomeScreen = onAddToHomeScreen?.let { add -> { onDismissRequest(); add() } },
                     )
                 }
             }

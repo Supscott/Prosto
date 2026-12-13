@@ -492,4 +492,11 @@
     <string name="user_scripts_too_long">The script is too long.</string>
     <string name="user_scripts_all_workspaces">All workspaces</string>
     <string name="user_scripts_no_workspaces">No workspace</string>
+    <string name="tab_context_find_in_page">Find in page</string>
+    <string name="tab_context_add_to_home">Add to Home screen</string>
+    <string name="find_previous">Previous match</string>
+    <string name="find_next">Next match</string>
+    <string name="find_close">Close search</string>
+    <string name="find_count">%1$d/%2$d</string>
+    <string name="shortcut_unsupported">Your home screen does not support shortcuts</string>
 </resources>

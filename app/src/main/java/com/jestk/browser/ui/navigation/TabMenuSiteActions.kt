@@ -4,7 +4,9 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.viewmodel.AddToHomeScreen
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.OpenFindInPage
 import com.jestk.browser.ui.viewmodel.EnableBlockingForSite
 import com.jestk.browser.ui.viewmodel.FreezeTab
 import com.jestk.browser.ui.viewmodel.OpenDisableBlockingPrompt
@@ -32,6 +34,9 @@ data class TabMenuSiteActions(
     val onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
     /** Only for a loaded background tab: the active page stays, an unloaded one has nothing to drop. */
     val onFreeze: (() -> Unit)? = null,
+    val onFindInPage: (() -> Unit)? = null,
+    /** Never on incognito tabs: a shortcut would outlive the private session. */
+    val onAddToHomeScreen: (() -> Unit)? = null,
 ) {
     companion object {
         val None = TabMenuSiteActions()
@@ -53,6 +58,8 @@ fun tabMenuSiteActions(
     val canFreeze = tab.id != uiState.activeTabId && tab.id in uiState.loadedTabIds && !tab.isIncognito
     return TabMenuSiteActions(
         onFreeze = if (canFreeze) ({ onEvent(FreezeTab(tab.id)) }) else null,
+        onFindInPage = { onEvent(OpenFindInPage(tab.id)) },
+        onAddToHomeScreen = if (tab.isIncognito) null else ({ onEvent(AddToHomeScreen(tab.id)) }),
         isFavorite = canFavorite && uiState.favoriteOf(tab) != null,
         onToggleFavorite = if (canFavorite) ({ onEvent(ToggleTabFavorite(tab.id)) }) else null,
         isSiteAllowlisted = allowlisted,

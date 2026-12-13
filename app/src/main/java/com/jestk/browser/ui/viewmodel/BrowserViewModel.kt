@@ -180,6 +180,7 @@ class BrowserViewModel(
             updateUiState = { transform -> _uiState.update(transform) },
             dispatch = this::onEvent,
             handleWebScroll = this::handleWebScroll,
+            emitNavigation = this::emitNavigation,
         )
 
     private val pageEvents =
