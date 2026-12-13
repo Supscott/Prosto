@@ -52,7 +52,7 @@ class DockMenuRowTest {
         for (id in listOf(R.string.tab_home_title, R.string.menu_tabs, R.string.menu_history, R.string.downloads_title, R.string.settings)) {
             composeRule.onNodeWithText(string(id)).assertExists()
         }
-        for (id in listOf(R.string.dock_search, R.string.menu_add_to_favorites, R.string.menu_remove_from_favorites, R.string.menu_disable_blocking, R.string.menu_enable_blocking)) {
+        for (id in listOf(R.string.dock_search, R.string.menu_add_to_favorites, R.string.menu_remove_from_favorites, R.string.tab_context_site_blocking)) {
             composeRule.onNodeWithText(string(id)).assertDoesNotExist()
         }
     }

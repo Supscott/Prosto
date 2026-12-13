@@ -1,8 +1,11 @@
 package com.jestk.browser.ui.navigation
 
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.google.common.truth.Truth.assertThat
@@ -28,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
-/** The favorite star and the blocking row of the tab long-tap menu (moved out of the three-dots menu, PRO-194). */
+/** The favorite star and the site settings of the tab long-tap menu (moved out of the three-dots menu, PRO-194). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TabContextMenuSiteActionsTest {
@@ -61,6 +64,12 @@ class TabContextMenuSiteActionsTest {
             }
         }
     }
+
+    private fun openSiteSettings() {
+        composeRule.onNodeWithTag("tab_context_site_settings").performClick()
+    }
+
+    private fun node(tag: String) = composeRule.onNodeWithTag(tag)
 
     /** The active tab is "a"; an optional inactive tab is "b". Returns the state and its tabs. */
     private fun stateOf(
@@ -129,11 +138,21 @@ class TabContextMenuSiteActionsTest {
     }
 
     @Test
-    fun blockingLabelsDropOnThisSite() {
+    fun siteSwitchesSitOnASecondPageAndBackReturns() {
         val (state, tabs) = stateOf("https://example.com/a")
         show(state, tabs.first())
-        composeRule.onNodeWithText("Disable blocking").assertExists()
-        assertThat(string(R.string.menu_enable_blocking)).isEqualTo("Enable blocking")
+        node("tab_context_blocking").assertDoesNotExist()
+
+        openSiteSettings()
+        node("tab_context_blocking").assertIsOn()
+        node("tab_context_javascript").assertIsOn()
+        node("tab_context_user_agent").assertIsOff()
+        node("tab_context_close").assertDoesNotExist()
+        node("tab_context_site_back").performClick()
+
+        node("tab_context_close").assertExists()
+        assertThat(events).isEmpty()
+        assertThat(dismissed).isFalse()
     }
 
     @Test
@@ -158,23 +177,27 @@ class TabContextMenuSiteActionsTest {
     }
 
     @Test
-    fun blockingRowOfAnInactiveTabNamesThatTabsSite() {
+    fun blockingSwitchOfAnInactiveTabNamesThatTabsSite() {
         val (state, tabs) = stateOf("https://example.com/a", inactiveUrl = "https://www.other.test/x")
         show(state, tabs.last())
+        composeRule.onNodeWithText(string(R.string.tab_context_blocking_off)).assertDoesNotExist()
 
-        composeRule.onNodeWithText(string(R.string.menu_disable_blocking)).performClick()
+        openSiteSettings()
+        node("tab_context_blocking").performClick()
 
         assertThat(events).containsExactly(OpenDisableBlockingPrompt("https://www.other.test/x", Workspace.DEFAULT_PERSONAL_ID))
+        assertThat(dismissed).isTrue()
     }
 
     @Test
-    fun allowlistedSiteOffersEnableBlocking() {
+    fun allowlistedSiteSaysBlockingIsOffAndTurnsItBackOn() {
         val entry = SiteAllowlistEntry("other.test", null, 1L)
         val (state, tabs) = stateOf("https://example.com/a", inactiveUrl = "https://www.other.test/x", allowlist = listOf(entry))
         show(state, tabs.last())
+        composeRule.onNodeWithText(string(R.string.tab_context_blocking_off)).assertExists()
 
-        composeRule.onNodeWithText(string(R.string.menu_disable_blocking)).assertDoesNotExist()
-        composeRule.onNodeWithText(string(R.string.menu_enable_blocking)).performClick()
+        openSiteSettings()
+        node("tab_context_blocking").assertIsOff().performClick()
 
         assertThat(events).containsExactly(EnableBlockingForSite("https://www.other.test/x", Workspace.DEFAULT_PERSONAL_ID))
     }
@@ -257,7 +280,8 @@ class TabContextMenuSiteActionsTest {
         val (state, tabs) = stateOf("https://a.com/")
         show(state, tabs.first())
 
-        composeRule.onNodeWithText(string(R.string.menu_disable_javascript)).performClick()
+        openSiteSettings()
+        node("tab_context_javascript").performClick()
 
         assertThat(events).containsExactly(SetTabWebPrefs("a", WebPrefs(javaScript = false)))
         assertThat(dismissed).isTrue()

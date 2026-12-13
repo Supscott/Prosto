@@ -69,7 +69,7 @@ class TabContextMenuWidthTest {
         for (id in ids) {
             val label = RuntimeEnvironment.getApplication().getString(id)
             val layouts = mutableListOf<TextLayoutResult>()
-            val node = composeRule.onNodeWithText(label).fetchSemanticsNode()
+            val node = composeRule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
             node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
             assertThat(layouts).isNotEmpty()
             assertThat(layouts.first().hasVisualOverflow).isFalse()
@@ -77,7 +77,7 @@ class TabContextMenuWidthTest {
         }
     }
 
-    private val labels = listOf(R.string.menu_disable_blocking, R.string.tab_context_move_to_workspace, R.string.tab_context_new_folder)
+    private val labels = listOf(R.string.tab_context_site_settings, R.string.tab_context_move_to_workspace, R.string.tab_context_new_folder)
 
     @Test
     fun englishLabelsAreNotCutAtLargeFontScale() {
@@ -86,9 +86,9 @@ class TabContextMenuWidthTest {
     }
 
     @Test
-    fun englishEnableBlockingIsNotCutAtLargeFontScale() {
+    fun englishBlockingOffSummaryIsNotCutAtLargeFontScale() {
         show(allowlisted = true, fontScale = 1.3f)
-        assertLabelsNotCut(listOf(R.string.menu_enable_blocking))
+        assertLabelsNotCut(listOf(R.string.tab_context_blocking_off))
     }
 
     @Test
@@ -100,9 +100,9 @@ class TabContextMenuWidthTest {
 
     @Test
     @Config(qualifiers = "ru-w412dp-h915dp-xhdpi")
-    fun russianEnableBlockingIsNotCutAtLargeFontScale() {
+    fun russianBlockingOffSummaryIsNotCutAtLargeFontScale() {
         show(allowlisted = true, fontScale = 1.3f)
-        assertLabelsNotCut(listOf(R.string.menu_enable_blocking))
+        assertLabelsNotCut(listOf(R.string.tab_context_blocking_off))
     }
 
     @Test

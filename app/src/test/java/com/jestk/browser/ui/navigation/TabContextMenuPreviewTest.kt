@@ -20,6 +20,7 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.testing.renderComposePreview
+import com.jestk.browser.ui.components.GroupedMenu
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** PRO-194 / PRO-197: the tab long-tap menu with its icon row and Site / Organize / Close groups. */
+/** PRO-194 / PRO-197: the tab long-tap menu with its icon row and Site / Organize / Close groups and the site settings page. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -83,11 +84,42 @@ class TabContextMenuPreviewTest {
         }
     }
 
+    @Composable
+    private fun SiteSettingsFrame(
+        mode: ThemeMode,
+        fontScale: Float = 1f,
+    ) {
+        val base = LocalDensity.current
+        JestkBrowserTheme(themeMode = mode) {
+            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
+                Box(
+                    modifier =
+                        Modifier
+                            .width(250.dp)
+                            .height(520.dp)
+                            .background(if (mode == ThemeMode.DARK) Color(0xFF0E1513) else Color(0xFFE9F6F2))
+                            .padding(10.dp),
+                    contentAlignment = Alignment.BottomStart,
+                ) {
+                    GroupedMenu(modifier = Modifier.width(230.dp)) {
+                        tabMenuSiteSettingsPage(
+                            onBack = {},
+                            isSiteAllowlisted = false,
+                            onToggleBlocking = {},
+                            prefs = WebPrefs(javaScript = false),
+                            onWebPrefsChange = {},
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     private fun render(
         fileName: String,
         frames: @Composable () -> Unit,
     ) {
-        renderComposePreview(fileName, width = 1500, height = 1040) {
+        renderComposePreview(fileName, width = 2500, height = 1040) {
             Row(modifier = Modifier.fillMaxSize()) { frames() }
         }
     }
@@ -98,6 +130,8 @@ class TabContextMenuPreviewTest {
             Frame(ThemeMode.LIGHT, Kind.WEB)
             Frame(ThemeMode.DARK, Kind.WEB_FAVORITE_IN_FOLDER)
             Frame(ThemeMode.LIGHT, Kind.HOME)
+            SiteSettingsFrame(ThemeMode.LIGHT)
+            SiteSettingsFrame(ThemeMode.DARK)
         }
 
     @Test
@@ -106,5 +140,7 @@ class TabContextMenuPreviewTest {
             Frame(ThemeMode.DARK, Kind.WEB, fontScale = 1.3f)
             Frame(ThemeMode.LIGHT, Kind.WEB_FAVORITE_IN_FOLDER, fontScale = 1.3f)
             Frame(ThemeMode.DARK, Kind.HOME, fontScale = 1.3f)
+            SiteSettingsFrame(ThemeMode.LIGHT, fontScale = 1.3f)
+            SiteSettingsFrame(ThemeMode.DARK, fontScale = 1.3f)
         }
 }

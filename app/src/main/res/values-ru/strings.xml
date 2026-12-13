@@ -175,12 +175,15 @@
     <string name="open_in_app_excluded_sites_empty">Пусто. Несколько раз смахните плашку «Открыть в приложении» на сайте, и приложение спросит.</string>
     <string name="open_in_app_excluded_sites_remove">Снова предлагать приложение для %1$s</string>
     <string name="open_in_app_excluded_sites_close">Закрыть</string>
-    <string name="menu_disable_blocking">Отключить блокировку</string>
+    <string name="tab_context_site_settings">Настройки сайта</string>
+    <string name="tab_context_site_blocking">Блокировка рекламы</string>
+    <string name="tab_context_desktop_site">Версия для ПК</string>
+    <string name="tab_context_blocking_off">Блокировка выкл.</string>
+    <string name="tab_context_javascript_off">JavaScript выкл.</string>
     <string name="menu_disable_javascript">Отключить JavaScript</string>
     <string name="menu_enable_javascript">Включить JavaScript</string>
     <string name="menu_desktop_user_agent">User-Agent компьютера</string>
     <string name="menu_mobile_user_agent">User-Agent телефона</string>
-    <string name="menu_enable_blocking">Включить блокировку</string>
     <string name="menu_add_to_favorites">В избранное</string>
     <string name="menu_remove_from_favorites">Убрать из избранного</string>
     <string name="favorite_added_pill">Добавлено в избранное</string>

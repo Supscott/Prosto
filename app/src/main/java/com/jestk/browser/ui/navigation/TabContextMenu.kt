@@ -13,7 +13,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterNone
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,8 +32,8 @@ import com.jestk.browser.ui.components.workspaceDisplayName
 
 /**
  * Contextual dropdown menu on tabs (active or inactive); every action applies to that tab.
- * Layout, top to bottom: an icon row (Copy link, Share, Favorite toggle, Reload), the Site group
- * (blocking, JavaScript and User-Agent toggles), the Organize group (folders, workspace) and Close tab in red.
+ * Layout, top to bottom: an icon row (Copy link, Share, Favorite toggle, Reload), Site settings (a second page
+ * with the blocking, JavaScript and desktop site switches), the Organize group (folders, workspace) and Close tab in red.
  * A null callback hides its item (Reload on home pages, Favorite and blocking on non-web URLs).
  * Flat tonal groups ([GroupedMenu]), 48dp touch targets for menu rows and icon buttons, NO BLUR.
  */
@@ -125,6 +124,7 @@ internal fun TabContextMenuCard(
 ) {
     var showFolderPicker by remember { mutableStateOf(false) }
     var showWorkspacePicker by remember { mutableStateOf(false) }
+    var showSiteSettings by remember { mutableStateOf(false) }
 
     val canMove = availableWorkspaces.isNotEmpty() && onMoveToWorkspace != null
     val canNewFolder = folderId == null && onCreateFolder != null
@@ -134,7 +134,15 @@ internal fun TabContextMenuCard(
     GroupedMenu(
         modifier = Modifier.widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH).width(IntrinsicSize.Max),
     ) {
-        if (showWorkspacePicker) {
+        if (showSiteSettings) {
+            tabMenuSiteSettingsPage(
+                onBack = { showSiteSettings = false },
+                isSiteAllowlisted = isSiteAllowlisted,
+                onToggleBlocking = onToggleBlocking?.let { toggle -> { onDismissRequest(); toggle() } },
+                prefs = webPrefs,
+                onWebPrefsChange = onWebPrefsChange?.let { change -> { prefs -> onDismissRequest(); change(prefs) } },
+            )
+        } else if (showWorkspacePicker) {
             group {
                 PopupMenuItem(
                     icon = Icons.AutoMirrored.Filled.ArrowBack,
@@ -191,25 +199,11 @@ internal fun TabContextMenuCard(
 
             if (onToggleBlocking != null || onWebPrefsChange != null) {
                 group {
-                    if (onToggleBlocking != null) {
-                        PopupMenuItem(
-                            icon = Icons.Default.Shield,
-                            label = stringResource(if (isSiteAllowlisted) R.string.menu_enable_blocking else R.string.menu_disable_blocking),
-                            isActive = isSiteAllowlisted,
-                            activeTile = false,
-                            onClick = {
-                                onDismissRequest()
-                                onToggleBlocking()
-                            },
-                            modifier = Modifier.testTag("tab_context_blocking"),
-                        )
-                    }
-                    if (onWebPrefsChange != null) {
-                        TabMenuWebPrefsRows(webPrefs) {
-                            onDismissRequest()
-                            onWebPrefsChange(it)
-                        }
-                    }
+                    TabMenuSiteSettingsRow(
+                        isSiteAllowlisted = isSiteAllowlisted,
+                        prefs = webPrefs.takeIf { onWebPrefsChange != null },
+                        onClick = { showSiteSettings = true },
+                    )
                 }
             }
 
