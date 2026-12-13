@@ -245,17 +245,14 @@ fun SearchOverlay(
                 prevMaxValue = scrollState.maxValue
             }
 
-            // Smooth scroll preservation on pagination, or bottom-scroll on initial layout
+            // The newest rows (at the bottom) stay in view; pagination keeps the rows on screen in place.
             LaunchedEffect(scrollState.maxValue) {
                 val currentSize = uiState.searchHistorySuggestions.size
                 val currentMax = scrollState.maxValue
-                if (currentSize > prevSize && prevSize > 0) {
-                    val delta = currentMax - prevMaxValue
-                    if (delta > 0) {
-                        scrollState.scrollTo(scrollState.value + delta)
-                    }
-                } else if (prevSize == 0 && currentMax > 0) {
+                if (prevSize == 0 || scrollState.value >= prevMaxValue) {
                     scrollState.scrollTo(currentMax)
+                } else if (currentSize > prevSize && currentMax > prevMaxValue) {
+                    scrollState.scrollTo(scrollState.value + currentMax - prevMaxValue)
                 }
                 prevSize = currentSize
                 prevMaxValue = currentMax

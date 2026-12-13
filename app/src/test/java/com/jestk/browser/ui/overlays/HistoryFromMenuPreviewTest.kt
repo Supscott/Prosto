@@ -1,16 +1,23 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
@@ -78,6 +85,29 @@ class HistoryFromMenuPreviewTest {
 
         composeRule.onNodeWithText("Page 1").assertIsDisplayed()
         composeRule.onNodeWithText("Page 30").assertIsNotDisplayed()
+    }
+
+    /** The keyboard shrinks the screen with no change in the number of rows (PRO-462). */
+    @Test
+    fun screenThatShrinks_keepsTheNewestVisitInView() {
+        var height by mutableStateOf(892.dp)
+        val shown = state.copy(
+            searchHistorySuggestions =
+                (1..6).map { HistoryItem(id = it.toLong(), title = "Page $it", url = "https://site$it.com") },
+        )
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                Box(Modifier.height(height)) { SearchOverlay(uiState = shown, onEvent = {}) }
+            }
+        }
+        composeRule.waitForIdle()
+
+        height = 450.dp
+
+        val scroll = composeRule.onNodeWithTag("search_history_scroll_container", useUnmergedTree = true)
+            .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertThat(scroll.maxValue()).isGreaterThan(0f)
+        assertThat(scroll.value()).isEqualTo(scroll.maxValue())
     }
 
     private val overDays =
