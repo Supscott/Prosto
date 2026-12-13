@@ -132,7 +132,7 @@ class PageCoverTest {
             externalAppTabIds backgroundOpenedTabId lastTabPrompt recentlyClosedTab showUndoTabCloseSnackbar
             externalAppPrompt sitePermissionPrompt sitePermissionGrants openInAppExclusionPrompt activeOverlay
             activeScreen currentUrl pageTitle isLoading loadingProgress canGoBack canGoForward searchQuery
-            searchHistorySuggestions isSearchHistoryExpanded isHistoryFromMenu isLoadingMoreHistory hasMoreHistory
+            searchHistorySuggestions isSearchHistoryExpanded isHistoryFromMenu historyGrouping isLoadingMoreHistory hasMoreHistory
             favorites workspaceHomeData isFavoritesExpanded favoriteNotice downloads lastDownloadNotification
             showDownloadSnackbar downloadFailure duplicateDownloadPrompt downloadConfirmPrompt activeDownloadIds
             downloadProgressMap settings updateState isBottomBarVisible activeThemeColor activeBottomThemeColor
