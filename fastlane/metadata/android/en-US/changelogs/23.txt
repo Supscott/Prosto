@@ -1,0 +1,10 @@
+* Export your tabs, history and settings to a file and import them back
+* Find in page and home-screen shortcuts in the tab menu
+* History by day or by site
+* Downloads: search, sorting, your own folder
+* A short swipe on the dock opens the menu, a long pull opens workspaces
+* Freeze a background tab
+* Prosto offers to add a site's tabs to its folder
+* No in-app update check anymore
+* Fixes for links to apps, popups and page loading
+* Privacy policy link in Settings
