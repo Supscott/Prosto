@@ -99,9 +99,9 @@
 
 ### And also
 
-- **Tab menu:** long-press a tab to copy or share its link, add it to favorites or reload it, turn blocking off for the site, put it in a folder, move it to another workspace or close it.
+- **Tab menu:** long-press a tab to copy or share its link, find text in the page, add it to favorites or to your home screen, reload or stop it, freeze it in the background, change its site settings, put it in a folder, move it to another workspace or close it.
 - **Camera and microphone:** Prosto asks before a site can use them. Allow once, always or block, and revoke access in Settings.
-- **History:** open it from the dock menu. Each workspace keeps its own.
+- **History:** open it from the dock menu, by day or by site. Each workspace keeps its own.
 - **Certificate errors:** a page with an invalid certificate is not opened. Prosto says why and offers a way back.
 - **Incognito tabs:** long-press "+" and pick an incognito tab. It runs in a separate profile, keeps its cookies and storage apart, saves no history, blocks screenshots and is wiped when you close it. A violet dock and a mask badge show you are in one.
 - **Fresh start:** come back after 30 minutes away and a new tab is waiting, with a pill that takes you back to the last one.
@@ -113,7 +113,7 @@
 - **Sites still work:** sign-ins and Cloudflare security checks are never touched by blocking or injected scripts.
 - **Video:** open a YouTube video in the Clean YouTube Player, without distractions or ads. Turn on background playback in Settings and audio and video keep playing with the screen off. Fullscreen video continues in picture-in-picture when you leave the app, and turns to landscape on its own.
 - **Open in app:** links that have an app (Telegram, Instagram and others) offer to open it. You can turn the offer off per site.
-- **Downloads:** a download started by a page waits for your confirmation. Pause, resume and cancel. Interrupted transfers resume via HTTP `Range`. Prosto asks before downloading a file you already have, and a failed download says so in an in-app pill.
+- **Downloads:** a download started by a page waits for your confirmation. Pause, resume and cancel. Interrupted transfers resume via HTTP `Range`. Search and sort the list, and choose the folder new files go to. Prosto asks before downloading a file you already have, and a failed download says so in an in-app pill.
 - **Dock layouts:** choose where the dock sits, at the bottom or the top of the screen, with the address bar in it or a strip of circles only. Switches in Settings turn the search button, the close button and the address on or off.
 - **Per-tab and per-workspace switches:** turn JavaScript and the desktop User-Agent on or off for one tab or for a whole workspace.
 - **Material 3 design:** light, dark or system theme, and the interface takes the color of the current workspace. On Android 12 and newer that color can be your wallpaper's (Material You); a new install starts with it.
