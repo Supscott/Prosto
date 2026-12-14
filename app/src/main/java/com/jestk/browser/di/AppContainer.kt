@@ -34,6 +34,7 @@ import com.jestk.browser.engine.AdBlockerEngine
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.engine.download.DownloadLocations
 import com.jestk.browser.engine.download.HoriDownloadManager
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 
@@ -76,7 +77,7 @@ class DefaultAppContainer(
     }
 
     override val downloadRepository: DownloadRepository by lazy {
-        DownloadRepositoryImpl(database.downloadDao())
+        DownloadRepositoryImpl(database.downloadDao(), deleteFileAt = { DownloadLocations.delete(context, it) })
     }
 
     override val downloadManager: HoriDownloadManager by lazy {

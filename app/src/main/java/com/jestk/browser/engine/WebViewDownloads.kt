@@ -7,6 +7,7 @@ import com.jestk.browser.domain.model.DownloadConfirmRequest
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.engine.download.DownloadFileNameResolver
+import com.jestk.browser.engine.download.DownloadLocations
 import com.jestk.browser.engine.download.HoriDownloadManager
 import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.CoroutineScope
@@ -113,7 +114,9 @@ internal class WebViewDownloads(
                 }
                 activeScope().launch {
                     val existing = try {
-                        downloadRepository()?.let { findExistingDownload(it, url) }
+                        downloadRepository()?.let { repository ->
+                            findExistingDownload(repository, url) { DownloadLocations.exists(applicationContext, it) }
+                        }
                     } catch (t: Throwable) {
                         if (t is kotlinx.coroutines.CancellationException) throw t
                         Log.e(TAG, "Duplicate lookup failed", t)

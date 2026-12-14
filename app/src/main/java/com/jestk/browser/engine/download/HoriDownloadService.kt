@@ -7,13 +7,11 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import androidx.core.content.FileProvider
 import com.jestk.browser.JestkApplication
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.DownloadItem
@@ -25,7 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 class HoriDownloadService : Service() {
@@ -261,8 +258,7 @@ class HoriDownloadService : Service() {
 
     private fun showCompletedNotification(item: DownloadItem) {
         Log.d(TAG, "Download ${item.id} completed: ${item.fileName}")
-        val file = File(item.filePath)
-        val openIntent = createOpenFileIntent(file, item.fileName, item.mimeType)
+        val openIntent = createOpenFileIntent(item.filePath, item.fileName, item.mimeType)
         val openPendingIntent =
             PendingIntent.getActivity(
                 this,
@@ -343,17 +339,11 @@ class HoriDownloadService : Service() {
     }
 
     private fun createOpenFileIntent(
-        file: File,
+        path: String,
         fileName: String,
         mimeType: String?,
     ): Intent {
-        val uri: Uri =
-            try {
-                FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-            } catch (e: Throwable) {
-                Log.w(TAG, "FileProvider URI unavailable for downloaded file, falling back to file URI", e)
-                Uri.fromFile(file)
-            }
+        val uri = DownloadLocations.shareUri(this, path)
         val resolvedMime = DownloadFileNameResolver.resolveMimeType(fileName, mimeType)
         return Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, resolvedMime)

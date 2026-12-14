@@ -1,17 +1,18 @@
 package com.jestk.browser.engine.download
 
 import android.media.MediaScannerConnection
-import android.os.Environment
 import android.util.Log
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.DownloadStatus
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
+import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
@@ -127,8 +128,9 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
         if (!respDisposition.isNullOrBlank()) {
             val serverSuggestedName = DownloadFileNameResolver.resolveFileName(response.request.url.toString(), respDisposition, respMime)
             if (serverSuggestedName.isNotBlank() && serverSuggestedName != item.fileName) {
-                val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                val newFinalFile = DownloadFileNameResolver.resolveUniqueFile(downloadDir, serverSuggestedName)
+                // Stays beside the current target: Downloads, or this download's staging folder.
+                val targetDir = targetDestinationFile.parentFile ?: partFile.parentFile!!
+                val newFinalFile = DownloadFileNameResolver.resolveUniqueFile(targetDir, serverSuggestedName)
                 targetDestinationFile = newFinalFile
                 val updatedMime = DownloadFileNameResolver.resolveMimeType(newFinalFile.name, respMime ?: item.mimeType)
                 item = item.copy(
@@ -207,29 +209,39 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
         }
 
         val completedTotal = if (totalBytes > 0L) totalBytes else downloadedBytes
-        downloadRepository.updateProgress(id, completedTotal, completedTotal, DownloadStatus.COMPLETED)
-
-        val completedItem = item.copy(
-            status = DownloadStatus.COMPLETED,
-            bytesDownloaded = completedTotal,
-            totalBytes = completedTotal,
-            etag = newEtag
-        )
+        // A pause or cancel must not stop between moving the file and recording where it went.
+        val completedItem = withContext(NonCancellable) {
+            if (DownloadLocations.isStaged(context, targetDestinationFile)) {
+                val delivered = DownloadLocations.deliver(context, targetDestinationFile, item.mimeType)
+                item = item.copy(fileName = delivered.fileName, filePath = delivered.path)
+                downloadRepository.updateFilePath(id, delivered.fileName, delivered.path)
+            }
+            downloadRepository.updateProgress(id, completedTotal, completedTotal, DownloadStatus.COMPLETED)
+            item.copy(
+                status = DownloadStatus.COMPLETED,
+                bytesDownloaded = completedTotal,
+                totalBytes = completedTotal,
+                etag = newEtag
+            )
+        }
 
         _activeDownloads.update { it - id }
         _completedDownloads.emit(completedItem)
         Log.d(TAG, "Completed download $id (${completedTotal} bytes)")
 
-        // Index in Android MediaStore so file managers & players detect it immediately
-        try {
-            MediaScannerConnection.scanFile(
-                context,
-                arrayOf(targetDestinationFile.absolutePath),
-                if (completedItem.mimeType != null) arrayOf(completedItem.mimeType) else null,
-                null
-            )
-        } catch (t: Throwable) {
-            Log.w(TAG, "MediaScanner indexing failed", t)
+        // Index in Android MediaStore so file managers & players detect it immediately; a picked
+        // folder's provider indexes its own files.
+        if (!DownloadLocations.isDocument(completedItem.filePath)) {
+            try {
+                MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf(completedItem.filePath),
+                    if (completedItem.mimeType != null) arrayOf(completedItem.mimeType) else null,
+                    null
+                )
+            } catch (t: Throwable) {
+                Log.w(TAG, "MediaScanner indexing failed", t)
+            }
         }
 
         onComplete(completedItem)

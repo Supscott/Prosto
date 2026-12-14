@@ -73,7 +73,7 @@
     <string name="settings_category_appearance">Appearance</string>
     <string name="settings_category_appearance_summary">Theme, dock, tabs, home</string>
     <string name="settings_category_browsing">Browsing</string>
-    <string name="settings_category_browsing_summary">Links, video, downloads, vibration</string>
+    <string name="settings_category_browsing_summary">Links, video, downloads, passwords, vibration</string>
     <string name="settings_category_advanced">Advanced</string>
     <string name="settings_category_advanced_summary">User scripts</string>
     <string name="settings_group_tabs">Tabs</string>
@@ -272,6 +272,13 @@
     <string name="downloads_cancelled">Cancelled</string>
     <string name="downloads_section_in_progress">In progress</string>
     <string name="downloads_section_completed">Completed</string>
+    <string name="downloads_search_hint">Search downloads</string>
+    <string name="downloads_search_clear">Clear search</string>
+    <string name="downloads_nothing_found">Nothing found</string>
+    <string name="downloads_sort">Sort</string>
+    <string name="downloads_sort_date">Newest first</string>
+    <string name="downloads_sort_name">By name</string>
+    <string name="downloads_sort_size">Largest first</string>
     <plurals name="downloads_count">
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
@@ -367,6 +374,12 @@
     <string name="download_confirm_action">Download</string>
     <string name="ask_before_download_title">Ask before downloading</string>
     <string name="ask_before_download_summary">Confirm each file a website wants to download</string>
+    <string name="download_folder_title">Save to</string>
+    <string name="download_folder_unavailable">Folder unavailable: saving to Downloads</string>
+    <string name="download_folder_reset">Use Downloads again</string>
+    <string name="settings_group_sign_in">Sign-in</string>
+    <string name="passwords_title">Passwords</string>
+    <string name="passwords_summary">Saved and filled in by your phone\'s password manager. Choose it here</string>
     <string name="download_notification_starting">Downloading file…</string>
     <string name="download_notification_complete">Download complete</string>
     <plurals name="tabs_overview_count_filtered">

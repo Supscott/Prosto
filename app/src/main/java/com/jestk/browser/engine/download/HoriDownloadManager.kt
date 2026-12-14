@@ -3,7 +3,6 @@ package com.jestk.browser.engine.download
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.os.Environment
 import android.util.Log
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.DownloadStatus
@@ -84,8 +83,7 @@ class HoriDownloadManager(
         customFileName: String? = null
     ): Long = withContext(ioDispatcher) {
         val fileName = customFileName ?: DownloadFileNameResolver.resolveFileName(url, contentDisposition, mimeType)
-        val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val targetFile = DownloadFileNameResolver.resolveUniqueFile(downloadDir, fileName)
+        val targetFile = DownloadLocations.newTarget(context, fileName)
         val resolvedMime = DownloadFileNameResolver.resolveMimeType(targetFile.name, mimeType)
 
         val id = downloadRepository.recordDownload(

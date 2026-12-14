@@ -4,9 +4,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.jestk.browser.R
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
@@ -14,9 +16,10 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.IncludeOpenInAppSite
 import com.jestk.browser.ui.viewmodel.SetAskBeforeDownloadEnabled
 import com.jestk.browser.ui.viewmodel.SetBackgroundPlaybackEnabled
+import com.jestk.browser.util.PasswordManagerSettings
 import com.jestk.browser.util.VibrationFeedback
 
-/** Settings "Browsing": links, video, downloads and haptics. */
+/** Settings "Browsing": links, video, downloads, passwords and haptics. */
 @Composable
 internal fun SettingsBrowsingSection(
     uiState: BrowserUiState,
@@ -73,6 +76,20 @@ internal fun SettingsBrowsingSection(
                 summary = stringResource(R.string.ask_before_download_summary),
                 checked = uiState.settings.isAskBeforeDownloadEnabled,
                 onCheckedChange = { onEvent(SetAskBeforeDownloadEnabled(it)) },
+            )
+        }
+        row { DownloadFolderRow() }
+    }
+
+    SettingsSectionHeader(title = stringResource(R.string.settings_group_sign_in))
+    SettingsGroup {
+        row {
+            val context = LocalContext.current
+            SettingClickableRow(
+                icon = Icons.Default.Key,
+                title = stringResource(R.string.passwords_title),
+                summary = stringResource(R.string.passwords_summary),
+                onClick = { PasswordManagerSettings.open(context) },
             )
         }
     }

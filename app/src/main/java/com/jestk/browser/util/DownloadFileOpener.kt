@@ -8,11 +8,10 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
-import androidx.core.content.FileProvider
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.engine.download.DownloadFileNameResolver
-import java.io.File
+import com.jestk.browser.engine.download.DownloadLocations
 
 /**
  * Handles opening and executing downloaded files.
@@ -50,8 +49,7 @@ object DownloadFileOpener {
         mimeType: String? = null,
     ): Boolean {
         try {
-            val file = File(filePath)
-            if (!file.exists()) {
+            if (!DownloadLocations.exists(context, filePath)) {
                 Toast.makeText(
                     context,
                     context.getString(R.string.download_file_not_found, fileName),
@@ -60,17 +58,7 @@ object DownloadFileOpener {
                 return false
             }
 
-            val uri: Uri =
-                try {
-                    FileProvider.getUriForFile(
-                        context,
-                        "${context.packageName}.fileprovider",
-                        file,
-                    )
-                } catch (e: Exception) {
-                    Log.w(TAG, "FileProvider failed, falling back to Uri.fromFile", e)
-                    Uri.fromFile(file)
-                }
+            val uri = DownloadLocations.shareUri(context, filePath)
 
             val resolvedMime = DownloadFileNameResolver.resolveMimeType(fileName, mimeType)
             val isApk = fileName.endsWith(".apk", ignoreCase = true) ||

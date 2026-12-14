@@ -75,7 +75,7 @@
     <string name="settings_category_appearance">Внешний вид</string>
     <string name="settings_category_appearance_summary">Тема, док, вкладки, главная</string>
     <string name="settings_category_browsing">Просмотр</string>
-    <string name="settings_category_browsing_summary">Ссылки, видео, загрузки, вибрация</string>
+    <string name="settings_category_browsing_summary">Ссылки, видео, загрузки, пароли, вибрация</string>
     <string name="settings_category_advanced">Дополнительно</string>
     <string name="settings_category_advanced_summary">Пользовательские скрипты</string>
     <string name="settings_group_tabs">Вкладки</string>
@@ -278,6 +278,13 @@
     <string name="downloads_cancelled">Отменено</string>
     <string name="downloads_section_in_progress">В процессе</string>
     <string name="downloads_section_completed">Завершённые</string>
+    <string name="downloads_search_hint">Поиск по загрузкам</string>
+    <string name="downloads_search_clear">Очистить поиск</string>
+    <string name="downloads_nothing_found">Ничего не найдено</string>
+    <string name="downloads_sort">Сортировка</string>
+    <string name="downloads_sort_date">Сначала новые</string>
+    <string name="downloads_sort_name">По имени</string>
+    <string name="downloads_sort_size">Сначала крупные</string>
     <plurals name="downloads_count">
         <item quantity="one">%d файл</item>
         <item quantity="few">%d файла</item>
@@ -377,6 +384,12 @@
     <string name="download_confirm_action">Скачать</string>
     <string name="ask_before_download_title">Спрашивать перед скачиванием</string>
     <string name="ask_before_download_summary">Подтверждать каждый файл, который сайт хочет скачать</string>
+    <string name="download_folder_title">Папка для файлов</string>
+    <string name="download_folder_unavailable">Папка недоступна — сохраняем в «Загрузки»</string>
+    <string name="download_folder_reset">Снова сохранять в «Загрузки»</string>
+    <string name="settings_group_sign_in">Вход на сайты</string>
+    <string name="passwords_title">Пароли</string>
+    <string name="passwords_summary">Их хранит и подставляет менеджер паролей телефона. Выбрать его можно здесь</string>
     <string name="download_notification_starting">Загрузка файла…</string>
     <string name="download_notification_complete">Загрузка завершена</string>
     <plurals name="tabs_overview_count_filtered">

@@ -16,7 +16,12 @@ import java.io.File
 
 class DownloadRepositoryImpl(
     private val downloadDao: DownloadDao,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** Deletes the file at a record's path with its unfinished part; the app knows documents too. */
+    private val deleteFileAt: (String) -> Unit = { path ->
+        File(path).delete()
+        File("$path.crdownload").delete()
+    },
 ) : DownloadRepository {
 
     override fun getAllDownloads(): Flow<List<DownloadItem>> =
@@ -100,37 +105,25 @@ class DownloadRepositoryImpl(
 
     override suspend fun deleteDownload(id: Long, deleteFile: Boolean) = withContext(ioDispatcher) {
         if (deleteFile) {
-            val entity = downloadDao.getDownloadById(id)
-            if (entity != null) {
-                try {
-                    val file = File(entity.filePath)
-                    if (file.exists()) {
-                        file.delete()
-                    }
-                    val partFile = File("${entity.filePath}.crdownload")
-                    if (partFile.exists()) {
-                        partFile.delete()
-                    }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (_: Exception) {}
-            }
+            downloadDao.getDownloadById(id)?.let { deleteQuietly(it.filePath) }
         }
         downloadDao.deleteDownloadById(id)
     }
 
     override suspend fun clearAllDownloads(deleteFiles: Boolean) = withContext(ioDispatcher) {
         if (deleteFiles) {
-            val entities = downloadDao.getActiveOrPendingDownloads()
-            for (entity in entities) {
-                try {
-                    File(entity.filePath).delete()
-                    File("${entity.filePath}.crdownload").delete()
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (_: Exception) {}
-            }
+            downloadDao.getActiveOrPendingDownloads().forEach { deleteQuietly(it.filePath) }
         }
         downloadDao.clearAllDownloads()
+    }
+
+    private fun deleteQuietly(path: String) {
+        try {
+            deleteFileAt(path)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Already gone, or no longer ours: the record is removed either way.
+        }
     }
 }

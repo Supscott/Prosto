@@ -2,7 +2,6 @@ package com.jestk.browser.engine.download
 
 import android.content.Context
 import android.media.MediaScannerConnection
-import android.os.Environment
 import android.util.Base64
 import android.util.Log
 import com.jestk.browser.domain.model.DownloadItem
@@ -47,8 +46,7 @@ internal suspend fun saveDataUrlDownload(
     val rawMime = metaMime ?: mimeType ?: "text/plain"
 
     val fileName = DownloadFileNameResolver.resolveFileName("data:$rawMime", contentDisposition, rawMime)
-    val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-    val targetFile = DownloadFileNameResolver.resolveUniqueFile(downloadDir, fileName)
+    val targetFile = DownloadLocations.newTarget(context, fileName)
     val resolvedMime = DownloadFileNameResolver.resolveMimeType(targetFile.name, rawMime)
 
     val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
@@ -57,11 +55,17 @@ internal suspend fun saveDataUrlDownload(
         tempFile.delete()
         throw IOException("Could not move data URL download to ${targetFile.name}")
     }
+    val saved =
+        if (DownloadLocations.isStaged(context, targetFile)) {
+            DownloadLocations.deliver(context, targetFile, resolvedMime)
+        } else {
+            DeliveredDownload(targetFile.name, targetFile.absolutePath)
+        }
 
     val id = downloadRepository.recordDownload(
         url = if (url.length > 512) url.take(512) + "..." else url,
-        fileName = targetFile.name,
-        filePath = targetFile.absolutePath,
+        fileName = saved.fileName,
+        filePath = saved.path,
         mimeType = resolvedMime,
         contentLength = bytes.size.toLong(),
         status = DownloadStatus.COMPLETED,
@@ -72,17 +76,14 @@ internal suspend fun saveDataUrlDownload(
     val item = downloadRepository.getDownloadById(id)
     if (item != null) {
         completedDownloads.emit(item)
-        try {
-            MediaScannerConnection.scanFile(
-                context,
-                arrayOf(targetFile.absolutePath),
-                arrayOf(resolvedMime),
-                null
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "MediaStore indexing failed for data URL download", e)
+        if (!DownloadLocations.isDocument(saved.path)) {
+            try {
+                MediaScannerConnection.scanFile(context, arrayOf(saved.path), arrayOf(resolvedMime), null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "MediaStore indexing failed for data URL download", e)
+            }
         }
     }
 
