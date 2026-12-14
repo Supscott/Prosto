@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Icon
@@ -35,6 +36,8 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+
+internal const val PRIVACY_POLICY_URL = "https://prostobrowser.com/privacy"
 
 @Composable
 internal fun SettingsAboutSection(
@@ -74,14 +77,16 @@ internal fun SettingsAboutSection(
                 icon = Icons.Default.Public,
                 title = stringResource(R.string.about_app_website_title),
                 subtitle = stringResource(R.string.about_app_website_summary),
-                onClick = {
-                    try {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://prosto.jestk.com"))
-                        context.startActivity(intent)
-                    } catch (_: Exception) {
-                        Toast.makeText(context, R.string.error_cannot_open_link, Toast.LENGTH_SHORT).show()
-                    }
-                },
+                onClick = { openLink(context, "https://prostobrowser.com") },
+            )
+        }
+
+        row {
+            HyperlinkRow(
+                icon = Icons.Default.PrivacyTip,
+                title = stringResource(R.string.about_app_privacy_title),
+                subtitle = stringResource(R.string.about_app_privacy_summary),
+                onClick = { openLink(context, PRIVACY_POLICY_URL) },
             )
         }
 
@@ -90,18 +95,22 @@ internal fun SettingsAboutSection(
                 icon = Icons.Default.Code,
                 title = stringResource(R.string.about_app_github_title),
                 subtitle = stringResource(R.string.about_app_github_summary),
-                onClick = {
-                    try {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Supscott/Prosto"))
-                        context.startActivity(intent)
-                    } catch (_: Exception) {
-                        Toast.makeText(context, R.string.error_cannot_open_link, Toast.LENGTH_SHORT).show()
-                    }
-                },
+                onClick = { openLink(context, "https://github.com/Supscott/Prosto") },
             )
         }
 
         row { LicensesRows(context = context) }
+    }
+}
+
+private fun openLink(
+    context: Context,
+    url: String,
+) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: Exception) {
+        Toast.makeText(context, R.string.error_cannot_open_link, Toast.LENGTH_SHORT).show()
     }
 }
 

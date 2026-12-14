@@ -124,6 +124,8 @@
     <string name="clean_player_fab_content_desc">Open in clean player</string>
     <string name="about_app_website_title">Prosto Web Browser</string>
     <string name="about_app_website_summary">Fast, fluid, and gesture-driven</string>
+    <string name="about_app_privacy_title">Privacy policy</string>
+    <string name="about_app_privacy_summary">What stays on your phone and what leaves it</string>
     <string name="about_app_github_title">Source Code on GitHub</string>
     <string name="about_app_github_summary">github.com/Supscott/Prosto</string>
     <string name="about_love_footer">Crafted with love for a fast and private web</string>

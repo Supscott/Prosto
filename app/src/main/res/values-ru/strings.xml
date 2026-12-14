@@ -126,6 +126,8 @@
     <string name="clean_player_fab_content_desc">Открыть в чистом плеере</string>
     <string name="about_app_website_title">Браузер Prosto</string>
     <string name="about_app_website_summary">Быстрый, плавный и управляемый жестами</string>
+    <string name="about_app_privacy_title">Политика конфиденциальности</string>
+    <string name="about_app_privacy_summary">Что остаётся на телефоне и что уходит в сеть</string>
     <string name="about_app_github_title">Исходный код на GitHub</string>
     <string name="about_app_github_summary">github.com/Supscott/Prosto</string>
     <string name="about_love_footer">Создано с любовью для быстрого и приватного веба</string>
