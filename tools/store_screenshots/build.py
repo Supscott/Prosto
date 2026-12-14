@@ -5,6 +5,8 @@
 
 Input:  raw/<locale>/N.png (1080x2400 device captures), captions.json, style.css,
         icons/ (Material Symbols Rounded, Apache 2.0, from google/material-design-icons).
+        Captures are at density 420; 2.png is at 360 with the "address on top" dock, so that eight tabs fit.
+        The counters are real: they come from opening news sites first.
 Output: fastlane/metadata/android/<locale>/images/phoneScreenshots/N.png, 1440x2560.
 9:16 because Google Play refuses a side more than twice the other. Needs Google Chrome (CHROME=<path>).
 """
@@ -36,8 +38,8 @@ INK = {BLUE: "#FFFFFF", TEAL: "#FFFFFF", AMBER: "#4A2F00", LAVENDER: "#001849", 
 # shapes: background figures (points, depth, x, y, size, turn, colour). icon: symbol, colour, points, x, y, size.
 # chips: top of the first chip and (symbol, colour) of each; their texts follow the subtitle in captions.json.
 SLIDES = [
-    {"key": "dock", "raw": 2, "bar": "#FFFFFF", "bg": BLUE, "fg": "#FFFFFF", "sub": "#DCE6FF", "phone": (780, 675),
-     "lift": ((42, 2158, 996, {"en-US": 168, "ru-RU": 168}, 84), 1330),
+    {"key": "dock", "raw": 2, "bar": "#EAECF0", "bg": BLUE, "fg": "#FFFFFF", "sub": "#DCE6FF", "phone": (780, 675),
+     "lift": ((36, 2193, 1008, {"en-US": 144, "ru-RU": 144}, 72), 1330),
      "shapes": [(12, 0.055, 1250, 1120, 860, 8, "#4A80F6"), (4, 0, 90, 1850, 760, 20, "#2258CC")],
      "icon": ("touch_app", AMBER, 9, 1262, 1290, 310)},
     {"key": "blocking", "raw": 1, "bar": "#FAF8FF", "bg": TEAL, "fg": "#FFFFFF", "sub": "#CFEDE7", "phone": (1040, 680),
