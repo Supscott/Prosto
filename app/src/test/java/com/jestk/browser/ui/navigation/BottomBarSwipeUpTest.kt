@@ -30,6 +30,7 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.DockSwipeOpened
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -202,6 +203,17 @@ class BottomBarSwipeUpTest {
 
         assertThat(menuChanges()).containsExactly(false)
         assertThat(sheet.travelPx).isEqualTo(0f)
+    }
+
+    @Test
+    fun onlyASwipeThatOpensSomethingIsReported() {
+        show()
+
+        onStrip { slowDrag(up = 70f) }
+        onStrip { slowDrag(up = -80f) }
+        onStrip { swipeUp(startY = bottom, endY = bottom - 150.dp.toPx(), durationMillis = 100) }
+
+        assertThat(events.filter { it == DockSwipeOpened }).hasSize(2)
     }
 
     @Test

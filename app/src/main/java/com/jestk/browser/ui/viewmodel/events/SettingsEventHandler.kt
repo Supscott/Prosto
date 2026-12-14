@@ -20,6 +20,7 @@ import com.jestk.browser.ui.viewmodel.DownloadCoordinator
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.SetBackgroundPlaybackEnabled
 import com.jestk.browser.ui.viewmodel.SetDockLayout
+import com.jestk.browser.ui.viewmodel.DockSwipeOpened
 import com.jestk.browser.ui.viewmodel.SetDockOptions
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
@@ -77,6 +78,8 @@ internal class SettingsEventHandler(
                 updateUiState { it.copy(settings = it.settings.copy(dockOptions = event.options)) }
                 scope.launch(ioDispatcher) { settingsRepository.setDockOptions(event.options) }
             }
+
+            DockSwipeOpened -> countDockSwipe()
 
             is SetFestiveThemeEnabled -> {
                 updateUiState { it.copy(settings = it.settings.copy(festiveThemeChoice = event.enabled)) }
@@ -256,5 +259,17 @@ internal class SettingsEventHandler(
                 updateDefaultBrowserStatus(event.isDefault)
             }
         }
+    }
+
+    /** Counts until the swipe is learned; the count is then left alone. */
+    private fun countDockSwipe() {
+        var count = 0
+        updateUiState {
+            val settings = it.settings
+            if (!settings.isLoaded || settings.isDockSwipeLearned) return@updateUiState it
+            count = settings.dockSwipeCount + 1
+            it.copy(settings = settings.copy(dockSwipeCount = count))
+        }
+        if (count > 0) scope.launch(ioDispatcher) { settingsRepository.setDockSwipeCount(count) }
     }
 }

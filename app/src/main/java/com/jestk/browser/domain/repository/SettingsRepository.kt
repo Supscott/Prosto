@@ -58,6 +58,8 @@ interface SettingsRepository {
 
     suspend fun setDockOptions(options: DockOptions) {}
 
+    suspend fun setDockSwipeCount(count: Int) {}
+
     fun getBlockedAdsCount(): Flow<Long>
 
     fun getBlockedTrackersCount(): Flow<Long>

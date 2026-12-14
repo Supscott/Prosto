@@ -26,9 +26,19 @@ data class BrowserSettings(
     val festiveThemeChoice: Boolean? = null,
     val dockLayout: DockLayout = DockLayout.TAB_PILL,
     val dockOptions: DockOptions = DockOptions(),
+    /** Times the menu or the workspaces were opened by swiping the dock, up to [SWIPES_TO_LEARN] (PRO-492). */
+    val dockSwipeCount: Int = 0,
     /** False for the in-memory default; true once the stored settings were read from the database. */
     val isLoaded: Boolean = false,
 ) {
     val isAutoConsentEnabled: Boolean
         get() = autoConsentEnabled
+
+    /** The dock swipe has been learned, so its hint is gone for good. */
+    val isDockSwipeLearned: Boolean
+        get() = dockSwipeCount >= SWIPES_TO_LEARN
+
+    companion object {
+        const val SWIPES_TO_LEARN = 2
+    }
 }

@@ -53,11 +53,16 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.DockSwipeOpened
 import kotlinx.coroutines.launch
 
 /** How much the capsule narrows and grows at the end of the pull. */
 private const val DOCK_PULL_SQUEEZE = 0.03f
 private const val DOCK_PULL_STRETCH = 0.1f
+
+/** The swipe hint stands clear of the dock (PRO-492); its other side stays close to what is there. */
+private val SwipeHintDockGap = 8.dp
+private val SwipeHintOuterGap = 3.dp
 
 /**
  * Top-level orchestrator composable for bottom navigation bar.
@@ -107,20 +112,27 @@ fun UnifiedBottomBar(
                         currentOnEvent(BrowserUiEvent.OpenWorkspacesOverview)
                     }
                     if (open != wasOpen) currentOnEvent(BrowserUiEvent.SetMenuExpanded(open))
+                    val openedBySwipe = release == DockRelease.WORKSPACES || (release == DockRelease.MENU && !wasOpen)
+                    if (!cancelled && openedBySwipe) currentOnEvent(DockSwipeOpened)
                     sheet.settle(open)
                 }
             },
         )
 
     val workspaceHint: @Composable () -> Unit = {
-        // 1. "Swipe to change" workspace hint (visible when active tab is Home). The domain-group
+        // 1. "Swipe to change" workspace hint (on Home until the swipe is learned). The domain-group
         // chip sits where it does, so the hint waits until the chip is answered.
         AnimatedVisibility(
-            visible = isHome && !uiState.isMenuExpanded && !sheet.isRaised &&
+            // Not before the settings are read, or a learned user would see it flash at cold start.
+            visible = uiState.settings.isLoaded && !uiState.settings.isDockSwipeLearned &&
+                isHome && !uiState.isMenuExpanded && !sheet.isRaised &&
                 !uiState.shouldShowDomainGroupChip(isBottomBarVisible = true),
             enter = fadeIn(animationSpec = tween(200)) + slideInVertically(animationSpec = tween(200)) { it / 2 },
             exit = fadeOut(animationSpec = tween(150)) + slideOutVertically(animationSpec = tween(150)) { it / 2 },
-            modifier = Modifier.padding(vertical = 3.dp)
+            modifier = Modifier.padding(
+                top = if (dockAtTop) SwipeHintDockGap else SwipeHintOuterGap,
+                bottom = if (dockAtTop) SwipeHintOuterGap else SwipeHintDockGap,
+            )
         ) {
             SwipeUpHint(
                 downward = dockAtTop,

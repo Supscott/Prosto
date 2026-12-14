@@ -158,6 +158,11 @@ class SettingsRepositoryImpl(
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_ADDRESS_ENABLED, options.showAddress.toString()))
         }
 
+    override suspend fun setDockSwipeCount(count: Int) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.DOCK_SWIPE_COUNT, count.toString()))
+        }
+
     override fun getBlockedAdsCount(): Flow<Long> =
         settingDao
             .getSettingFlow(SettingKeys.KEY_BLOCKED_ADS_COUNT)

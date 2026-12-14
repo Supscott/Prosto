@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DomainGroupSuggestion
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
@@ -17,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-/** The domain-group chip and the swipe hint share the space above the dock (PRO-483). */
+/** When the swipe hint over the dock shows: it shares its place with the group chip (PRO-483, PRO-492). */
 @RunWith(RobolectricTestRunner::class)
 class SwipeHintWithGroupChipTest {
     @get:Rule
@@ -27,6 +28,7 @@ class SwipeHintWithGroupChipTest {
         tabs = listOf(Tab(id = "1", url = "https://youtube.com", title = "YouTube", isActive = true)),
         activeTabId = "1",
         activeOverlay = OverlayType.HOME,
+        settings = BrowserSettings(isLoaded = true),
     )
 
     private val suggestion = DomainGroupSuggestion(
@@ -51,5 +53,20 @@ class SwipeHintWithGroupChipTest {
     @Test
     fun hintGivesWayToTheGroupChip() {
         hint(home.copy(domainGroupSuggestion = suggestion)).assertDoesNotExist()
+    }
+
+    @Test
+    fun hintStaysAfterOneSwipe() {
+        hint(home.copy(settings = BrowserSettings(isLoaded = true, dockSwipeCount = 1))).assertIsDisplayed()
+    }
+
+    @Test
+    fun hintIsGoneOnceTheSwipeIsLearned() {
+        hint(home.copy(settings = BrowserSettings(isLoaded = true, dockSwipeCount = 2))).assertDoesNotExist()
+    }
+
+    @Test
+    fun hintWaitsForTheStoredSettings() {
+        hint(home.copy(settings = BrowserSettings())).assertDoesNotExist()
     }
 }

@@ -216,6 +216,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
                 showCloseButton = map[SettingKeys.DOCK_CLOSE_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: true,
                 showAddress = map[SettingKeys.DOCK_ADDRESS_ENABLED]?.toBooleanStrictOrNull() ?: false,
             ),
+        dockSwipeCount = map[SettingKeys.DOCK_SWIPE_COUNT]?.toIntOrNull() ?: 0,
         isLoaded = true,
     )
 }

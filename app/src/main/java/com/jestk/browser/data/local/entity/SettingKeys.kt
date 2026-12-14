@@ -28,4 +28,5 @@ object SettingKeys {
     const val DOCK_SEARCH_BUTTON_ENABLED = "dock_search_button_enabled"
     const val DOCK_CLOSE_BUTTON_ENABLED = "dock_close_button_enabled"
     const val DOCK_ADDRESS_ENABLED = "dock_address_enabled"
+    const val DOCK_SWIPE_COUNT = "dock_swipe_count"
 }
