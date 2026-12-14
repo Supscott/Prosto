@@ -28,14 +28,18 @@ object PasswordManagerSettings {
         }
     }
 
-    /** Best first. Both pickers insist on a package; one that is no manager makes them show the list. */
+    /**
+     * Best first. The autofill picker is the choice itself (seen on Android 14, where
+     * ACTION_CREDENTIAL_PROVIDER only reaches "Passwords & accounts"). Both insist on a package; one
+     * that is no password manager makes them show the list.
+     */
     internal fun intents(context: Context): List<Intent> {
         val self = Uri.parse("package:${context.packageName}")
         return buildList {
+            add(Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, self))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 add(Intent(Settings.ACTION_CREDENTIAL_PROVIDER, self))
             }
-            add(Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, self))
             add(Intent(Settings.ACTION_SETTINGS))
         }
     }
