@@ -99,7 +99,7 @@ class BackupRepositoryTest {
                 HistoryEntity(url = "https://orphan.com/", title = "O", workspaceId = "ws_deleted"),
             ),
         )
-        dao.addSearchEngines(listOf(SearchEngineEntity("mine", "Mine", "https://mine.com/?q=%s", "", shortcut = "m", orderPosition = 6)))
+        dao.addSearchEngines(listOf(SearchEngineEntity("mine", "Mine", "https://mine.com/?l=%D0%B0&q=%s", "", shortcut = "m", orderPosition = 6)))
         dao.updateSearchEngines(listOf(SearchEngine.KAGI.toEntity().copy(shortcut = "ka")))
         dao.addAllowedSites(
             listOf(SiteAllowlistEntity("all.com", SiteAllowlistEntity.ALL_WORKSPACES, 1L), SiteAllowlistEntity("trip.com", TRIP, 2L)),
@@ -264,7 +264,7 @@ class BackupRepositoryTest {
                 )
                 .put(
                     "searchEngines",
-                    JSONArray().put(JSONObject().put("id", "bad").put("name", "Bad").put("urlTemplate", "https://x.com/%d?q=%s")),
+                    JSONArray().put(JSONObject().put("id", "bad").put("name", "Bad").put("urlTemplate", "https://x.com/?q=")),
                 )
                 .put("settings", JSONObject().put(SettingKeys.SEARCH_ENGINE, "BAD").put(SettingKeys.KEY_BLOCKED_ADS_COUNT, "5"))
                 .toString(),

@@ -201,7 +201,7 @@ internal object BackupFileCodec {
 
     private fun decodeSearchEngine(json: JSONObject, index: Int): SearchEngineEntity? {
         val id = json.id("id") ?: return null
-        val template = json.webPage("urlTemplate")?.takeIf(::isUsableTemplate) ?: return null
+        val template = json.webPage("urlTemplate")?.takeIf { "%s" in it } ?: return null
         return SearchEngineEntity(
             id = id,
             displayName = json.getString("name"),
@@ -251,10 +251,6 @@ internal object BackupFileCodec {
             createdAt = json.optLong("createdAt"),
         )
     }
-
-    /** The template goes through `String.format`, which throws on any other `%` sequence. */
-    private fun isUsableTemplate(template: String): Boolean =
-        "%s" in template && runCatching { String.format(template, "q") }.isSuccess
 
     private fun <T> List<T>.toJson(encode: (T) -> JSONObject) = JSONArray().also { array -> forEach { array.put(encode(it)) } }
 

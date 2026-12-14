@@ -186,6 +186,20 @@ class SearchProviderViewModelTest {
         assertThat(vm.uiState.value.settings.searchEngine.displayName).isEqualTo("YouTube")
     }
 
+    /** PRO-512 */
+    @Test
+    fun submitSearch_withPercentEncodedTemplate() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onEvent(BrowserUiEvent.SaveSearchEngine(id = null, title = "X", shortcut = "x", urlTemplate = "https://x.com/?l=%D0%B0&q=%s"))
+        advanceUntilIdle()
+
+        vm.onEvent(BrowserUiEvent.SubmitSearch("x green tea"))
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.currentUrl).isEqualTo("https://x.com/?l=%D0%B0&q=green+tea")
+    }
+
     @Test
     fun saveSearchEngine_editExistingEngine() = runTest(testDispatcher) {
         val vm = createViewModel()

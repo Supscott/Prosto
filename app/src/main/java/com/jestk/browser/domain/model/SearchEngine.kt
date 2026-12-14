@@ -21,7 +21,7 @@ data class SearchEngine(
             query
         }
         return if (searchUrlTemplate.contains("%s")) {
-            String.format(searchUrlTemplate, encoded)
+            searchUrlTemplate.replace("%s", encoded)
         } else {
             "$searchUrlTemplate$encoded"
         }

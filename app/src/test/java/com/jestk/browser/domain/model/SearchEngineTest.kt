@@ -168,6 +168,17 @@ class SearchEngineTest {
         assertThat(match?.second).isEqualTo("lofi music")
     }
 
+    /** PRO-512: the template is an address, so any other `%` in it is percent-encoding, not a format. */
+    @Test
+    fun buildSearchUrl_keepsPercentEncodingOfTheTemplate() {
+        val encoded = SearchEngine("x", "X", "https://x.com/?l=%D0%B0&q=%s", "")
+        val twice = SearchEngine("y", "Y", "https://y.com/%s?q=%s", "")
+
+        assertThat(encoded.buildSearchUrl("100% tea")).isEqualTo("https://x.com/?l=%D0%B0&q=100%25+tea")
+        assertThat(twice.buildSearchUrl("tea")).isEqualTo("https://y.com/tea?q=tea")
+        assertThat(encoded.extractQuery(encoded.buildSearchUrl("100% tea"))).isEqualTo("100% tea")
+    }
+
     @Test
     fun defaultEngines_haveExpectedShortcutsAndOrder() {
         assertThat(SearchEngine.DEFAULT_ENGINES).hasSize(6)
