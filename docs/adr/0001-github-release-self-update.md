@@ -1,6 +1,6 @@
 # ADR 0001 — Notify & Redirect GitHub Release Update Flow
 
-- **Status:** Accepted (Updated: Replaces self-installer with Notify & Redirect)
+- **Status:** Superseded on 2026-12-14 (PRO-499): the app no longer checks for updates. Google Play does not allow updating outside Play, so the check, the card and the settings were removed. Obtainium or a manual download updates the GitHub APK. `REQUEST_INSTALL_PACKAGES` is declared again (`48641150`) so a browser download can be installed; it is not used for self-update.
 - **Date:** 2026-10-21 (Updated 2026-10-29)
 - **Scope:** `engine/update/`, `ui/viewmodel/UpdateCoordinator.kt`, `ui/overlays/UpdateNotificationCard.kt`
 

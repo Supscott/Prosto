@@ -166,10 +166,8 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
     val isCleanYouTubePlayerEnabled = map[SettingKeys.CLEAN_YOUTUBE_PLAYER_ENABLED]?.toBooleanStrictOrNull() ?: false
     val isTrackingProtectionEnabled = map[SettingKeys.TRACKING_PROTECTION_ENABLED]?.toBooleanStrictOrNull() ?: true
     val isOpenInAppsEnabled = map[SettingKeys.OPEN_IN_APPS_ENABLED]?.toBooleanStrictOrNull() ?: true
-    val isAutoUpdateEnabled = map[SettingKeys.AUTO_UPDATE_ENABLED]?.toBooleanStrictOrNull() ?: true
     val isVibrationEnabled = map[SettingKeys.VIBRATION_ENABLED]?.toBooleanStrictOrNull() ?: true
     val isGrayUnloadedTabsEnabled = map[SettingKeys.GRAY_UNLOADED_TABS_ENABLED]?.toBooleanStrictOrNull() ?: true
-    val skippedUpdateVersion = map[SettingKeys.SKIPPED_UPDATE_VERSION]?.takeIf { it.isNotBlank() }
     val feedbackPromptState =
         map[SettingKeys.FEEDBACK_PROMPT_STATE]?.let { raw ->
             runCatching { com.jestk.browser.domain.model.FeedbackPromptState.valueOf(raw) }
@@ -202,9 +200,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         isTrackingProtectionEnabled = isTrackingProtectionEnabled,
         hiddenSearchPageEngineIds = hiddenEngines,
         isOpenInAppsEnabled = isOpenInAppsEnabled,
-        isAutoUpdateEnabled = isAutoUpdateEnabled,
         isVibrationEnabled = isVibrationEnabled,
-        skippedUpdateVersion = skippedUpdateVersion,
         isGrayUnloadedTabsEnabled = isGrayUnloadedTabsEnabled,
         feedbackPromptState = feedbackPromptState,
         feedbackPromptSnoozedUntil = feedbackPromptSnoozedUntil,

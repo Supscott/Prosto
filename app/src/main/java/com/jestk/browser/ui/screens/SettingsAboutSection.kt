@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
-import com.jestk.browser.domain.model.AppUpdateUiState
 import com.jestk.browser.ui.overlays.SUPPORT_URL
 import com.jestk.browser.ui.overlays.launchFeedbackUrl
 import com.jestk.browser.ui.theme.LocalProstoTypography
@@ -47,39 +45,6 @@ internal fun SettingsAboutSection(
     context: Context,
     appVersion: String,
 ) {
-    SettingsSectionHeader(title = stringResource(R.string.settings_group_updates))
-    SettingsGroup {
-        row {
-            SettingToggleRow(
-                icon = Icons.Default.SystemUpdate,
-                title = stringResource(R.string.update_setting_title),
-                summary = stringResource(R.string.update_setting_summary),
-                checked = uiState.settings.isAutoUpdateEnabled,
-                onCheckedChange = { onEvent(BrowserUiEvent.SetAutoUpdateEnabled(it)) },
-            )
-        }
-
-        row {
-            HyperlinkRow(
-                icon = Icons.Default.SystemUpdate,
-                title = stringResource(R.string.update_check_manual),
-                subtitle = stringResource(
-                    // "Latest" is claimed only after a check has said so.
-                    if (uiState.updateState == AppUpdateUiState.UpToDate) {
-                        R.string.update_check_up_to_date
-                    } else {
-                        R.string.update_installed_version
-                    },
-                    appVersion,
-                ),
-                onClick = {
-                    onEvent(BrowserUiEvent.CheckForUpdate(manual = true))
-                },
-            )
-        }
-
-    }
-
     SettingsSectionHeader(title = stringResource(R.string.settings_group_help))
     SettingsGroup {
         row {

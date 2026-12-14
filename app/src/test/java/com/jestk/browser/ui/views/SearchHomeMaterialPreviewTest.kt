@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -16,8 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
-import com.jestk.browser.domain.model.AppUpdate
-import com.jestk.browser.domain.model.AppUpdateUiState
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.HistoryItem
@@ -26,7 +23,6 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.overlays.SearchOverlay
-import com.jestk.browser.ui.overlays.UpdateNotificationCard
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Test
@@ -140,16 +136,4 @@ class SearchHomeMaterialPreviewTest {
 
     @Test
     fun homeScreenEmpty() = render("m3_home_empty.png") { HomeScreen(uiState = BrowserUiState(), onEvent = {}) }
-
-    @Test
-    fun updateCard() =
-        render("m3_update_card.png", height = 240) { isDark ->
-            UpdateNotificationCard(
-                state = AppUpdateUiState.Available(AppUpdate(versionName = "1.2.0", releaseUrl = "https://example.com")),
-                onRedirect = {},
-                onDismiss = {},
-                onSkip = {},
-                modifier = Modifier.padding(16.dp),
-            )
-        }
 }

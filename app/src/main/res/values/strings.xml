@@ -82,7 +82,6 @@
     <string name="settings_group_video">Video</string>
     <string name="settings_group_downloads">Downloads</string>
     <string name="settings_group_haptics">Haptics</string>
-    <string name="settings_group_updates">Updates</string>
     <string name="settings_group_help">Help</string>
     <string name="settings_group_project">Project</string>
     <string name="settings_group_sites">Sites</string>
@@ -91,7 +90,7 @@
     <string name="settings_category_protection">Protection</string>
     <string name="settings_category_protection_summary">Ad blocking, cookies, tracking</string>
     <string name="settings_category_about">About Prosto</string>
-    <string name="settings_category_about_summary">Updates, feedback, licenses</string>
+    <string name="settings_category_about_summary">Feedback, licenses</string>
     <string name="settings_tile_on">On</string>
     <string name="settings_tile_off">Off</string>
     <string name="settings_tile_theme">Theme</string>
@@ -137,16 +136,6 @@
     <string name="vibration_setting_summary">Vibrate on gestures and long press</string>
     <string name="gray_unloaded_tabs_title">Gray unloaded tabs</string>
     <string name="gray_unloaded_tabs_summary">Show inactive tabs not loaded in RAM in gray</string>
-    <string name="update_setting_title">Automatic update checks</string>
-    <string name="update_setting_summary">Automatically check for new releases on GitHub</string>
-    <string name="update_card_title">Update available</string>
-    <string name="update_card_body">Prosto %1$s is available</string>
-    <string name="update_action_download">Update</string>
-    <string name="update_action_later">Later</string>
-    <string name="update_action_skip">Skip</string>
-    <string name="update_check_manual">Check for updates</string>
-    <string name="update_check_up_to_date">You are using the latest version (%1$s)</string>
-    <string name="update_installed_version">Installed version: %1$s</string>
     <string name="about_version">Prosto Browser %1$s • Prosto Canvas</string>
     <string name="settings_version">Version %1$s</string>
     <string name="switch_to_tab">Switch</string>

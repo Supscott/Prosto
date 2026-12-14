@@ -4,8 +4,6 @@ import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import com.jestk.browser.domain.model.AppUpdate
-import com.jestk.browser.domain.model.AppUpdateUiState
 import com.jestk.browser.domain.model.BlockedAdNavigationPrompt
 import com.jestk.browser.domain.model.DomainGroupSuggestion
 import com.jestk.browser.domain.model.DownloadItem
@@ -70,7 +68,6 @@ class PageCoverTest {
             ),
         )
         PageLayer.OpenInAppExclusionPill -> page.copy(openInAppExclusionPrompt = OpenInAppExclusionPrompt("tab", "a.com"))
-        PageLayer.UpdatePill -> page.copy(updateState = AppUpdateUiState.Available(AppUpdate("9.0", "https://a.com/release")))
         PageLayer.PopupBlockedPill -> page.copy(popupBlocked = PopupBlockedPrompt("https://a.com/"))
         PageLayer.BlockedAdPill -> page.copy(blockedAdNavigation = BlockedAdNavigationPrompt("https://ad.com/", "tab"))
         PageLayer.LastTabPill -> page.copy(lastTabPrompt = LastTabPrompt("old", "tab"))
@@ -135,7 +132,7 @@ class PageCoverTest {
             searchHistorySuggestions isSearchHistoryExpanded isHistoryFromMenu historyGrouping isLoadingMoreHistory hasMoreHistory
             favorites workspaceHomeData isFavoritesExpanded favoriteNotice downloads lastDownloadNotification
             showDownloadSnackbar downloadFailure duplicateDownloadPrompt downloadConfirmPrompt activeDownloadIds
-            downloadProgressMap settings updateState isBottomBarVisible activeThemeColor activeBottomThemeColor
+            downloadProgressMap settings isBottomBarVisible activeThemeColor activeBottomThemeColor
             isMenuExpanded isVideoPlaying isFullscreenCustomView fullscreenCustomView fullscreenRequestedOrientation
             linkContextMenuUrl selectedImageUrl imageContextMenuLinkUrl contextMenuAnchor isDefaultBrowser
             isFeedbackCardVisible isFeedbackSheetVisible isTutorialVisible isFolderSheetVisible folderSheetTargetTabId

@@ -34,13 +34,11 @@ interface SettingsRepository {
 
     suspend fun setOpenInAppDismissCounts(counts: Map<String, Int>) {}
 
-    suspend fun setAutoUpdateEnabled(enabled: Boolean)
 
     suspend fun setVibrationEnabled(enabled: Boolean)
 
     suspend fun setGrayUnloadedTabsEnabled(enabled: Boolean)
 
-    suspend fun setSkippedUpdateVersion(version: String?)
 
     suspend fun setFeedbackPromptState(state: com.jestk.browser.domain.model.FeedbackPromptState) {}
 

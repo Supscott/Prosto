@@ -23,7 +23,6 @@ import com.jestk.browser.ui.viewmodel.SetDockLayout
 import com.jestk.browser.ui.viewmodel.SetDockOptions
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
-import com.jestk.browser.ui.viewmodel.UpdateCoordinator
 import com.jestk.browser.ui.viewmodel.UserScriptEvent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +33,6 @@ private const val TAG = "BrowserViewModel"
 internal class SettingsEventHandler(
     private val searchCoordinator: SearchCoordinator,
     private val downloadCoordinator: DownloadCoordinator,
-    private val updateCoordinator: UpdateCoordinator,
     private val settingsRepository: SettingsRepository,
     private val updateUiState: ((BrowserUiState) -> BrowserUiState) -> Unit,
     private val scope: CoroutineScope,
@@ -192,28 +190,6 @@ internal class SettingsEventHandler(
                 }
             }
 
-            is BrowserUiEvent.SetAutoUpdateEnabled -> {
-                updateUiState { it.copy(settings = it.settings.copy(isAutoUpdateEnabled = event.enabled)) }
-                scope.launch(ioDispatcher) {
-                    settingsRepository.setAutoUpdateEnabled(event.enabled)
-                    if (event.enabled) {
-                        updateCoordinator.onAutoUpdateEnabled()
-                    } else {
-                        updateCoordinator.onAutoUpdateDisabled()
-                    }
-                }
-            }
-
-            is BrowserUiEvent.CheckForUpdate -> {
-                scope.launch(ioDispatcher) {
-                    updateCoordinator.checkForUpdate(event.manual)
-                }
-            }
-
-            is BrowserUiEvent.RedirectToUpdate -> {
-                updateCoordinator.onRedirectRequested()
-            }
-
             BrowserUiEvent.DismissFeedbackPrompt -> {
                 updateUiState {
                     it.copy(
@@ -274,14 +250,6 @@ internal class SettingsEventHandler(
             is HomeUiEvent.SetHomePrivacyCardEnabled -> {
                 updateUiState { it.copy(settings = it.settings.copy(isHomePrivacyCardEnabled = event.enabled)) }
                 scope.launch(ioDispatcher) { settingsRepository.setHomePrivacyCardEnabled(event.enabled) }
-            }
-
-            is BrowserUiEvent.SkipUpdate -> {
-                updateCoordinator.onSkip()
-            }
-
-            is BrowserUiEvent.DismissUpdate -> {
-                updateCoordinator.onDismiss()
             }
 
             is BrowserUiEvent.UpdateDefaultBrowserStatus -> {

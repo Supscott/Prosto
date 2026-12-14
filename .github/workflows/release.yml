@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-and-release:
-    name: Build & Release APK
+    name: Build & Release APK and AAB
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -33,8 +33,8 @@ jobs:
       - name: Run Test Suite
         run: ./gradlew testDebugUnitTest --no-daemon
 
-      - name: Build Release APK
-        run: ./gradlew assembleRelease --no-daemon
+      - name: Build Release APK and AAB
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
 
       - name: Locate Android apksigner
         run: |
@@ -47,7 +47,7 @@ jobs:
           echo "Using apksigner: $APKSIGNER_BIN"
           echo "APKSIGNER_BIN=${APKSIGNER_BIN}" >> $GITHUB_ENV
 
-      - name: Sign Release APK
+      - name: Sign Release APK and AAB
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -68,8 +68,7 @@ jobs:
             echo "::error::KEYSTORE_BASE64 is not configured."
             echo "::error::Refusing to sign with a throwaway key."
             echo "::error::Every release must use the same key, otherwise"
-            echo "::error::Android refuses the in-place update and the"
-            echo "::error::in-app self-update breaks for every user."
+            echo "::error::Android refuses the in-place update."
             exit 1
           fi
 
@@ -81,10 +80,18 @@ jobs:
             --key-pass "pass:$KEY_PASSWORD" \
             --out "$RELEASE_APK" \
             "$RAW_APK"
+
+          # Google Play takes an app bundle, which is signed as a JAR.
+          jarsigner -keystore release.jks \
+            -storepass:env KEYSTORE_PASSWORD \
+            -keypass:env KEY_PASSWORD \
+            -signedjar prosto.aab \
+            app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
           rm -f release.jks
 
           echo "Verifying APK signature..."
           "$APKSIGNER_BIN" verify --verbose "$RELEASE_APK"
+          jarsigner -verify prosto.aab | grep "jar verified"
 
           echo "RELEASE_APK=$RELEASE_APK" >> $GITHUB_ENV
 
@@ -92,6 +99,14 @@ jobs:
         run: |
           sha256sum "$RELEASE_APK" > checksums.txt
           cat checksums.txt
+
+      # For the manual upload to Play Console; not a download for users.
+      - name: Upload Play bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: prosto-aab
+          path: prosto.aab
+          if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3

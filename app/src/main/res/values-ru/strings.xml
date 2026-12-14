@@ -84,7 +84,6 @@
     <string name="settings_group_video">Видео</string>
     <string name="settings_group_downloads">Загрузки</string>
     <string name="settings_group_haptics">Отклик</string>
-    <string name="settings_group_updates">Обновления</string>
     <string name="settings_group_help">Помощь</string>
     <string name="settings_group_project">Проект</string>
     <string name="settings_group_sites">Сайты</string>
@@ -93,7 +92,7 @@
     <string name="settings_category_protection">Защита</string>
     <string name="settings_category_protection_summary">Блокировка рекламы, куки, трекеры</string>
     <string name="settings_category_about">О Prosto</string>
-    <string name="settings_category_about_summary">Обновления, обратная связь, лицензии</string>
+    <string name="settings_category_about_summary">Обратная связь, лицензии</string>
     <string name="settings_tile_on">Вкл</string>
     <string name="settings_tile_off">Выкл</string>
     <string name="settings_tile_theme">Тема</string>
@@ -137,16 +136,6 @@
     <string name="background_playback_play">Играть</string>
     <string name="vibration_setting_title">Вибрация</string>
     <string name="vibration_setting_summary">Вибрация при жестах и долгом нажатии</string>
-    <string name="update_setting_title">Автоматическая проверка обновлений</string>
-    <string name="update_setting_summary">Автоматически проверять наличие новых релизов на GitHub</string>
-    <string name="update_card_title">Доступно обновление</string>
-    <string name="update_card_body">Доступна новая версия Prosto %1$s</string>
-    <string name="update_action_download">Обновить</string>
-    <string name="update_action_later">Позже</string>
-    <string name="update_action_skip">Пропустить</string>
-    <string name="update_check_manual">Проверить обновления</string>
-    <string name="update_check_up_to_date">У вас установлена последняя версия (%1$s)</string>
-    <string name="update_installed_version">Установлена версия %1$s</string>
     <string name="about_version">Prosto Browser %1$s • Prosto Canvas</string>
     <string name="settings_version">Версия %1$s</string>
     <string name="switch_to_tab">Перейти</string>

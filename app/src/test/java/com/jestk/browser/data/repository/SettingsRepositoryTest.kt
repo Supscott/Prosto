@@ -234,39 +234,6 @@ class SettingsRepositoryTest {
         }
 
     @Test
-    fun autoUpdateDefaultsToEnabled() =
-        runTest(testDispatcher) {
-            val settings = repository.getCurrentSettings()
-            assertThat(settings.isAutoUpdateEnabled).isTrue()
-            assertThat(settings.skippedUpdateVersion).isNull()
-        }
-
-    @Test
-    fun setAutoUpdateEnabled_persistsAndEmits() =
-        runTest(testDispatcher) {
-            repository.setAutoUpdateEnabled(false)
-
-            val updated = repository.getSettings().first()
-            assertThat(updated.isAutoUpdateEnabled).isFalse()
-            assertThat(repository.getCurrentSettings().isAutoUpdateEnabled).isFalse()
-
-            repository.setAutoUpdateEnabled(true)
-            assertThat(repository.getCurrentSettings().isAutoUpdateEnabled).isTrue()
-        }
-
-    @Test
-    fun setSkippedUpdateVersion_persistsAndEmits() =
-        runTest(testDispatcher) {
-            repository.setSkippedUpdateVersion("1.2.0")
-
-            assertThat(repository.getSettings().first().skippedUpdateVersion).isEqualTo("1.2.0")
-            assertThat(repository.getCurrentSettings().skippedUpdateVersion).isEqualTo("1.2.0")
-
-            repository.setSkippedUpdateVersion(null)
-            assertThat(repository.getCurrentSettings().skippedUpdateVersion).isNull()
-        }
-
-    @Test
     fun setTrackingProtectionEnabled_persistsAndEmits() =
         runTest(testDispatcher) {
             repository.setTrackingProtectionEnabled(false)

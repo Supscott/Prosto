@@ -14,9 +14,7 @@ data class BrowserSettings(
     val openInAppExcludedSites: Set<String> = emptySet(),
     /** Explicit (swipe) dismissals of the open-in-app pill per site, toward the "don't offer" question. */
     val openInAppDismissCounts: Map<String, Int> = emptyMap(),
-    val isAutoUpdateEnabled: Boolean = true,
     val isVibrationEnabled: Boolean = true,
-    val skippedUpdateVersion: String? = null,
     val isGrayUnloadedTabsEnabled: Boolean = true,
     val feedbackPromptState: FeedbackPromptState = FeedbackPromptState.VISIBLE,
     val feedbackPromptSnoozedUntil: Long = 0L,

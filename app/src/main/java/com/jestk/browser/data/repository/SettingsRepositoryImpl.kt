@@ -100,11 +100,6 @@ class SettingsRepositoryImpl(
             settingDao.setSetting(SettingEntity(SettingKeys.OPEN_IN_APP_DISMISS_COUNTS, serializeSiteCounts(counts)))
         }
 
-    override suspend fun setAutoUpdateEnabled(enabled: Boolean) =
-        withContext(ioDispatcher) {
-            settingDao.setSetting(SettingEntity(SettingKeys.AUTO_UPDATE_ENABLED, enabled.toString()))
-        }
-
     override suspend fun setVibrationEnabled(enabled: Boolean) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.VIBRATION_ENABLED, enabled.toString()))
@@ -113,11 +108,6 @@ class SettingsRepositoryImpl(
     override suspend fun setGrayUnloadedTabsEnabled(enabled: Boolean) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.GRAY_UNLOADED_TABS_ENABLED, enabled.toString()))
-        }
-
-    override suspend fun setSkippedUpdateVersion(version: String?) =
-        withContext(ioDispatcher) {
-            settingDao.setSetting(SettingEntity(SettingKeys.SKIPPED_UPDATE_VERSION, version.orEmpty()))
         }
 
     override suspend fun setFeedbackPromptState(state: com.jestk.browser.domain.model.FeedbackPromptState) =

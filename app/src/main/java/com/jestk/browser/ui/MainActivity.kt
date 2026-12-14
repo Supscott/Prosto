@@ -177,7 +177,6 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (!isRedelivered) handleIntent(intent)
 
-        viewModel.onLaunchIntent = { intent -> startActivity(intent) }
         keepWindowSecureDuringIncognito(viewModel.uiState)
 
         lifecycleScope.launch {

@@ -41,11 +41,9 @@ class SettingsBlockedRequestStatsTest {
         override suspend fun setAutoConsentEnabled(enabled: Boolean) {}
         override suspend fun setTrackingProtectionEnabled(enabled: Boolean) {}
         override suspend fun setOpenInAppsEnabled(enabled: Boolean) {}
-        override suspend fun setAutoUpdateEnabled(enabled: Boolean) {}
         override suspend fun setVibrationEnabled(enabled: Boolean) {}
         override suspend fun setGrayUnloadedTabsEnabled(enabled: Boolean) {}
         override suspend fun setHiddenSearchPageEngineIds(hiddenEngineIds: Set<String>) {}
-        override suspend fun setSkippedUpdateVersion(version: String?) {}
     }
 
     @Test

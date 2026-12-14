@@ -32,14 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
-import com.jestk.browser.domain.model.isVisible
 import com.jestk.browser.ui.components.swipeToDismissPill
 import com.jestk.browser.ui.components.tabDisplayTitle
 import com.jestk.browser.ui.launchExternalApp
 import com.jestk.browser.ui.overlays.BlockedAdNavigationBanner
 import com.jestk.browser.ui.overlays.ExternalAppNotificationPill
 import com.jestk.browser.ui.overlays.PopupBlockedPill
-import com.jestk.browser.ui.overlays.UpdateNotificationCard
 import com.jestk.browser.ui.viewmodel.AllowPopupsForSite
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -228,31 +226,6 @@ internal fun BoxScope.AppNotificationPills(
     }
 
     OpenInAppExclusionPillHost(uiState, onEvent, snackbarBaseBottomOffset)
-
-    // Update Floating Notification Banner
-    AnimatedVisibility(
-        visible = uiState.updateState.isVisible,
-        enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) + slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it },
-        modifier =
-            Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(
-                    bottom = snackbarBaseBottomOffset +
-                        (if (uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null) 56.dp else 0.dp) +
-                        (if (uiState.showDownloadSnackbar && uiState.lastDownloadNotification != null) 56.dp else 0.dp),
-                    start = 16.dp,
-                    end = 16.dp,
-                ),
-    ) {
-        UpdateNotificationCard(
-            state = uiState.updateState,
-            onRedirect = { onEvent(BrowserUiEvent.RedirectToUpdate) },
-            onDismiss = { onEvent(BrowserUiEvent.DismissUpdate) },
-            onSkip = { onEvent(BrowserUiEvent.SkipUpdate) },
-        )
-    }
 
     // Popup Blocked Floating Pill
     val popupBlocked = uiState.popupBlocked

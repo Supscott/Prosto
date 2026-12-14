@@ -223,21 +223,6 @@ sealed interface BrowserUiEvent {
         val enabled: Boolean,
     ) : SettingsUiEvent
 
-    // Update
-    data class SetAutoUpdateEnabled(
-        val enabled: Boolean,
-    ) : SettingsUiEvent
-
-    data class CheckForUpdate(
-        val manual: Boolean = false,
-    ) : SettingsUiEvent
-
-    data object RedirectToUpdate : SettingsUiEvent
-
-    data object SkipUpdate : SettingsUiEvent
-
-    data object DismissUpdate : SettingsUiEvent
-
     // Search Engine Management
     data class ShowAddSearchEnginePrompt(
         val engineToEdit: SearchEngine? = null,

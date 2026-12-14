@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.viewmodel
 
-import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jestk.browser.domain.model.DownloadConfirmRequest
@@ -23,7 +22,6 @@ import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.preconnect
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.engine.download.HoriDownloadManager
-import com.jestk.browser.engine.update.AppUpdateManager
 import com.jestk.browser.ui.viewmodel.events.BackPressHandler
 import com.jestk.browser.ui.viewmodel.events.DomainGroupEventHandler
 import com.jestk.browser.ui.viewmodel.events.LibraryEventHandler
@@ -65,7 +63,6 @@ class BrowserViewModel(
     private val downloadManager: HoriDownloadManager? = null,
     private val searchEngineRepository: SearchEngineRepository? = null,
     private val webViewPool: WebViewPool? = null,
-    private val appUpdateManager: AppUpdateManager? = null,
     val tabFolderRepository: TabFolderRepository? = null,
     val workspaceRepository: WorkspaceRepository? = null,
     private val siteAllowlistRepository: SiteAllowlistRepository? = null,
@@ -83,22 +80,6 @@ class BrowserViewModel(
 
     private val _uiState = MutableStateFlow(BrowserUiState())
     val uiState: StateFlow<BrowserUiState> = _uiState.asStateFlow()
-
-    internal val updateCoordinator =
-        UpdateCoordinator(
-            appUpdateManager = appUpdateManager,
-            settingsRepository = settingsRepository,
-            getCurrentState = { _uiState.value },
-            updateUiState = { transform -> _uiState.update(transform) },
-            scope = viewModelScope,
-            ioDispatcher = ioDispatcher,
-        )
-
-    var onLaunchIntent: (Intent) -> Unit
-        get() = updateCoordinator.onLaunchIntent
-        set(value) {
-            updateCoordinator.onLaunchIntent = value
-        }
 
     /**
      * Current vibration preference, read on demand so a toggle takes effect without restarting
@@ -219,7 +200,6 @@ class BrowserViewModel(
         SettingsEventHandler(
             searchCoordinator = searchCoordinator,
             downloadCoordinator = downloadCoordinator,
-            updateCoordinator = updateCoordinator,
             settingsRepository = settingsRepository,
             updateUiState = { transform -> _uiState.update(transform) },
             scope = viewModelScope,
@@ -305,7 +285,6 @@ class BrowserViewModel(
             )
             observeDatabaseFlows()
         }
-        updateCoordinator.onAppStart()
     }
 
     override fun onCleared() {
@@ -391,7 +370,6 @@ class BrowserViewModel(
         lastTabs.onReturnedToForeground(stamp, returnedWithLink, mediaActiveNow)
 
     fun onAppResume() {
-        updateCoordinator.onAppResume()
         val currentSettings = _uiState.value.settings
         if (currentSettings.feedbackPromptState == FeedbackPromptState.SNOOZED) {
             val visible = calculateFeedbackCardVisible(currentSettings, currentTimeProvider)

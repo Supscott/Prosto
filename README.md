@@ -119,7 +119,6 @@
 - **Material 3 design:** light, dark or system theme, and the interface takes the color of the current workspace. On Android 12 and newer that color can be your wallpaper's (Material You); a new install starts with it.
 - **User scripts:** add your own scripts in Settings → Advanced. They need a recent Android System WebView.
 - **Settings and tour:** settings are grouped into six categories with their own screens, plus quick-toggle tiles for the switches you use most. A short stories-style tour shows the gestures; start it from the Home screen card or from Settings → About.
-- **In-app updates:** Prosto checks GitHub Releases for a new version, shows an update card and opens the release page to download it.
 
 ---
 
@@ -144,7 +143,6 @@ Prosto has no analytics and no telemetry. Your tabs, history, favorites and sett
 
 | What         | Goes to                                                                                                                                                   | When                                                                                                                                                                                                                                                                                                                            |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Update check | `api.github.com` and `github.com` (Prosto releases)                                                                                                       | Automatically, while **Check for updates** in Settings is on (it is on by default). You can also check by hand.                                                                                                                                                                                                                 |
 | Filter lists | The list publishers: `easylist.to`, `ublockorigin.github.io`, `filters.adtidy.org` (AdGuard), `secure.fanboy.co.nz`, `easylist-downloads.adblockplus.org` | About once a day on an unmetered connection, or when you tap "Update filter lists now". The lists also ship inside the APK.                                                                                                                                                                                                     |
 | Site icons   | The site itself (`/apple-touch-icon.png`, then `/favicon.ico`)                                                                                            | When a page gives no icon of its own, for example on a favorite you have not opened lately. The request carries no cookies. Google is not contacted: the default search engines use icons bundled in the app, and a site with no icon gets a letter tile. Local addresses (`localhost`, `192.168.x.x` and similar) are skipped. |
 
@@ -162,7 +160,7 @@ Also good to know:
 - **No extensions.** Ad blocking is built in, with the standard lists, and you can add your own user scripts. Add-ons are [planned](#planned).
 - **No sync.** Tabs, favorites and settings live on one phone. Cross-device sync is [planned](#planned).
 - **Android 8.0 (API 26) and newer only.** There is no iOS or desktop version.
-- **Not on Google Play yet.** Install the APK from GitHub or join the [closed test](#join-the-closed-test). Updates come from GitHub Releases.
+- **Not on Google Play yet.** Install the APK from GitHub or join the [closed test](#join-the-closed-test). The app does not check for updates itself: use Obtainium, or download the new APK from GitHub Releases.
 - **The blocking library is prebuilt for three ABIs:** `arm64-v8a`, `armeabi-v7a` and `x86_64`.
 - **Blocking is not perfect.** A filter can break a site or miss an ad. Use "Allow for this site" when a page does not work.
 - **Prosto is at version 0.x.** Things still change between releases.

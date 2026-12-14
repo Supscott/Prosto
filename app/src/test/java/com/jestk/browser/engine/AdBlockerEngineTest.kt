@@ -235,13 +235,11 @@ class AdBlockerEngineTest {
 
                     override suspend fun setOpenInAppsEnabled(enabled: Boolean) {}
 
-                    override suspend fun setAutoUpdateEnabled(enabled: Boolean) {}
 
                     override suspend fun setVibrationEnabled(enabled: Boolean) {}
 
                     override suspend fun setGrayUnloadedTabsEnabled(enabled: Boolean) {}
 
-                    override suspend fun setSkippedUpdateVersion(version: String?) {}
                 }
 
             AdBlockerEngine.setBlockedRequestStats(
@@ -331,12 +329,10 @@ class AdBlockerEngineTest {
 
         override suspend fun setOpenInAppsEnabled(enabled: Boolean) {}
 
-        override suspend fun setAutoUpdateEnabled(enabled: Boolean) {}
 
         override suspend fun setVibrationEnabled(enabled: Boolean) {}
 
         override suspend fun setGrayUnloadedTabsEnabled(enabled: Boolean) {}
 
-        override suspend fun setSkippedUpdateVersion(version: String?) {}
     }
 }

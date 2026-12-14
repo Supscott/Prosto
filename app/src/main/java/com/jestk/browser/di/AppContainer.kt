@@ -35,7 +35,6 @@ import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.download.HoriDownloadManager
-import com.jestk.browser.engine.update.AppUpdateManager
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 
 interface AppContainer {
@@ -52,7 +51,6 @@ interface AppContainer {
     val downloadManager: HoriDownloadManager
     val searchEngineRepository: SearchEngineRepository
     val webViewPool: WebViewPool
-    val appUpdateManager: AppUpdateManager
     val viewModelFactory: ViewModelProvider.Factory
 
     /**
@@ -130,10 +128,6 @@ class DefaultAppContainer(
         SearchEngineRepositoryImpl(database.searchEngineDao(), context = context.applicationContext)
     }
 
-    override val appUpdateManager: AppUpdateManager by lazy {
-        AppUpdateManager(context.applicationContext)
-    }
-
     override val viewModelFactory: ViewModelProvider.Factory =
         viewModelFactory {
             initializer {
@@ -153,7 +147,6 @@ class DefaultAppContainer(
                     downloadManager = downloadManager,
                     searchEngineRepository = searchEngineRepository,
                     webViewPool = webViewPool,
-                    appUpdateManager = appUpdateManager,
                 )
             }
         }

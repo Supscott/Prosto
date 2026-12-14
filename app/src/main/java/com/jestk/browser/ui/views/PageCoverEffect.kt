@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
-import com.jestk.browser.domain.model.isVisible
 import com.jestk.browser.engine.PageCover
 import com.jestk.browser.engine.WebViewCapture
 import com.jestk.browser.ui.app.hasDockPrompt
@@ -41,7 +40,6 @@ internal enum class PageLayer(val cover: PageCover, val isShown: (BrowserUiState
     FavoritePill(PageCover.Pills, { it.favoriteNotice != null }),
     ExternalAppPill(PageCover.Pills, { it.externalAppPrompt != null }),
     OpenInAppExclusionPill(PageCover.Pills, { it.openInAppExclusionPrompt != null }),
-    UpdatePill(PageCover.Pills, { it.updateState.isVisible }),
     PopupBlockedPill(PageCover.Pills, { it.popupBlocked != null }),
     BlockedAdPill(PageCover.Pills, { it.blockedAdNavigation != null }),
     LastTabPill(PageCover.Pills, { it.lastTabPrompt != null }),

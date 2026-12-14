@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.viewmodel
 
 import androidx.compose.ui.geometry.Offset
-import com.jestk.browser.domain.model.AppUpdateUiState
 import com.jestk.browser.domain.model.BlockedAdNavigationPrompt
 import com.jestk.browser.domain.model.PopupBlockedPrompt
 import com.jestk.browser.domain.model.BrowserSettings
@@ -94,7 +93,6 @@ data class BrowserUiState(
     // Settings
     val settings: BrowserSettings = BrowserSettings(),
     // Update
-    val updateState: AppUpdateUiState = AppUpdateUiState.None,
     // UI Dynamics & Gestures
     val isBottomBarVisible: Boolean = true,
     val activeThemeColor: Int? = null,

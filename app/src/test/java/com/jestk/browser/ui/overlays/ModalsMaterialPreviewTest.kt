@@ -14,8 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.jestk.browser.domain.model.AppUpdate
-import com.jestk.browser.domain.model.AppUpdateUiState
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.renderComposePreview
@@ -79,14 +77,6 @@ class ModalsMaterialPreviewTest {
             FavoriteNoticePill(added = true, swipeKey = 1, onDismiss = {})
             PopupBlockedPill(promptKey = 1, onAllow = {}, onDismiss = {})
             BlockedAdNavigationBanner(url = "https://ads.example.com/landing", onDismiss = {}, onConfirm = {})
-            UpdateNotificationCard(
-                state = AppUpdateUiState.Available(
-                    AppUpdate(versionName = "1.2.0", releaseUrl = "https://example.com"),
-                ),
-                onRedirect = {},
-                onDismiss = {},
-                onSkip = {},
-            )
         }
     }
 
