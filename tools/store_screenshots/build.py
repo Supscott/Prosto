@@ -5,7 +5,7 @@
 
 Input:  raw/<locale>/N.png (1080x2400 device captures), captions.json, style.css,
         icons/ (Material Symbols Rounded, Apache 2.0, from google/material-design-icons).
-        Captures are at density 420; 2.png is at 360 with the "address on top" dock, so that eight tabs fit.
+        Captures are at density 420; 2.png is at 480 with five tabs and the "address on top" dock: large dock icons.
         The counters are real: they come from opening news sites first.
 Output: fastlane/metadata/android/<locale>/images/phoneScreenshots/N.png, 1440x2560.
 9:16 because Google Play refuses a side more than twice the other. Needs Google Chrome (CHROME=<path>).
@@ -38,13 +38,12 @@ INK = {BLUE: "#FFFFFF", TEAL: "#FFFFFF", AMBER: "#4A2F00", LAVENDER: "#001849", 
 # shapes: background figures (points, depth, x, y, size, turn, colour). icon: symbol, colour, points, x, y, size.
 # chips: top of the first chip and (symbol, colour) of each; their texts follow the subtitle in captions.json.
 SLIDES = [
-    {"key": "dock", "raw": 2, "bar": "#EAECF0", "bg": BLUE, "fg": "#FFFFFF", "sub": "#DCE6FF", "phone": (780, 675),
-     "lift": ((36, 2193, 1008, {"en-US": 144, "ru-RU": 144}, 72), 1330),
-     "shapes": [(12, 0.055, 1250, 1120, 860, 8, "#4A80F6"), (4, 0, 90, 1850, 760, 20, "#2258CC")],
-     "icon": ("touch_app", AMBER, 9, 1262, 1290, 310)},
-    {"key": "blocking", "raw": 1, "bar": "#FAF8FF", "bg": TEAL, "fg": "#FFFFFF", "sub": "#CFEDE7", "phone": (1040, 680),
+    {"key": "dock", "raw": 2, "bar": "#FFFFFF", "bg": TEAL, "fg": "#FFFFFF", "sub": "#CFEDE7", "phone": (780, 675),
+     "lift": ((48, 2124, 984, {"en-US": 192, "ru-RU": 192}, 96), 1330),
+     "shapes": [(12, 0.055, 1250, 1120, 860, 8, "#1B918A"), (4, 0, 90, 1850, 760, 20, "#066963")]},
+    {"key": "blocking", "raw": 1, "bar": "#FAF8FF", "bg": BLUE, "fg": "#FFFFFF", "sub": "#DCE6FF", "phone": (1040, 680),
      "lift": ((42, 332, 996, {"en-US": 404, "ru-RU": 452}, 74), 1330),
-     "shapes": [(4, 0, 110, 1060, 820, 10, "#1B918A"), (12, 0.055, 1400, 1960, 900, 10, "#066963")],
+     "shapes": [(4, 0, 110, 1060, 820, 10, "#4A80F6"), (12, 0.055, 1400, 1960, 900, 10, "#2258CC")],
      "chips": (1960, [("web_asset_off", AMBER), ("cookie_off", LAVENDER)])},
     {"key": "workspaces", "raw": 4, "bar": "#FAF8FF", "bg": AMBER, "fg": "#4A2F00", "sub": "#6B4A12", "phone": (1080, 680),
      "shapes": [(4, 0, 1320, 1080, 860, 12, "#FFCB90"), (9, 0.07, 60, 2010, 860, 0, "#FFEBD4")],

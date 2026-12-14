@@ -1,13 +1,13 @@
 {
   "en-US": {
-    "dock": ["All your tabs,\none thumb away", "They sit in the dock. Tap to switch."],
+    "dock": ["All your tabs\nin sight", "They sit in the dock. Tap to switch."],
     "blocking": ["Blocks ads\nand trackers", "On from the first launch. Nothing to set up.", "Stops popups", "Rejects cookie banners"],
     "workspaces": ["Work and personal,\nkept apart", "Each workspace has its own tabs and logins."],
     "folders": ["Tabs in folders,\nnot in a pile", "Group them, like apps on your home screen."],
     "privacy": ["Your data stays\non your phone", "Prosto collects nothing about you.", "No analytics or telemetry", "No account needed", "Open source, GPL-3.0"]
   },
   "ru-RU": {
-    "dock": ["Все вкладки\nпод рукой", "Они в доке внизу. Переключайтесь касанием."],
+    "dock": ["Все вкладки\nна виду", "Они в доке внизу. Переключайтесь касанием."],
     "blocking": ["Блокирует рекламу\nи трекеры", "Работает с первого запуска, без настройки.", "Убирает всплывающие окна", "Отклоняет баннеры cookie"],
     "workspaces": ["Работа отдельно,\nличное отдельно", "В каждом пространстве свои вкладки и входы."],
     "folders": ["Вкладки в папках,\nа не в куче", "Собирайте их, как приложения на экране."],
