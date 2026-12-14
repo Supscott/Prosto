@@ -18,6 +18,7 @@ Prosto is a browser for people who keep many tabs open. The dock at the bottom o
 * User scripts, find in page, background playback, picture-in-picture.
 * Search engines you can switch while typing, and your own URL templates.
 * Downloads that pause and resume.
+* Export of your tabs, history and settings to a file, and import back.
 * Material 3 interface, light and dark themes, English and Russian.
 
 <b>Privacy</b>

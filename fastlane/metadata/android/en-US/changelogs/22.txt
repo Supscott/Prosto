@@ -1,7 +1,9 @@
+* Export your tabs, history and settings to a file and import them back
 * Find in page and home-screen shortcuts in the tab menu
-* History with day headings and a by-site view
+* History by day or by site
+* Downloads: search, sorting, your own folder
 * A short swipe on the dock opens the menu, a long pull opens workspaces
-* Freeze a background tab from its menu
+* Freeze a background tab
 * Prosto offers to add a site's tabs to its folder
-* Light and dark themes switch without a restart
-* Fixes for opening links in apps, popups and page loading
+* No in-app update check: updates come from where you got the app
+* Fixes for links to apps, popups and page loading
