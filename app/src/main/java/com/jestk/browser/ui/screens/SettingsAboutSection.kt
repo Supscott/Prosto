@@ -31,8 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
-import com.jestk.browser.ui.overlays.SUPPORT_URL
-import com.jestk.browser.ui.overlays.launchFeedbackUrl
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
@@ -100,15 +98,6 @@ internal fun SettingsAboutSection(
                         Toast.makeText(context, R.string.error_cannot_open_link, Toast.LENGTH_SHORT).show()
                     }
                 },
-            )
-        }
-
-        row {
-            HyperlinkRow(
-                icon = Icons.Default.Favorite,
-                title = stringResource(R.string.settings_about_support_title),
-                subtitle = stringResource(R.string.settings_about_support_summary),
-                onClick = { launchFeedbackUrl(context, SUPPORT_URL) },
             )
         }
 

@@ -20,8 +20,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -157,16 +155,6 @@ class SettingsScreenPreviewTest {
         composeRule.onNodeWithText("Message, Discord, Telegram and GitHub").assertExists()
         composeRule.onNodeWithText("Feedback & Community").performScrollTo().performClick()
         assertThat(capturedEvent).isEqualTo(BrowserUiEvent.OpenFeedbackSheet)
-    }
-
-    @Test
-    fun aboutCategory_supportRowOpensKofi() {
-        show(SettingsCategory.ABOUT)
-
-        composeRule.onNodeWithText("Buy me a coffee").performScrollTo().performClick()
-
-        val started = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
-        assertThat(started.dataString).isEqualTo("https://ko-fi.com/jestk")
     }
 
     @Test
