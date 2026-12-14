@@ -16,12 +16,12 @@ composePreview {
 
 android {
     namespace = "com.jestk.browser"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.jestk.browser"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 21
         versionName = "0.17.0"
 
