@@ -48,6 +48,8 @@ internal fun SettingsCategoryContent(
             }
             SettingsCategory.PROTECTION -> SettingsProtectionSection(uiState = uiState, onEvent = onEvent)
             SettingsCategory.ADVANCED -> {
+                SettingsSectionHeader(title = stringResource(R.string.settings_group_data))
+                SettingsBackupSection(status = uiState.backupStatus, onEvent = onEvent)
                 SettingsSectionHeader(title = stringResource(R.string.settings_category_scripts))
                 SettingsUserScriptsSection(uiState = uiState, onEvent = onEvent)
             }

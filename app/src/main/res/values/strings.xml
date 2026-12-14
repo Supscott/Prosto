@@ -75,7 +75,7 @@
     <string name="settings_category_browsing">Browsing</string>
     <string name="settings_category_browsing_summary">Links, video, downloads, passwords, vibration</string>
     <string name="settings_category_advanced">Advanced</string>
-    <string name="settings_category_advanced_summary">User scripts</string>
+    <string name="settings_category_advanced_summary">Export, import, user scripts</string>
     <string name="settings_group_tabs">Tabs</string>
     <string name="settings_group_home">Home</string>
     <string name="settings_group_links">Links</string>
@@ -504,4 +504,35 @@
         <item quantity="other">Add %1$d tabs to %2$s</item>
     </plurals>
     <string name="domain_group_add">Add</string>
+    <string name="settings_group_data">Your data</string>
+    <string name="backup_export_title">Export data</string>
+    <string name="backup_export_summary">Save tabs, favorites, history and settings to a file</string>
+    <string name="backup_export_message">The file holds your workspaces, folders, tabs, favorites, history, search engines, sites with blocking turned off, user scripts and settings. Incognito tabs, sign-ins and downloads are left out.\n\nThe file is not encrypted: anyone who opens it can read your history.</string>
+    <string name="backup_export_choose">Save file</string>
+    <string name="backup_export_done_title">Data exported</string>
+    <string name="backup_export_done">Keep the file safe: it is not encrypted and holds your history.</string>
+    <string name="backup_export_failed_title">Export failed</string>
+    <string name="backup_export_failed">Could not write the file. Try saving it to another folder.</string>
+    <string name="backup_import_title">Import data</string>
+    <string name="backup_import_summary">Add tabs, favorites, history and settings from a file</string>
+    <string name="backup_import_message">Choose a file exported from Prosto. Its data is added to what you have, and nothing is deleted. Settings take the values from the file. Imported scripts stay off until you turn them on.</string>
+    <string name="backup_import_choose">Choose file</string>
+    <string name="backup_import_done_title">Data imported</string>
+    <string name="backup_import_failed_title">Nothing imported</string>
+    <string name="backup_import_unreadable">Could not read the file. Try copying it to this device first.</string>
+    <string name="backup_import_not_backup">This file was not exported from Prosto, or it is damaged.</string>
+    <string name="backup_import_newer">A newer version of Prosto made this file. Update the app and try again.</string>
+    <string name="backup_import_nothing_new_title">Nothing new</string>
+    <string name="backup_import_nothing_new">Everything in this file is already in the app.</string>
+    <string name="backup_import_scripts_off">The new scripts are off. Turn on the ones you trust.</string>
+    <string name="backup_import_settings_applied">Settings are taken from the file.</string>
+    <string name="backup_count_workspaces">Workspaces: %1$d</string>
+    <string name="backup_count_tabs">Tabs: %1$d</string>
+    <string name="backup_count_favorites">Favorites: %1$d</string>
+    <string name="backup_count_history">History pages: %1$d</string>
+    <string name="backup_count_search_engines">Search engines: %1$d</string>
+    <string name="backup_count_allowed_sites">Sites with blocking turned off: %1$d</string>
+    <string name="backup_count_scripts">User scripts: %1$d</string>
+    <string name="backup_running">In progress…</string>
+    <string name="backup_close">Close</string>
 </resources>

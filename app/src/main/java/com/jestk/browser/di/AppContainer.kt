@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.jestk.browser.data.backup.BackupRepositoryImpl
 import com.jestk.browser.data.local.AppDatabase
 import com.jestk.browser.data.repository.DownloadRepositoryImpl
 import com.jestk.browser.data.repository.FavoriteRepositoryImpl
@@ -129,6 +130,12 @@ class DefaultAppContainer(
         SearchEngineRepositoryImpl(database.searchEngineDao(), context = context.applicationContext)
     }
 
+    private val contentBlockingControls by lazy { FilterListControls.create(context) }
+
+    private val backupRepository by lazy {
+        BackupRepositoryImpl(context.applicationContext.contentResolver, database, contentBlockingControls)
+    }
+
     override val viewModelFactory: ViewModelProvider.Factory =
         viewModelFactory {
             initializer {
@@ -138,7 +145,8 @@ class DefaultAppContainer(
                     workspaceRepository = workspaceRepository,
                     siteAllowlistRepository = siteAllowlistRepository,
                     userScriptRepository = userScriptRepository,
-                    contentBlockingControls = FilterListControls.create(context),
+                    contentBlockingControls = contentBlockingControls,
+                    backupRepository = backupRepository,
                     sitePermissionStore = SharedPrefsSitePermissionStore(context),
                     domainGroupDismissalStore = SharedPrefsDomainGroupDismissalStore(context),
                     historyRepository = historyRepository,

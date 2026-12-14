@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.jestk.browser.data.local.dao.BackupDao
 import com.jestk.browser.data.local.dao.DownloadDao
 import com.jestk.browser.data.local.dao.FavoriteDao
 import com.jestk.browser.data.local.dao.HistoryDao
@@ -57,6 +58,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun workspaceDao(): WorkspaceDao
     abstract fun siteAllowlistDao(): SiteAllowlistDao
     abstract fun userScriptDao(): UserScriptDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         private const val DATABASE_NAME = "jestk_browser.db"

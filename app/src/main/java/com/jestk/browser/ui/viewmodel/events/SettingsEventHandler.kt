@@ -3,6 +3,7 @@ package com.jestk.browser.ui.viewmodel.events
 import android.util.Log
 import com.jestk.browser.domain.model.FeedbackPromptState
 import com.jestk.browser.domain.repository.SettingsRepository
+import com.jestk.browser.ui.viewmodel.BackupEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -42,6 +43,7 @@ internal class SettingsEventHandler(
     private val dismissDownloadSnackbar: () -> Unit,
     private val updateDefaultBrowserStatus: (Boolean) -> Unit,
     private val userScripts: UserScriptEventHandler,
+    private val backup: BackupEventHandler,
 ) {
     private val openInAppExclusions =
         OpenInAppExclusionHandler(settingsRepository, updateUiState, scope, ioDispatcher)
@@ -52,6 +54,8 @@ internal class SettingsEventHandler(
             is DismissOpenInAppExclusionPrompt -> openInAppExclusions.handle(event)
 
             is UserScriptEvent -> userScripts.handle(event)
+
+            is BackupEvent -> backup.handle(event)
 
             is BrowserUiEvent.DismissDownloadSnackbar -> {
                 dismissDownloadSnackbar()

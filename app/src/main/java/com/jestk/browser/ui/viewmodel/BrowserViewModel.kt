@@ -6,6 +6,7 @@ import com.jestk.browser.domain.model.DownloadConfirmRequest
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.FeedbackPromptState
 import com.jestk.browser.domain.model.InsecureNavigationTarget
+import com.jestk.browser.domain.repository.BackupRepository
 import com.jestk.browser.domain.repository.DomainGroupDismissalStore
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.domain.repository.FavoriteRepository
@@ -23,6 +24,7 @@ import com.jestk.browser.engine.preconnect
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.engine.download.HoriDownloadManager
 import com.jestk.browser.ui.viewmodel.events.BackPressHandler
+import com.jestk.browser.ui.viewmodel.events.BackupEventHandler
 import com.jestk.browser.ui.viewmodel.events.DomainGroupEventHandler
 import com.jestk.browser.ui.viewmodel.events.LibraryEventHandler
 import com.jestk.browser.ui.viewmodel.events.MediaEventHandler
@@ -70,6 +72,7 @@ class BrowserViewModel(
     sitePermissionStore: SitePermissionStore? = null,
     private val userScriptRepository: UserScriptRepository? = null,
     domainGroupDismissalStore: DomainGroupDismissalStore? = null,
+    backupRepository: BackupRepository? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val currentTimeProvider: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
@@ -208,6 +211,7 @@ class BrowserViewModel(
             dismissDownloadSnackbar = this::dismissDownloadSnackbar,
             updateDefaultBrowserStatus = this::updateDefaultBrowserStatus,
             userScripts = userScriptEvents,
+            backup = BackupEventHandler(backupRepository, { _uiState.update(it) }, viewModelScope),
         )
 
     private val siteAllowlistEvents =

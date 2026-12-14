@@ -24,6 +24,8 @@ data class BrowserUiState(
     val activeWorkspaceId: String = Workspace.DEFAULT_PERSONAL_ID,
     // Scripts the user added in Settings
     val userScripts: List<UserScript> = emptyList(),
+    /** The export or import that runs or just ended; null while its dialog is closed. */
+    val backupStatus: BackupStatus? = null,
     // Tabs & Sessions
     val tabs: List<Tab> = emptyList(),
     val allTabs: List<Tab> = emptyList(),

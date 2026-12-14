@@ -77,7 +77,7 @@
     <string name="settings_category_browsing">Просмотр</string>
     <string name="settings_category_browsing_summary">Ссылки, видео, загрузки, пароли, вибрация</string>
     <string name="settings_category_advanced">Дополнительно</string>
-    <string name="settings_category_advanced_summary">Пользовательские скрипты</string>
+    <string name="settings_category_advanced_summary">Экспорт, импорт, скрипты</string>
     <string name="settings_group_tabs">Вкладки</string>
     <string name="settings_group_home">Главная</string>
     <string name="settings_group_links">Ссылки</string>
@@ -518,4 +518,35 @@
         <item quantity="other">Добавить %1$d вкладки в «%2$s»</item>
     </plurals>
     <string name="domain_group_add">Добавить</string>
+    <string name="settings_group_data">Ваши данные</string>
+    <string name="backup_export_title">Экспорт данных</string>
+    <string name="backup_export_summary">Сохранить вкладки, избранное, историю и настройки в файл</string>
+    <string name="backup_export_message">В файл попадут пространства, папки, вкладки, избранное, история, поисковики, сайты с выключенной блокировкой, скрипты и настройки. Вкладок инкогнито, входов на сайты и загрузок в нём не будет.\n\nФайл не зашифрован: кто его откроет, увидит вашу историю.</string>
+    <string name="backup_export_choose">Сохранить файл</string>
+    <string name="backup_export_done_title">Данные сохранены</string>
+    <string name="backup_export_done">Храните файл в надёжном месте: он не зашифрован и содержит историю.</string>
+    <string name="backup_export_failed_title">Не удалось сохранить</string>
+    <string name="backup_export_failed">Файл не записался. Попробуйте выбрать другую папку.</string>
+    <string name="backup_import_title">Импорт данных</string>
+    <string name="backup_import_summary">Добавить вкладки, избранное, историю и настройки из файла</string>
+    <string name="backup_import_message">Выберите файл, сохранённый в Prosto. Данные добавятся к тому, что уже есть, ничего не удалится. Настройки возьмутся из файла. Скрипты из файла будут выключены, пока вы их не включите.</string>
+    <string name="backup_import_choose">Выбрать файл</string>
+    <string name="backup_import_done_title">Данные добавлены</string>
+    <string name="backup_import_failed_title">Ничего не добавлено</string>
+    <string name="backup_import_unreadable">Не удалось прочитать файл. Попробуйте сначала скопировать его на устройство.</string>
+    <string name="backup_import_not_backup">Этот файл сохранён не в Prosto или повреждён.</string>
+    <string name="backup_import_newer">Файл сохранён в более новой версии Prosto. Обновите приложение и попробуйте снова.</string>
+    <string name="backup_import_nothing_new_title">Нового ничего нет</string>
+    <string name="backup_import_nothing_new">Всё из этого файла уже есть в приложении.</string>
+    <string name="backup_import_scripts_off">Новые скрипты выключены. Включите те, которым доверяете.</string>
+    <string name="backup_import_settings_applied">Настройки взяты из файла.</string>
+    <string name="backup_count_workspaces">Пространства: %1$d</string>
+    <string name="backup_count_tabs">Вкладки: %1$d</string>
+    <string name="backup_count_favorites">Избранное: %1$d</string>
+    <string name="backup_count_history">Страницы истории: %1$d</string>
+    <string name="backup_count_search_engines">Поисковики: %1$d</string>
+    <string name="backup_count_allowed_sites">Сайты с выключенной блокировкой: %1$d</string>
+    <string name="backup_count_scripts">Скрипты: %1$d</string>
+    <string name="backup_running">Выполняется…</string>
+    <string name="backup_close">Закрыть</string>
 </resources>
