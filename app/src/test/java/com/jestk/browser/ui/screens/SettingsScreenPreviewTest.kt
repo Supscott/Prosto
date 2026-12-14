@@ -60,7 +60,7 @@ class SettingsScreenPreviewTest {
 
         composeRule.onNodeWithText("Browsing").performScrollTo().performClick()
         composeRule.onNodeWithText("Vibration").assertExists()
-        composeRule.onNodeWithText("Downloads").assertExists()
+        composeRule.onNodeWithText("Save to").assertExists()
     }
 
     @Test
