@@ -1,0 +1,26 @@
+Prosto is a browser for people who keep many tabs open. The dock at the bottom of the screen shows them all, so you switch with one tap or swipe, with one hand.
+
+<b>Tabs</b>
+* Tap a tab in the dock to switch, drag it to reorder, pull it up to close it, with Undo.
+* Group tabs into folders. They open in place, in the dock and in the tab grid.
+* The dock can sit at the bottom or the top of the screen, and hides while you scroll.
+
+<b>Workspaces</b>
+* Each workspace has its own tabs, favorites and history, with separate cookies and logins.
+* A color per workspace, or the colors of your wallpaper (Android 12+).
+
+<b>Blocking</b>
+* Ads and trackers are blocked by adblock-rust, the engine behind Brave, with EasyList, EasyPrivacy, uBlock Origin, AdGuard and RU AdList.
+* Popups are blocked and cookie banners are answered with a refusal. You can turn blocking off for any site.
+
+<b>And also</b>
+* Incognito tabs in a separate profile, wiped when you close them.
+* User scripts, find in page, background playback, picture-in-picture.
+* Search engines you can switch while typing, and your own URL templates.
+* Downloads that pause and resume.
+* Material 3 interface, light and dark themes, English and Russian.
+
+<b>Privacy</b>
+Prosto has no analytics and no telemetry. Tabs, history and settings stay on your phone. Besides the pages you open, the app downloads filter lists from their publishers about once a day and asks sites for their icons.
+
+Pages are shown by Android System WebView, so keep it updated. There are no browser extensions and no sync yet.

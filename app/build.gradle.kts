@@ -31,6 +31,12 @@ android {
         }
     }
 
+    // Google's encrypted dependency list in the signing block: F-Droid refuses APKs that carry it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

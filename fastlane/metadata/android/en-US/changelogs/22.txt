@@ -1,0 +1,7 @@
+* Find in page and home-screen shortcuts in the tab menu
+* History with day headings and a by-site view
+* A short swipe on the dock opens the menu, a long pull opens workspaces
+* Freeze a background tab from its menu
+* Prosto offers to add a site's tabs to its folder
+* Light and dark themes switch without a restart
+* Fixes for opening links in apps, popups and page loading
