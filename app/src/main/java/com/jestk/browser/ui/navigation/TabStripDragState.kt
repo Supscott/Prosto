@@ -124,6 +124,9 @@ internal class TabStripDragState(
     var isOverRemoveZone by mutableStateOf(false)
         private set
 
+    /** First item index and scroll offset to restore once the reordered items are composed. */
+    var pendingScrollPin: Pair<Int, Int>? = null
+
     var isDragging by mutableStateOf(false)
         private set
 
@@ -212,6 +215,7 @@ internal class TabStripDragState(
         if (isSettling || isRemoving) {
             cancelSettlingImmediately()
         }
+        pendingScrollPin = null
         draggingTabId = tabId
         draggedTabOriginalFolderId = currentTabs.find { it.id == tabId }?.folderId
         dragOffsetPx = 0f

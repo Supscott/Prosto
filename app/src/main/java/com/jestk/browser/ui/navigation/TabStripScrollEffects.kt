@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +94,26 @@ internal fun TabStripActiveTabCentering(
                     lastCenteredStripWidthPx = totalChipWidthPx
                 }
             }
+        }
+    }
+}
+
+/**
+ * Restores the scroll position pinned by a swap of the dragged first item to the right. It runs when the
+ * reordered items have composed, right before they are measured: earlier, the list re-learns its first
+ * item's key from the old items and then follows the dragged tab by key.
+ */
+@Composable
+internal fun TabStripScrollPin(
+    dragState: TabStripDragState,
+    lazyListState: LazyListState,
+    dockItemsState: State<List<DockItem>>,
+) {
+    dockItemsState.value
+    SideEffect {
+        dragState.pendingScrollPin?.let { (index, offset) ->
+            dragState.pendingScrollPin = null
+            lazyListState.requestScrollToItem(index, offset)
         }
     }
 }

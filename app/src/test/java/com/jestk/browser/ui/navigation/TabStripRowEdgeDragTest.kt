@@ -18,11 +18,13 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.components.DockCapsuleHeight
+import com.jestk.browser.ui.components.DockTabSize
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.VibrationFeedback
+import kotlin.math.abs
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,6 +80,10 @@ class TabStripRowEdgeDragTest {
         composeRule.mainClock.advanceTimeBy(1_000)
     }
 
+    /** The finger's x at each frame whose floating-copy position went into the list [dragToEdgeAndHold] returns. */
+    private val fingerXs = mutableListOf<Float>()
+    private var fingerX = 0f
+
     private fun overlayLeft(): Float? =
         composeRule.onAllNodesWithTag(DRAG_OVERLAY_TEST_TAG, useUnmergedTree = true)
             .fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.left
@@ -94,29 +100,38 @@ class TabStripRowEdgeDragTest {
         composeRule.mainClock.advanceTimeBy(700)
 
         val lefts = mutableListOf<Float>()
+        fingerXs.clear()
+        fingerX = start.x
+        fun record() = overlayLeft()?.let { lefts += it; fingerXs += fingerX }
         val steps = 24
         repeat(steps) { step ->
             val x = start.x + (4f - start.x) * (step + 1f) / steps
+            fingerX = x
             composeRule.onRoot().performTouchInput { moveTo(Offset(x, start.y)) }
             composeRule.mainClock.advanceTimeBy(16)
-            overlayLeft()?.let { lefts += it }
+            record()
         }
         repeat(holdFrames) {
             composeRule.mainClock.advanceTimeBy(16)
-            overlayLeft()?.let { lefts += it }
+            record()
         }
         if (thenBackRight) {
             repeat(steps) { step ->
                 val x = 4f + (start.x - 4f) * (step + 1f) / steps
+                fingerX = x
                 composeRule.onRoot().performTouchInput { moveTo(Offset(x, start.y)) }
                 composeRule.mainClock.advanceTimeBy(16)
-                overlayLeft()?.let { lefts += it }
+                composeRule.mainClock.advanceTimeBy(16)
+                record()
             }
         }
         composeRule.onRoot().performTouchInput { up() }
         composeRule.mainClock.advanceTimeBy(1_000)
         return lefts
     }
+
+    private fun droppedIndex(dragged: String): Int =
+        events.filterIsInstance<BrowserUiEvent.ReorderTabs>().last().orderedTabs.indexOfFirst { it.id == dragged }
 
     private fun assertFollowsFinger(lefts: List<Float>, dragged: String) {
         // The first frames also carry the pill shrinking to its lifted size, so judge the rest.
@@ -148,6 +163,31 @@ class TabStripRowEdgeDragTest {
     @Test
     fun inactiveCircle_260dp_followsFingerThroughEdgeScroll() = check(260.dp, "tab6", "tab5")
 
+
+    /**
+     * Going right after the edge scroll the copy leaves the clamped edge and then rides on the finger: its step
+     * never exceeds the finger's, and its distance from the finger stays the grab offset (PRO-531 follow-up: the
+     * tab used to jump to a slot far from the finger). Read two frames after each move: the copy is drawn a
+     * frame or two late, and that latency changes when the list re-lays out.
+     */
+    private fun assertRidesOnFingerGoingRight(lefts: List<Float>, dragged: String) {
+        val back = lefts.takeLast(24)
+        val fingers = fingerXs.takeLast(24)
+        assertThat(back.last()).isGreaterThan(back.first() + 100f)
+        assertThat(back.zipWithNext().filter { (previous, next) -> next < previous - 1f }).isEmpty()
+        val fingerStep = fingers[1] - fingers[0]
+        val jumps = back.zipWithNext().map { (previous, next) -> next - previous }.filter { it > fingerStep + 3f }
+        assertThat(jumps).isEmpty()
+        val riding = back.indices.filter { back[it] > -20f }
+        val grabs = riding.map { fingers[it] - back[it] }
+        assertThat(grabs.max() - grabs.min()).isAtMost(6f)
+        // Dropped here, the tab lands in the slot under it: it used to run on by a slot per frame (the list
+        // followed the dragged first item by key while the offsets assumed a still strip), so it was dropped
+        // several slots away from the finger.
+        val slotPitchPx = with(composeRule.density) { (DockTabSize + TabSpacing).toPx() }
+        assertThat(abs(droppedIndex(dragged) - back.last() / slotPitchPx)).isAtMost(1.5f)
+    }
+
     /**
      * The drag scrolls the strip left until it stops, holds, then goes back right (PRO-531: the tab used to
      * stay pinned to the left edge, moving only up and down).
@@ -155,10 +195,7 @@ class TabStripRowEdgeDragTest {
     private fun checkThereAndBack(dockWidth: Dp, activeTabId: String, dragged: String) {
         render(dockWidth, activeTabId)
         val lefts = dragToEdgeAndHold(dragged, thenBackRight = true)
-        // The last 24 frames go right: the copy must come back off the left edge and never step back.
-        val back = lefts.takeLast(24)
-        assertThat(back.last()).isGreaterThan(back.first() + 100f)
-        assertThat(back.zipWithNext().filter { (previous, next) -> next < previous - 1f }).isEmpty()
+        assertRidesOnFingerGoingRight(lefts, dragged)
     }
 
     @Test
@@ -175,8 +212,6 @@ class TabStripRowEdgeDragTest {
         val ids = (1..20).filter { composeRule.onAllNodesWithTag("tab_tab$it", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         val id = "tab${ids[ids.size / 2]}"
         val lefts = dragToEdgeAndHold(id, thenBackRight = true, holdFrames = 200)
-        val back = lefts.takeLast(24)
-        assertThat(back.last()).isGreaterThan(back.first() + 100f)
-        assertThat(back.zipWithNext().filter { (previous, next) -> next < previous - 1f }).isEmpty()
+        assertRidesOnFingerGoingRight(lefts, id)
     }
 }

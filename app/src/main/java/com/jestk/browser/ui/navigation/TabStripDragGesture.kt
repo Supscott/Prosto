@@ -215,6 +215,7 @@ internal fun dragTabToViewportPosition(
     if (oldIndex < 0) return
 
     val firstVisibleIndex = lazyListState.firstVisibleItemIndex
+    val firstVisibleScrollOffset = lazyListState.firstVisibleItemScrollOffset
     val oldSlotStart = dragState.getSlotStart(tabId, dragState.currentTabs, metrics)
     val boundedVisualStart =
         visualStartPx.coerceIn(
@@ -239,6 +240,12 @@ internal fun dragTabToViewportPosition(
     if (draggedItemBecameFirst && !dragState.isOverRemoveZone) {
         // Slot indices are LazyRow indices: the dock renders one item per visible slot.
         lazyListState.requestScrollToItem(newIndex)
+    }
+    if (newIndex > oldIndex && oldIndex == firstVisibleIndex) {
+        // The list follows its first item by key: a tab swapped to the right would take the strip's start
+        // with it, one slot per swap, while the offsets below assume the strip stays where it is. Pinning
+        // has to wait until the reordered items are composed (see TabStripScrollPin).
+        dragState.pendingScrollPin = firstVisibleIndex to firstVisibleScrollOffset
     }
     val newItemOffset =
         if (draggedItemBecameFirst && !dragState.isOverRemoveZone) {

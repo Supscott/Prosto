@@ -261,6 +261,7 @@ fun TabStripRow(
             }
         }
 
+        TabStripScrollPin(dragState, lazyListState, currentDockItemsState)
         TabStripEdgeAutoScroll(
             dragState = dragState,
             lazyListState = lazyListState,
