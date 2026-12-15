@@ -40,7 +40,7 @@ import com.jestk.browser.ui.viewmodel.DismissFavoriteNotice
 import com.jestk.browser.ui.viewmodel.FavoriteNotice
 
 /** How long the pill stays before it dismisses itself. */
-internal const val FAVORITE_NOTICE_PILL_TIMEOUT_MS = 3_000L
+internal const val FAVORITE_NOTICE_PILL_TIMEOUT_MS = PILL_TIMEOUT_MS
 
 /** Hosts [FavoriteNoticePill] for [BrowserUiState.favoriteNotice], stacked above the other pills. */
 @Composable

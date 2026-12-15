@@ -92,6 +92,16 @@ internal fun BoxScope.DomainGroupSuggestionHost(
             .padding(bottom = bottomOffset, start = 16.dp, end = 16.dp),
     ) {
         (suggestion ?: lastSuggestion)?.let { shown ->
+            // A timed-out chip counts as dismissed for this tab count, or the suggestion flow would
+            // show it again at once.
+            PillAutoDismissEffect(
+                active = visible,
+                restartKey = shown,
+                baseTimeoutMs = PILL_TIMEOUT_MS,
+                containsIcons = true,
+                containsControls = true,
+                onDismiss = { onEvent(DismissDomainGroup(shown.domain, shown.tabIds.size)) },
+            )
             DomainGroupSuggestionPill(
                 suggestion = shown,
                 onCreate = { onEvent(CreateDomainGroup(shown.domain, shown.folderId)) },

@@ -39,7 +39,7 @@ import com.jestk.browser.ui.viewmodel.DismissDownloadFailure
 import com.jestk.browser.ui.viewmodel.DownloadFailure
 
 /** How long the pill stays before it dismisses itself. */
-internal const val DOWNLOAD_FAILED_PILL_TIMEOUT_MS = 5_000L
+internal const val DOWNLOAD_FAILED_PILL_TIMEOUT_MS = PILL_TIMEOUT_MS
 
 /**
  * Pill shown when a download could not be started. Dismisses itself after

@@ -87,9 +87,9 @@ class FavoriteNoticePillHostTest {
         show(FavoriteNotice(1, added = true))
         composeRule.mainClock.advanceTimeBy(FAVORITE_NOTICE_PILL_TIMEOUT_MS + 1_000)
         assertThat(dismissals()).isEqualTo(0)
-        composeRule.mainClock.advanceTimeBy(15_000)
+        composeRule.mainClock.advanceTimeBy(13_000)
         assertThat(dismissals()).isEqualTo(0)
-        composeRule.mainClock.advanceTimeBy(1_500)
+        composeRule.mainClock.advanceTimeBy(2_500)
         assertThat(dismissals()).isEqualTo(1)
     }
 
@@ -100,11 +100,11 @@ class FavoriteNoticePillHostTest {
         composeRule.mainClock.advanceTimeBy(2_000)
         show(FavoriteNotice(2, added = false))
 
-        // The first notice would have gone at 3 s: the second one holds the pill until 2 s + 3 s.
-        composeRule.mainClock.advanceTimeBy(2_500)
+        // The first notice would have gone at 5 s: the second one holds the pill until 2 s + 5 s.
+        composeRule.mainClock.advanceTimeBy(4_500)
         assertThat(dismissals()).isEqualTo(0)
         assertThat(uiState.favoriteNotice).isEqualTo(FavoriteNotice(2, added = false))
-        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.mainClock.advanceTimeBy(1_500)
         assertThat(dismissals()).isEqualTo(1)
         assertThat(uiState.favoriteNotice).isNull()
     }

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.ui.app.PILL_TIMEOUT_MS
 import com.jestk.browser.ui.app.rememberPillTimeoutMillis
 import com.jestk.browser.ui.components.swipeToDismissPill
 import com.jestk.browser.util.UrlSecurityUtils
@@ -68,7 +69,7 @@ fun BlockedAdNavigationBanner(
     // Auto-dismiss after 5 seconds (or Android's recommended action timeout); a banner held by the
     // finger at that moment goes once released.
     val timeoutMs = rememberPillTimeoutMillis(
-        baseTimeoutMs = 5000L,
+        baseTimeoutMs = PILL_TIMEOUT_MS,
         containsIcons = true,
         containsControls = true,
     )

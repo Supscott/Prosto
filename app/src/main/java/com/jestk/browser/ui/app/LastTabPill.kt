@@ -42,8 +42,8 @@ import com.jestk.browser.ui.viewmodel.RestoreLastTab
 
 /**
  * "Last tab: <title>" pill shown over the Home tab the app opened after a long absence. A tap goes
- * back to that tab, a swipe dismisses the pill. It stays until the user leaves the new tab: switching
- * tabs or navigating the new tab to a page removes it.
+ * back to that tab, a swipe dismisses the pill, and it goes by itself after [PILL_TIMEOUT_MS].
+ * Switching tabs or navigating the new tab to a page removes it at once.
  */
 @Composable
 internal fun BoxScope.LastTabPillHost(
@@ -75,6 +75,14 @@ internal fun BoxScope.LastTabPillHost(
             .navigationBarsPadding()
             .padding(bottom = bottomOffset, start = 16.dp, end = 16.dp),
     ) {
+        PillAutoDismissEffect(
+            active = prompt != null,
+            restartKey = prompt,
+            baseTimeoutMs = PILL_TIMEOUT_MS,
+            containsIcons = true,
+            containsControls = true,
+            onDismiss = { onEvent(DismissLastTabPrompt) },
+        )
         NoticePill(
             modifier = Modifier
                 .wrapContentSize()

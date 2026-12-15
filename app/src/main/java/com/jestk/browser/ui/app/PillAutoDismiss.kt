@@ -7,6 +7,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import kotlinx.coroutines.delay
 
+/** How long a pill above the dock stays before it dismisses itself (PRO-523). */
+internal const val PILL_TIMEOUT_MS = 5_000L
+
 /**
  * Timeout for an auto-dismissing pill: [baseTimeoutMs], or what Android recommends when the user
  * set "Time to take action" (which also feeds `accessibility_interactive_ui_timeout_ms`).

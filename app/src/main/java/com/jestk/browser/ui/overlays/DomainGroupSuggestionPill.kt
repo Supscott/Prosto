@@ -22,7 +22,7 @@ import com.jestk.browser.ui.components.swipeToDismissPill
 
 /**
  * Chip above the dock offering to put the open tabs of one site into a folder: how many tabs, then the
- * site and "Create", or the site's folder and "Add". It stays until the user answers or swipes it away.
+ * site and "Create", or the site's folder and "Add". It goes after the pill timeout, or when the user answers or swipes it away.
  */
 @Composable
 internal fun DomainGroupSuggestionPill(

@@ -3,7 +3,11 @@ package com.jestk.browser.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -60,6 +64,31 @@ class SwipeToDismissPillTest {
         composeRule.onNodeWithTag("pill").performTouchInput { swipeRight() }
         composeRule.waitForIdle()
         assertThat(dismissed).isEqualTo(1)
+    }
+
+    @Test
+    fun dismissedPill_staysWhereItWasSwipedWhenItsKeyBecomesNull() {
+        var key by mutableStateOf<String?>("k")
+        composeRule.setContent {
+            Box(
+                Modifier
+                    .testTag("pill")
+                    .size(200.dp, 48.dp)
+                    .swipeToDismissPill(key, onDismiss = { dismissed++; key = null }),
+            ) {}
+        }
+        composeRule.onNodeWithTag("pill").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        assertThat(dismissed).isEqualTo(1)
+        // The state the pill shows was cleared; the pill (still animating out) must not jump back.
+        assertThat(composeRule.onNodeWithTag("pill").getBoundsInRoot().right).isLessThan(0.dp)
+    }
+
+    @Test
+    fun swipeAlpha_fadesToNothingAtTheEndOfTheFlyOut() {
+        assertThat(swipeAlpha(0f)).isEqualTo(1f)
+        assertThat(swipeAlpha(1f)).isWithin(0.001f).of(0.2f)
+        assertThat(swipeAlpha(1.5f)).isEqualTo(0f)
     }
 
     @Test

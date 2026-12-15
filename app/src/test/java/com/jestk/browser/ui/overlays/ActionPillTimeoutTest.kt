@@ -46,9 +46,9 @@ class ActionPillTimeoutTest {
         }
         composeRule.mainClock.advanceTimeBy(POPUP_BLOCKED_PILL_TIMEOUT_MS + 1_000)
         assertThat(dismissed).isEqualTo(0)
-        composeRule.mainClock.advanceTimeBy(12_000)
+        composeRule.mainClock.advanceTimeBy(13_000)
         assertThat(dismissed).isEqualTo(0)
-        composeRule.mainClock.advanceTimeBy(1_500)
+        composeRule.mainClock.advanceTimeBy(2_500)
         assertThat(dismissed).isEqualTo(1)
     }
 

@@ -36,6 +36,15 @@ import kotlin.math.roundToInt
 private const val DISMISS_FRACTION = 0.4f
 private const val FLING_VELOCITY_DP_PER_SEC = 600f
 private const val FLY_OUT_MS = 150
+private const val FLY_OUT_FRACTION = 1.5f
+
+/** Opacity at [progress] (offset over width): 1 at rest, 0.2 at a full width, 0 at the fly-out end. */
+internal fun swipeAlpha(progress: Float): Float =
+    if (progress <= 1f) {
+        1f - progress * 0.8f
+    } else {
+        (0.2f * (FLY_OUT_FRACTION - progress) / (FLY_OUT_FRACTION - 1f)).coerceAtLeast(0f)
+    }
 
 /**
  * Lets the user dismiss a floating notification pill with a horizontal swipe (left or right) instead
@@ -45,7 +54,10 @@ private const val FLY_OUT_MS = 150
  * action calls [onDismiss] directly. [onInteraction] reports whether a finger is dragging, so a
  * pill with an auto-dismiss timer can pause it.
  *
- * [resetKey] restarts the gesture state when the pill shows new content.
+ * [resetKey] restarts the gesture state when the pill shows new content. A null key (the state the
+ * pill shows was cleared by the dismissal, while the pill still animates out) keeps the last real
+ * key: resetting then would bring the pill back to its old place before it slides down (PRO-523).
+ * The fly-out also fades the pill to nothing, so the exit animation after it shows nothing.
  *
  * The pill is one accessibility node announced as a polite live region (PRO-190): its message texts
  * merge into that node, so a screen reader and `uiautomator dump` see them. A button inside the
@@ -60,8 +72,11 @@ fun Modifier.swipeToDismissPill(
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnInteraction by rememberUpdatedState(onInteraction)
     val scope = rememberCoroutineScope()
-    val offsetX = remember(resetKey) { Animatable(0f, visibilityThreshold = 0.5f) }
-    var widthPx by remember(resetKey) { mutableFloatStateOf(1f) }
+    val lastKey = remember { arrayOfNulls<Any>(1) }
+    if (resetKey != null) lastKey[0] = resetKey
+    val stateKey = lastKey[0]
+    val offsetX = remember(stateKey) { Animatable(0f, visibilityThreshold = 0.5f) }
+    var widthPx by remember(stateKey) { mutableFloatStateOf(1f) }
     val flingThresholdPx = with(LocalDensity.current) { FLING_VELOCITY_DP_PER_SEC.dp.toPx() }
     val dismissLabel = stringResource(R.string.dismiss)
 
@@ -73,8 +88,7 @@ fun Modifier.swipeToDismissPill(
         .onSizeChanged { widthPx = it.width.coerceAtLeast(1).toFloat() }
         .offset { IntOffset(offsetX.value.roundToInt(), 0) }
         .graphicsLayer {
-            val progress = (abs(offsetX.value) / widthPx).coerceIn(0f, 1f)
-            alpha = 1f - progress * 0.8f
+            alpha = swipeAlpha(abs(offsetX.value) / widthPx)
         }
         .draggable(
             state = dragState,
@@ -87,7 +101,7 @@ fun Modifier.swipeToDismissPill(
                     val flung = abs(velocity) > flingThresholdPx && velocity * offset >= 0f
                     if (abs(offset) > widthPx * DISMISS_FRACTION || flung) {
                         val direction = if (offset != 0f) offset else velocity
-                        val target = if (direction >= 0f) widthPx * 1.5f else -widthPx * 1.5f
+                        val target = if (direction >= 0f) widthPx * FLY_OUT_FRACTION else -widthPx * FLY_OUT_FRACTION
                         offsetX.animateTo(target, tween(FLY_OUT_MS, easing = FastOutLinearInEasing))
                         currentOnDismiss()
                     } else {

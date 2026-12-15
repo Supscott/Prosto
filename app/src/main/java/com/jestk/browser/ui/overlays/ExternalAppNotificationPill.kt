@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.ExternalAppPrompt
+import com.jestk.browser.ui.app.PILL_TIMEOUT_MS
 import com.jestk.browser.ui.app.rememberPillTimeoutMillis
 import com.jestk.browser.ui.components.swipeToDismissPill
 import kotlinx.coroutines.delay
@@ -47,7 +48,7 @@ fun ExternalAppNotificationPill(
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    autoDismissDurationMs: Long = 5000L,
+    autoDismissDurationMs: Long = PILL_TIMEOUT_MS,
     onTimeout: () -> Unit = onDismiss
 ) {
     val currentOnDismiss by rememberUpdatedState(onDismiss)

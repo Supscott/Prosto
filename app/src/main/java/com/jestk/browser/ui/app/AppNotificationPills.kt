@@ -90,7 +90,7 @@ internal fun BoxScope.AppNotificationPills(
         PillAutoDismissEffect(
             active = uiState.showUndoTabCloseSnackbar,
             restartKey = tab?.id,
-            baseTimeoutMs = 4500,
+            baseTimeoutMs = PILL_TIMEOUT_MS,
             containsIcons = false,
             containsControls = true,
             onDismiss = { onEvent(BrowserUiEvent.DismissUndoTabCloseSnackbar) },
@@ -142,7 +142,7 @@ internal fun BoxScope.AppNotificationPills(
         PillAutoDismissEffect(
             active = uiState.showDownloadSnackbar,
             restartKey = download?.id to download?.timestamp,
-            baseTimeoutMs = 5000,
+            baseTimeoutMs = PILL_TIMEOUT_MS,
             containsIcons = true,
             containsControls = true,
             onDismiss = { onEvent(BrowserUiEvent.DismissDownloadSnackbar) },
