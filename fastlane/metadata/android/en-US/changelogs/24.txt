@@ -1,0 +1,6 @@
+* A hidden tab keeps playing with Background playback on, with an audio badge in the dock
+* The dock shows more tabs, and the active tab has room for a longer title
+* A dropped tab settles smoothly
+* The keyboard slides over the page instead of resizing it
+* Downloads, workspaces and the clean player respect each profile's privacy
+* Fixes for dragging tabs in the dock
