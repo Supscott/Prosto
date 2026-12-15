@@ -130,13 +130,6 @@ class FestiveWiredPreviewTest {
     @Test
     fun dockDarkLargeFont() = dock(true, "festive_real_dock_dark_font13.png", fontScale = 1.3f)
 
-    /** PRO-522: the dock frost, light and dark at fontScale 1.3 (dockLight and dockDark show it too). */
-    @Test
-    fun dockFrostLight() = dock(false, "PRO-522-frost-light.png")
-
-    @Test
-    fun dockFrostDarkLargeFont() = dock(true, "PRO-522-frost-dark-font13.png", fontScale = 1.3f)
-
     @Test
     fun dockWithIncognitoActive() = dock(false, "festive_real_dock_incognito_active.png", activeId = "t3")
 
