@@ -30,20 +30,20 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** How far from its corner the frost spreads. */
-private val FrostReach = 120.dp
+/** How far from its corner the frost spreads: the capsule's rounded end, short of the buttons (PRO-522). */
+private val FrostReach = 26.dp
 
 /** Grains tried per corner; those that fall outside the capsule are dropped. */
-private const val GRAINS_PER_CORNER = 3600
+private const val GRAINS_PER_CORNER = 300
 
 /** Grain and crystal opacity from the corner (first) to the far end of the reach (last). */
-private val FrostAlphas = listOf(0.85f, 0.6f, 0.4f, 0.22f)
+private val FrostAlphas = listOf(0.5f, 0.35f, 0.2f, 0.1f)
 
-private const val HAZE_ALPHA = 0.2f
+private const val HAZE_ALPHA = 0.1f
 
 /** The light theme's capsule is pale already: a weaker haze would not show. */
-private const val HAZE_ALPHA_LIGHT = 0.4f
-private const val RIM_ALPHA = 0.7f
+private const val HAZE_ALPHA_LIGHT = 0.22f
+private const val RIM_ALPHA = 0.4f
 
 /** Side twigs leave a crystal's stem at 60 degrees, as in real hoarfrost. */
 private const val TWIG_ANGLE = PI.toFloat() / 3f
@@ -128,7 +128,7 @@ private fun DrawScope.drawCrystals(capsule: Path, corner: Offset, reach: Float, 
             // The outline runs clockwise, so a quarter turn from its tangent points inward.
             val tangent = measure.getTangent(along)
             val inward = Offset(-tangent.y, tangent.x).rotated((random.nextFloat() - 0.5f) * 0.9f)
-            val length = (3f + 13f * closeness * random.nextFloat()).dp.toPx()
+            val length = (2f + 6f * closeness * random.nextFloat()).dp.toPx()
             addCrystal(root, inward, length, random) { point, tip ->
                 grains[frostBand(1f - closeness + tip * 0.45f)] += point
             }
