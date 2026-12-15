@@ -1,0 +1,34 @@
+package com.jestk.browser.ui.navigation
+
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.components.DockTabSize
+
+/** Between the tabs of the strip. */
+internal val TabSpacing = 4.dp
+
+/** The "+" button pinned over the strip's end, with a tab spacing before it. */
+internal val PinnedAddTabWidth = DockTabSize + TabSpacing
+
+/**
+ * Inactive circles kept in view around the active pill when the strip holds enough tabs (PRO-525):
+ * three whole ones and half of a fourth, which is how the outer circle looks under the edge fade.
+ */
+internal const val VISIBLE_INACTIVE_TABS = 3.5f
+
+/**
+ * The widest the active pill gets in a strip [strip] wide: [shareOfStrip] of it, but no more than what
+ * is left once the "+" button and the circles of the [inactiveItems] other items (at most
+ * [VISIBLE_INACTIVE_TABS]) have their room, so a dock with few tabs keeps its full pill. It never goes
+ * below [pillFloor] (favicon and close button, no title): on a narrow screen the circles give way, not the pill.
+ */
+internal fun activeTabMaxWidth(strip: Dp, shareOfStrip: Float, pillFloor: Dp, inactiveItems: Int): Dp {
+    val share = strip * shareOfStrip
+    val wanted = minOf(inactiveItems.toFloat(), VISIBLE_INACTIVE_TABS)
+    val roomLeft = strip - PinnedAddTabWidth - (DockTabSize + TabSpacing) * wanted
+    return minOf(share, roomLeft).coerceAtLeast(minOf(pillFloor, share))
+}
+
+/** Inactive circles that fit around a pill of [pillWidth] in a strip [strip] wide, as a fraction. */
+internal fun inactiveTabsAround(strip: Dp, pillWidth: Dp): Float =
+    (strip - PinnedAddTabWidth - pillWidth) / (DockTabSize + TabSpacing)

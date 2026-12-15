@@ -44,16 +44,12 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
 import kotlinx.coroutines.sync.Mutex
 
-private val TabSpacing = 4.dp
-
-/** The "+" button pinned over the strip's end, with a tab spacing before it. */
-private val PinnedAddTabWidth = DockTabSize + TabSpacing
-
 private val EdgeFadeWidth = 28.dp
 
 /**
  * Horizontal scrollable strip of tabs (`LazyRow`).
- * - Active tab capsule ([ActiveTabPill]), at most 45% of the strip (55% when it shows the address).
+ * - Active tab capsule ([ActiveTabPill]), at most 45% of the strip (55% when it shows the address) and
+ *   narrow enough to leave room for [VISIBLE_INACTIVE_TABS] inactive tabs ([activeTabMaxWidth]).
  * - Inactive tabs: [DockTabSize] transparent circles.
  * - Long-press contextual menus ([TabContextMenu]).
  * - Persistent '+' new tab button pinned on the right edge ([AddTabDockButton]).
@@ -108,15 +104,25 @@ fun TabStripRow(
         val measuredTextWidthDp = rememberActiveTabTextWidth(activeDisplayInfo, density)
 
         val minActiveTabWidth = ActiveTabPillDefaults.MinWidth
-        // An address cut to a few letters says nothing, so the address mode gets a wider pill.
-        val maxActiveTabWidth =
-            totalChipWidth *
-                if (uiState.settings.dockOptions.showAddress) ActiveTabPillDefaults.MaxStripShareAddress else ActiveTabPillDefaults.MaxStripShare
         val contentOverheadDp =
             if (uiState.settings.dockOptions.showCloseButton) {
                 ActiveTabPillDefaults.ContentOverhead
             } else {
                 ActiveTabPillDefaults.ContentOverheadNoClose
+            }
+        // An address cut to a few letters says nothing, so the address mode gets a wider pill and
+        // keeps its share; the title mode leaves room for four inactive tabs.
+        val maxActiveTabWidth =
+            if (uiState.settings.dockOptions.showAddress) {
+                totalChipWidth * ActiveTabPillDefaults.MaxStripShareAddress
+            } else {
+                val dockItemCount = remember(uiState.tabs, uiState.folders) { computeDockItems(uiState.tabs, uiState.folders).size }
+                activeTabMaxWidth(
+                    totalChipWidth,
+                    ActiveTabPillDefaults.MaxStripShare,
+                    pillFloor = contentOverheadDp,
+                    inactiveItems = (dockItemCount - 1).coerceAtLeast(0),
+                )
             }
         val desiredActiveTabWidth = contentOverheadDp + measuredTextWidthDp
         val circlesOnly = uiState.settings.dockLayout.hasAddressBar
