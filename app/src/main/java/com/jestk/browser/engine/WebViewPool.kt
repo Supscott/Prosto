@@ -103,7 +103,8 @@ class WebViewPool(
         downloadManager = { downloadManager },
         activeScope = { activeScope() },
         onDownloadStarted = { item -> onDownloadStarted?.invoke(item) },
-        onDownloadFailed = { fileName, message -> onDownloadFailed?.invoke(fileName, message) }
+        onDownloadFailed = { fileName, message -> onDownloadFailed?.invoke(fileName, message) },
+        profileOf = { webView -> (webView.tag as? String)?.let { tabProfiles[it] } }
     )
 
     internal val pool = ConcurrentHashMap<String, WebView>()

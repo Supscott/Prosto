@@ -23,7 +23,8 @@ interface DownloadRepository {
         totalBytes: Long = contentLength,
         etag: String? = null,
         referer: String? = null,
-        userAgent: String? = null
+        userAgent: String? = null,
+        profileName: String? = null
     ): Long
     suspend fun updateProgress(
         id: Long,

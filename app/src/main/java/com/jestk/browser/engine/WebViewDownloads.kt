@@ -26,7 +26,9 @@ internal class WebViewDownloads(
     private val downloadManager: () -> HoriDownloadManager?,
     private val activeScope: () -> CoroutineScope,
     private val onDownloadStarted: (DownloadItem) -> Unit,
-    private val onDownloadFailed: (fileName: String?, message: String) -> Unit
+    private val onDownloadFailed: (fileName: String?, message: String) -> Unit,
+    /** The WebView profile of the tab behind a [WebView], whose cookies its downloads carry. */
+    private val profileOf: (WebView) -> String? = { null },
 ) {
 
     /** Called on the main thread when the file was already downloaded; invoke `proceed` to download it again. */
@@ -61,6 +63,7 @@ internal class WebViewDownloads(
         contentLength: Long,
         webView: WebView?,
         confirmed: Boolean = false,
+        profileName: String? = null,
     ) {
         // Check for data: URI scheme
         if (url.startsWith("data:", ignoreCase = true)) {
@@ -98,7 +101,8 @@ internal class WebViewDownloads(
                             mimeType = mimeType,
                             contentLength = contentLength,
                             referer = refererUrl,
-                            customFileName = fileName
+                            customFileName = fileName,
+                            profileName = profileName ?: webView?.let(profileOf)
                         )
                         val item = downloadRepository()?.getDownloadById(downloadId)
                         if (item != null) {

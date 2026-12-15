@@ -47,7 +47,8 @@ class FakeDownloadRepository : DownloadRepository {
         totalBytes: Long,
         etag: String?,
         referer: String?,
-        userAgent: String?
+        userAgent: String?,
+        profileName: String?
     ): Long {
         val id = idGenerator.getAndIncrement()
         val item = DownloadItem(
@@ -64,6 +65,7 @@ class FakeDownloadRepository : DownloadRepository {
             etag = etag,
             referer = referer,
             userAgent = userAgent,
+            profileName = profileName,
             timestamp = System.currentTimeMillis()
         )
         storage[id] = item

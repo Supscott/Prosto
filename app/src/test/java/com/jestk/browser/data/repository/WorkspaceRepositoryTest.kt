@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.data.local.AppDatabase
+import com.jestk.browser.data.local.entity.FavoriteEntity
+import com.jestk.browser.data.local.entity.HistoryEntity
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.domain.repository.WorkspaceRepository
 import kotlinx.coroutines.flow.first
@@ -86,6 +88,23 @@ class WorkspaceRepositoryTest {
 
         repository.deleteWorkspace("ws-del")
         assertThat(repository.getWorkspaceById("ws-del")).isNull()
+    }
+
+    /** PRO-514: a deleted workspace takes its history and favorites with it, and only those. */
+    @Test
+    fun deleteWorkspace_removesItsHistoryAndFavoritesOnly() = runTest(testDispatcher) {
+        repository.insertWorkspace(Workspace(id = "ws-gone", name = "Gone", color = 1, position = 5))
+        db.historyDao().insertHistory(HistoryEntity(url = "https://gone.test", title = "g", workspaceId = "ws-gone"))
+        db.historyDao().insertHistory(HistoryEntity(url = "https://kept.test", title = "k", workspaceId = "ws-kept"))
+        db.favoriteDao().insertFavorite(FavoriteEntity(url = "https://gone.test", title = "g", workspaceId = "ws-gone"))
+        db.favoriteDao().insertFavorite(FavoriteEntity(url = "https://kept.test", title = "k", workspaceId = "ws-kept"))
+
+        repository.deleteWorkspace("ws-gone")
+
+        assertThat(db.historyDao().getHistoryCount("ws-gone")).isEqualTo(0)
+        assertThat(db.favoriteDao().getFavoritesCount("ws-gone")).isEqualTo(0)
+        assertThat(db.historyDao().getHistoryCount("ws-kept")).isEqualTo(1)
+        assertThat(db.favoriteDao().getFavoritesCount("ws-kept")).isEqualTo(1)
     }
 
     @Test

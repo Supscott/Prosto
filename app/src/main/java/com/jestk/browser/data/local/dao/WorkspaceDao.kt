@@ -36,6 +36,13 @@ interface WorkspaceDao {
     @Query("DELETE FROM site_allowlist WHERE workspace_scope = :id")
     suspend fun deleteSiteAllowlistOfWorkspace(id: String)
 
+    /** History and favorites belong to one workspace; nothing could show them after it is gone. */
+    @Query("DELETE FROM history WHERE workspaceId = :id")
+    suspend fun deleteHistoryOfWorkspace(id: String)
+
+    @Query("DELETE FROM favorites WHERE workspaceId = :id")
+    suspend fun deleteFavoritesOfWorkspace(id: String)
+
     @Query("UPDATE workspaces SET position = :position WHERE id = :id")
     suspend fun updateWorkspacePosition(id: String, position: Int)
 

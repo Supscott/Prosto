@@ -64,7 +64,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val DATABASE_NAME = "jestk_browser.db"
 
         /** Current schema version; `@Database(version = ...)` and the migration-chain test both read it. */
-        const val VERSION = 19
+        const val VERSION = 20
 
         val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -239,11 +239,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** PRO-514: a download carries the cookies of the WebView profile it came from. */
+        val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `downloads` ADD COLUMN `profileName` TEXT")
+            }
+        }
+
         /** Every migration in order; add a new one here (the migration-chain test picks it up). */
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
             MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
-            MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
+            MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
         )
 
         fun seedDefaultWorkspaces(db: SupportSQLiteDatabase, personalColor: Int = Workspace.DEFAULT_PERSONAL.color) {

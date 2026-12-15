@@ -28,5 +28,7 @@ data class DownloadEntity(
     val errorMessage: String? = null,
     val etag: String? = null,
     val referer: String? = null,
-    val userAgent: String? = null
+    val userAgent: String? = null,
+    /** The WebView profile of the tab the download came from: whose cookies it carries. */
+    val profileName: String? = null
 )

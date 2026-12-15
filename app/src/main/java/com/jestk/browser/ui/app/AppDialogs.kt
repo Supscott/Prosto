@@ -3,6 +3,7 @@ package com.jestk.browser.ui.app
 import androidx.compose.runtime.Composable
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.ui.overlays.FeedbackBottomSheet
 import com.jestk.browser.ui.overlays.FolderEditBottomSheet
 import com.jestk.browser.ui.overlays.ImageContextMenuModal
@@ -44,6 +45,7 @@ internal fun AppDialogs(
                     contentLength = 0L,
                     webView = null,
                     confirmed = true,
+                    profileName = profileNameFor(uiState.activeTab, uiState.workspaces, uiState.activeWorkspaceId),
                 )
             },
         )

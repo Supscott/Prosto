@@ -70,6 +70,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jestk.browser.R
+import com.jestk.browser.engine.joinProfile
 import com.jestk.browser.util.YouTubeUrlHelper
 import com.jestk.browser.util.findActivity
 
@@ -101,6 +102,8 @@ fun CleanVideoPlayerOverlay(
     onOpenOnWeb: (String) -> Unit,
     modifier: Modifier = Modifier,
     keepPlayingInBackground: Boolean = false,
+    /** The WebView profile of the tab this opened over, so incognito leaves nothing in the default one. */
+    profileName: String? = null,
 ) {
     var playerWebView by remember { mutableStateOf<WebView?>(null) }
     var isPlaybackRestricted by remember { mutableStateOf(false) }
@@ -298,7 +301,9 @@ fun CleanVideoPlayerOverlay(
                                 settings.loadWithOverviewMode = true
 
                                 try {
-                                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                    if (!joinProfile(this, profileName)) {
+                                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                    }
                                 } catch (e: Exception) {
                                     android.util.Log.w("CleanVideoPlayer", "Player setup failed", e)
                                 }

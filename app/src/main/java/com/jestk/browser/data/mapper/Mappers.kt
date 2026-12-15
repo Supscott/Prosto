@@ -242,6 +242,7 @@ fun com.jestk.browser.data.local.entity.DownloadEntity.toDomain(): com.jestk.bro
         etag = etag,
         referer = referer,
         userAgent = userAgent,
+        profileName = profileName,
     )
 
 fun com.jestk.browser.domain.model.DownloadItem.toEntity(): com.jestk.browser.data.local.entity.DownloadEntity =
@@ -261,6 +262,7 @@ fun com.jestk.browser.domain.model.DownloadItem.toEntity(): com.jestk.browser.da
         etag = etag,
         referer = referer,
         userAgent = userAgent,
+        profileName = profileName,
     )
 
 fun com.jestk.browser.data.local.entity.SearchEngineEntity.toDomain(): com.jestk.browser.domain.model.SearchEngine =

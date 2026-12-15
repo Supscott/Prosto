@@ -64,6 +64,7 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
     var restartFromScratch = false
     try {
         val requestBuilder = Request.Builder().url(item.url)
+            .tag(DownloadCookies::class.java, DownloadCookies(cookieStoreFor(item.profileName)))
 
         val defaultUserAgent = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
         val effectiveUserAgent = item.userAgent?.takeIf { it.isNotBlank() } ?: defaultUserAgent

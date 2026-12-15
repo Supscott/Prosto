@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.jestk.browser.domain.model.OverlayType
+import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.ui.overlays.CleanVideoPlayerOverlay
 import com.jestk.browser.ui.overlays.SearchOverlay
 import com.jestk.browser.ui.overlays.TabOverviewGrid
@@ -121,6 +122,7 @@ internal fun AppOverlays(
             onOpenOnWeb = { url -> onEvent(BrowserUiEvent.OpenCleanPlayerOnWeb(url)) },
             modifier = Modifier.fillMaxSize(),
             keepPlayingInBackground = uiState.settings.isBackgroundPlaybackEnabled,
+            profileName = profileNameFor(uiState.activeTab, uiState.workspaces, uiState.activeWorkspaceId),
         )
     }
 }

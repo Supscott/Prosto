@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.ThemeMode
@@ -106,6 +107,9 @@ fun ImageContextMenuContent(
                         model =
                             ImageRequest.Builder(context)
                                 .data(imageUrl)
+                                // A 22dp thumbnail of a page's image must not outlive the menu: the
+                                // page may be incognito, and the cache would keep it on disk.
+                                .diskCachePolicy(CachePolicy.DISABLED)
                                 .crossfade(true)
                                 .build(),
                         contentDescription = null,

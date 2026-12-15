@@ -41,6 +41,9 @@ class HoriDownloadManager(
 
     internal val client = okHttpClient ?: createDownloadHttpClient()
 
+    /** The cookie store a download of a tab in the WebView profile (null: no profile) reads and writes. */
+    internal var cookieStoreFor: suspend (String?) -> DownloadCookieStore? = ::webViewCookieStore
+
     /** The job writing each download's part file. A cancelled job stays until it has stopped writing. */
     internal val activeJobs = ConcurrentHashMap<Long, Job>()
 
@@ -80,7 +83,8 @@ class HoriDownloadManager(
         mimeType: String?,
         contentLength: Long,
         referer: String? = null,
-        customFileName: String? = null
+        customFileName: String? = null,
+        profileName: String? = null
     ): Long = withContext(ioDispatcher) {
         val fileName = customFileName ?: DownloadFileNameResolver.resolveFileName(url, contentDisposition, mimeType)
         val targetFile = DownloadLocations.newTarget(context, fileName)
@@ -96,7 +100,8 @@ class HoriDownloadManager(
             bytesDownloaded = 0L,
             totalBytes = if (contentLength > 0L) contentLength else 0L,
             referer = referer,
-            userAgent = userAgent
+            userAgent = userAgent,
+            profileName = profileName
         )
 
         _activeDownloads.update { current ->

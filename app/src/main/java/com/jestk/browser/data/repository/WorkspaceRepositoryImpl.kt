@@ -58,6 +58,8 @@ class WorkspaceRepositoryImpl(
     override suspend fun deleteWorkspace(id: String) =
         withContext(ioDispatcher) {
             workspaceDao.deleteSiteAllowlistOfWorkspace(id)
+            workspaceDao.deleteHistoryOfWorkspace(id)
+            workspaceDao.deleteFavoritesOfWorkspace(id)
             workspaceDao.deleteWorkspace(id)
         }
 
