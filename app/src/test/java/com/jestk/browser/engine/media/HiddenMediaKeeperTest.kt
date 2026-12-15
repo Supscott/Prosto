@@ -54,11 +54,11 @@ class HiddenMediaKeeperTest {
     private fun advance(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS)
 
     @Test
-    fun settingOff_pausesAtOnceWithoutAskingThePage() {
+    fun settingOff_pausesAtOnceAndStopsThePagesMedia() {
         enabled = false
         hide()
         assertThat(webView.pauses).isEqualTo(1)
-        assertThat(webView.scripts).isEmpty()
+        assertThat(webView.scripts).containsExactly(MediaPageScripts.PAUSE)
         assertThat(keeper.playingTabIds.value).isEmpty()
     }
 

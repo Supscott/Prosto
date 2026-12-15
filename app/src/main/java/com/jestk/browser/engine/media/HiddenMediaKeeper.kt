@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Lets a tab that plays audible media keep playing after the user switches to another tab, when
- * the Background playback setting is on (PRO-524). Other hidden tabs are paused as before.
+ * the Background playback setting is on (PRO-524). Other hidden tabs are paused as before; with the
+ * setting off the media of a hidden tab is paused by script too, since `onPause` alone does not always silence it.
  *
  * When a tab is hidden, [onTabHidden] asks its page once whether audible media is playing
  * ([MediaPageScripts.PROBE], Chrome's audibility rule). If so, the tab is kept: its WebView is not
@@ -37,6 +38,8 @@ internal class HiddenMediaKeeper(
     /** [webView] of [tabId] was just hidden; [pause] pauses it the way every hidden tab is paused. */
     fun onTabHidden(tabId: String, webView: WebView, pause: () -> Unit) {
         if (!isEnabled()) {
+            // Media plays in a hidden tab only with the setting on: a plain onPause leaves <audio> playing on some WebViews.
+            evaluate(webView, MediaPageScripts.PAUSE, null)
             pause()
             return
         }
