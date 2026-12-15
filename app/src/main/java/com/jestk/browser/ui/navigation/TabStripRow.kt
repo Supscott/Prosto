@@ -103,38 +103,25 @@ fun TabStripRow(
 
         val measuredTextWidthDp = rememberActiveTabTextWidth(activeDisplayInfo, density)
 
-        val minActiveTabWidth = ActiveTabPillDefaults.MinWidth
         val contentOverheadDp =
             if (uiState.settings.dockOptions.showCloseButton) {
                 ActiveTabPillDefaults.ContentOverhead
             } else {
                 ActiveTabPillDefaults.ContentOverheadNoClose
             }
-        // An address cut to a few letters says nothing, so the address mode gets a wider pill and
-        // keeps its 55% share; the title mode is at most [ActiveTabMaxWidth] and leaves room for
-        // [VISIBLE_INACTIVE_TABS] inactive tabs.
-        val desiredActiveTabWidth = contentOverheadDp + measuredTextWidthDp
-        val maxActiveTabWidth =
-            if (uiState.settings.dockOptions.showAddress) {
-                totalChipWidth * ActiveTabPillDefaults.MaxStripShareAddress
-            } else {
-                val dockItemCount = remember(uiState.tabs, uiState.folders) { computeDockItems(uiState.tabs, uiState.folders).size }
-                activeTabMaxWidth(
-                    totalChipWidth,
-                    ActiveTabPillDefaults.MaxStripShare,
-                    pillFloor = contentOverheadDp,
-                    inactiveItems = (dockItemCount - 1).coerceAtLeast(0),
-                    // The Home title is fixed and short: the cap must not cut it.
-                    widthCap = if (activeTabIsHome) maxOf(ActiveTabMaxWidth, desiredActiveTabWidth) else ActiveTabMaxWidth,
-                )
-            }
+        val dockItemCount = remember(uiState.tabs, uiState.folders) { computeDockItems(uiState.tabs, uiState.folders).size }
         val circlesOnly = uiState.settings.dockLayout.hasAddressBar
         val activeTabWidth = if (circlesOnly) {
             DockTabSize
         } else {
-            desiredActiveTabWidth
-                .coerceAtLeast(minOf(minActiveTabWidth, maxActiveTabWidth))
-                .coerceAtMost(maxActiveTabWidth)
+            activePillWidth(
+                textWidth = measuredTextWidthDp,
+                strip = totalChipWidth,
+                showAddress = uiState.settings.dockOptions.showAddress,
+                contentOverhead = contentOverheadDp,
+                inactiveItems = (dockItemCount - 1).coerceAtLeast(0),
+                isHome = activeTabIsHome,
+            )
         }
 
         val displayTabs =

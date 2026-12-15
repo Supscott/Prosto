@@ -41,3 +41,33 @@ internal fun activeTabMaxWidth(
 /** Inactive circles that fit around a pill of [pillWidth] in a strip [strip] wide, as a fraction. */
 internal fun inactiveTabsAround(strip: Dp, pillWidth: Dp): Float =
     (strip - PinnedAddTabWidth - pillWidth) / (DockTabSize + TabSpacing)
+
+/**
+ * The active pill's width for a title [textWidth] wide: the text and [contentOverhead] around it,
+ * at least [ActiveTabPillDefaults.MinWidth], at most what the strip allows. The address mode keeps its
+ * share of the strip; the title mode follows [activeTabMaxWidth]. The Home title is fixed and short, so
+ * [ActiveTabMaxWidth] never cuts it. The real dock and the tutorial's mock dock both use this.
+ */
+internal fun activePillWidth(
+    textWidth: Dp,
+    strip: Dp,
+    showAddress: Boolean,
+    contentOverhead: Dp,
+    inactiveItems: Int,
+    isHome: Boolean,
+): Dp {
+    val desired = contentOverhead + textWidth
+    val max =
+        if (showAddress) {
+            strip * ActiveTabPillDefaults.MaxStripShareAddress
+        } else {
+            activeTabMaxWidth(
+                strip,
+                ActiveTabPillDefaults.MaxStripShare,
+                pillFloor = contentOverhead,
+                inactiveItems = inactiveItems,
+                widthCap = if (isHome) maxOf(ActiveTabMaxWidth, desired) else ActiveTabMaxWidth,
+            )
+        }
+    return desired.coerceAtLeast(minOf(ActiveTabPillDefaults.MinWidth, max)).coerceAtMost(max)
+}

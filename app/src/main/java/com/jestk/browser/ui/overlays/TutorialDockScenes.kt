@@ -204,7 +204,7 @@ internal fun TutorialFolderScene(progress: Float, modifier: Modifier = Modifier)
     val workTitle = stringResource(R.string.workspace_work)
     MockSceneBox(modifier) { capsuleWidth ->
         val chipWidth = rememberFolderChipWidth(workTitle)
-        val pillWidth = rememberPillWidths(listOf(FolderSceneActive), capsuleWidth).first()
+        val pillWidth = rememberPillWidths(listOf(FolderSceneActive), capsuleWidth, inactiveItems = FolderSceneMembers.size + 3).first()
         val frame = folderSceneFrame(progress, capsuleWidth, workTitle, chipWidth, pillWidth, atTop)
         MockDockScene(frame = frame)
     }

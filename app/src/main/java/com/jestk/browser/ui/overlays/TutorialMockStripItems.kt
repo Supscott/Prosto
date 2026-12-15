@@ -56,18 +56,22 @@ private fun pillDomainStyle(): TextStyle =
 private fun folderTitleStyle(): TextStyle =
     LocalProstoTypography.current.labelMd.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp)
 
-/** Active pill width for each site, measured like TabStripRow does for the real active tab. */
+/** Active pill width for each site, from the same width function the real dock uses. */
 @Composable
-internal fun rememberPillWidths(sites: List<MockSite>, capsuleWidth: Float): List<Float> {
+internal fun rememberPillWidths(
+    sites: List<MockSite>,
+    capsuleWidth: Float,
+    inactiveItems: Int = sites.size - 1,
+): List<Float> {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val domainStyle = pillDomainStyle()
     val styles = sites.map { pillTitleStyle(hasDomain = it.domain.isNotEmpty()) }
-    return remember(sites, capsuleWidth, density) {
+    return remember(sites, capsuleWidth, inactiveItems, density) {
         sites.mapIndexed { i, site ->
             val title = measurer.measure(site.title, styles[i]).size.width
             val domain = if (site.domain.isEmpty()) 0 else measurer.measure(site.domain, domainStyle).size.width
-            M.pillWidth(with(density) { maxOf(title, domain).toDp().value }, capsuleWidth)
+            M.pillWidth(with(density) { maxOf(title, domain).toDp().value }, capsuleWidth, inactiveItems, site.isHome)
         }
     }
 }

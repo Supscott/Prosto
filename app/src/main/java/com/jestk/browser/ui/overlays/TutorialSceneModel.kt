@@ -2,6 +2,9 @@ package com.jestk.browser.ui.overlays
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.navigation.ActiveTabPillDefaults
+import com.jestk.browser.ui.navigation.activePillWidth
 
 /**
  * Pure frame model for the animated tutorial scenes. Every scene is a function of the story
@@ -17,9 +20,6 @@ internal object MockDockMetrics {
     const val SIDE_BUTTON = 40f
     const val CAPSULE_END = 8f
     const val PILL_HEIGHT = 48f
-    const val PILL_OVERHEAD = 74f
-    const val PILL_MIN = 80f
-    const val PILL_MAX_FRACTION = 0.45f
     const val ADD_BUTTON_END = 0f
     const val PAGE_HEIGHT = 140f
     const val PAGE_TO_DOCK = 16f
@@ -35,11 +35,16 @@ internal object MockDockMetrics {
     /** The sign of a drag that leaves the dock towards the middle of the screen: up, or down from a top dock. */
     fun awayFromEdge(atTop: Boolean): Float = if (atTop) 1f else -1f
 
-    /** Same clamp as TabStripRow: overhead + text, at least the minimum, at most 45% of the strip. */
-    fun pillWidth(textWidth: Float, capsuleWidth: Float): Float {
-        val max = capsuleWidth * PILL_MAX_FRACTION
-        return (PILL_OVERHEAD + textWidth).coerceAtLeast(minOf(PILL_MIN, max)).coerceAtMost(max)
-    }
+    /** The real dock's own width function ([activePillWidth]) for a mock strip with [inactiveItems] other items. */
+    fun pillWidth(textWidth: Float, capsuleWidth: Float, inactiveItems: Int, isHome: Boolean): Float =
+        activePillWidth(
+            textWidth = textWidth.dp,
+            strip = capsuleWidth.dp,
+            showAddress = false,
+            contentOverhead = ActiveTabPillDefaults.ContentOverhead,
+            inactiveItems = inactiveItems,
+            isHome = isHome,
+        ).value
 }
 
 /** A site shown in a scene; [letter] stands in for its favicon. */
