@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.viewmodel
 
+import com.jestk.browser.engine.CertificateFault
 import com.jestk.browser.engine.FailedBackStep
 import com.jestk.browser.engine.PageUnderneath
 
@@ -10,6 +11,7 @@ data class CertificateError(
     val pageUnderneath: PageUnderneath?,
     /** Set when a Back step opened the screen: Back then skips the failed entry. */
     val failedBackStep: FailedBackStep? = null,
+    val fault: CertificateFault = CertificateFault(),
 )
 
 /**
@@ -23,4 +25,5 @@ data class OnCertificateError(
     val failedUrl: String,
     val pageUnderneath: PageUnderneath?,
     val failedBackStep: FailedBackStep? = null,
+    val fault: CertificateFault = CertificateFault(),
 ) : PageUiEvent

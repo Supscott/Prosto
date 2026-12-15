@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.engine.CertificateFault
+import com.jestk.browser.engine.CertificateFaultKind
 import com.jestk.browser.testing.renderComposePreview
 import org.junit.Rule
 import org.junit.Test
@@ -19,6 +21,10 @@ private const val HOST = "expired.badssl.com"
 private const val LONG_HOST =
     "a-very-long-subdomain-name-that-never-ends.another-extremely-long-label-without-any-break." +
         "yet-more-characters-to-force-wrapping.example-certificate-test.co.uk"
+private val DATE = CertificateFault(CertificateFaultKind.Date, "Let's Encrypt")
+private val UNTRUSTED = CertificateFault(CertificateFaultKind.Untrusted, "Some Network Filter Certificate Authority Of A Long Name")
+private val NAME_MISMATCH = CertificateFault(CertificateFaultKind.NameMismatch, "Example CA")
+private val OTHER = CertificateFault()
 private const val WIDTH_PX = 1080
 private const val HEIGHT_PX = 2220
 
@@ -31,21 +37,28 @@ class CertificateErrorScreenPreviewTest {
 
     @Test
     fun renderLightAndDark() {
-        render("certificate_error_light.png", HOST, isDark = false)
-        render("certificate_error_dark.png", HOST, isDark = true)
+        render("certificate_error_light.png", HOST, DATE, isDark = false)
+        render("certificate_error_dark.png", HOST, DATE, isDark = true)
+    }
+
+    @Test
+    fun renderEveryFault() {
+        render("certificate_error_untrusted_light.png", HOST, UNTRUSTED, isDark = false)
+        render("certificate_error_name_mismatch_dark.png", HOST, NAME_MISMATCH, isDark = true)
+        render("certificate_error_other_light.png", HOST, OTHER, isDark = false)
     }
 
     @Test
     fun renderVeryLongHost() {
-        render("certificate_error_long_host_light.png", LONG_HOST, isDark = false)
-        render("certificate_error_long_host_dark.png", LONG_HOST, isDark = true)
+        render("certificate_error_long_host_light.png", LONG_HOST, UNTRUSTED, isDark = false)
+        render("certificate_error_long_host_dark.png", LONG_HOST, UNTRUSTED, isDark = true)
     }
 
     @Test
     @Config(qualifiers = "ru-w360dp-h740dp-xxhdpi")
     fun renderRussianLargeFont() {
-        render("certificate_error_ru_large_font_light.png", LONG_HOST, isDark = false, fontScale = 1.3f)
-        render("certificate_error_ru_large_font_dark.png", HOST, isDark = true, fontScale = 1.3f)
+        render("certificate_error_ru_large_font_light.png", LONG_HOST, UNTRUSTED, isDark = false, fontScale = 1.3f)
+        render("certificate_error_ru_large_font_dark.png", HOST, DATE, isDark = true, fontScale = 1.3f)
     }
 
     @Test
@@ -53,7 +66,7 @@ class CertificateErrorScreenPreviewTest {
     fun onlyButtonGoesBackAndIsReachableOnShortScreen() {
         var backs = 0
         composeRule.setContent {
-            CertificateErrorScreen(host = LONG_HOST, onGoBack = { backs++ }, isDark = false)
+            CertificateErrorScreen(host = LONG_HOST, fault = UNTRUSTED, onGoBack = { backs++ }, isDark = false)
         }
 
         composeRule.onAllNodes(hasClickAction()).assertCountEquals(1)
@@ -65,11 +78,12 @@ class CertificateErrorScreenPreviewTest {
     private fun render(
         fileName: String,
         host: String,
+        fault: CertificateFault,
         isDark: Boolean,
         fontScale: Float? = null,
     ) {
         renderComposePreview(fileName, width = WIDTH_PX, height = HEIGHT_PX, fontScale = fontScale) {
-            CertificateErrorScreen(host = host, onGoBack = {}, isDark = isDark)
+            CertificateErrorScreen(host = host, fault = fault, onGoBack = {}, isDark = isDark)
         }
     }
 }

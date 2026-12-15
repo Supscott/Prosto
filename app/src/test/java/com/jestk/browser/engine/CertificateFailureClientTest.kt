@@ -21,6 +21,7 @@ import java.util.Date
 @RunWith(RobolectricTestRunner::class)
 class CertificateFailureClientTest {
     private val failures = mutableListOf<Pair<String, PageUnderneath?>>()
+    private val faults = mutableListOf<CertificateFault>()
     private val backSteps = mutableListOf<FailedBackStep?>()
     private val loadFailures = mutableListOf<String?>()
     private val finished = mutableListOf<String>()
@@ -34,8 +35,9 @@ class CertificateFailureClientTest {
             onSnapshotReady = { _, _ -> },
         ),
     ).apply {
-        onCertificateError = { url, page, backStep ->
+        onCertificateError = { url, page, backStep, fault ->
             failures.add(url to page)
+            faults.add(fault)
             backSteps.add(backStep)
         }
         onLoadFailureChanged = { url, _ -> loadFailures.add(url) }
@@ -51,12 +53,12 @@ class CertificateFailureClientTest {
         webView = NestedWebView(Robolectric.buildActivity(Activity::class.java).setup().get())
     }
 
-    private fun rejectCertificate(url: String) {
-        val certificate = SslCertificate("CN=site", "CN=issuer", Date(0), Date(0))
+    private fun rejectCertificate(url: String, error: Int = SslError.SSL_UNTRUSTED, issuer: String = "CN=issuer") {
+        val certificate = SslCertificate("CN=site", issuer, Date(0), Date(0))
         client.onReceivedSslError(
             webView,
             Shadow.newInstanceOf(SslErrorHandler::class.java),
-            SslError(SslError.SSL_UNTRUSTED, certificate, url),
+            SslError(error, certificate, url),
         )
     }
 
@@ -258,5 +260,41 @@ class CertificateFailureClientTest {
         }
 
         assertThat(failures.map { it.first }).containsExactly(bad, bad)
+    }
+
+    @Test
+    fun theFailureCarriesWhyAndWhoIssuedTheCertificate() {
+        rejectCertificate(bad, SslError.SSL_IDMISMATCH, issuer = "O=Some Filter,CN=Filter CA")
+        client.onPageFinished(webView, bad)
+
+        assertThat(faults).containsExactly(CertificateFault(CertificateFaultKind.NameMismatch, "Some Filter"))
+    }
+
+    @Test
+    fun faultKindsFollowTheSslError() {
+        val kinds = mapOf(
+            SslError.SSL_NOTYETVALID to CertificateFaultKind.Date,
+            SslError.SSL_EXPIRED to CertificateFaultKind.Date,
+            SslError.SSL_DATE_INVALID to CertificateFaultKind.Date,
+            SslError.SSL_UNTRUSTED to CertificateFaultKind.Untrusted,
+            SslError.SSL_IDMISMATCH to CertificateFaultKind.NameMismatch,
+            SslError.SSL_INVALID to CertificateFaultKind.Other,
+        )
+        kinds.keys.forEach { error ->
+            rejectCertificate(bad, error)
+            client.onPageFinished(webView, bad)
+        }
+
+        assertThat(faults.map { it.kind }).containsExactlyElementsIn(kinds.values).inOrder()
+    }
+
+    @Test
+    fun theIssuerFallsBackToTheCommonNameAndMayBeMissing() {
+        rejectCertificate(bad, issuer = "CN=Only Common Name")
+        client.onPageFinished(webView, bad)
+        rejectCertificate(bad, issuer = "")
+        client.onPageFinished(webView, bad)
+
+        assertThat(faults.map { it.issuer }).containsExactly("Only Common Name", null).inOrder()
     }
 }

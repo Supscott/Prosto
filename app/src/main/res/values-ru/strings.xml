@@ -153,7 +153,11 @@
     <string name="blocked_document_go_back">Назад</string>
     <string name="blocked_document_proceed">Всё равно открыть</string>
     <string name="certificate_error_title">Соединение не защищено</string>
-    <string name="certificate_error_body">Сертификат сайта недействителен, поэтому страница не открыта. Проверьте дату и время на устройстве.</string>
+    <string name="certificate_error_body_date">Сертификат сайта ещё не действует или просрочен, поэтому страница не открыта. Проверьте дату и время на устройстве.</string>
+    <string name="certificate_error_body_untrusted">Устройство не доверяет тому, кто выдал сертификат сайта, поэтому страница не открыта. Сеть, фильтр или прокси могут подменять сертификат: попробуйте другую сеть.</string>
+    <string name="certificate_error_body_name_mismatch">Сертификат выдан для другого сайта, поэтому страница не открыта. Сеть, фильтр или прокси могут подменять сайт: попробуйте другую сеть.</string>
+    <string name="certificate_error_body_other">Сертификат сайта недействителен, поэтому страница не открыта.</string>
+    <string name="certificate_error_issuer">Выдан: %1$s</string>
     <string name="certificate_error_go_back">Назад</string>
     <string name="popup_blocked_message">Всплывающее окно заблокировано</string>
     <string name="popup_blocked_allow_site">Разрешить для этого сайта</string>

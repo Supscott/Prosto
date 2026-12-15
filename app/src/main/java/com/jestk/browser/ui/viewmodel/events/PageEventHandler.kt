@@ -94,7 +94,7 @@ internal class PageEventHandler(
             }
 
             is OnCertificateError -> {
-                tabCoordinator.pageEvents.certificateErrors.show(event.tabId, event.failedUrl, event.pageUnderneath, event.failedBackStep)
+                tabCoordinator.pageEvents.certificateErrors.show(event.tabId, event.failedUrl, event.pageUnderneath, event.failedBackStep, event.fault)
             }
 
             is BrowserUiEvent.OnTitleReceived -> {

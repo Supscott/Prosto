@@ -26,6 +26,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
+import com.jestk.browser.engine.CertificateFault
+import com.jestk.browser.engine.CertificateFaultKind
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.ProstoShapes
 
@@ -37,6 +39,7 @@ import com.jestk.browser.ui.theme.ProstoShapes
 @Composable
 fun CertificateErrorScreen(
     host: String,
+    fault: CertificateFault,
     onGoBack: () -> Unit,
     isDark: Boolean,
     modifier: Modifier = Modifier,
@@ -68,7 +71,7 @@ fun CertificateErrorScreen(
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = stringResource(R.string.certificate_error_body),
+                text = stringResource(fault.kind.bodyRes()),
                 style = typography.bodyLg,
                 color = colors.onBackground,
                 textAlign = TextAlign.Center,
@@ -80,6 +83,15 @@ fun CertificateErrorScreen(
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+            fault.issuer?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.certificate_error_issuer, it),
+                    style = typography.bodyMd,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
             Spacer(Modifier.height(24.dp))
             Button(
                 onClick = onGoBack,
@@ -91,4 +103,11 @@ fun CertificateErrorScreen(
             }
         }
     }
+}
+
+private fun CertificateFaultKind.bodyRes(): Int = when (this) {
+    CertificateFaultKind.Date -> R.string.certificate_error_body_date
+    CertificateFaultKind.Untrusted -> R.string.certificate_error_body_untrusted
+    CertificateFaultKind.NameMismatch -> R.string.certificate_error_body_name_mismatch
+    CertificateFaultKind.Other -> R.string.certificate_error_body_other
 }

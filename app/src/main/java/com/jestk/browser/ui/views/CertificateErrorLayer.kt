@@ -23,6 +23,7 @@ internal fun CertificateErrorLayer(
     val error = uiState.shownCertificateError ?: return
     val viewportPadding = rememberPageViewportPadding(uiState)
     CertificateErrorScreen(
+        fault = error.fault,
         host = UrlSecurityUtils.extractHost(error.failedUrl).ifEmpty { error.failedUrl },
         onGoBack = { onEvent(BrowserUiEvent.HandleBackPress) },
         isDark = LocalIsDarkTheme.current,

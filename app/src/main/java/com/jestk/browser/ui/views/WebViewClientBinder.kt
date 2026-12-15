@@ -114,7 +114,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
     ).apply {
         onLoadFailureChanged = { url, errorCode -> onEvent(OnLoadFailureChanged(tabId, url, errorCode)) }
         onPageCommitted = { url -> onEvent(OnPageCommitted(tabId, url)) }
-        onCertificateError = { url, page, backStep -> onEvent(OnCertificateError(tabId, url, page, backStep)) }
+        onCertificateError = { url, page, backStep, fault -> onEvent(OnCertificateError(tabId, url, page, backStep, fault)) }
         onDocumentStarted = { onEvent(OnDocumentStarted(tabId)) }
     }
     webView.webChromeClient = JestkWebChromeClient(
