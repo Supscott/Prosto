@@ -84,6 +84,7 @@ fun TabCircleButton(
     onMoveToWorkspace: ((String) -> Unit)? = null,
     isActive: Boolean = false,
     isHome: Boolean = tab.isHomeTab,
+    isPlayingAudio: Boolean = false,
 ) {
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
@@ -237,6 +238,11 @@ fun TabCircleButton(
         }
     }
     if (tab.isIncognito) IncognitoBadge(Modifier.align(Alignment.BottomEnd).offset(x = 1.dp, y = 1.dp))
+    if (isPlayingAudio) {
+        // The mask badge holds the bottom-end corner of an incognito tab.
+        val corner = if (tab.isIncognito) Alignment.TopEnd else Alignment.BottomEnd
+        TabAudioBadge(Modifier.align(corner).offset(x = 1.dp, y = if (tab.isIncognito) (-1).dp else 1.dp))
+    }
     }
 }
 

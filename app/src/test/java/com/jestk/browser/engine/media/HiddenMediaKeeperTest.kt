@@ -1,0 +1,132 @@
+package com.jestk.browser.engine.media
+
+import android.content.Context
+import android.os.Looper
+import android.view.View
+import android.webkit.ValueCallback
+import android.webkit.WebView
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.TimeUnit
+
+/** A hidden tab keeps playing only while Background playback is on and its page plays audible media (PRO-524). */
+@RunWith(RobolectricTestRunner::class)
+class HiddenMediaKeeperTest {
+    /** A WebView whose page answers the media probe with [state] and records what ran. */
+    private class FakeWebView(context: Context) : WebView(context) {
+        var state = "playing"
+        var pauses = 0
+        val scripts = mutableListOf<String>()
+
+        override fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) {
+            scripts += script
+            resultCallback?.onReceiveValue("\"$state\"")
+        }
+
+        override fun onPause() {
+            pauses++
+        }
+    }
+
+    private lateinit var webView: FakeWebView
+    private var enabled = true
+    private val protected = mutableSetOf<String>()
+    private lateinit var keeper: HiddenMediaKeeper
+
+    @Before
+    fun setUp() {
+        webView = FakeWebView(ApplicationProvider.getApplicationContext())
+        webView.visibility = View.GONE
+        keeper = HiddenMediaKeeper(
+            webViewOf = { webView },
+            protectFromEviction = { id, protect -> if (protect) protected += id else protected -= id },
+        )
+        keeper.isEnabled = { enabled }
+    }
+
+    private fun hide(pause: () -> Unit = { webView.onPause() }) = keeper.onTabHidden("a", webView, pause)
+
+    private fun advance(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS)
+
+    @Test
+    fun settingOff_pausesAtOnceWithoutAskingThePage() {
+        enabled = false
+        hide()
+        assertThat(webView.pauses).isEqualTo(1)
+        assertThat(webView.scripts).isEmpty()
+        assertThat(keeper.playingTabIds.value).isEmpty()
+    }
+
+    @Test
+    fun settingOn_playingTabIsKeptAndNotPaused() {
+        hide()
+        assertThat(webView.pauses).isEqualTo(0)
+        assertThat(keeper.playingTabIds.value).containsExactly("a")
+        assertThat(protected).containsExactly("a")
+    }
+
+    @Test
+    fun settingOn_silentTabIsPaused() {
+        webView.state = "none"
+        hide()
+        assertThat(webView.pauses).isEqualTo(1)
+        assertThat(keeper.playingTabIds.value).isEmpty()
+    }
+
+    @Test
+    fun settingOn_tabPausedByThePageIsPaused() {
+        webView.state = "paused"
+        hide()
+        assertThat(webView.pauses).isEqualTo(1)
+        assertThat(keeper.playingTabIds.value).isEmpty()
+    }
+
+    @Test
+    fun aTabShownAgainBeforeTheProbeAnswersIsLeftAlone() {
+        webView.visibility = View.VISIBLE
+        hide()
+        assertThat(webView.pauses).isEqualTo(0)
+        assertThat(keeper.playingTabIds.value).isEmpty()
+    }
+
+    @Test
+    fun keptTabIsPausedAndUnmarkedWhenItsMediaStops() {
+        hide()
+        webView.state = "paused"
+        advance(4)
+        assertThat(keeper.playingTabIds.value).isEmpty()
+        assertThat(webView.pauses).isEqualTo(1)
+        assertThat(protected).isEmpty()
+    }
+
+    @Test
+    fun keptTabStaysWhileItKeepsPlaying() {
+        hide()
+        advance(10)
+        assertThat(keeper.playingTabIds.value).containsExactly("a")
+        assertThat(webView.pauses).isEqualTo(0)
+    }
+
+    @Test
+    fun showingTheTabReleasesIt() {
+        hide()
+        keeper.onTabShown("a")
+        assertThat(keeper.playingTabIds.value).isEmpty()
+        assertThat(protected).isEmpty()
+    }
+
+    @Test
+    fun switchingTheSettingOffStopsTheMediaAndReleasesTheTab() {
+        hide()
+        enabled = false
+        advance(4)
+        assertThat(keeper.playingTabIds.value).isEmpty()
+        assertThat(webView.scripts).contains(MediaPageScripts.PAUSE)
+        assertThat(webView.pauses).isEqualTo(1)
+    }
+}

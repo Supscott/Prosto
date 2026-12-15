@@ -198,6 +198,7 @@ internal fun LazyItemScope.TabStripDockItem(
                         isActive = isActiveCircle,
                         isDark = isDark,
                         isLoaded = isTabLoaded,
+                        isPlayingAudio = tab.id in uiState.playingTabIds,
                         grayUnloadedTabs = uiState.settings.isGrayUnloadedTabsEnabled,
                         isRemovePending = false,
                         removeProgress = 0f,

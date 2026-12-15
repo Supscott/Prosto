@@ -246,6 +246,7 @@
     <string name="tab_incognito_indicator">Вкладка инкогнито</string>
     <string name="tab_home_title">Главная</string>
     <string name="a11y_remove_tab">Закрыть вкладку</string>
+    <string name="tab_audio_playing">Воспроизводится звук</string>
     <string name="a11y_close_tab">Закрыть вкладку</string>
     <string name="a11y_secure_connection">Защищённое соединение</string>
     <string name="a11y_selected">Выбрано</string>

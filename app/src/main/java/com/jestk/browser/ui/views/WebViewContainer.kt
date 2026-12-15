@@ -259,6 +259,7 @@ fun WebViewContainer(
                     webViewPool.isAdBlockerEnabled = { uiState.settings.isAdBlockerEnabled }
                     webViewPool.isTrackingProtectionEnabled = { uiState.settings.isTrackingProtectionEnabled }
                     webViewPool.isCleanPlayerEnabled = { uiState.settings.isCleanYouTubePlayerEnabled }
+                    webViewPool.hiddenMedia.isEnabled = { uiState.settings.isBackgroundPlaybackEnabled }
                     val isBlocked = uiState.isVideoPlaying ||
                             uiState.isFullscreenCustomView ||
                             uiState.fullscreenCustomView != null
@@ -283,12 +284,24 @@ fun WebViewContainer(
                     val targetWebPrefs = webPrefsFor(updateTab, uiState.workspaces, targetWorkspaceId)
                     val targetWebView = webViewPool.getOrCreateWebView(tabId, act, targetProfileName, targetWebPrefs)
 
-                    // Hidden tabs are paused like DuckDuckGo's onTabHidden(); the shown tab resumes.
+                    // Hidden tabs are paused like DuckDuckGo's onTabHidden(), except one that plays audible
+                    // media while Background playback is on (PRO-524); the shown tab resumes.
                     attachAndShowTabView(
                         tabsContainer, targetWebView, isHome,
                         configure = { configureWebView(targetWebView, tabId, act) },
-                        pause = { (it as? WebView)?.safePause() },
-                        resume = { (it as? WebView)?.safeResume() },
+                        pause = { view ->
+                            val hidden = view as? WebView
+                            val hiddenTabId = hidden?.tag as? String
+                            if (hidden != null && hiddenTabId != null) {
+                                webViewPool.hiddenMedia.onTabHidden(hiddenTabId, hidden) { hidden.safePause() }
+                            } else {
+                                hidden?.safePause()
+                            }
+                        },
+                        resume = { view ->
+                            (view.tag as? String)?.let { webViewPool.hiddenMedia.onTabShown(it) }
+                            (view as? WebView)?.safeResume()
+                        },
                     )
 
                     val pooledWebViews = uiState.tabs.mapNotNull { webViewPool.getWebView(it.id) }.toSet()

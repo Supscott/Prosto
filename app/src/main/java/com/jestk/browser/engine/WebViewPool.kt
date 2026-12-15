@@ -21,6 +21,7 @@ import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.engine.download.HoriDownloadManager
+import com.jestk.browser.engine.media.HiddenMediaKeeper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -175,6 +176,12 @@ class WebViewPool(
 
     internal val lruOrder = ConcurrentLinkedDeque<String>()
     internal val mediaPlayingTabs = ConcurrentHashMap.newKeySet<String>()
+
+    /** Keeps a hidden tab playing when the Background playback setting is on (PRO-524). */
+    internal val hiddenMedia = HiddenMediaKeeper(
+        webViewOf = { pool[it] },
+        protectFromEviction = { tabId, protect -> if (protect) mediaPlayingTabs.add(tabId) else mediaPlayingTabs.remove(tabId) },
+    )
     internal var activeTabId: String? = null
         private set
     private var currentIsDark: Boolean? = null

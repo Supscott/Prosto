@@ -102,6 +102,8 @@ data class BrowserUiState(
     val isMenuExpanded: Boolean = false,
     // Media & Fullscreen
     val isVideoPlaying: Boolean = false,
+    /** Hidden tabs that keep playing audible media (Background playback on): the dock marks them. */
+    val playingTabIds: Set<String> = emptySet(),
     val isFullscreenCustomView: Boolean = false,
     val fullscreenCustomView: android.view.View? = null,
     val fullscreenRequestedOrientation: Int = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,

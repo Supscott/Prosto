@@ -1,0 +1,117 @@
+package com.jestk.browser.engine.media
+
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.View
+import android.webkit.WebView
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+
+/**
+ * Lets a tab that plays audible media keep playing after the user switches to another tab, when
+ * the Background playback setting is on (PRO-524). Other hidden tabs are paused as before.
+ *
+ * When a tab is hidden, [onTabHidden] asks its page once whether audible media is playing
+ * ([MediaPageScripts.PROBE], Chrome's audibility rule). If so, the tab is kept: its WebView is not
+ * paused and [playingTabIds] holds it for the dock's audio icon. Kept tabs are polled every
+ * [POLL_INTERVAL_MS]; a tab whose media stopped, a tab shown again and a setting switched off all
+ * release it. All methods run on the main thread.
+ */
+internal class HiddenMediaKeeper(
+    private val webViewOf: (String) -> WebView?,
+    private val protectFromEviction: (tabId: String, protect: Boolean) -> Unit = { _, _ -> },
+    private val handler: Handler = Handler(Looper.getMainLooper()),
+) {
+    /** Whether the Background playback setting is on; read at every decision. */
+    var isEnabled: () -> Boolean = { false }
+
+    private val _playingTabIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Hidden tabs that are being kept playing. */
+    val playingTabIds: StateFlow<Set<String>> = _playingTabIds
+
+    private val poll = Runnable { pollKept() }
+
+    /** [webView] of [tabId] was just hidden; [pause] pauses it the way every hidden tab is paused. */
+    fun onTabHidden(tabId: String, webView: WebView, pause: () -> Unit) {
+        if (!isEnabled()) {
+            pause()
+            return
+        }
+        probe(webView) { state ->
+            when {
+                webView.visibility != View.GONE -> Unit // shown again meanwhile: it resumed already
+                state == MediaPageState.PLAYING && isEnabled() -> keep(tabId)
+                else -> pause()
+            }
+        }
+    }
+
+    /** [tabId] is on screen again. */
+    fun onTabShown(tabId: String) = release(tabId)
+
+    private fun keep(tabId: String) {
+        if (tabId in _playingTabIds.value) return
+        protectFromEviction(tabId, true)
+        _playingTabIds.update { it + tabId }
+        handler.removeCallbacks(poll)
+        handler.postDelayed(poll, POLL_INTERVAL_MS)
+    }
+
+    private fun release(tabId: String) {
+        if (tabId !in _playingTabIds.value) return
+        protectFromEviction(tabId, false)
+        _playingTabIds.update { it - tabId }
+    }
+
+    private fun pollKept() {
+        for (tabId in _playingTabIds.value) {
+            val webView = webViewOf(tabId)
+            if (webView == null || webView.visibility != View.GONE) {
+                release(tabId)
+                continue
+            }
+            if (!isEnabled()) {
+                // The setting went off: stop the media itself, a plain onPause does not always silence it.
+                evaluate(webView, MediaPageScripts.PAUSE, null)
+                release(tabId)
+                pauseQuietly(webView)
+                continue
+            }
+            probe(webView) { state ->
+                if (tabId in _playingTabIds.value && state != MediaPageState.PLAYING) {
+                    release(tabId)
+                    if (webView.visibility == View.GONE) pauseQuietly(webView)
+                }
+            }
+        }
+        if (_playingTabIds.value.isNotEmpty()) handler.postDelayed(poll, POLL_INTERVAL_MS)
+    }
+
+    private fun probe(webView: WebView, onState: (MediaPageState) -> Unit) =
+        evaluate(webView, MediaPageScripts.PROBE) { raw -> onState(MediaPageState.parse(raw)) }
+
+    private fun evaluate(webView: WebView, script: String, callback: ((String?) -> Unit)?) {
+        try {
+            webView.evaluateJavascript(script, callback)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Media probe failed", t)
+            callback?.invoke(null)
+        }
+    }
+
+    private fun pauseQuietly(webView: WebView) {
+        try {
+            webView.onPause()
+        } catch (t: Throwable) {
+            Log.w(TAG, "Failed to pause WebView", t)
+        }
+    }
+
+    private companion object {
+        const val TAG = "HiddenMediaKeeper"
+        const val POLL_INTERVAL_MS = 3_000L
+    }
+}
