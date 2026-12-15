@@ -2,9 +2,7 @@ package com.jestk.browser.ui.navigation
 
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockTabSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -89,7 +87,6 @@ internal fun TabStripDragOverlays(
                 isSettlingThis -> dragState.settleScaleAnim.value
                 else -> 1.0f
             }
-        val effectiveScale = itemScale + if (isDraggingThis) dragState.swapScaleBump.value else 0f
         val itemAlpha =
             when {
                 isDraggingThis -> dynamicDragAlpha
@@ -118,10 +115,7 @@ internal fun TabStripDragOverlays(
 
         val renderedOverlayActiveWidth by animateDpAsState(
             targetValue = if (isDraggingThis) DockTabSize else activeTabWidth,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMedium,
-            ),
+            animationSpec = TabSwitchAnimationSpecs.easeOutSpec(),
             label = "OverlayActiveTabDragWidth",
         )
 
@@ -153,8 +147,8 @@ internal fun TabStripDragOverlays(
                         .graphicsLayer {
                             translationX = overlayX
                             translationY = overlayY * dragSign
-                            scaleX = effectiveScale
-                            scaleY = effectiveScale
+                            scaleX = itemScale
+                            scaleY = itemScale
                             alpha = itemAlpha
                             // Lifted over the page, where the flat pill would not stand out.
                             shadowElevation = if (isDraggingThis) LiftShadow.toPx() else 0f
@@ -197,8 +191,8 @@ internal fun TabStripDragOverlays(
                         .graphicsLayer {
                             translationX = overlayX
                             translationY = overlayY * dragSign
-                            scaleX = effectiveScale
-                            scaleY = effectiveScale
+                            scaleX = itemScale
+                            scaleY = itemScale
                             alpha = itemAlpha
                             transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
                             shadowElevation = if (isLiftedChip) LiftShadow.toPx() else 0f
@@ -221,7 +215,6 @@ internal fun TabStripDragOverlays(
                 isSettlingThis -> dragState.settleScaleAnim.value
                 else -> 1.0f
             }
-        val effectiveScale = itemScale + if (isDraggingThis) dragState.swapScaleBump.value else 0f
 
         val overlayX =
             when {
@@ -249,8 +242,8 @@ internal fun TabStripDragOverlays(
                     .graphicsLayer {
                         translationX = overlayX
                         translationY = overlayY * dragSign
-                        scaleX = effectiveScale
-                        scaleY = effectiveScale
+                        scaleX = itemScale
+                        scaleY = itemScale
                         shadowElevation = LiftShadow.toPx()
                         shape = CircleShape
                     },

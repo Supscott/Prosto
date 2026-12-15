@@ -422,35 +422,6 @@ class TabStripDragSpringTest {
     }
 
     @Test
-    fun onDrag_triggersSwapScaleBumpAnimation() = runTest(testFrameClock) {
-        val state = TabStripDragState(
-            initialTabs = sampleTabs,
-            coroutineScope = this,
-            onReorder = {}
-        )
-
-        state.onDragStart("tab1")
-        assertEquals(0f, state.swapScaleBump.value, 0.001f)
-
-        // Drag to trigger swap
-        state.onDrag(
-            tabId = "tab1",
-            deltaX = 25f,
-            activeTabWidthPx = 148f,
-            inactiveTabWidthPx = 38f,
-            spacingPx = 5f
-        )
-
-        // Advance 1 frame (16ms) to let coroutine execute
-        advanceTimeBy(16)
-        assertThat(state.swapScaleBump.value).isGreaterThan(0f)
-
-        // Advance to idle — bump settles back to 0f
-        testScheduler.advanceUntilIdle()
-        assertEquals(0f, state.swapScaleBump.value, 0.001f)
-    }
-
-    @Test
     fun computeAutoScrollDelta_inComfortableCenter_returnsZero() {
         val delta = computeAutoScrollDelta(
             itemStartInViewport = 100f,

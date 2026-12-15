@@ -2,8 +2,6 @@ package com.jestk.browser.ui.navigation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,11 +67,11 @@ internal fun computeAutoScrollDelta(
 }
 
 /**
- * State controller managing drag & drop tab reordering and tactile spring release physics
+ * State controller managing drag & drop tab reordering and release settlement
  * in [TabStripRow].
  *
- * Provides smooth dragging, immediate slot swapping with a scale bump,
- * and spring-driven release settlement back to translation 0f and scale 1.0f.
+ * Provides smooth dragging, immediate slot swapping, and a release settlement back to
+ * translation 0f and scale 1.0f with the tab-switch ease-out (no bounce).
  */
 internal const val SPRING_LOAD_HOVER_TIMEOUT_MS = 650L
 
@@ -138,7 +136,6 @@ internal class TabStripDragState(
     val settleOffsetAnim = Animatable(0f, visibilityThreshold = 0.5f)
     val settleOffsetYAnim = Animatable(0f, visibilityThreshold = 0.5f)
     val settleScaleAnim = Animatable(1.0f)
-    val swapScaleBump = Animatable(0f)
 
     val removeScaleAnim = Animatable(1.0f)
     val removeAlphaAnim = Animatable(1.0f)
@@ -147,7 +144,6 @@ internal class TabStripDragState(
     private enum class SwapDirection { LEFT, RIGHT }
     private var lastSwapDirection: SwapDirection? = null
     private var lastSwapReverseTargetKey: String? = null
-    private var swapBumpJob: Job? = null
 
     private var settleJob: Job? = null
     private var removeJob: Job? = null
@@ -166,13 +162,6 @@ internal class TabStripDragState(
     private fun resetSwapState() {
         lastSwapDirection = null
         lastSwapReverseTargetKey = null
-        swapBumpJob?.cancel()
-        swapBumpJob = null
-        if (swapScaleBump.value != 0f) {
-            coroutineScope.launch {
-                swapScaleBump.snapTo(0f)
-            }
-        }
     }
 
     fun cancelSettlingImmediately() {
@@ -457,7 +446,6 @@ internal class TabStripDragState(
                     dragOffsetPx = visualStart - getSlotStart(tabId, mutable, metrics)
                     lastSwapDirection = SwapDirection.RIGHT
                     lastSwapReverseTargetKey = rightSlot.key
-                    triggerSwapBump()
                     return
                 }
             }
@@ -479,7 +467,6 @@ internal class TabStripDragState(
                     dragOffsetPx = visualStart - getSlotStart(tabId, mutable, metrics)
                     lastSwapDirection = SwapDirection.LEFT
                     lastSwapReverseTargetKey = leftSlot.key
-                    triggerSwapBump()
                     return
                 }
             }
@@ -553,7 +540,6 @@ internal class TabStripDragState(
                 dragOffsetPx = visualStart - getSlotStart(tabId, mutable, metrics)
                 lastSwapDirection = SwapDirection.RIGHT
                 lastSwapReverseTargetKey = rightSlot.key
-                triggerSwapBump()
                 return
             }
         }
@@ -589,24 +575,8 @@ internal class TabStripDragState(
                 dragOffsetPx = visualStart - getSlotStart(tabId, mutable, metrics)
                 lastSwapDirection = SwapDirection.LEFT
                 lastSwapReverseTargetKey = leftSlot.key
-                triggerSwapBump()
                 return
             }
-        }
-    }
-
-    private fun triggerSwapBump() {
-        swapBumpJob?.cancel()
-        swapBumpJob = coroutineScope.launch {
-            swapScaleBump.snapTo(0.06f)
-            swapScaleBump.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(
-                    stiffness = Spring.StiffnessMedium,
-                    dampingRatio = Spring.DampingRatioMediumBouncy
-                )
-            )
-            swapBumpJob = null
         }
     }
 
@@ -802,6 +772,11 @@ internal class TabStripDragState(
         dragOffsetYPx = 0f
         resetSwapState()
 
+        startSettle(tabId, finalOffset, finalOffsetY, startScale)
+    }
+
+    /** The dropped tab glides to its slot with the tab-switch curve: a 300 ms ease-out, no overshoot. */
+    private fun startSettle(tabId: String, finalOffset: Float, finalOffsetY: Float, startScale: Float) {
         settlingTabId = tabId
         settleJob?.cancel()
         settleJob = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -809,35 +784,9 @@ internal class TabStripDragState(
             settleOffsetYAnim.snapTo(finalOffsetY)
             settleScaleAnim.snapTo(startScale)
 
-            val offsetJob = launch {
-                settleOffsetAnim.animateTo(
-                    targetValue = 0f,
-                    animationSpec = spring(
-                        stiffness = Spring.StiffnessMedium,
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        visibilityThreshold = 0.5f,
-                    ),
-                )
-            }
-            val offsetYJob = launch {
-                settleOffsetYAnim.animateTo(
-                    targetValue = 0f,
-                    animationSpec = spring(
-                        stiffness = Spring.StiffnessMedium,
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        visibilityThreshold = 0.5f,
-                    ),
-                )
-            }
-            val scaleJob = launch {
-                settleScaleAnim.animateTo(
-                    targetValue = 1.0f,
-                    animationSpec = spring(
-                        stiffness = Spring.StiffnessMedium,
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                    ),
-                )
-            }
+            val offsetJob = launch { settleOffsetAnim.animateTo(0f, TabSwitchAnimationSpecs.easeOutSpec()) }
+            val offsetYJob = launch { settleOffsetYAnim.animateTo(0f, TabSwitchAnimationSpecs.easeOutSpec()) }
+            val scaleJob = launch { settleScaleAnim.animateTo(1.0f, TabSwitchAnimationSpecs.easeOutSpec()) }
             offsetJob.join()
             offsetYJob.join()
             scaleJob.join()
@@ -875,57 +824,7 @@ internal class TabStripDragState(
         isOverRemoveZone = false
         resetSwapState()
 
-        settlingTabId = tabId
-        settleJob?.cancel()
-        settleJob = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            settleOffsetAnim.snapTo(finalOffset)
-            settleOffsetYAnim.snapTo(finalOffsetY)
-            settleScaleAnim.snapTo(startScale)
-
-            val offsetJob = launch {
-                settleOffsetAnim.animateTo(
-                    targetValue = 0f,
-                    animationSpec = spring(
-                        stiffness = Spring.StiffnessMedium,
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        visibilityThreshold = 0.5f,
-                    ),
-                )
-            }
-            val offsetYJob = launch {
-                settleOffsetYAnim.animateTo(
-                    targetValue = 0f,
-                    animationSpec = spring(
-                        stiffness = Spring.StiffnessMedium,
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        visibilityThreshold = 0.5f,
-                    ),
-                )
-            }
-            val scaleJob = launch {
-                settleScaleAnim.animateTo(
-                    targetValue = 1.0f,
-                    animationSpec = spring(
-                        stiffness = Spring.StiffnessMedium,
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                    ),
-                )
-            }
-            offsetJob.join()
-            offsetYJob.join()
-            scaleJob.join()
-
-            settlingTabId = null
-            settleOffsetAnim.snapTo(0f)
-            settleOffsetYAnim.snapTo(0f)
-            settleScaleAnim.snapTo(1.0f)
-            settleJob = null
-
-            pendingTabs?.let {
-                currentTabs = it
-                pendingTabs = null
-            }
-        }
+        startSettle(tabId, finalOffset, finalOffsetY, startScale)
     }
 }
 
