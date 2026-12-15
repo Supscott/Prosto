@@ -48,8 +48,8 @@ private val EdgeFadeWidth = 28.dp
 
 /**
  * Horizontal scrollable strip of tabs (`LazyRow`).
- * - Active tab capsule ([ActiveTabPill]), at most 45% of the strip (55% when it shows the address) and
- *   narrow enough to leave room for [VISIBLE_INACTIVE_TABS] inactive tabs ([activeTabMaxWidth]).
+ * - Active tab capsule ([ActiveTabPill]), at most [ActiveTabMaxWidth] (55% of the strip when it shows
+ *   the address) and narrow enough to leave room for [VISIBLE_INACTIVE_TABS] inactive tabs ([activeTabMaxWidth]).
  * - Inactive tabs: [DockTabSize] transparent circles.
  * - Long-press contextual menus ([TabContextMenu]).
  * - Persistent '+' new tab button pinned on the right edge ([AddTabDockButton]).
@@ -111,7 +111,9 @@ fun TabStripRow(
                 ActiveTabPillDefaults.ContentOverheadNoClose
             }
         // An address cut to a few letters says nothing, so the address mode gets a wider pill and
-        // keeps its share; the title mode leaves room for four inactive tabs.
+        // keeps its 55% share; the title mode is at most [ActiveTabMaxWidth] and leaves room for
+        // [VISIBLE_INACTIVE_TABS] inactive tabs.
+        val desiredActiveTabWidth = contentOverheadDp + measuredTextWidthDp
         val maxActiveTabWidth =
             if (uiState.settings.dockOptions.showAddress) {
                 totalChipWidth * ActiveTabPillDefaults.MaxStripShareAddress
@@ -122,9 +124,10 @@ fun TabStripRow(
                     ActiveTabPillDefaults.MaxStripShare,
                     pillFloor = contentOverheadDp,
                     inactiveItems = (dockItemCount - 1).coerceAtLeast(0),
+                    // The Home title is fixed and short: the cap must not cut it.
+                    widthCap = if (activeTabIsHome) maxOf(ActiveTabMaxWidth, desiredActiveTabWidth) else ActiveTabMaxWidth,
                 )
             }
-        val desiredActiveTabWidth = contentOverheadDp + measuredTextWidthDp
         val circlesOnly = uiState.settings.dockLayout.hasAddressBar
         val activeTabWidth = if (circlesOnly) {
             DockTabSize

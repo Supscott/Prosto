@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
  * search button. The PNGs show the dock with the active tab in the middle of eleven.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w393dp-h700dp-xxhdpi")
+@Config(qualifiers = "w434dp-h700dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DockVisibleTabsTest {
     @get:Rule
@@ -91,27 +91,42 @@ class DockVisibleTabsTest {
         composeRule.capturePreview(fileName, cropWidthPx = (width.value * px).toInt(), cropHeightPx = (96 * px).toInt())
     }
 
-    @Test fun searchLight() = render("dock_tabs_search_light.png", showSearch = true)
+    @Test fun search393Light() = render("dock_tabs_search_393_light.png", true, 393.dp)
 
-    @Test fun searchDark() = render("dock_tabs_search_dark.png", showSearch = true, isDark = true)
+    @Test fun search393Dark() = render("dock_tabs_search_393_dark.png", true, 393.dp, isDark = true)
 
-    @Test fun searchFont13() = render("dock_tabs_search_font13.png", showSearch = true, fontScale = 1.3f)
+    @Test fun search393Font13() = render("dock_tabs_search_393_font13.png", true, 393.dp, fontScale = 1.3f)
 
-    @Test fun noSearchLight() = render("dock_tabs_nosearch_light.png", showSearch = false)
+    @Test fun nosearch393Light() = render("dock_tabs_nosearch_393_light.png", false, 393.dp)
 
-    @Test fun noSearchDark() = render("dock_tabs_nosearch_dark.png", showSearch = false, isDark = true)
+    @Test fun nosearch393Dark() = render("dock_tabs_nosearch_393_dark.png", false, 393.dp, isDark = true)
 
-    @Test fun noSearchFont13() = render("dock_tabs_nosearch_font13.png", showSearch = false, fontScale = 1.3f)
+    @Test fun nosearch393Font13() = render("dock_tabs_nosearch_393_font13.png", false, 393.dp, fontScale = 1.3f)
+
+    @Test fun search434Light() = render("dock_tabs_search_434_light.png", true, 434.dp)
+
+    @Test fun search434Dark() = render("dock_tabs_search_434_dark.png", true, 434.dp, isDark = true)
+
+    @Test fun search434Font13() = render("dock_tabs_search_434_font13.png", true, 434.dp, fontScale = 1.3f)
+
+    @Test fun nosearch434Light() = render("dock_tabs_nosearch_434_light.png", false, 434.dp)
+
+    @Test fun nosearch434Dark() = render("dock_tabs_nosearch_434_dark.png", false, 434.dp, isDark = true)
+
+    @Test fun nosearch434Font13() = render("dock_tabs_nosearch_434_font13.png", false, 434.dp, fontScale = 1.3f)
 
     /** Dock width minus its 16dp margins, 16dp capsule padding and the menu button (and search). */
     private fun strip(screen: Int, showSearch: Boolean) = (screen - 32 - 16 - 40 - if (showSearch) 40 else 0).dp
 
+    private fun maxPill(strip: Dp, inactiveItems: Int = 10) =
+        activeTabMaxWidth(strip, 0.45f, pillFloor = ActiveTabPillDefaults.ContentOverhead, inactiveItems = inactiveItems)
+
     @Test
     fun longTitleLeavesRoomForTheInactiveTabs() {
-        for (screen in listOf(393, 411, 412)) {
+        for (screen in listOf(393, 411, 434)) {
             for (showSearch in listOf(false, true)) {
                 val strip = strip(screen, showSearch)
-                val pill = activeTabMaxWidth(strip, 0.45f, pillFloor = ActiveTabPillDefaults.ContentOverhead, inactiveItems = 10)
+                val pill = maxPill(strip)
                 val around = inactiveTabsAround(strip, pill)
                 println("DOCK_VISIBLE screen=$screen search=$showSearch pill=${pill.value} tabs=$around")
                 // 393 dp with the search button is the one case where the pill's own floor (favicon and
@@ -123,25 +138,32 @@ class DockVisibleTabsTest {
     }
 
     @Test
-    fun aShortTitleKeepsItsOwnWidth() {
-        val strip = strip(412, showSearch = false)
-        val pill = activeTabMaxWidth(strip, 0.45f, pillFloor = ActiveTabPillDefaults.ContentOverhead, inactiveItems = 10)
-        assertThat(pill).isGreaterThan(ActiveTabPillDefaults.ContentOverhead + 20.dp)
-        assertThat(pill).isAtMost(strip * 0.45f)
+    fun theWiderStripWithoutSearchGivesCirclesNotPill() {
+        val withSearch = strip(434, showSearch = true)
+        val without = strip(434, showSearch = false)
+        assertThat(maxPill(without)).isAtMost(ActiveTabMaxWidth)
+        assertThat(inactiveTabsAround(without, maxPill(without))).isGreaterThan(inactiveTabsAround(withSearch, maxPill(withSearch)) + 0.5f)
     }
 
     @Test
-    fun aDockWithFewTabsKeepsItsFullPill() {
+    fun aShortTitleKeepsItsOwnWidth() {
+        val strip = strip(434, showSearch = false)
+        val pill = maxPill(strip)
+        assertThat(pill).isGreaterThan(ActiveTabPillDefaults.ContentOverhead + 20.dp)
+        assertThat(pill).isEqualTo(ActiveTabMaxWidth)
+    }
+
+    @Test
+    fun aDockWithFewTabsKeepsItsRoomUpToTheCap() {
         val strip = strip(393, showSearch = true)
-        val few = activeTabMaxWidth(strip, 0.45f, pillFloor = ActiveTabPillDefaults.ContentOverhead, inactiveItems = 1)
-        val many = activeTabMaxWidth(strip, 0.45f, pillFloor = ActiveTabPillDefaults.ContentOverhead, inactiveItems = 10)
-        assertThat(few).isEqualTo(strip * 0.45f)
+        val few = maxPill(strip, inactiveItems = 1)
+        val many = maxPill(strip, inactiveItems = 10)
+        assertThat(few).isEqualTo(ActiveTabMaxWidth)
         assertThat(many).isLessThan(few)
     }
 
     @Test
     fun aTinyStripKeepsThePillWithinItsShare() {
-        val pill = activeTabMaxWidth(100.dp, 0.45f, pillFloor = ActiveTabPillDefaults.ContentOverhead, inactiveItems = 10)
-        assertThat(pill).isEqualTo(45.dp)
+        assertThat(maxPill(100.dp)).isEqualTo(45.dp)
     }
 }

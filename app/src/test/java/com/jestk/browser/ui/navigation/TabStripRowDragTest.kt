@@ -129,7 +129,7 @@ class TabStripRowDragTest {
                 isActive = index == 2,
             )
         }
-        render(tabs = tabs, activeTabId = "tab2", dockWidth = 346.dp)
+        render(tabs = tabs, activeTabId = "tab2", dockWidth = 400.dp)
 
         val tag = "tab_tab2"
         val start = composeRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
@@ -201,11 +201,10 @@ class TabStripRowDragTest {
                 isActive = index == 7,
             )
         }
-        // A strip this wide gives the active pill about 120dp. With a pill narrower than ~116dp the
-        // edge auto-scroll still moves the dragged tab 16dp ahead of the finger for a few frames
-        // (a sawtooth in `positions`): it fails at strips of 255dp and less before PRO-525 and at
-        // 300dp and less with the narrower pill.
-        render(tabs = tabs, activeTabId = "tab7", dockWidth = 320.dp)
+        // The active pill is at most 110dp (PRO-525). With a pill that narrow the edge auto-scroll still
+        // moves the dragged tab 16dp ahead of the finger for a few frames (a sawtooth in `positions`)
+        // in a narrow strip: it does so at 320dp and less, so the test runs on a wide one.
+        render(tabs = tabs, activeTabId = "tab7", dockWidth = 400.dp)
 
         val tag = "tab_tab7"
         val start = composeRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center

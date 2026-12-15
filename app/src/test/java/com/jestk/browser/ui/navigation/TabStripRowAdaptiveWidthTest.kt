@@ -121,7 +121,7 @@ class TabStripRowAdaptiveWidthTest {
     @Test
     fun webTabWithLongTitle_expandsUpToMaximumWidth() {
         val dockWidth = 360.dp
-        val maxAllowedWidthDp = (dockWidth * 0.45f).value // 162.dp
+        val maxAllowedWidthDp = ActiveTabMaxWidth.value // 110.dp, below 45% of the strip (162.dp)
 
         // X.com with long page title "X. It’s what’s happening / X"
         val fullTitle = "X. It’s what’s happening / X"
@@ -135,14 +135,14 @@ class TabStripRowAdaptiveWidthTest {
         val bounds = pillNode.fetchSemanticsNode().boundsInRoot
         val pillWidthDp = bounds.width / 3f
 
-        // When title is long, the active tab must use available space up to 45% maximum width
+        // When title is long, the active tab must use available space up to the 110.dp maximum
         assertThat(pillWidthDp).isWithin(2f).of(maxAllowedWidthDp)
     }
 
     @Test
     fun longTitle_clampedAtMaximumWidth() {
         val dockWidth = 360.dp
-        val maxAllowedWidthDp = (dockWidth * 0.45f).value // 162.dp
+        val maxAllowedWidthDp = ActiveTabMaxWidth.value // 110.dp, below 45% of the strip (162.dp)
 
         val longTitle = "A Very Long Page Title That Definitely Exceeds The Maximum Allowed Tab Width Capsule Limit In Prosto Browser"
         val tabs = listOf(
@@ -155,7 +155,7 @@ class TabStripRowAdaptiveWidthTest {
         val bounds = pillNode.fetchSemanticsNode().boundsInRoot
         val pillWidthDp = bounds.width / 3f
 
-        // Long title must be capped at 45% maximum width
+        // Long title must be capped at the 110.dp maximum
         assertThat(pillWidthDp).isWithin(2f).of(maxAllowedWidthDp)
     }
 
@@ -192,7 +192,7 @@ class TabStripRowAdaptiveWidthTest {
 
         val longPillNode = composeRule.onNodeWithTag("tab_tab1", useUnmergedTree = true)
         val initialLongWidthDp = longPillNode.fetchSemanticsNode().boundsInRoot.width / 3f
-        assertThat(initialLongWidthDp).isWithin(2f).of((dockWidth * 0.45f).value)
+        assertThat(initialLongWidthDp).isWithin(2f).of(ActiveTabMaxWidth.value)
 
         // Switch to short tab
         testUiState.value = BrowserUiState(
@@ -206,8 +206,8 @@ class TabStripRowAdaptiveWidthTest {
         val shortPillNode = composeRule.onNodeWithTag("tab_tab2", useUnmergedTree = true)
         val newShortWidthDp = shortPillNode.fetchSemanticsNode().boundsInRoot.width / 3f
 
-        // Active tab capsule width dynamically adapts and shrinks for the newly selected short tab
-        assertThat(newShortWidthDp).isLessThan(initialLongWidthDp - 20f)
+        // The newly selected tab gets the capsule, never wider than the cap
+        assertThat(newShortWidthDp).isAtMost(initialLongWidthDp + 1f)
         assertThat(newShortWidthDp).isAtLeast(80f)
     }
 }
