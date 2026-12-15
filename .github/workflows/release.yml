@@ -107,6 +107,7 @@ jobs:
           name: prosto-aab
           path: prosto.aab
           if-no-files-found: error
+          retention-days: 1
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
