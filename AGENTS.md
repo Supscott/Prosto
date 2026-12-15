@@ -17,12 +17,12 @@ Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists
 ## Tools
 - Prefix commands with `rtk` where its filtering helps (git, test runs). Never add a PreToolUse hook that rewrites Bash input: it voids auto mode's review of every call in that response.
 - Parallel Bash calls share one shell, so do not change its folder: use absolute paths or `git -C` (a later `cd` back gets its call refused).
-- Tracker: one file per issue, `../tracker/issues/PRO-N.md`, text edited directly. `python3 ../tracker/tools/tracker.py` (from the main checkout, `--help`) lists, creates (the only way to get a number), sets fields and log entries, and `sync`s; run `sync` after direct edits. Never rename an issue file or change its `id`, never delete a `*.sync-conflict-*` copy without the user. Subagents do not write to the tracker.
+- Tracker: one file per issue, `../tracker/issues/PRO-N.md`, text edited directly. `python3 ../tracker/tools/tracker.py` (from the main checkout, `--help`) lists, creates (the only way to get a number), sets fields and log entries, and `sync`s; run `sync` after direct edits. Never rename an issue file or change its `id`, never delete a `*.sync-conflict-*` copy without the user. A subagent may change the status and log of its own issues with `tracker.py set`; creating issues and `sync` stay with the main session.
 - Large files: map with `python3 tools/outline.py <file>`, read by offset/limit. A move-only refactoring moves bodies verbatim, keeps public API, tests and log tags, and is checked with `python3 tools/move_check.py <base> [--sub OLD=NEW]`.
 - Gradle builds take a repo-wide lock (`tools/gradle_lock.sh`), so a second build waits. On a Kotlin `OutOfMemoryError` rerun `verify.sh` or `preview.sh` with `LOW_MEM=1`.
 - A fresh worktree lacks `local.properties`: `tools/ensure_worktree_files.sh`. `CLAUDE.md` is a symlink the Edit tool refuses: edit `AGENTS.md`.
 - Debug-only code and intent filters go in `src/debug`, never `src/main`.
-- Subagents are optional and start cold: use one when its output would swamp your context or the work runs in parallel. For a lookup with a checkable answer pass `model: "haiku"`.
+- Subagents: independent tickets (different files, or the landing repo) go to parallel subagents in worktrees by default, without a separate request from the user; tickets that share files run one after another. At most two run Gradle at once: the user's MacBook is weak and gets hot. Use fewer when it is hot, and tell the user. Also use one when output would swamp your context; for a lookup with a checkable answer pass `model: "haiku"`.
 
 ## After the work
 - A non-obvious trap goes to `LESSONS.md` (`python3 tools/harness_reflect.py add`; at most 12 are active, so `graduate` one when it is full); better, make it an invariant or a test.
