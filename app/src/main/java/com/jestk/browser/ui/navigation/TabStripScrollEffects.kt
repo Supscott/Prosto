@@ -49,15 +49,18 @@ internal fun TabStripActiveTabCentering(
 
     var lastCenteredActiveTabId by remember { mutableStateOf<String?>(null) }
     var lastActiveOverlay by remember { mutableStateOf<OverlayType?>(null) }
+    // A rotation resizes the strip without recreating anything; the wider strip clamps the scroll offset,
+    // so the active tab has to be brought back to the middle once the strip has its new width (PRO-491).
+    var lastCenteredStripWidthPx by remember { mutableStateOf<Float?>(null) }
 
-    LaunchedEffect(uiState.activeTabId, uiState.activeOverlay, dragState) {
+    LaunchedEffect(uiState.activeTabId, uiState.activeOverlay, dragState, totalChipWidthPx) {
         val activeTabId = uiState.activeTabId
         val currentOverlay = uiState.activeOverlay
         val overlayDismissed = lastActiveOverlay == OverlayType.TAB_GRID && currentOverlay != OverlayType.TAB_GRID
         lastActiveOverlay = currentOverlay
 
         if (currentOverlay != OverlayType.TAB_GRID && activeTabId != null) {
-            if (activeTabId != lastCenteredActiveTabId || overlayDismissed) {
+            if (activeTabId != lastCenteredActiveTabId || overlayDismissed || totalChipWidthPx != lastCenteredStripWidthPx) {
                 val targetIndex =
                     currentDockItems.indexOfFirst { it.key == activeTabId }
                         .takeIf { it >= 0 }
@@ -87,6 +90,7 @@ internal fun TabStripActiveTabCentering(
                     }
                     // Set only after the scroll ran to its end: an interrupted run is redone by the next effect.
                     lastCenteredActiveTabId = activeTabId
+                    lastCenteredStripWidthPx = totalChipWidthPx
                 }
             }
         }
