@@ -41,7 +41,7 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
     }
 
     var targetDestinationFile = File(item.filePath)
-    val partFile = File("${item.filePath}.crdownload")
+    var partFile = File("${item.filePath}.crdownload")
     var downloadedBytes = if (partFile.exists()) partFile.length() else 0L
 
     downloadRepository.updateStatus(id, DownloadStatus.DOWNLOADING)
@@ -132,6 +132,10 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
                 val targetDir = targetDestinationFile.parentFile ?: partFile.parentFile!!
                 val newFinalFile = DownloadFileNameResolver.resolveUniqueFile(targetDir, serverSuggestedName)
                 targetDestinationFile = newFinalFile
+                // The part follows the file: resume, cancel and delete look for it by the record's path.
+                val renamedPart = File("${newFinalFile.absolutePath}.crdownload")
+                if (partFile.exists()) partFile.renameTo(renamedPart)
+                partFile = renamedPart
                 val updatedMime = DownloadFileNameResolver.resolveMimeType(newFinalFile.name, respMime ?: item.mimeType)
                 item = item.copy(
                     fileName = newFinalFile.name,

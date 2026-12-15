@@ -45,7 +45,7 @@ class DownloadFixesTest {
     }
 
     /** Answers every request with headers and 4 of 100 bytes, then stalls with the connection open. */
-    private class StallingServer : AutoCloseable {
+    private class StallingServer(private val extraHeaders: String = "") : AutoCloseable {
         private val server = ServerSocket(0)
         private val sockets = CopyOnWriteArrayList<Socket>()
         val requests = CopyOnWriteArrayList<List<String>>()
@@ -59,7 +59,7 @@ class DownloadFixesTest {
                     val reader = socket.getInputStream().bufferedReader()
                     requests += generateSequence { reader.readLine() }.takeWhile { it.isNotEmpty() }.toList()
                     socket.getOutputStream().apply {
-                        write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nabcd".toByteArray())
+                        write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n$extraHeaders\r\nabcd".toByteArray())
                         flush()
                     }
                 }
@@ -115,6 +115,37 @@ class DownloadFixesTest {
             for (request in server.requests) {
                 assertThat(request).containsAtLeast("Referer: https://page.example/", "User-Agent: Prosto-Test")
             }
+        }
+    }
+
+    /** PRO-501: the part follows the file when the server's Content-Disposition renames it. */
+    @Test
+    fun renamedDownloadKeepsItsPartForResumeAndCancel() = runBlocking {
+        StallingServer("Content-Disposition: attachment; filename=\"renamed.bin\"\r\n").use { server ->
+            val target = File(tempFolder.root, "file.bin")
+            val oldPart = File("${target.absolutePath}.crdownload")
+            val newPart = File(tempFolder.root, "renamed.bin.crdownload")
+            val id = repository.recordDownload(
+                url = server.url,
+                fileName = target.name,
+                filePath = target.absolutePath,
+                mimeType = null,
+                contentLength = 100,
+            )
+            fun start() = manager.performDownload(id, onProgress = {}, onComplete = {}, onError = { _, _ -> })
+
+            start()
+            waitFor { newPart.length() == 4L }
+            assertThat(oldPart.exists()).isFalse()
+            manager.pauseDownload(id)
+            start()
+            waitFor { server.requests.size == 2 }
+            assertThat(server.requests[1]).contains("Range: bytes=4-")
+
+            manager.cancelDownload(id)
+
+            waitFor { manager.activeJobs.isEmpty() && !newPart.exists() }
+            assertThat(oldPart.exists()).isFalse()
         }
     }
 
