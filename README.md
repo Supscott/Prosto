@@ -142,6 +142,8 @@ Prosto is in a closed test on Google Play, and Google requires 12 testers for 14
 
 Use the same Google account in all three steps: the one that is signed in to Play on your phone.
 
+The same steps are on one page you can share: [prostobrowser.com/testers](https://prostobrowser.com/testers).
+
 ---
 
 ## Privacy
