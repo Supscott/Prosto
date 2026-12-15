@@ -1,0 +1,141 @@
+package com.jestk.browser.ui.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.ui.components.DockCapsuleHeight
+import com.jestk.browser.ui.theme.JestkBrowserTheme
+import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.util.LocalVibrationFeedback
+import com.jestk.browser.util.VibrationFeedback
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * What the user sees while a tab is dragged into the left-edge auto-scroll is the floating copy
+ * of the tab, not its (hidden) slot in the row: the slot jumps by whole tabs as the strip
+ * scrolls and the order changes, but the floating copy must follow the finger.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class TabStripRowEdgeDragTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val events = mutableListOf<BrowserUiEvent>()
+
+    private val noVibration = object : VibrationFeedback {
+        override fun tick() = Unit
+        override fun confirm() = Unit
+    }
+
+    private fun render(dockWidth: Dp, activeTabId: String) {
+        events.clear()
+        val tabs = (1..8).map { index ->
+            Tab(
+                id = "tab$index",
+                url = "https://$index.example",
+                title = "Tab $index",
+                isActive = "tab$index" == activeTabId,
+            )
+        }
+        val state =
+            BrowserUiState(
+                tabs = tabs,
+                activeTabId = activeTabId,
+                currentUrl = tabs.first { it.id == activeTabId }.url,
+                pageTitle = tabs.first { it.id == activeTabId }.title,
+            )
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalVibrationFeedback provides noVibration) {
+                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                    Box(Modifier.width(dockWidth).height(DockCapsuleHeight)) {
+                        TabStripRow(uiState = state, onEvent = { events += it })
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+    }
+
+    private fun overlayLeft(): Float? =
+        composeRule.onAllNodesWithTag(DRAG_OVERLAY_TEST_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.left
+
+    /**
+     * Drags [tabId] left through the edge zone, holds there so the auto-scroll runs, then moves
+     * past the edge. Returns the floating copy's left edge after every 16 ms frame, from the
+     * moment the drag has started and the copy has settled to its lifted size.
+     */
+    private fun dragToEdgeAndHold(tabId: String): List<Float> {
+        val start = composeRule.onNodeWithTag("tab_$tabId", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.center
+        composeRule.onRoot().performTouchInput { down(start) }
+        composeRule.mainClock.advanceTimeBy(700)
+
+        val lefts = mutableListOf<Float>()
+        val steps = 24
+        repeat(steps) { step ->
+            val x = start.x + (4f - start.x) * (step + 1f) / steps
+            composeRule.onRoot().performTouchInput { moveTo(Offset(x, start.y)) }
+            composeRule.mainClock.advanceTimeBy(16)
+            overlayLeft()?.let { lefts += it }
+        }
+        repeat(60) {
+            composeRule.mainClock.advanceTimeBy(16)
+            overlayLeft()?.let { lefts += it }
+        }
+        composeRule.onRoot().performTouchInput { up() }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        return lefts
+    }
+
+    private fun assertFollowsFinger(lefts: List<Float>, dragged: String) {
+        // The first frames also carry the pill shrinking to its lifted size, so judge the rest.
+        val settled = lefts.drop(10)
+        val ahead = settled.zipWithNext().filter { (previous, next) -> next > previous + 1f }
+        assertThat(ahead).isEmpty()
+        assertThat(settled.last()).isAtMost(settled.first())
+        val order = events.filterIsInstance<BrowserUiEvent.ReorderTabs>().last().orderedTabs.map { it.id }
+        assertThat(order.first()).isEqualTo(dragged)
+    }
+
+    private fun check(dockWidth: Dp, activeTabId: String, dragged: String) {
+        render(dockWidth, activeTabId)
+        assertFollowsFinger(dragToEdgeAndHold(dragged), dragged)
+    }
+
+    @Test
+    fun activePill_240dp_followsFingerThroughEdgeScroll() = check(240.dp, "tab7", "tab7")
+
+    @Test
+    fun activePill_260dp_followsFingerThroughEdgeScroll() = check(260.dp, "tab7", "tab7")
+
+    @Test
+    fun activePill_300dp_followsFingerThroughEdgeScroll() = check(300.dp, "tab7", "tab7")
+
+    @Test
+    fun activePill_400dp_followsFingerThroughEdgeScroll() = check(400.dp, "tab7", "tab7")
+
+    @Test
+    fun inactiveCircle_260dp_followsFingerThroughEdgeScroll() = check(260.dp, "tab6", "tab5")
+}

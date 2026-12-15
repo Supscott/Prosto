@@ -201,10 +201,9 @@ class TabStripRowDragTest {
                 isActive = index == 7,
             )
         }
-        // The active pill is at most 110dp (PRO-525). With a pill that narrow the edge auto-scroll still
-        // moves the dragged tab 16dp ahead of the finger for a few frames (a sawtooth in `positions`)
-        // in a narrow strip: it does so at 320dp and less, so the test runs on a wide one.
-        render(tabs = tabs, activeTabId = "tab7", dockWidth = 400.dp)
+        // A narrow strip, as a phone's: the dragged tab is judged by its floating copy (`positions`), which
+        // the user sees; its slot in the row is hidden and jumps by whole tabs as the strip scrolls (PRO-528).
+        render(tabs = tabs, activeTabId = "tab7", dockWidth = 260.dp)
 
         val tag = "tab_tab7"
         val start = composeRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
@@ -218,8 +217,9 @@ class TabStripRowDragTest {
             val x = start.x + (4f - start.x) * fraction
             composeRule.onRoot().performTouchInput { moveTo(Offset(x, start.y)) }
             composeRule.mainClock.advanceTimeBy(16)
-            positions += composeRule.onNodeWithTag(tag, useUnmergedTree = true)
-                .fetchSemanticsNode().boundsInRoot.left
+            positions += (composeRule.onAllNodesWithTag(DRAG_OVERLAY_TEST_TAG, useUnmergedTree = true)
+                .fetchSemanticsNodes().firstOrNull() ?: composeRule.onNodeWithTag(tag, useUnmergedTree = true)
+                .fetchSemanticsNode()).boundsInRoot.left
         }
         composeRule.mainClock.advanceTimeBy(700)
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,9 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.isActive
 
 private val LiftShadow = 6.dp
+
+/** Tags the floating copy of the dragged tab, the one the user sees (its slot in the row is hidden). */
+internal const val DRAG_OVERLAY_TEST_TAG = "dock_drag_overlay"
 
 @Composable
 internal fun TabStripDragOverlays(
@@ -154,6 +158,7 @@ internal fun TabStripDragOverlays(
                             shadowElevation = if (isDraggingThis) LiftShadow.toPx() else 0f
                             shape = CircleShape
                         }
+                        .testTag(DRAG_OVERLAY_TEST_TAG)
                         .festiveGarland(),
                 menuExpanded = false,
                 onMenuDismiss = {},
@@ -198,6 +203,7 @@ internal fun TabStripDragOverlays(
                             shadowElevation = if (isLiftedChip) LiftShadow.toPx() else 0f
                             shape = CircleShape
                         }
+                        .testTag(DRAG_OVERLAY_TEST_TAG)
                         .festiveOrnament(ornamentIndex, elevatedTab.id),
                 menuExpanded = false,
                 onMenuDismiss = {},
