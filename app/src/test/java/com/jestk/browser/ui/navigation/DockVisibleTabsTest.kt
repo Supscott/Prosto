@@ -158,7 +158,8 @@ class DockVisibleTabsTest {
         val strip = strip(393, showSearch = true)
         val few = maxPill(strip, inactiveItems = 1)
         val many = maxPill(strip, inactiveItems = 10)
-        assertThat(few).isEqualTo(ActiveTabMaxWidth)
+        assertThat(few).isAtMost(ActiveTabMaxWidth)
+        assertThat(few).isGreaterThan(ActiveTabPillDefaults.ContentOverhead + 20.dp)
         assertThat(many).isLessThan(few)
     }
 

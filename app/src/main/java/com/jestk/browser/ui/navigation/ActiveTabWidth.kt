@@ -17,7 +17,7 @@ internal val PinnedAddTabWidth = DockTabSize + TabSpacing
 internal const val VISIBLE_INACTIVE_TABS = 3.5f
 
 /** The widest the active pill gets whatever the strip: extra room becomes inactive circles, not pill. */
-internal val ActiveTabMaxWidth = 110.dp
+internal val ActiveTabMaxWidth = 120.dp
 
 /**
  * The widest the active pill gets in a strip [strip] wide: [shareOfStrip] of it, but no more than

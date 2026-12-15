@@ -121,7 +121,7 @@ class TabStripRowAdaptiveWidthTest {
     @Test
     fun webTabWithLongTitle_expandsUpToMaximumWidth() {
         val dockWidth = 360.dp
-        val maxAllowedWidthDp = ActiveTabMaxWidth.value // 110.dp, below 45% of the strip (162.dp)
+        val maxAllowedWidthDp = ActiveTabMaxWidth.value // 120.dp, below 45% of the strip (162.dp)
 
         // X.com with long page title "X. It’s what’s happening / X"
         val fullTitle = "X. It’s what’s happening / X"
@@ -135,14 +135,14 @@ class TabStripRowAdaptiveWidthTest {
         val bounds = pillNode.fetchSemanticsNode().boundsInRoot
         val pillWidthDp = bounds.width / 3f
 
-        // When title is long, the active tab must use available space up to the 110.dp maximum
+        // When title is long, the active tab must use available space up to the 120.dp maximum
         assertThat(pillWidthDp).isWithin(2f).of(maxAllowedWidthDp)
     }
 
     @Test
     fun longTitle_clampedAtMaximumWidth() {
         val dockWidth = 360.dp
-        val maxAllowedWidthDp = ActiveTabMaxWidth.value // 110.dp, below 45% of the strip (162.dp)
+        val maxAllowedWidthDp = ActiveTabMaxWidth.value // 120.dp, below 45% of the strip (162.dp)
 
         val longTitle = "A Very Long Page Title That Definitely Exceeds The Maximum Allowed Tab Width Capsule Limit In Prosto Browser"
         val tabs = listOf(
@@ -155,7 +155,7 @@ class TabStripRowAdaptiveWidthTest {
         val bounds = pillNode.fetchSemanticsNode().boundsInRoot
         val pillWidthDp = bounds.width / 3f
 
-        // Long title must be capped at the 110.dp maximum
+        // Long title must be capped at the 120.dp maximum
         assertThat(pillWidthDp).isWithin(2f).of(maxAllowedWidthDp)
     }
 
