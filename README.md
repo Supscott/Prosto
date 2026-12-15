@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/download-apk.svg"><img src="assets/readme/light/download-apk.svg" alt="Download prosto.apk" width="31%"></picture></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Supscott/Prosto"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/obtainium.svg"><img src="assets/readme/light/obtainium.svg" alt="Get it on Obtainium" width="31%"></picture></a>
-  <a href="https://forms.gle/2txbUY8orJMC7czk6"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/google-play.svg"><img src="assets/readme/light/google-play.svg" alt="Join the closed test on Google Play" width="31%"></picture></a>
+  <a href="#join-the-closed-test"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/google-play.svg"><img src="assets/readme/light/google-play.svg" alt="Join the closed test on Google Play" width="31%"></picture></a>
   <br>
   <a href="https://prostobrowser.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/website.svg"><img src="assets/readme/light/website.svg" alt="Website: prostobrowser.com" width="31%"></picture></a>
   <a href="https://ko-fi.com/jestk"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/ko-fi.svg"><img src="assets/readme/light/ko-fi.svg" alt="Support on Ko-fi" width="31%"></picture></a>
@@ -129,12 +129,18 @@
 | -------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | GitHub release | [prosto.apk](https://github.com/Supscott/Prosto/releases/latest/download/prosto.apk) | Android 8.0+ (API 26+). All versions and checksums are on the [Releases page](https://github.com/Supscott/Prosto/releases). |
 | Obtainium      | [Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Supscott/Prosto) | Installs Prosto and its updates from GitHub Releases.                                                                       |
-| Google Play    | Closed test, [sign up below](#join-the-closed-test)                                  | Not public yet.                                                                                                             |
+| Google Play    | Closed test, [join below](#join-the-closed-test)                                     | Not public yet.                                                                                                             |
 | Source         | [Build from source](#build-from-source)                                              | No Rust needed.                                                                                                             |
 
 ### Join the closed test
 
-Prosto is coming to Google Play, and Google requires 12 testers for 14 days first. If you are on Android 8.0+, [sign up here](https://forms.gle/2txbUY8orJMC7czk6) (one minute). You will get a Play opt-in link by email; staying opted in for 14 days is all it takes.
+Prosto is in a closed test on Google Play, and Google requires 12 testers for 14 days before it can be public. Anyone with Android 8.0+ can join by themselves:
+
+1. Join the [prostotesters group](https://groups.google.com/g/prostotesters).
+2. Press **Become a tester** on the [opt-in page](https://play.google.com/apps/testing/com.jestk.browser).
+3. Install Prosto from Google Play and stay in the test for 14 days.
+
+Use the same Google account in all three steps: the one that is signed in to Play on your phone.
 
 ---
 
@@ -161,7 +167,7 @@ Also good to know:
 - **No extensions.** Ad blocking is built in, with the standard lists, and you can add your own user scripts. Add-ons are [planned](#planned).
 - **No sync.** Tabs, favorites and settings live on one phone. Cross-device sync is [planned](#planned).
 - **Android 8.0 (API 26) and newer only.** There is no iOS or desktop version.
-- **Not on Google Play yet.** Install the APK from GitHub or join the [closed test](#join-the-closed-test). The app does not check for updates itself: use Obtainium, or download the new APK from GitHub Releases.
+- **Google Play is a closed test for now.** [Join it](#join-the-closed-test), or install the APK from GitHub. The app does not check for updates itself: use Obtainium, or download the new APK from GitHub Releases.
 - **The blocking library is prebuilt for three ABIs:** `arm64-v8a`, `armeabi-v7a` and `x86_64`.
 - **Blocking is not perfect.** A filter can break a site or miss an ad. Use "Allow for this site" when a page does not work.
 - **Prosto is at version 0.x.** Things still change between releases.
