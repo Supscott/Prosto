@@ -74,12 +74,12 @@ class PageToolEventsTest {
 
             assertThat(state.activeTabId).isEqualTo(searched)
             assertThat(state.isFindBarShown()).isTrue()
-            assertThat(state.isDockShown(isImeVisible = false)).isFalse()
+            assertThat(state.isDockShown()).isFalse()
 
             viewModel.onEvent(CloseFindInPage)
 
             assertThat(state.findInPageTabId).isNull()
-            assertThat(state.isDockShown(isImeVisible = false)).isTrue()
+            assertThat(state.isDockShown()).isTrue()
         }
 
     @Test

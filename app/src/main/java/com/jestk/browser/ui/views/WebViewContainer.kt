@@ -71,6 +71,7 @@ fun WebViewContainer(
 
     val viewportPadding = rememberPageViewportPadding(uiState)
     HoldPageStill(viewportPadding.top) { webViewPool.getWebView(tabId) as? NestedWebView }
+    RevealFocusedFieldAboveKeyboard(viewportPadding.bottom) { webViewPool.getWebView(tabId) }
 
     val context = LocalContext.current
     // After the first frame: spawn the renderer and prepare a spare WebView for the next tab.

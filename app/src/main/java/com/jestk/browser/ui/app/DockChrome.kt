@@ -36,7 +36,7 @@ private fun BrowserUiState.chrome(hasBar: Boolean): DockChrome {
 internal fun noticeBottom(bottomChrome: Dp, isDockShown: Boolean): Dp =
     if (isDockShown && bottomChrome > 0.dp) bottomChrome + (DockNoticeBottom - DockTopAboveNavBar) else 16.dp
 
-/** The dock and the address bar hide and return together: on scroll, for the keyboard, video and full screens. */
-internal fun BrowserUiState.isDockShown(isImeVisible: Boolean): Boolean =
-    isBottomBarVisible && !isFullscreenCustomView && !isImeVisible && !isSettingsVisible && !isDownloadsVisible &&
+/** The dock and the address bar hide and return together: on scroll, for video and full screens. */
+internal fun BrowserUiState.isDockShown(): Boolean =
+    isBottomBarVisible && !isFullscreenCustomView && !isSettingsVisible && !isDownloadsVisible &&
         findInPageTabId == null

@@ -5,20 +5,12 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imeAnimationTarget
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -36,27 +28,17 @@ private const val DOCK_RETURN_MS = 260
 
 /**
  * Space between the system bars and the page viewport: [pageChrome], so the page starts and ends next
- * to the dock and the address bar. Zero while they are hidden, the keyboard is up or a video is fullscreen.
- * While the keyboard moves, the edges jump: every step of an animation would reflow the page.
+ * to the dock and the address bar. Zero while they are hidden or a video is fullscreen.
+ * The keyboard never resizes the page: it slides over it, as in Chrome, so nothing reflows while it moves.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
     val isFullscreen = uiState.isFullscreenCustomView
-    val density = LocalDensity.current
-    val ime = WindowInsets.ime
-    val imeTarget = WindowInsets.imeAnimationTarget
-    val isKeyboardComing = imeTarget.getBottom(density) > 0
-    val isKeyboardMoving by remember(ime, imeTarget, density) {
-        derivedStateOf { ime.getBottom(density) != imeTarget.getBottom(density) }
-    }
-    val isKeyboard = isKeyboardComing || isKeyboardMoving
     val isFinding = uiState.findInPageTabId != null
     val target = when {
         isFullscreen -> DockChrome.None
         // The find bar stands under the page, over the keyboard or the navigation bar.
         isFinding -> DockChrome(top = 0.dp, bottom = FindBarAreaHeight)
-        isKeyboardComing -> DockChrome.None
         !uiState.isBottomBarVisible -> DockChrome.None
         else -> uiState.pageChrome()
     }
@@ -65,18 +47,11 @@ internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
     val animatedTop = animatedViewportEdge(target.top, snap(if (target.top > 0.dp) DOCK_RETURN_MS else 0), "WebViewTopPadding")
     val animatedBottom = animatedViewportEdge(
         target.bottom,
-        if (isKeyboard) {
-            snap()
-        } else {
-            tween(durationMillis = DOCK_RETURN_MS, easing = FastOutSlowInEasing)
-        },
+        tween(durationMillis = DOCK_RETURN_MS, easing = FastOutSlowInEasing),
         "WebViewBottomPadding",
     )
-    // With the keyboard the edges apply in this frame, together with its padding: an animation, even a
-    // snap, lands a frame later and would resize the page twice.
-    val top = if (isKeyboardComing) 0.dp else animatedTop
-    val bottom = if (isKeyboard || isFinding) target.bottom else animatedBottom
-    return if (isFullscreen) DockChrome.None else DockChrome(top, bottom)
+    val bottom = if (isFinding) target.bottom else animatedBottom
+    return if (isFullscreen) DockChrome.None else DockChrome(animatedTop, bottom)
 }
 
 @Composable
@@ -97,20 +72,11 @@ internal fun HoldPageStill(top: Dp, webView: () -> NestedWebView?) {
     }
 }
 
-/**
- * The page viewport: the screen minus the system bars, the dock, the address bar and the keyboard.
- * The keyboard counts with its final height from the start of its animation, so the page is resized once.
- * Its height is read in composition, like [padding], so that both change in the same frame.
- */
-@OptIn(ExperimentalLayoutApi::class)
+/** The page viewport: the screen minus the system bars, the dock and the address bar. The keyboard overlays it. */
 @Composable
-internal fun pageViewportModifier(padding: DockChrome): Modifier {
-    val keyboard = WindowInsets.imeAnimationTarget.exclude(WindowInsets.navigationBars)
-        .asPaddingValues().calculateBottomPadding()
-    return Modifier
+internal fun pageViewportModifier(padding: DockChrome): Modifier =
+    Modifier
         .fillMaxSize()
         .statusBarsPadding()
         .padding(top = padding.top, bottom = padding.bottom)
         .navigationBarsPadding()
-        .padding(bottom = keyboard)
-}

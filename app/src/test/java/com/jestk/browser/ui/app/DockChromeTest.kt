@@ -19,17 +19,16 @@ class DockChromeTest {
 
     @Test
     fun `the dock and the bar are shown on a page`() {
-        assertThat(state(DockLayout.ADDRESS_TOP).isDockShown(isImeVisible = false)).isTrue()
+        assertThat(state(DockLayout.ADDRESS_TOP).isDockShown()).isTrue()
     }
 
     @Test
     fun `scroll, keyboard, fullscreen video and full screens hide them`() {
         val page = state(DockLayout.ADDRESS_TOP)
-        assertThat(page.copy(isBottomBarVisible = false).isDockShown(isImeVisible = false)).isFalse()
-        assertThat(page.isDockShown(isImeVisible = true)).isFalse()
-        assertThat(page.copy(isFullscreenCustomView = true).isDockShown(isImeVisible = false)).isFalse()
-        assertThat(page.copy(activeScreen = ScreenType.SETTINGS).isDockShown(isImeVisible = false)).isFalse()
-        assertThat(page.copy(activeScreen = ScreenType.DOWNLOADS).isDockShown(isImeVisible = false)).isFalse()
+        assertThat(page.copy(isBottomBarVisible = false).isDockShown()).isFalse()
+        assertThat(page.copy(isFullscreenCustomView = true).isDockShown()).isFalse()
+        assertThat(page.copy(activeScreen = ScreenType.SETTINGS).isDockShown()).isFalse()
+        assertThat(page.copy(activeScreen = ScreenType.DOWNLOADS).isDockShown()).isFalse()
     }
 
     @Test
