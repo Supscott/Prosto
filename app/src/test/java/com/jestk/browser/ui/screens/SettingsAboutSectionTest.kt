@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.ui.theme.JestkBrowserTheme
-import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,10 +32,8 @@ class SettingsAboutSectionTest {
             JestkBrowserTheme {
                 Column {
                     SettingsAboutSection(
-                        uiState = BrowserUiState(),
                         onEvent = {},
                         context = LocalContext.current,
-                        appVersion = "1.0",
                     )
                 }
             }

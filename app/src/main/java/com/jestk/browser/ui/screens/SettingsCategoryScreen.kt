@@ -27,7 +27,6 @@ internal fun SettingsCategoryContent(
 ) {
     val context = LocalContext.current
     val vibration = LocalVibrationFeedback.current
-    val appVersion = rememberAppVersion()
 
     Column(
         modifier =
@@ -55,14 +54,7 @@ internal fun SettingsCategoryContent(
             }
             SettingsCategory.ABOUT -> {
                 Spacer(modifier = Modifier.height(18.dp))
-                SettingsAboutSection(
-                    uiState = uiState,
-                    onEvent = onEvent,
-                    context = context,
-                    appVersion = appVersion,
-                )
-                Spacer(modifier = Modifier.height(28.dp))
-                SettingsFooter(appVersion = appVersion)
+                SettingsAboutSection(onEvent = onEvent, context = context)
             }
         }
     }

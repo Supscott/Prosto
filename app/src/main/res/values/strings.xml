@@ -128,7 +128,6 @@
     <string name="about_app_privacy_summary">What stays on your phone and what leaves it</string>
     <string name="about_app_github_title">Source Code on GitHub</string>
     <string name="about_app_github_summary">github.com/Supscott/Prosto</string>
-    <string name="about_love_footer">Crafted with love for a fast and private web</string>
     <string name="background_playback_title">Background playback</string>
     <string name="background_playback_summary">Keep playing video and audio when the screen is off or the app is in the background</string>
     <string name="background_playback_channel_name">Background playback</string>
@@ -138,7 +137,6 @@
     <string name="vibration_setting_summary">Vibrate on gestures and long press</string>
     <string name="gray_unloaded_tabs_title">Gray unloaded tabs</string>
     <string name="gray_unloaded_tabs_summary">Show inactive tabs not loaded in RAM in gray</string>
-    <string name="about_version">Prosto Browser %1$s • Prosto Canvas</string>
     <string name="settings_version">Version %1$s</string>
     <string name="switch_to_tab">Switch</string>
     <string name="switch_to_open_tab">Switch to open tab</string>
