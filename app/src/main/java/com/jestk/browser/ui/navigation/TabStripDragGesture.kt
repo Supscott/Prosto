@@ -206,7 +206,11 @@ internal fun dragTabToViewportPosition(
         )
     }
 
-    val visibleItem = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == tabId } ?: return
+    val visibleItem = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == tabId }
+    if (visibleItem == null) {
+        lazyListState.bringDraggedSlotIntoView(tabId, dragState, metrics)
+        return
+    }
     val oldIndex = dragState.getSlotIndex(tabId, dragState.currentTabs, metrics)
     if (oldIndex < 0) return
 
@@ -243,6 +247,20 @@ internal fun dragTabToViewportPosition(
             itemLayoutOffsetPx + newSlotStart - oldSlotStart
         }
     dragState.updateDragOffset(boundedVisualStart - newItemOffset)
+}
+
+/**
+ * After the dragged tab swaps into the first slot, the list can follow the tab that was first by key and
+ * scroll the dragged slot out of view. Nothing else moves the tab then (its position is only written
+ * while its slot is visible), so it sat at the left edge and moved only up and down (PRO-531).
+ */
+internal fun LazyListState.bringDraggedSlotIntoView(
+    tabId: String,
+    dragState: TabStripDragState,
+    metrics: TabStripLayoutMetrics,
+) {
+    val slotIndex = dragState.getSlotIndex(tabId, dragState.currentTabs, metrics)
+    if (slotIndex >= 0) requestScrollToItem(slotIndex)
 }
 
 private fun LazyListState.tabIdAt(

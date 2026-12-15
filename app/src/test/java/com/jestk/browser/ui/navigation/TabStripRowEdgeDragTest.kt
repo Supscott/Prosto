@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -47,9 +48,9 @@ class TabStripRowEdgeDragTest {
         override fun confirm() = Unit
     }
 
-    private fun render(dockWidth: Dp, activeTabId: String) {
+    private fun render(dockWidth: Dp, activeTabId: String, tabCount: Int = 8) {
         events.clear()
-        val tabs = (1..8).map { index ->
+        val tabs = (1..tabCount).map { index ->
             Tab(
                 id = "tab$index",
                 url = "https://$index.example",
@@ -86,7 +87,7 @@ class TabStripRowEdgeDragTest {
      * past the edge. Returns the floating copy's left edge after every 16 ms frame, from the
      * moment the drag has started and the copy has settled to its lifted size.
      */
-    private fun dragToEdgeAndHold(tabId: String): List<Float> {
+    private fun dragToEdgeAndHold(tabId: String, thenBackRight: Boolean = false, holdFrames: Int = 60): List<Float> {
         val start = composeRule.onNodeWithTag("tab_$tabId", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.center
         composeRule.onRoot().performTouchInput { down(start) }
@@ -100,9 +101,17 @@ class TabStripRowEdgeDragTest {
             composeRule.mainClock.advanceTimeBy(16)
             overlayLeft()?.let { lefts += it }
         }
-        repeat(60) {
+        repeat(holdFrames) {
             composeRule.mainClock.advanceTimeBy(16)
             overlayLeft()?.let { lefts += it }
+        }
+        if (thenBackRight) {
+            repeat(steps) { step ->
+                val x = 4f + (start.x - 4f) * (step + 1f) / steps
+                composeRule.onRoot().performTouchInput { moveTo(Offset(x, start.y)) }
+                composeRule.mainClock.advanceTimeBy(16)
+                overlayLeft()?.let { lefts += it }
+            }
         }
         composeRule.onRoot().performTouchInput { up() }
         composeRule.mainClock.advanceTimeBy(1_000)
@@ -138,4 +147,36 @@ class TabStripRowEdgeDragTest {
 
     @Test
     fun inactiveCircle_260dp_followsFingerThroughEdgeScroll() = check(260.dp, "tab6", "tab5")
+
+    /**
+     * The drag scrolls the strip left until it stops, holds, then goes back right (PRO-531: the tab used to
+     * stay pinned to the left edge, moving only up and down).
+     */
+    private fun checkThereAndBack(dockWidth: Dp, activeTabId: String, dragged: String) {
+        render(dockWidth, activeTabId)
+        val lefts = dragToEdgeAndHold(dragged, thenBackRight = true)
+        // The last 24 frames go right: the copy must come back off the left edge and never step back.
+        val back = lefts.takeLast(24)
+        assertThat(back.last()).isGreaterThan(back.first() + 100f)
+        assertThat(back.zipWithNext().filter { (previous, next) -> next < previous - 1f }).isEmpty()
+    }
+
+    @Test
+    fun activePill_260dp_followsFingerBackRightAfterTheEdgeScroll() = checkThereAndBack(260.dp, "tab7", "tab7")
+
+    @Test
+    fun inactiveCircle_260dp_followsFingerBackRightAfterTheEdgeScroll() = checkThereAndBack(260.dp, "tab6", "tab5")
+
+    @Test
+    fun manyTabs_stripScrolledToTheMiddle_circleFollowsFingerThereAndBack() {
+        render(260.dp, "tab2", tabCount = 20)
+        composeRule.onNodeWithTag("dock_tab_strip", useUnmergedTree = true).performScrollToIndex(12)
+        composeRule.mainClock.advanceTimeBy(500)
+        val ids = (1..20).filter { composeRule.onAllNodesWithTag("tab_tab$it", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        val id = "tab${ids[ids.size / 2]}"
+        val lefts = dragToEdgeAndHold(id, thenBackRight = true, holdFrames = 200)
+        val back = lefts.takeLast(24)
+        assertThat(back.last()).isGreaterThan(back.first() + 100f)
+        assertThat(back.zipWithNext().filter { (previous, next) -> next < previous - 1f }).isEmpty()
+    }
 }

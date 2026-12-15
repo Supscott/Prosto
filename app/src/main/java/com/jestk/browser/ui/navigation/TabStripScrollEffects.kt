@@ -121,11 +121,14 @@ internal fun TabStripEdgeAutoScroll(
             val layoutInfo = lazyListState.layoutInfo
             val visibleItem = layoutInfo.visibleItemsInfo.firstOrNull { it.key == draggingTabId }
             if (visibleItem == null) {
+                lazyListState.bringDraggedSlotIntoView(draggingTabId, dragState, layoutMetrics)
                 delay(16)
                 continue
             }
 
-            val itemStartInViewport = visibleItem.offset + dragState.dragOffsetPx
+            // Where the dragged tab is drawn, not layout offset plus drag offset: after a reorder the layout is
+            // a frame old (and the list may follow the dragged item by key), so that sum can lie.
+            val itemStartInViewport = dragState.lastVisualXPx
             val itemEndInViewport = itemStartInViewport + visibleItem.size
             val viewportWidthPx =
                 layoutInfo.viewportSize.width.takeIf { it > 0 }?.toFloat() ?: totalChipWidthPx
@@ -153,6 +156,8 @@ internal fun TabStripEdgeAutoScroll(
             if (scrollDelta != 0f) {
                 val consumed = lazyListState.scrollBy(scrollDelta)
                 if (consumed != 0f) {
+                    // The scroll suspends: the finger may have moved the tab meanwhile, so the position is read
+                    // again here. Writing back the one read before the scroll pinned the tab to the edge (PRO-531).
                     val itemLayoutOffsetAfterScroll =
                         lazyListState.layoutInfo.visibleItemsInfo
                             .firstOrNull { it.key == draggingTabId }
@@ -164,7 +169,7 @@ internal fun TabStripEdgeAutoScroll(
                         dragState = dragState,
                         tabId = draggingTabId,
                         metrics = layoutMetrics,
-                        visualStartPx = itemStartInViewport,
+                        visualStartPx = dragState.lastVisualXPx,
                         itemLayoutOffsetPx = itemLayoutOffsetAfterScroll,
                         totalChipWidthPx = totalChipWidthPx,
                         rightPinnedOffsetPx = rightPinnedOffsetPx,
