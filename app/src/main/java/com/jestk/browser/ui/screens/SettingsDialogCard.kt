@@ -32,6 +32,7 @@ internal fun SettingsDialogCard(
     onButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
+    buttonEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -61,6 +62,7 @@ internal fun SettingsDialogCard(
             Spacer(modifier = Modifier.height(20.dp))
             Button(
                 onClick = onButtonClick,
+                enabled = buttonEnabled,
                 modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp),
                 contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
             ) {

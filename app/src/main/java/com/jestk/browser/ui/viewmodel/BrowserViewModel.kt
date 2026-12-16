@@ -35,6 +35,8 @@ import com.jestk.browser.engine.adblock.ContentBlockingControls
 import com.jestk.browser.ui.viewmodel.events.ContentBlockingEventHandler
 import com.jestk.browser.ui.viewmodel.events.SiteAllowlistEventHandler
 import com.jestk.browser.ui.viewmodel.events.SettingsEventHandler
+import com.jestk.browser.engine.WebViewSiteData
+import com.jestk.browser.ui.viewmodel.events.SiteDataEventHandler
 import com.jestk.browser.ui.viewmodel.events.UserScriptEventHandler
 import com.jestk.browser.ui.viewmodel.events.TabEventHandler
 import com.jestk.browser.util.UrlSecurityUtils
@@ -212,6 +214,7 @@ class BrowserViewModel(
             updateDefaultBrowserStatus = this::updateDefaultBrowserStatus,
             userScripts = userScriptEvents,
             backup = BackupEventHandler(backupRepository, { _uiState.update(it) }, viewModelScope),
+            siteData = SiteDataEventHandler(webViewPool?.let(::WebViewSiteData), { _uiState.value }, { _uiState.update(it) }, viewModelScope),
         )
 
     private val siteAllowlistEvents =

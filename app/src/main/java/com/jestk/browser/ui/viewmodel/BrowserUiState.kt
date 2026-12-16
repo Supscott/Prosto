@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.viewmodel
 
 import androidx.compose.ui.geometry.Offset
+import com.jestk.browser.domain.model.SiteDataState
 import com.jestk.browser.domain.model.BlockedAdNavigationPrompt
 import com.jestk.browser.domain.model.PopupBlockedPrompt
 import com.jestk.browser.domain.model.BrowserSettings
@@ -26,6 +27,7 @@ data class BrowserUiState(
     val userScripts: List<UserScript> = emptyList(),
     /** The export or import that runs or just ended; null while its dialog is closed. */
     val backupStatus: BackupStatus? = null,
+    val siteData: SiteDataState = SiteDataState(),
     // Tabs & Sessions
     val tabs: List<Tab> = emptyList(),
     val allTabs: List<Tab> = emptyList(),

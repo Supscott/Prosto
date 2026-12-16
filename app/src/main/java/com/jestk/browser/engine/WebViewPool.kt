@@ -36,7 +36,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedDeque
 
 class WebViewPool(
-    private val applicationContext: Context,
+    internal val applicationContext: Context,
     var downloadRepository: DownloadRepository? = null,
     var downloadManager: HoriDownloadManager? = null
 ) {

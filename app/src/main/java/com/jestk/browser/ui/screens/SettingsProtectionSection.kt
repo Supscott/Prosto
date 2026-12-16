@@ -13,7 +13,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.RemoveAllSitePermissionSites
 import com.jestk.browser.ui.viewmodel.RemoveSitePermissionSite
 
-/** Settings "Protection": ads and filter lists, tracking and cookie banners, site permissions. */
+/** Settings "Protection": ads and filter lists, tracking and cookie banners, site permissions and data. */
 @Composable
 internal fun SettingsProtectionSection(
     uiState: BrowserUiState,
@@ -73,5 +73,6 @@ internal fun SettingsProtectionSection(
                 onRemoveAll = { onEvent(RemoveAllSitePermissionSites) },
             )
         }
+        row { SiteDataRow(uiState.workspaces, uiState.siteData, onEvent) }
     }
 }

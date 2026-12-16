@@ -141,7 +141,7 @@ class PageCoverTest {
             blockedTrackersCount cleanPlayerVideoId cleanPlayerOriginalUrl cleanPlayerStartSeconds insecureHttpPrompt
             blockedAdNavigation allowedAdNavigationUrls documentAllowedHostsByTab certificateErrorsByTab popupBlocked
             allowedInsecureHosts siteAllowlist contentBlocking siteBlockingPromptHost siteBlockingPromptWorkspaceId userScripts
-            backupStatus
+            backupStatus siteData
         """.trim().split(Regex("\\s+"))
         val fields = BrowserUiState::class.java.declaredFields
             .filterNot { Modifier.isStatic(it.modifiers) }
