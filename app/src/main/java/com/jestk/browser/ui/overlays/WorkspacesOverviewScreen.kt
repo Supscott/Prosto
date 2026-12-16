@@ -119,11 +119,6 @@ fun WorkspacesOverviewScreen(
 
     val pageCount = workspaces.size
     val pagerState = rememberPagerState(initialPage = activeWorkspaceIndex, pageCount = { pageCount })
-    LaunchedEffect(activeWorkspaceIndex) {
-        if (activeWorkspaceIndex in 0 until pageCount && pagerState.currentPage != activeWorkspaceIndex) {
-            pagerState.scrollToPage(activeWorkspaceIndex)
-        }
-    }
 
     // Programmatic opens (hint tap, tests) shrink the live app on their own;
     // a dock drag already drives the progress with the finger.
@@ -155,6 +150,13 @@ fun WorkspacesOverviewScreen(
     val selectProgress = remember { Animatable(0f) }
     var selectionTranslation by remember { mutableStateOf(Offset.Zero) }
     val cardCenters = remember { mutableStateMapOf<String, Offset>() }
+    // Not under a picked card: the switch moves the active page while that card still covers the screen.
+    LaunchedEffect(activeWorkspaceIndex) {
+        val isPicking = selectingWorkspaceId != null
+        if (!isPicking && activeWorkspaceIndex in 0 until pageCount && pagerState.currentPage != activeWorkspaceIndex) {
+            pagerState.scrollToPage(activeWorkspaceIndex)
+        }
+    }
     val selectFullDragPx = with(density) { SELECT_FULL_DRAG_DP.dp.toPx() }
     val dismissThresholdPx = with(density) { DISMISS_THRESHOLD_DP.dp.toPx() }
 
@@ -179,12 +181,17 @@ fun WorkspacesOverviewScreen(
     val completeSelection: (String) -> Unit = { targetId ->
         coroutineScope.launch {
             selectProgress.animateTo(1f, tween(SELECTION_DURATION_MS, easing = FastOutSlowInEasing))
-            // The expanded snapshot now covers the screen: restore the live app to full screen
-            // underneath, so the exit fade reveals the switched workspace in place.
-            switcher.liveAlphaOverride = null
-            switcher.progress.snapTo(0f)
-            if (targetId != activeWorkspaceId) currentOnEvent(BrowserUiEvent.SwitchWorkspace(targetId))
-            currentOnEvent(BrowserUiEvent.CloseWorkspacesOverview)
+            if (targetId != activeWorkspaceId) {
+                // The switch takes a while and closes the overview itself once the new workspace is
+                // in the state; until then the live app stays hidden, as it shows the page being left.
+                currentOnEvent(BrowserUiEvent.SwitchWorkspace(targetId))
+            } else {
+                // The expanded snapshot covers the screen: restore the live app to full screen
+                // underneath, so the exit fade reveals it in place.
+                switcher.liveAlphaOverride = null
+                switcher.progress.snapTo(0f)
+                currentOnEvent(BrowserUiEvent.CloseWorkspacesOverview)
+            }
         }
     }
     val cancelSelection: () -> Unit = {
@@ -346,8 +353,9 @@ fun WorkspacesOverviewScreen(
                 ) { page ->
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         val workspace = workspaces.getOrNull(page) ?: return@Box
-                        val isActive = workspace.id == activeWorkspaceId
                         val isSelected = selectingWorkspaceId == workspace.id
+                        // A picked card keeps its snapshot after it becomes the active workspace.
+                        val isActive = !isSelected && workspace.id == activeWorkspaceId
 
                         val allTabs = if (uiState.allTabs.isNotEmpty()) uiState.allTabs else uiState.tabs
                         val wsTabs = allTabs.filter { it.workspaceId == workspace.id }

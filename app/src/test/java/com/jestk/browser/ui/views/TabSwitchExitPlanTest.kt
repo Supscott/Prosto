@@ -51,6 +51,7 @@ class TabSwitchExitPlanTest {
         assertEquals(TabSwitchPageKind.Home, tabSwitchPageKind(BrowserUiState(activeOverlay = OverlayType.HOME)))
         assertEquals(TabSwitchPageKind.Neutral, tabSwitchPageKind(BrowserUiState(activeOverlay = OverlayType.SETTINGS)))
         assertEquals(TabSwitchPageKind.Neutral, tabSwitchPageKind(BrowserUiState(activeOverlay = OverlayType.DOWNLOADS)))
+        assertEquals(TabSwitchPageKind.Neutral, tabSwitchPageKind(BrowserUiState(activeOverlay = OverlayType.WORKSPACES)))
         val page = BrowserUiState(tabs = listOf(tab("a")), activeTabId = "a", currentUrl = "https://a.test")
         assertEquals(TabSwitchPageKind.WebView, tabSwitchPageKind(page))
     }

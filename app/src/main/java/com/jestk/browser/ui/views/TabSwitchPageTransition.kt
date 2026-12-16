@@ -43,6 +43,8 @@ internal enum class TabSwitchPageKind { WebView, Home, Neutral }
 
 internal fun tabSwitchPageKind(uiState: BrowserUiState): TabSwitchPageKind = when {
     uiState.isSettingsVisible || uiState.isDownloadsVisible || uiState.shownCertificateError != null -> TabSwitchPageKind.Neutral
+    // The workspaces overview is its own transition: an exit card would bring the left page back.
+    uiState.isWorkspacesOverviewVisible -> TabSwitchPageKind.Neutral
     uiState.isHomeContentVisible -> TabSwitchPageKind.Home
     else -> TabSwitchPageKind.WebView
 }

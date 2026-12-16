@@ -170,9 +170,9 @@ class WorkspacesOverviewScreenPreviewTest {
         composeTestRule.waitForIdle()
 
         assertThat(events).contains(BrowserUiEvent.SwitchWorkspace(Workspace.DEFAULT_WORK_ID))
-        // The live app is back at full screen and opaque underneath the expanded snapshot.
-        assertThat(switcher.progress.value).isEqualTo(0f)
-        assertThat(switcher.liveAlphaOverride).isNull()
+        // Until the switch closes the overview, the live app, still on the page being left, is hidden.
+        assertThat(switcher.liveAlpha).isEqualTo(0f)
+        assertThat(events).doesNotContain(BrowserUiEvent.CloseWorkspacesOverview)
     }
 
     @Test

@@ -104,9 +104,6 @@ internal class TabEventHandler(
                 Log.d(TAG, "Workspace command: switch workspace to ${event.workspaceId}")
                 tabCoordinator.workspaces.switchWorkspace(event.workspaceId)
                 searchCoordinator.updateHistorySuggestions(getCurrentState().searchQuery)
-                if (getCurrentState().activeOverlay == OverlayType.WORKSPACES) {
-                    updateUiState { it.copy(activeOverlay = OverlayType.NONE) }
-                }
             }
 
             is BrowserUiEvent.CreateWorkspace -> {
