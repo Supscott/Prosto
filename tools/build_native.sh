@@ -12,6 +12,8 @@ export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
 
 die() { echo "build_native: $*" >&2; exit 1; }
 
+# rustup picks the version pinned in the crate's rust-toolchain.toml from here on.
+cd "$CRATE"
 command -v cargo >/dev/null || die "cargo not found (install rustup)"
 command -v cargo-ndk >/dev/null || die "cargo-ndk not found (cargo install cargo-ndk)"
 installed="$(rustup target list --installed 2>/dev/null || true)"
@@ -29,12 +31,11 @@ export ANDROID_NDK_HOME
 READELF="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-readelf | head -1)"
 [[ -x "$READELF" ]] || die "llvm-readelf not found in the NDK"
 
-cd "$CRATE"
 cargo test --locked
 
-# --remap-path-prefix keeps the builder's home directory (cargo registry, checkout path) out of
-# panic messages and debug info in the committed .so files.
-export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-Wl,-z,max-page-size=16384 --remap-path-prefix=$HOME=~"
+# --remap-path-prefix keeps the builder's home directory (cargo registry) and checkout path out of
+# panic messages and debug info, so CI and F-Droid build the same bytes. The later flag wins.
+export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-Wl,-z,max-page-size=16384 --remap-path-prefix=$HOME=~ --remap-path-prefix=$ROOT=/prosto"
 cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 --platform 26 -o "$OUT" build --release --locked
 
 status=0

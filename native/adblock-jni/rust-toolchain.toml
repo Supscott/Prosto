@@ -1,0 +1,6 @@
+# The release APK and F-Droid's build of the same tag must be identical: fdroid/com.jestk.browser.yml
+# names the same version.
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"
+targets = ["aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"]

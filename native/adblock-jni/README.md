@@ -17,7 +17,7 @@ builds need no Rust.
 ## Pinned versions
 
 `adblock =0.13.5` (features `embedded-domain-resolver`, `full-regex-handling`, `css-validation`; default features off,
-which drops `single-thread`), `jni =0.21.1`, Rust stable, NDK r28 (`28.2.13676358`), platform 26.
+which drops `single-thread`), `jni =0.21.1`, Rust as in `rust-toolchain.toml`, NDK r28 (`28.2.13676358`), platform 26.
 `nativeVersion()` returns `2-adblock-0.13.5`; the serialized engine format is only valid for the same
 crate version, so cache file names must carry it.
 
