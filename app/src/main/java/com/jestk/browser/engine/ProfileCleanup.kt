@@ -7,6 +7,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.webkit.Profile
 import androidx.webkit.ProfileStore
+import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
 
 private const val TAG = "ProfileCleanup"
@@ -23,14 +24,19 @@ internal fun onMainThread(action: () -> Unit) {
 private fun isMultiProfileSupported(): Boolean =
     runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }.getOrDefault(false)
 
-/** Clears the cookies and web storage of a profile this process has loaded. Main thread only. */
+/** Clears the cookies and site data of a profile this process has loaded. Main thread only. */
 internal fun wipeProfile(profileName: String) {
     runCatching {
         if (!isMultiProfileSupported()) return@runCatching
         val profile = ProfileStore.getInstance().getProfile(profileName) ?: return@runCatching
         profile.cookieManager.removeAllCookies(null)
         profile.cookieManager.flush()
-        profile.webStorage.deleteAllData()
+        // Only newer WebViews can delete service workers, Cache Storage and the HTTP cache too.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
+            WebStorageCompat.deleteBrowsingData(profile.webStorage) {}
+        } else {
+            profile.webStorage.deleteAllData()
+        }
     }.onFailure { Log.w(TAG, "Failed to wipe profile $profileName", it) }
 }
 
