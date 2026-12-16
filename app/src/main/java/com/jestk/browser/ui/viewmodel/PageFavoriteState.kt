@@ -15,6 +15,16 @@ internal fun normalizeFavoriteUrl(url: String): String {
 /** The tab with [tabId] among all tabs, or null. */
 internal fun BrowserUiState.tabById(tabId: String): Tab? = allTabs.find { it.id == tabId } ?: tabs.find { it.id == tabId }
 
+/** The open tab with [tabId]: the listed one, which is the fresher, else one of another workspace. */
+internal fun BrowserUiState.openTab(tabId: String): Tab? = tabs.find { it.id == tabId } ?: allTabs.find { it.id == tabId }
+
+/** The open tabs of every workspace. `tabs` is added because `allTabs` can lag behind a new tab. */
+internal fun BrowserUiState.openTabIds(): Set<String> = (tabs + allTabs).mapTo(HashSet()) { it.id }
+
+/** True for a tab whose workspace is not on screen. */
+internal fun BrowserUiState.isInOtherWorkspace(tabId: String): Boolean =
+    tabs.none { it.id == tabId } && allTabs.any { it.id == tabId }
+
 /** The page URL of [tab]: the live URL for the active tab, the stored one for the others. */
 internal fun BrowserUiState.pageUrlOf(tab: Tab): String =
     if (tab.id == activeTabId) currentUrl.ifEmpty { tab.url } else tab.url

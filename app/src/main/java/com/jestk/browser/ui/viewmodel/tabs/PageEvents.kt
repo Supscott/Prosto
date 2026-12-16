@@ -12,6 +12,7 @@ import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.ui.viewmodel.isSameDomain
+import com.jestk.browser.ui.viewmodel.openTab
 import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -274,7 +275,7 @@ internal class PageEvents(
         // A new navigation supersedes any offer queued for a previous page of this tab.
         pendingExternalAppPrompts.remove(tabId)
         tabLoadingProgress[tabId] = 15
-        val currentTab = getCurrentState().tabs.find { it.id == tabId }
+        val currentTab = getCurrentState().openTab(tabId)
         val sameDomain = currentTab != null && isSameDomain(currentTab.url, url)
         if (!sameDomain) {
             FaviconManager.deleteTabFavicons(tabId)
@@ -397,7 +398,7 @@ internal class PageEvents(
         val trimmedTitle = BlockPage.displayTitle(title).trim()
         if (trimmedTitle.isEmpty() || trimmedTitle.equals("about:blank", ignoreCase = true)) return
         if (certificateErrors.holdTitle(tabId, title)) return
-        val currentTab = getCurrentState().tabs.find { it.id == tabId }
+        val currentTab = getCurrentState().openTab(tabId)
         val effectiveUrl = currentTab?.url.orEmpty()
         if (effectiveUrl.isEmpty() || effectiveUrl == "about:blank") return
 

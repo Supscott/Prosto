@@ -10,6 +10,7 @@ import com.jestk.browser.engine.userscript.syncUserScripts
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.viewmodel.ShowPopupBlocked
+import com.jestk.browser.ui.viewmodel.openTabIds
 import com.jestk.browser.ui.views.WebViewClientDeps
 import com.jestk.browser.ui.views.bindWebViewClients
 import com.jestk.browser.ui.views.openCleanPlayerIfIntercepted
@@ -22,14 +23,12 @@ internal fun WebViewPoolBindingEffects(
     viewModel: BrowserViewModel,
     clientDeps: WebViewClientDeps,
 ) {
-    // Automatically destroy closed WebViews when tabs are closed
-    val currentTabIds =
-        androidx.compose.runtime.remember(uiState.tabs) {
-            uiState.tabs.map { it.id }.toSet()
-        }
-    LaunchedEffect(currentTabIds) {
-        if (currentTabIds.isNotEmpty()) {
-            webViewPool.retainTabs(currentTabIds)
+    // Closed tabs lose their WebView. Tabs of the other workspaces keep theirs, so a workspace
+    // switch reloads nothing.
+    val openTabIds = remember(uiState.tabs, uiState.allTabs) { uiState.openTabIds() }
+    LaunchedEffect(openTabIds) {
+        if (openTabIds.isNotEmpty()) {
+            webViewPool.retainTabs(openTabIds)
         }
     }
 

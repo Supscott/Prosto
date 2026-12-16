@@ -28,7 +28,9 @@ import com.jestk.browser.ui.viewmodel.OnSitePermissionCanceled
 import com.jestk.browser.ui.viewmodel.OnSitePermissionRequest
 import com.jestk.browser.ui.viewmodel.ShowPopupBlocked
 import com.jestk.browser.ui.viewmodel.allowsDocument
+import com.jestk.browser.ui.viewmodel.isInOtherWorkspace
 import com.jestk.browser.ui.viewmodel.isSameDomain
+import com.jestk.browser.ui.viewmodel.openTab
 import com.jestk.browser.util.UrlSecurityUtils
 import com.jestk.browser.util.YouTubeUrlHelper
 import com.jestk.browser.util.findActivity
@@ -55,7 +57,10 @@ internal class WebViewClientDeps(
 internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewClientDeps) {
     // A WebView the tab has dropped can still have callbacks and posted work queued.
     val isDropped = { (webView as? NestedWebView)?.isDropped == true }
-    val onEvent: (BrowserUiEvent) -> Unit = { if (!isDropped()) deps.onEvent(it) }
+    // A tab of a workspace off screen keeps loading, but asks for nothing and opens nothing: the
+    // answer would act in the workspace on screen, with another profile.
+    val isElsewhere = { deps.uiState().isInOtherWorkspace(tabId) }
+    val onEvent: (BrowserUiEvent) -> Unit = { if (!isDropped() && !(it.actsOnScreen() && isElsewhere())) deps.onEvent(it) }
     webView.tag = tabId
     // A popup has no tab until it is revealed; it belongs to the workspace in use.
     (webView as? NestedWebView)?.workspaceIdProvider = {
@@ -89,7 +94,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
                 UrlSecurityUtils.isInsecureHostAllowed(urlOrHost, deps.uiState().allowedInsecureHosts)
             },
             isCleanPlayerEnabled = { deps.uiState().settings.isCleanYouTubePlayerEnabled },
-            onCleanPlayerRequested = { url -> !isDropped() && openCleanPlayerIfIntercepted(url, deps) },
+            onCleanPlayerRequested = { url -> !isDropped() && !isElsewhere() && openCleanPlayerIfIntercepted(url, deps) },
             onBlockedAdNavigation = { id, url -> onEvent(BrowserUiEvent.ShowBlockedAdNavigation(url = url, tabId = id)) },
             isAdRedirectProtectionEnabled = { deps.uiState().settings.isAdRedirectProtectionEnabled },
             onPopunderBlocked = { _, openerUrl, _ -> openerUrl?.let { onEvent(ShowPopupBlocked(it)) } },
@@ -140,7 +145,8 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
         },
         onSitePermissionRequest = { request -> onEvent(OnSitePermissionRequest(tabId, request)) },
         onSitePermissionCanceled = { request -> onEvent(OnSitePermissionCanceled(request)) },
-        onCreateWindowRequest = { originView, _, isUserGesture, resultMsg ->
+        onCreateWindowRequest = create@{ originView, _, isUserGesture, resultMsg ->
+            if (isElsewhere()) return@create false
             val state = deps.uiState()
             val openerTab = state.tabs.find { it.id == tabId }
             val openerWorkspaceId = openerTab?.workspaceId ?: state.activeWorkspaceId
@@ -167,6 +173,10 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
     )
 }
 
+private fun BrowserUiEvent.actsOnScreen(): Boolean =
+    this is BrowserUiEvent.ShowInsecureHttpWarning || this is BrowserUiEvent.OnExternalAppOffered ||
+        this is BrowserUiEvent.ShowBlockedAdNavigation || this is ShowPopupBlocked || this is BrowserUiEvent.CloseTab
+
 /** Opens the clean player for [url] when the ViewModel intercepts it; returns whether it did. */
 internal fun openCleanPlayerIfIntercepted(url: String, deps: WebViewClientDeps): Boolean {
     if (!deps.shouldInterceptForCleanPlayer(url)) return false
@@ -184,7 +194,7 @@ private fun saveFavicon(webView: WebView, tabId: String, icon: Bitmap, pageUrl: 
     if ((webView as? NestedWebView)?.isIncognito == true) return
     val context = webView.context.applicationContext
     deps.scope.launch {
-        val tabUrl = deps.uiState().tabs.find { it.id == tabId }?.url?.takeIf { it.isNotBlank() && it != "about:blank" }
+        val tabUrl = deps.uiState().openTab(tabId)?.url?.takeIf { it.isNotBlank() && it != "about:blank" }
         val webViewUrl = webView.url?.takeIf { it.isNotBlank() && it != "about:blank" }
         val effectiveUrl = pageUrl?.takeIf { it.isNotBlank() && it != "about:blank" } ?: tabUrl ?: webViewUrl
 
