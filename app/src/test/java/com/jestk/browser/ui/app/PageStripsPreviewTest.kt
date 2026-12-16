@@ -60,6 +60,7 @@ class PageStripsPreviewTest {
         Layout("hidden, gestures", isDockShown = false, navigationBar = 24),
         Layout("hidden, 3 buttons", isDockShown = false, navigationBar = 48),
         Layout("dock at top", isDockShown = true, navigationBar = 24, isDockAtTop = true),
+        Layout("dock at top, hidden", isDockShown = false, navigationBar = 24, isDockAtTop = true),
     )
 
     @Composable
@@ -190,5 +191,28 @@ class PageStripsPreviewTest {
         assertColor(399, theme)
         assertThat(bitmap.getPixel(50, 376)).isNotEqualTo(site.toArgb())
         assertThat(bitmap.getPixel(50, 376)).isNotEqualTo(theme.toArgb())
+    }
+
+    @Test
+    fun strips_keepTheThemeColorUnderTheStatusIconsWithoutADock() {
+        val site = Color(0xFF111418)
+        val theme = Color(0xFFF8F9FF)
+        val colors = DynamicBarColors.resolve(
+            isDark = false,
+            isHomeOrNeutralScreen = false,
+            isDockAtTop = true,
+            topThemeColor = site.toArgb(),
+            bottomThemeColor = site.toArgb(),
+            defaultBg = theme,
+        )
+        val file = renderComposePreview("page_strips_hidden_top.png", width = 100, height = 400) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawPageStrips(colors, statusBar = 100f, chromeTop = 0f, navigationBar = 48f, chromeBottom = 0f)
+            }
+        }
+        val bitmap = BitmapFactory.decodeFile(file.path)
+
+        listOf(0, 50, 69).forEach { y -> assertThat(Color(bitmap.getPixel(50, y)).red).isWithin(0.03f).of(theme.red) }
+        assertThat(Color(bitmap.getPixel(50, 99)).red).isWithin(0.05f).of(site.red)
     }
 }

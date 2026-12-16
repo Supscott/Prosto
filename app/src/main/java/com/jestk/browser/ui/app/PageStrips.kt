@@ -35,11 +35,15 @@ internal fun PageStripsBackground(uiState: BrowserUiState, colors: ResolvedBarCo
     )
 }
 
+/** The share of the status bar, from the screen edge, that keeps the theme's colour under its icons. */
+private const val STATUS_ICONS_SHARE = 0.7f
+
 /**
  * Paints the strips above and below the page, whose viewport ends [statusBar] + [chromeTop] from the
  * top and [navigationBar] + [chromeBottom] from the bottom (all in px). A strip's fade starts at the
  * page's edge and covers the dock's room, the system bar beyond it staying flat; once the dock is
- * gone it is squeezed into the system bar.
+ * gone it is squeezed into the system bar. The status bar's icons follow the theme, so at the top
+ * the fade never reaches them: without a dock it takes only the lower part of the status bar.
  */
 internal fun DrawScope.drawPageStrips(
     colors: ResolvedBarColors,
@@ -58,7 +62,7 @@ internal fun DrawScope.drawPageStrips(
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(colors.topScreenColor, colors.topPageColor),
-                startY = pageTop - maxOf(statusBar, chromeTop),
+                startY = maxOf(statusBar * STATUS_ICONS_SHARE, pageTop - maxOf(statusBar, chromeTop)),
                 endY = pageTop,
             ),
             size = Size(size.width, pageTop),
