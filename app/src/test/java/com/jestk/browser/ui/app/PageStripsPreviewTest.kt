@@ -194,7 +194,7 @@ class PageStripsPreviewTest {
     }
 
     @Test
-    fun strips_keepTheThemeColorUnderTheStatusIconsWithoutADock() {
+    fun strips_haveNoFadeInTheStatusBarWithoutADock() {
         val site = Color(0xFF111418)
         val theme = Color(0xFFF8F9FF)
         val colors = DynamicBarColors.resolve(
@@ -212,7 +212,7 @@ class PageStripsPreviewTest {
         }
         val bitmap = BitmapFactory.decodeFile(file.path)
 
-        listOf(0, 50, 69).forEach { y -> assertThat(Color(bitmap.getPixel(50, y)).red).isWithin(0.03f).of(theme.red) }
-        assertThat(Color(bitmap.getPixel(50, 99)).red).isWithin(0.05f).of(site.red)
+        listOf(0, 70, 99).forEach { y -> assertThat(bitmap.getPixel(50, y)).isEqualTo(theme.toArgb()) }
+        assertThat(bitmap.getPixel(50, 100)).isEqualTo(site.toArgb())
     }
 }
