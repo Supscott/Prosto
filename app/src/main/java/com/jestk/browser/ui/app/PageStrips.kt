@@ -37,10 +37,9 @@ internal fun PageStripsBackground(uiState: BrowserUiState, colors: ResolvedBarCo
 
 /**
  * Paints the strips above and below the page, whose viewport ends [statusBar] + [chromeTop] from the
- * top and [navigationBar] + [chromeBottom] from the bottom (all in px). A strip's fade starts at the
- * page's edge and covers the dock's room, the system bar beyond it staying flat. The status bar never
- * has a fade, so without top chrome it stays flat up to the page; at the bottom the fade is squeezed
- * into the navigation bar once the dock is gone.
+ * top and [navigationBar] + [chromeBottom] from the bottom (all in px). A fade lives only in the room
+ * of the chrome, from the page's edge to the system bar; the system bars are always flat, so without
+ * chrome at an edge the theme's colour meets the page.
  */
 internal fun DrawScope.drawPageStrips(
     colors: ResolvedBarColors,
@@ -54,9 +53,9 @@ internal fun DrawScope.drawPageStrips(
     drawRect(colors.topPageColor, size = Size(size.width, middle))
     drawRect(colors.bottomPageColor, topLeft = Offset(0f, middle), size = Size(size.width, size.height - middle))
 
-    val pageTop = statusBar + chromeTop
     drawRect(colors.topScreenColor, size = Size(size.width, statusBar))
     if (chromeTop > 0f) {
+        val pageTop = statusBar + chromeTop
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(colors.topScreenColor, colors.topPageColor),
@@ -68,16 +67,18 @@ internal fun DrawScope.drawPageStrips(
         )
     }
 
-    val pageBottom = size.height - navigationBar - chromeBottom
-    if (pageBottom < size.height) {
+    val navigationTop = size.height - navigationBar
+    drawRect(colors.bottomScreenColor, topLeft = Offset(0f, navigationTop), size = Size(size.width, navigationBar))
+    if (chromeBottom > 0f) {
+        val pageBottom = navigationTop - chromeBottom
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(colors.bottomPageColor, colors.bottomScreenColor),
                 startY = pageBottom,
-                endY = pageBottom + maxOf(navigationBar, chromeBottom),
+                endY = navigationTop,
             ),
             topLeft = Offset(0f, pageBottom),
-            size = Size(size.width, size.height - pageBottom),
+            size = Size(size.width, chromeBottom),
         )
     }
 }

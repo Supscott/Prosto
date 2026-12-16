@@ -157,7 +157,7 @@ class PageStripsPreviewTest {
     fun renderDarkTheme() = renderGrid(ThemeMode.DARK, "page_strips_dark.png")
 
     @Test
-    fun strips_meetThePageInTheSiteColorAndEndInTheThemeColor() {
+    fun strips_fadeOnlyInTheRoomOfTheChrome() {
         val site = Color(0xFFE53935)
         val theme = Color(0xFF101418)
         val colors = DynamicBarColors.resolve(
@@ -168,10 +168,10 @@ class PageStripsPreviewTest {
             bottomThemeColor = site.toArgb(),
             defaultBg = theme,
         )
-        // Page viewport from 24 + 80 = 104 px to 400 - 48 = 352 px; no chrome at the bottom.
+        // Page viewport from 24 + 80 = 104 px to 400 - 48 - 80 = 272 px.
         val file = renderComposePreview("page_strips_pixels.png", width = 100, height = 400) {
             Canvas(Modifier.fillMaxSize()) {
-                drawPageStrips(colors, statusBar = 24f, chromeTop = 80f, navigationBar = 48f, chromeBottom = 0f)
+                drawPageStrips(colors, statusBar = 24f, chromeTop = 80f, navigationBar = 48f, chromeBottom = 80f)
             }
         }
         val bitmap = BitmapFactory.decodeFile(file.path)
@@ -183,18 +183,16 @@ class PageStripsPreviewTest {
             assertThat(pixel.blue).isWithin(0.03f).of(expected.blue)
         }
 
-        assertColor(0, theme)
-        assertColor(23, theme)
-        assertColor(103, site)
-        assertColor(200, site)
-        assertColor(352, site)
-        assertColor(399, theme)
-        assertThat(bitmap.getPixel(50, 376)).isNotEqualTo(site.toArgb())
-        assertThat(bitmap.getPixel(50, 376)).isNotEqualTo(theme.toArgb())
+        listOf(0, 23, 353, 399).forEach { y -> assertColor(y, theme) }
+        listOf(103, 200, 272).forEach { y -> assertColor(y, site) }
+        listOf(64, 312).forEach { y ->
+            assertThat(bitmap.getPixel(50, y)).isNotEqualTo(site.toArgb())
+            assertThat(bitmap.getPixel(50, y)).isNotEqualTo(theme.toArgb())
+        }
     }
 
     @Test
-    fun strips_haveNoFadeInTheStatusBarWithoutADock() {
+    fun strips_keepTheSystemBarsFlatWithoutADock() {
         val site = Color(0xFF111418)
         val theme = Color(0xFFF8F9FF)
         val colors = DynamicBarColors.resolve(
@@ -212,7 +210,7 @@ class PageStripsPreviewTest {
         }
         val bitmap = BitmapFactory.decodeFile(file.path)
 
-        listOf(0, 70, 99).forEach { y -> assertThat(bitmap.getPixel(50, y)).isEqualTo(theme.toArgb()) }
-        assertThat(bitmap.getPixel(50, 100)).isEqualTo(site.toArgb())
+        listOf(0, 99, 352, 399).forEach { y -> assertThat(bitmap.getPixel(50, y)).isEqualTo(theme.toArgb()) }
+        listOf(100, 351).forEach { y -> assertThat(bitmap.getPixel(50, y)).isEqualTo(site.toArgb()) }
     }
 }
