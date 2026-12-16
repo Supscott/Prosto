@@ -3,9 +3,11 @@ package com.jestk.browser.ui.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.ServiceWorkerBlocking
+import com.jestk.browser.engine.updateTextZoom
 import com.jestk.browser.engine.userscript.syncUserScripts
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
@@ -37,6 +39,12 @@ internal fun WebViewPoolBindingEffects(
         webViewPool.getLoadedTabIds().forEach { tabId ->
             webViewPool.getWebView(tabId)?.let { syncUserScripts(it, uiState.userScriptsFor(tabId)) }
         }
+    }
+
+    // The system font scale is part of the value, so it is a key too.
+    val fontScale = LocalConfiguration.current.fontScale
+    LaunchedEffect(uiState.settings.pageTextZoom, fontScale) {
+        webViewPool.updateTextZoom(uiState.settings.pageTextZoom)
     }
 
     // Connect WebViewPool download listener and web client initializer to ViewModel

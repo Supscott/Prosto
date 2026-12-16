@@ -12,6 +12,7 @@ import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockOptions
+import com.jestk.browser.domain.model.PageTextZoom
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.domain.model.SearchEngine
@@ -218,6 +219,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
                 showCloseButton = map[SettingKeys.DOCK_CLOSE_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: true,
                 showAddress = map[SettingKeys.DOCK_ADDRESS_ENABLED]?.toBooleanStrictOrNull() ?: false,
             ),
+        pageTextZoom = PageTextZoom.parse(map[SettingKeys.PAGE_TEXT_ZOOM]),
         dockSwipeCount = map[SettingKeys.DOCK_SWIPE_COUNT]?.toIntOrNull() ?: 0,
         hints =
             HintSettings(

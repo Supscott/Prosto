@@ -59,6 +59,8 @@ interface SettingsRepository {
 
     suspend fun setDockOptions(options: DockOptions) {}
 
+    suspend fun setPageTextZoom(percent: Int) {}
+
     suspend fun setDockSwipeCount(count: Int) {}
 
     suspend fun setHintSettings(hints: HintSettings) {}

@@ -21,8 +21,9 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.SetDockLayout
+import com.jestk.browser.ui.viewmodel.SetPageTextZoom
 
-/** Settings "Appearance": theme, workspace colour, the dock, tab look and the home card. */
+/** Settings "Appearance": theme, workspace colour, page text size, the dock, tab look and the home card. */
 @Composable
 internal fun SettingsAppearanceSection(
     uiState: BrowserUiState,
@@ -46,6 +47,12 @@ internal fun SettingsAppearanceSection(
             tagPrefix = "settings_workspace_color",
         )
     }
+
+    SettingsSectionHeader(title = stringResource(R.string.settings_group_pages))
+    PageTextZoomSlider(
+        percent = uiState.settings.pageTextZoom,
+        onChange = { onEvent(SetPageTextZoom(it)) },
+    )
 
     SettingsSectionHeader(title = stringResource(R.string.dock_layout_title))
     DockLayoutPicker(

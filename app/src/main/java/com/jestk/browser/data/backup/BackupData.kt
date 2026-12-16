@@ -50,6 +50,7 @@ internal val PORTABLE_SETTINGS =
         SettingKeys.DOCK_ADDRESS_ENABLED,
         SettingKeys.HINTS_ENABLED,
         SettingKeys.HIDDEN_HINTS,
+        SettingKeys.PAGE_TEXT_ZOOM,
     )
 
 /** Counters and "already shown" marks of this install; they stay out of an export. */

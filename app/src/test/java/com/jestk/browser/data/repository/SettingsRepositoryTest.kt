@@ -107,6 +107,16 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun pageTextZoom_defaultsTo100AndSurvivesARestart() =
+        runTest(testDispatcher) {
+            assertThat(repository.getCurrentSettings().pageTextZoom).isEqualTo(100)
+
+            repository.setPageTextZoom(130)
+
+            assertThat(SettingsRepositoryImpl(db.settingDao(), testDispatcher).getCurrentSettings().pageTextZoom).isEqualTo(130)
+        }
+
+    @Test
     fun cleanPlayerDefaultsToDisabled() =
         runTest(testDispatcher) {
             assertThat(repository.getCurrentSettings().isCleanYouTubePlayerEnabled).isFalse()

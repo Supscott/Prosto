@@ -27,6 +27,7 @@ import com.jestk.browser.ui.viewmodel.DockSwipeOpened
 import com.jestk.browser.ui.viewmodel.SetDockOptions
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SetHintSettings
+import com.jestk.browser.ui.viewmodel.SetPageTextZoom
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
 import com.jestk.browser.ui.viewmodel.UserScriptEvent
 import kotlinx.coroutines.CoroutineDispatcher
@@ -84,6 +85,11 @@ internal class SettingsEventHandler(
             is SetDockOptions -> {
                 updateUiState { it.copy(settings = it.settings.copy(dockOptions = event.options)) }
                 scope.launch(ioDispatcher) { settingsRepository.setDockOptions(event.options) }
+            }
+
+            is SetPageTextZoom -> {
+                updateUiState { it.copy(settings = it.settings.copy(pageTextZoom = event.percent)) }
+                scope.launch(ioDispatcher) { settingsRepository.setPageTextZoom(event.percent) }
             }
 
             DockSwipeOpened -> countDockSwipe()

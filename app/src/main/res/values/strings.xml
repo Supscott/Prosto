@@ -96,6 +96,10 @@
     <string name="hint_fullscreen_exit_summary">“Pull down to exit” reminder over video</string>
     <string name="settings_group_tabs">Tabs</string>
     <string name="settings_group_home">Home</string>
+    <string name="settings_group_pages">Pages</string>
+    <string name="page_text_zoom_title">Text size</string>
+    <string name="page_text_zoom_summary">On all sites</string>
+    <string name="page_text_zoom_value">%1$d%%</string>
     <string name="settings_group_links">Links</string>
     <string name="settings_group_video">Video</string>
     <string name="settings_group_downloads">Downloads</string>

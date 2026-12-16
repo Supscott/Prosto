@@ -98,6 +98,10 @@
     <string name="hint_fullscreen_exit_summary">Напоминание «потяните вниз» поверх видео</string>
     <string name="settings_group_tabs">Вкладки</string>
     <string name="settings_group_home">Главная</string>
+    <string name="settings_group_pages">Страницы</string>
+    <string name="page_text_zoom_title">Размер текста</string>
+    <string name="page_text_zoom_summary">На всех сайтах</string>
+    <string name="page_text_zoom_value">%1$d%%</string>
     <string name="settings_group_links">Ссылки</string>
     <string name="settings_group_video">Видео</string>
     <string name="settings_group_downloads">Загрузки</string>

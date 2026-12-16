@@ -159,6 +159,11 @@ class SettingsRepositoryImpl(
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_ADDRESS_ENABLED, options.showAddress.toString()))
         }
 
+    override suspend fun setPageTextZoom(percent: Int) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.PAGE_TEXT_ZOOM, percent.toString()))
+        }
+
     override suspend fun setDockSwipeCount(count: Int) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_SWIPE_COUNT, count.toString()))

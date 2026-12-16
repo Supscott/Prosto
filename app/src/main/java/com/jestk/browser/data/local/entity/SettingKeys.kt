@@ -31,4 +31,5 @@ object SettingKeys {
     const val DOCK_SWIPE_COUNT = "dock_swipe_count"
     const val HINTS_ENABLED = "hints_enabled"
     const val HIDDEN_HINTS = "hidden_hints"
+    const val PAGE_TEXT_ZOOM = "page_text_zoom"
 }

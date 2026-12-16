@@ -18,6 +18,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.jestk.browser.domain.model.DownloadItem
+import com.jestk.browser.domain.model.PageTextZoom
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.engine.download.HoriDownloadManager
@@ -186,6 +187,7 @@ class WebViewPool(
     internal var activeTabId: String? = null
         private set
     private var currentIsDark: Boolean? = null
+    internal var textZoomPercent = PageTextZoom.DEFAULT
 
     private val scopeLock = Any()
 
@@ -323,6 +325,7 @@ class WebViewPool(
         }
 
         currentIsDark?.let { applyThemeMode(webView, it) }
+        applyTextZoom(webView, textZoomPercent)
         webPrefs?.let { applyWebPrefs(webView, it) }
         webView.tag = tabId
         pool[tabId] = webView

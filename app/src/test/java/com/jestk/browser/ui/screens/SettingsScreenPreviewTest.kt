@@ -9,7 +9,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.ui.viewmodel.SetPageTextZoom
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.renderComposePreview
@@ -19,6 +23,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
@@ -203,4 +208,33 @@ class SettingsScreenPreviewTest {
             }
         }
     }
+
+    @Test
+    fun appearance_textSizeSliderSendsTheValueItIsReleasedAt() {
+        val events = mutableListOf<BrowserUiEvent>()
+        show(SettingsCategory.APPEARANCE) { events += it }
+
+        composeRule.onNodeWithText("100%").performScrollTo()
+        composeRule.onNodeWithContentDescription("Text size").performSemanticsAction(SemanticsActions.SetProgress) { it(150f) }
+
+        composeRule.onNodeWithText("150%").assertExists()
+        assertThat(events).containsExactly(SetPageTextZoom(150))
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "ru-w393dp-h852dp-xhdpi")
+    fun appearance_textSizePreviews() {
+        listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { mode ->
+            renderComposePreview("settings_text_size_${mode.name.lowercase()}.png", width = 786, height = 1704, fontScale = 1.3f) {
+                JestkBrowserTheme(themeMode = mode) {
+                    SettingsScreen(
+                        uiState = state().copy(settings = BrowserSettings(pageTextZoom = 130)),
+                        onEvent = {},
+                        initialCategory = SettingsCategory.APPEARANCE,
+                    )
+                }
+            }
+        }
+    }
+
 }

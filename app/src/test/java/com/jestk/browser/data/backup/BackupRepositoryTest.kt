@@ -108,6 +108,7 @@ class BackupRepositoryTest {
         dao.setSettings(
             listOf(
                 SettingEntity(SettingKeys.THEME_MODE, "DARK"),
+                SettingEntity(SettingKeys.PAGE_TEXT_ZOOM, "130"),
                 SettingEntity(SettingKeys.SEARCH_ENGINE, "MINE"),
                 SettingEntity(SettingKeys.KEY_BLOCKED_ADS_COUNT, "900"),
             ),
@@ -159,7 +160,11 @@ class BackupRepositoryTest {
         assertThat(fresh.dao.allowedSites()).isEqualTo(old.dao.allowedSites())
         assertThat(fresh.dao.userScripts().single()).isEqualTo(old.dao.userScripts().single().copy(enabled = false))
         assertThat(fresh.dao.settings())
-            .containsExactly(SettingEntity(SettingKeys.THEME_MODE, "DARK"), SettingEntity(SettingKeys.SEARCH_ENGINE, "MINE"))
+            .containsExactly(
+                SettingEntity(SettingKeys.THEME_MODE, "DARK"),
+                SettingEntity(SettingKeys.SEARCH_ENGINE, "MINE"),
+                SettingEntity(SettingKeys.PAGE_TEXT_ZOOM, "130"),
+            )
         assertThat(fresh.controls.status.value.level).isEqualTo(ProtectionLevel.STRICT)
         assertThat(fresh.controls.downloads).isEqualTo(1)
     }
