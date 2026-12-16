@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- About 500 ms: the letter appears, then puts on the hat. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/ic_splash">
+    <target android:name="mark">
+        <aapt:attr name="android:animation">
+            <set>
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="250"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleX"
+                    android:valueFrom="0.8"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="250"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleY"
+                    android:valueFrom="0.8"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="c">
+        <aapt:attr name="android:animation">
+            <set>
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="hat">
+        <aapt:attr name="android:animation">
+            <set>
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="220"
+                    android:propertyName="translateY"
+                    android:valueFrom="-90"
+                    android:valueTo="-90"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="280"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateY"
+                    android:valueFrom="-90"
+                    android:valueTo="0"
+                    android:valueType="floatType" />
+            </set>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="hat1">
+        <aapt:attr name="android:animation">
+            <set>
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="220"
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="0"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="hat2">
+        <aapt:attr name="android:animation">
+            <set>
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="220"
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="0"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="hat3">
+        <aapt:attr name="android:animation">
+            <set>
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="220"
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="0"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

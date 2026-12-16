@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="splash_background">#087E78</color>
+
+    <!-- The theme of MainActivity until onCreate; it then takes Theme.JestkBrowser. -->
+    <style name="Theme.JestkBrowser.Splash">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+    </style>
+</resources>

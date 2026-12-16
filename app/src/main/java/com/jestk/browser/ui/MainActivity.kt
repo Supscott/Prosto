@@ -22,6 +22,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.jestk.browser.engine.adblock.DebugFilterListIntent
 import androidx.lifecycle.lifecycleScope
 import com.jestk.browser.JestkApplication
+import com.jestk.browser.R
 import com.jestk.browser.engine.media.BackgroundPlaybackController
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.engine.AdBlockerEngine
@@ -146,6 +147,7 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_JestkBrowser) // leaves the splash theme before the window is built
         enableEdgeToEdge(
             statusBarStyle =
                 SystemBarStyle.auto(
