@@ -89,7 +89,7 @@
       <a href="assets/dock.gif"><img src="assets/dock.gif" alt="Switching, reordering and closing tabs in the dock" width="240" /></a>
     </td>
     <td align="center">
-      <a href="assets/workspaces.gif"><img src="assets/workspaces.gif" alt="Swiping up on the dock to pick a workspace from the carousel" width="240" /></a>
+      <a href="assets/workspaces.gif"><img src="assets/workspaces.gif" alt="Pulling the dock up and letting go to pick a workspace from the carousel" width="240" /></a>
     </td>
     <td align="center">
       <a href="assets/folders.gif"><img src="assets/folders.gif" alt="Opening and closing a folder in the tab grid" width="240" /></a>
