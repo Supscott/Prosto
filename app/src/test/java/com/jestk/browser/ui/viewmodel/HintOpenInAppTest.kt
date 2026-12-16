@@ -12,6 +12,8 @@ import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.domain.model.ExternalAppPrompt
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.domain.model.HintSettings
+import com.jestk.browser.ui.viewmodel.ExcludeOpenInAppSite
+import com.jestk.browser.ui.viewmodel.ExternalAppDismissReason
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -129,6 +131,28 @@ class HintOpenInAppTest {
 
             viewModel.onEvent(BrowserUiEvent.OnExternalAppOffered(tabId, store, userInitiated = true))
 
+            assertThat(state.externalAppPrompt).isNotNull()
+        }
+
+    @Test
+    fun tappedStoreLink_isAnsweredAfterSwipeAwaysAndExclusion() =
+        runTest(testDispatcher) {
+            val tabId = activeTab()
+            val store = prompt(tabId).copy(intentUri = "market://details?id=com.reddit.frontpage")
+            val tap = BrowserUiEvent.OnExternalAppOffered(tabId, store, userInitiated = true)
+            val swipeBannerAway = BrowserUiEvent.DismissExternalAppPrompt(ExternalAppDismissReason.EXPLICIT)
+            swipeAway(3)
+
+            viewModel.onEvent(tap)
+            assertThat(state.externalAppPrompt).isNotNull()
+
+            viewModel.onEvent(swipeBannerAway)
+            viewModel.onEvent(tap)
+            assertThat(state.externalAppPrompt).isNotNull()
+
+            viewModel.onEvent(swipeBannerAway)
+            viewModel.onEvent(ExcludeOpenInAppSite("reddit.com"))
+            viewModel.onEvent(tap)
             assertThat(state.externalAppPrompt).isNotNull()
         }
 

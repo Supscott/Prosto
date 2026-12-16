@@ -33,13 +33,14 @@ internal class ExternalAppPrompts(
 
         // A site the user opted out of, or with the banner hint off every site, gets no passive pill,
         // even after a tap on an ordinary link to it (userInitiated). A deliberate tap on the site's
-        // own "Open in app" control arrives with requiresConfirmation and still asks, and a tapped
-        // store link loads nothing without its pill: a user gesture must never become a no-op.
+        // own "Open in app" control arrives with requiresConfirmation and still asks. A tapped store
+        // link loads nothing without its pill, so nothing holds that one back, an earlier swipe-away
+        // included: a user gesture must never become a no-op.
         val answersTap = userInitiated && prompt.intentUri.startsWith("market:")
         val heldBack = !prompt.requiresConfirmation &&
             (OpenInAppExclusions.isExcluded(current.settings, prompt.domain) ||
-                (!answersTap && !current.settings.hints.isShown(Hint.OPEN_IN_APP)))
-        if (heldBack || isExternalAppDomainSuppressed(tabId, prompt.domain, userInitiated = userInitiated)) {
+                !current.settings.hints.isShown(Hint.OPEN_IN_APP))
+        if (!answersTap && (heldBack || isExternalAppDomainSuppressed(tabId, prompt.domain, userInitiated))) {
             // A held-back web link must not become a dead tap: load it as if no app existed.
             prompt.webFallbackUrl?.let { emitNavigation(NavigationCommand.LoadUrl(it)) }
             return
@@ -63,7 +64,8 @@ internal class ExternalAppPrompts(
                 return
             }
         }
-        publish(prompt)
+        // Not through publish(): its "don't offer" question would not open the store.
+        if (answersTap) updateUiState { it.copy(externalAppPrompt = prompt) } else publish(prompt)
     }
 
     /** After repeated swipe-aways a passive pill turns into the "don't offer" question. */
