@@ -12,71 +12,56 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.jestk.browser.ui.theme.DynamicBarColors
+import com.jestk.browser.ui.theme.ResolvedBarColors
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.findActivity
-
-internal data class SystemBarColors(val statusBar: Color, val bottomBar: Color)
 
 @Composable
 internal fun rememberSystemBarsEffects(
     uiState: BrowserUiState,
     isDark: Boolean,
-): SystemBarColors {
+): ResolvedBarColors {
     val context = LocalContext.current
-    val showHomeScreen = uiState.isHomeContentVisible
     val currentTab = uiState.tabs.find { it.id == uiState.activeTabId }
-    val siteTopColor = uiState.activeTopThemeColor ?: currentTab?.topThemeColor
-    val siteBottomColor = uiState.activeBottomThemeColor ?: currentTab?.bottomThemeColor
-    val isHomeOrNeutral = showHomeScreen || uiState.isSettingsVisible || uiState.isDownloadsVisible ||
+    val isHomeOrNeutral = uiState.isHomeContentVisible || uiState.isSettingsVisible || uiState.isDownloadsVisible ||
         uiState.shownCertificateError != null
 
     val resolvedColors = DynamicBarColors.resolve(
         isDark = isDark,
         isHomeOrNeutralScreen = isHomeOrNeutral,
-        topThemeColor = siteTopColor,
-        bottomThemeColor = siteBottomColor,
+        isDockAtTop = uiState.settings.dockLayout.isDockAtTop,
+        topThemeColor = uiState.activeTopThemeColor ?: currentTab?.topThemeColor,
+        bottomThemeColor = uiState.activeBottomThemeColor ?: currentTab?.bottomThemeColor,
         defaultBg = MaterialTheme.colorScheme.surface,
     )
-
-    val animatedStatusBarBg by animateColorAsState(
-        targetValue = resolvedColors.statusBarColor,
-        animationSpec = tween(durationMillis = 350),
-        label = "JestkAppStatusBarBgColor",
-    )
-    val animatedBottomBarBg by animateColorAsState(
-        targetValue = resolvedColors.underDockColor,
-        animationSpec = tween(durationMillis = 350),
-        label = "JestkAppBottomBarBgColor",
+    val colors = ResolvedBarColors(
+        topPageColor = animatedBarColor(resolvedColors.topPageColor, "TopPageColor"),
+        topScreenColor = animatedBarColor(resolvedColors.topScreenColor, "TopScreenColor"),
+        bottomPageColor = animatedBarColor(resolvedColors.bottomPageColor, "BottomPageColor"),
+        bottomScreenColor = animatedBarColor(resolvedColors.bottomScreenColor, "BottomScreenColor"),
     )
 
     val view = LocalView.current
-    val isLightStatus = animatedStatusBarBg.luminance() > 0.5f
-    val isLightNav = animatedBottomBarBg.luminance() > 0.5f
     if (!view.isInEditMode) {
         val isFullscreen = uiState.isFullscreenCustomView
+        // The bars stay transparent (edge-to-edge): the app paints what is under them.
         SideEffect {
             val activity = view.context.findActivity()
             val window = activity?.window
             if (window != null) {
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-                insetsController.isAppearanceLightStatusBars = isLightStatus
-                insetsController.isAppearanceLightNavigationBars = isLightNav
+                insetsController.isAppearanceLightStatusBars = colors.isAppearanceLightStatusBars
+                insetsController.isAppearanceLightNavigationBars = colors.isAppearanceLightNavigationBars
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     window.isNavigationBarContrastEnforced = false
                 }
-                @Suppress("DEPRECATION")
-                window.statusBarColor = animatedStatusBarBg.toArgb()
-                @Suppress("DEPRECATION")
-                window.navigationBarColor = animatedBottomBarBg.toArgb()
             }
         }
 
@@ -126,5 +111,11 @@ internal fun rememberSystemBarsEffects(
         }
     }
 
-    return SystemBarColors(animatedStatusBarBg, animatedBottomBarBg)
+    return colors
+}
+
+@Composable
+private fun animatedBarColor(target: Color, label: String): Color {
+    val color by animateColorAsState(targetValue = target, animationSpec = tween(durationMillis = 350), label = label)
+    return color
 }

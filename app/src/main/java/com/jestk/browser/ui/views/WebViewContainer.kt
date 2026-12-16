@@ -9,10 +9,8 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -25,7 +23,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -38,7 +35,6 @@ import com.jestk.browser.engine.warmUp
 import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.findActivity
-import com.jestk.browser.ui.theme.DynamicBarColors
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -131,45 +127,11 @@ fun WebViewContainer(
         }
     }
 
-    val resolvedTopColor = uiState.activeTopThemeColor ?: currentTab?.topThemeColor
-    val resolvedBottomColor = uiState.activeBottomThemeColor ?: currentTab?.bottomThemeColor
     val isHome = currentUiState.isHome
-    val isHomeOrNeutral = isHome || uiState.isSettingsVisible || uiState.isDownloadsVisible || uiState.shownCertificateError != null
-
-    val resolvedColors = DynamicBarColors.resolve(
-        isDark = isDark,
-        isHomeOrNeutralScreen = isHomeOrNeutral,
-        topThemeColor = resolvedTopColor,
-        bottomThemeColor = resolvedBottomColor, defaultBg = MaterialTheme.colorScheme.surface,
-    )
-
-    val animatedTopBg by animateColorAsState(
-        targetValue = resolvedColors.statusBarColor,
-        animationSpec = tween(durationMillis = 350),
-        label = "WebViewContainerTopBg"
-    )
-    val animatedBottomBg by animateColorAsState(
-        targetValue = resolvedColors.underDockColor,
-        animationSpec = tween(durationMillis = 350),
-        label = "WebViewContainerBottomBg"
-    )
 
     val contentModifier = pageViewportModifier(viewportPadding)
 
-    val siteBackgroundBrush = remember(animatedTopBg, animatedBottomBg) {
-        Brush.verticalGradient(
-            0.0f to animatedTopBg,
-            0.5f to animatedTopBg,
-            0.5f to animatedBottomBg,
-            1.0f to animatedBottomBg,
-        )
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(siteBackgroundBrush)
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = contentModifier
         ) {

@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -39,6 +38,7 @@ import com.jestk.browser.ui.app.DockPromptHost
 import com.jestk.browser.ui.app.isDockShown
 import com.jestk.browser.ui.app.hasDockPrompt
 import com.jestk.browser.ui.app.NavigationCommandEffect
+import com.jestk.browser.ui.app.PageStripsBackground
 import com.jestk.browser.ui.app.WebViewPoolBindingEffects
 import com.jestk.browser.ui.app.rememberSystemBarsEffects
 import com.jestk.browser.ui.festive.LocalFestiveClock
@@ -112,9 +112,7 @@ fun JestkApp(
         val festiveClock = rememberFestiveClock(festiveState, visible = !uiState.isSettingsVisible && !uiState.isDownloadsVisible)
         val homeLayer = rememberGraphicsLayer()
 
-        val systemBarColors = rememberSystemBarsEffects(uiState, isDark)
-        val animatedStatusBarBg = systemBarColors.statusBar
-        val animatedBottomBarBg = systemBarColors.bottomBar
+        val barColors = rememberSystemBarsEffects(uiState, isDark)
 
         val workspaceSwitcher = rememberWorkspaceSwitcherState()
         LaunchedEffect(uiState.isWorkspacesOverviewVisible) {
@@ -138,25 +136,16 @@ fun JestkApp(
         // The dock goes back to the active tab when the user returns to the page.
         var pagePresses by remember { mutableIntStateOf(0) }
 
-        val appBackgroundBrush =
-            remember(animatedStatusBarBg, animatedBottomBarBg) {
-                Brush.verticalGradient(
-                    0.0f to animatedStatusBarBg,
-                    0.5f to animatedStatusBarBg,
-                    0.5f to animatedBottomBarBg,
-                    1.0f to animatedBottomBarBg,
-                )
-            }
-
         // Prompt cards stand above whatever the layout puts at the bottom.
         CompositionLocalProvider(LocalDockBottomChrome provides uiState.drawnChrome().bottom) {
             Box(
                 modifier =
                     modifier
                         .fillMaxSize()
-                        .background(appBackgroundBrush)
                         .onSizeChanged { workspaceSwitcher.rootSize = it },
             ) {
+                PageStripsBackground(uiState, barColors)
+
                 // Workspace switcher backdrop: revealed around the live app as it shrinks into a card.
                 // The same backdrop shows around the page while the dock is pulled towards the workspaces.
                 if (uiState.isWorkspacesOverviewVisible || dockSheet.isPulled || workspaceSwitcher.entryPull > 0f) {
@@ -184,10 +173,11 @@ fun JestkApp(
                                 cornerRadiusPx = switcherCornerRadiusPx,
                                 shadowElevationPx = switcherShadowPx,
                                 dockPull = { dockSheet.pull },
-                            )
-                            // Paints the status bar strip inside the card when the app is shrunk.
-                            .background(appBackgroundBrush),
+                            ),
                 ) {
+                    // Painted again inside the card: the strips shrink with the app.
+                    PageStripsBackground(uiState, barColors)
+
                     uiState.activeTabId?.let { activeId ->
                         WebViewContainer(
                             tabId = activeId,
@@ -220,7 +210,7 @@ fun JestkApp(
                     CertificateErrorLayer(uiState, handleUiEvent)
 
                     // Card animation of a tab switch, above both the WebView container and Home.
-                    TabSwitchPageHost(uiState, webViewPool, homeLayer, animatedStatusBarBg, animatedBottomBarBg)
+                    TabSwitchPageHost(uiState, webViewPool, homeLayer, barColors.topPageColor, barColors.bottomPageColor)
                 }
 
                 // Outside dim scrim to close expanded menu or edit popup when tapping on webpage.
