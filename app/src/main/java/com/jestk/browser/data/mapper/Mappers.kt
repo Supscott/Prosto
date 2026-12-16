@@ -7,6 +7,8 @@ import com.jestk.browser.data.local.entity.SettingKeys
 import com.jestk.browser.data.local.entity.TabEntity
 import com.jestk.browser.data.local.entity.TabFolderEntity
 import com.jestk.browser.data.local.entity.WorkspaceEntity
+import com.jestk.browser.domain.model.Hint
+import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockOptions
@@ -217,6 +219,14 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
                 showAddress = map[SettingKeys.DOCK_ADDRESS_ENABLED]?.toBooleanStrictOrNull() ?: false,
             ),
         dockSwipeCount = map[SettingKeys.DOCK_SWIPE_COUNT]?.toIntOrNull() ?: 0,
+        hints =
+            HintSettings(
+                isEnabled = map[SettingKeys.HINTS_ENABLED]?.toBooleanStrictOrNull() ?: true,
+                off =
+                    map[SettingKeys.HIDDEN_HINTS].orEmpty().split(",")
+                        .mapNotNull { name -> Hint.entries.firstOrNull { it.name == name } }
+                        .toSet(),
+            ),
         isLoaded = true,
     )
 }

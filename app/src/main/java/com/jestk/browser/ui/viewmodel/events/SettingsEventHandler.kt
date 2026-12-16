@@ -2,6 +2,8 @@ package com.jestk.browser.ui.viewmodel.events
 
 import android.util.Log
 import com.jestk.browser.domain.model.FeedbackPromptState
+import com.jestk.browser.domain.model.Hint
+import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.repository.SettingsRepository
 import com.jestk.browser.ui.viewmodel.BackupEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
@@ -24,6 +26,7 @@ import com.jestk.browser.ui.viewmodel.SetDockLayout
 import com.jestk.browser.ui.viewmodel.DockSwipeOpened
 import com.jestk.browser.ui.viewmodel.SetDockOptions
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
+import com.jestk.browser.ui.viewmodel.SetHintSettings
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
 import com.jestk.browser.ui.viewmodel.UserScriptEvent
 import kotlinx.coroutines.CoroutineDispatcher
@@ -84,6 +87,8 @@ internal class SettingsEventHandler(
             }
 
             DockSwipeOpened -> countDockSwipe()
+
+            is SetHintSettings -> setHints(event.hints)
 
             is SetFestiveThemeEnabled -> {
                 updateUiState { it.copy(settings = it.settings.copy(festiveThemeChoice = event.enabled)) }
@@ -263,6 +268,20 @@ internal class SettingsEventHandler(
                 updateDefaultBrowserStatus(event.isDefault)
             }
         }
+    }
+
+    /** A hint already in the state goes with its switch; a confirmation the user asked for stays. */
+    private fun setHints(hints: HintSettings) {
+        updateUiState { state ->
+            state.copy(
+                settings = state.settings.copy(hints = hints),
+                externalAppPrompt = state.externalAppPrompt
+                    ?.takeIf { it.requiresConfirmation || hints.isShown(Hint.OPEN_IN_APP) },
+                openInAppExclusionPrompt = state.openInAppExclusionPrompt
+                    ?.takeIf { hints.isShown(Hint.OPEN_IN_APP_QUESTION) },
+            )
+        }
+        scope.launch(ioDispatcher) { settingsRepository.setHintSettings(hints) }
     }
 
     /** Counts until the swipe is learned; the count is then left alone. */

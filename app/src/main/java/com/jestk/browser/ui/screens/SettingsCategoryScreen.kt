@@ -24,6 +24,7 @@ internal fun SettingsCategoryContent(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenCategory: (SettingsCategory) -> Unit = {},
 ) {
     val context = LocalContext.current
     val vibration = LocalVibrationFeedback.current
@@ -46,6 +47,14 @@ internal fun SettingsCategoryContent(
                 SettingsSearchSection(uiState = uiState, onEvent = onEvent)
             }
             SettingsCategory.PROTECTION -> SettingsProtectionSection(uiState = uiState, onEvent = onEvent)
+            SettingsCategory.HINTS -> {
+                Spacer(modifier = Modifier.height(18.dp))
+                SettingsHintsSection(
+                    hints = uiState.settings.hints,
+                    onEvent = onEvent,
+                    onOpenBrowsing = { onOpenCategory(SettingsCategory.BROWSING) },
+                )
+            }
             SettingsCategory.ADVANCED -> {
                 SettingsSectionHeader(title = stringResource(R.string.settings_group_data))
                 SettingsBackupSection(status = uiState.backupStatus, onEvent = onEvent)

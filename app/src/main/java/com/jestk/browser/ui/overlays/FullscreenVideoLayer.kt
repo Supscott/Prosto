@@ -65,6 +65,7 @@ fun FullscreenVideoLayer(
     customView: View?,
     isFullscreen: Boolean,
     onExitFullscreen: () -> Unit,
+    showExitHint: Boolean = true,
 ) {
     val context = LocalContext.current
     val host = remember(context) {
@@ -145,7 +146,7 @@ fun FullscreenVideoLayer(
             modifier = Modifier.fillMaxSize(),
         )
 
-        if (isShowing) {
+        if (isShowing && showExitHint) {
             FullscreenExitHint(modifier = Modifier.align(Alignment.TopCenter))
         }
     }

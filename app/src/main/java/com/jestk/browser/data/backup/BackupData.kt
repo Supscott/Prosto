@@ -48,6 +48,8 @@ internal val PORTABLE_SETTINGS =
         SettingKeys.DOCK_SEARCH_BUTTON_ENABLED,
         SettingKeys.DOCK_CLOSE_BUTTON_ENABLED,
         SettingKeys.DOCK_ADDRESS_ENABLED,
+        SettingKeys.HINTS_ENABLED,
+        SettingKeys.HIDDEN_HINTS,
     )
 
 /** Counters and "already shown" marks of this install; they stay out of an export. */

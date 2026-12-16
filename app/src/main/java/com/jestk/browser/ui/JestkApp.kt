@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.app.AppDialogs
 import com.jestk.browser.ui.app.AppNotificationPills
@@ -283,6 +284,7 @@ fun JestkApp(
                     customView = customView,
                     isFullscreen = uiState.isFullscreenCustomView,
                     onExitFullscreen = { viewModel.onEvent(BrowserUiEvent.ExitFullscreen) },
+                    showExitHint = uiState.settings.hints.isShown(Hint.FULLSCREEN_EXIT),
                 )
 
                 // In-app Floating Draggable Video Mini-Player (when video plays in background)

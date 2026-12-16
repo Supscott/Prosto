@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.ui.components.DockTopAboveNavBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,6 +59,10 @@ fun HomeScreen(
     val scrollState = rememberScrollState()
     val activeWorkspace = uiState.activeWorkspace
     val settings = uiState.settings
+    val showTutorialCard = !settings.isTutorialCompleted && settings.hints.isShown(Hint.TUTORIAL_CARD)
+    // The rating prompt waits while the tour card is up so a fresh Home stays calm.
+    val showFeedbackCard =
+        !showTutorialCard && uiState.isFeedbackCardVisible && settings.hints.isShown(Hint.FEEDBACK_CARD)
     val showPrivacyCard =
         settings.isHomePrivacyCardEnabled && uiState.blockedAdsCount + uiState.blockedTrackersCount > 0
     val cardModifier = Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)
@@ -109,7 +114,7 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            if (!settings.isTutorialCompleted) {
+            if (showTutorialCard) {
                 TutorialCard(
                     onStartClick = { onEvent(HomeUiEvent.OpenTutorial) },
                     onDismissClick = { onEvent(HomeUiEvent.DismissTutorialCard) },
@@ -146,8 +151,7 @@ fun HomeScreen(
                 modifier = cardModifier,
             )
 
-            // The rating prompt waits until the tour is done so a fresh Home stays calm.
-            if (settings.isTutorialCompleted && uiState.isFeedbackCardVisible) {
+            if (showFeedbackCard) {
                 Spacer(modifier = Modifier.height(SectionGap))
                 FeedbackPromptCard(
                     onRateClick = { onEvent(BrowserUiEvent.OpenFeedbackSheet) },

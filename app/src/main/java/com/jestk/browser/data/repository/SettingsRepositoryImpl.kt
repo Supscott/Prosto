@@ -9,6 +9,7 @@ import com.jestk.browser.data.mapper.toBrowserSettings
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockOptions
+import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.repository.SettingsRepository
@@ -161,6 +162,12 @@ class SettingsRepositoryImpl(
     override suspend fun setDockSwipeCount(count: Int) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_SWIPE_COUNT, count.toString()))
+        }
+
+    override suspend fun setHintSettings(hints: HintSettings) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.HINTS_ENABLED, hints.isEnabled.toString()))
+            settingDao.setSetting(SettingEntity(SettingKeys.HIDDEN_HINTS, hints.off.joinToString(",") { it.name }))
         }
 
     override fun getBlockedAdsCount(): Flow<Long> =

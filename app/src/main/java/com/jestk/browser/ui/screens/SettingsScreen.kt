@@ -38,8 +38,14 @@ fun SettingsScreen(
     initialCategory: SettingsCategory? = null,
 ) {
     var selected by rememberSaveable { mutableStateOf(initialCategory) }
+    // The category a link led from: Back returns there instead of to the root.
+    var linkedFrom by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
+    val back = {
+        selected = linkedFrom
+        linkedFrom = null
+    }
 
-    BackHandler(enabled = selected != null) { selected = null }
+    BackHandler(enabled = selected != null) { back() }
 
     Column(
         modifier =
@@ -70,12 +76,16 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f),
                     )
                 } else {
-                    ScreenBackButton(onClick = { selected = null })
+                    ScreenBackButton(onClick = back)
                     SettingsCategoryContent(
                         category = category,
                         uiState = uiState,
                         onEvent = onEvent,
                         modifier = Modifier.weight(1f),
+                        onOpenCategory = {
+                            linkedFrom = category
+                            selected = it
+                        },
                     )
                 }
             }

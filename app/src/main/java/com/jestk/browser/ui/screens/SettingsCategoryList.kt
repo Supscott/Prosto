@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
@@ -52,6 +53,7 @@ enum class SettingsCategory(
     BROWSING(Icons.Default.Language, R.string.settings_category_browsing, R.string.settings_category_browsing_summary),
     SEARCH(Icons.Default.Search, R.string.settings_category_search, R.string.settings_category_search_summary),
     PROTECTION(Icons.Default.Shield, R.string.settings_category_protection, R.string.settings_category_protection_summary),
+    HINTS(Icons.Default.Lightbulb, R.string.settings_category_hints, R.string.settings_category_hints_summary),
     ADVANCED(Icons.Default.Tune, R.string.settings_category_advanced, R.string.settings_category_advanced_summary),
     ABOUT(Icons.Default.Info, R.string.settings_category_about, R.string.settings_category_about_summary),
 }

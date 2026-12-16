@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.DomainGroupSuggestion
+import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.ui.overlays.DomainGroupSuggestionPill
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
@@ -57,6 +58,7 @@ internal fun BrowserUiState.hasTransientPill(): Boolean =
 internal fun BrowserUiState.shouldShowDomainGroupChip(isBottomBarVisible: Boolean): Boolean {
     val suggestion = domainGroupSuggestion ?: return false
     return isBottomBarVisible &&
+        settings.hints.isShown(Hint.TAB_GROUP) &&
         activeTabId in suggestion.tabIds &&
         // The chip sits where the expanded menu ends and covered its last item (Settings).
         !isMenuExpanded &&

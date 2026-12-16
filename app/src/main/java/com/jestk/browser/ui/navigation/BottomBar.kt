@@ -2,6 +2,7 @@ package com.jestk.browser.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.CircleShape
+import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.ui.app.shouldShowDomainGroupChip
 import com.jestk.browser.ui.components.DockBottomMargin
 import com.jestk.browser.ui.components.DockCapsuleHeight
@@ -125,6 +126,7 @@ fun UnifiedBottomBar(
         AnimatedVisibility(
             // Not before the settings are read, or a learned user would see it flash at cold start.
             visible = uiState.settings.isLoaded && !uiState.settings.isDockSwipeLearned &&
+                uiState.settings.hints.isShown(Hint.DOCK_SWIPE) &&
                 isHome && !uiState.isMenuExpanded && !sheet.isRaised &&
                 !uiState.shouldShowDomainGroupChip(isBottomBarVisible = true),
             enter = fadeIn(animationSpec = tween(200)) + slideInVertically(animationSpec = tween(200)) { it / 2 },

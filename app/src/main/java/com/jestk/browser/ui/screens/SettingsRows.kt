@@ -22,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -112,6 +113,8 @@ internal fun SettingsRowNote(text: String) {
     )
 }
 
+private const val DISABLED_ROW_ALPHA = 0.38f
+
 /** Toggle row: the whole row is one `Role.Switch` target, the switch is display-only. */
 @Composable
 fun SettingToggleRow(
@@ -121,19 +124,21 @@ fun SettingToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val position = LocalRowPosition.current
+    val dimmed = if (enabled) Modifier else Modifier.alpha(DISABLED_ROW_ALPHA)
     GroupedRow(
         index = position.index,
         count = position.count,
         modifier =
             modifier
                 .clip(groupedShape(position.index, position.count))
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
     ) {
-        SettingsRowIcon(icon)
-        SettingsRowTexts(title, summary, Modifier.weight(1f))
-        ProstoToggleSwitch(checked = checked, onCheckedChange = null)
+        SettingsRowIcon(icon, dimmed)
+        SettingsRowTexts(title, summary, Modifier.weight(1f).then(dimmed))
+        ProstoToggleSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
