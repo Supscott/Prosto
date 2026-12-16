@@ -1,8 +1,14 @@
 package com.jestk.browser.ui.screens
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.ScreenType
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.UserScript
+import com.jestk.browser.domain.model.UserScriptFile
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
@@ -53,6 +59,32 @@ class UserScriptPreviewTest {
         list("user_scripts_light.png", ThemeMode.LIGHT, scripts)
         list("user_scripts_dark.png", ThemeMode.DARK, scripts)
         list("user_scripts_empty.png", ThemeMode.LIGHT, emptyList())
+    }
+
+    @Test
+    fun renderFileButtons() {
+        listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { mode ->
+            renderComposePreview("user_scripts_buttons_${mode.name.lowercase()}.png", width = 786, height = 900, fontScale = 1.3f) {
+                JestkBrowserTheme(themeMode = mode) {
+                    Surface {
+                        Column(Modifier.padding(16.dp)) {
+                            SettingsUserScriptsSection(BrowserUiState(userScripts = scripts.take(1)), {}, isSupported = true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun renderFileRefusal() {
+        listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { mode ->
+            renderComposePreview("user_scripts_refused_${mode.name.lowercase()}.png", width = 786, height = 1704, fontScale = 1.3f) {
+                JestkBrowserTheme(themeMode = mode) {
+                    UserScriptRefusedCard(UserScriptFile.TooLarge, onClose = {})
+                }
+            }
+        }
     }
 
     @Test

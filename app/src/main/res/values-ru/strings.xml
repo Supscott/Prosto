@@ -515,6 +515,11 @@
     <string name="user_scripts_note">Добавляйте только код, которому доверяете: скрипт видит и меняет всё на страницах, где работает. Изменения вступают в силу после перезагрузки страницы.</string>
     <string name="user_scripts_unsupported">Чтобы скрипты работали, обновите Android System WebView.</string>
     <string name="user_scripts_add">Добавить скрипт</string>
+    <string name="user_scripts_add_file">Добавить из файла</string>
+    <string name="user_scripts_file_refused_title">Скрипт не открыт</string>
+    <string name="user_scripts_file_too_large">Файл слишком большой для скрипта.</string>
+    <string name="user_scripts_file_not_text">Это не текстовый файл.</string>
+    <string name="user_scripts_file_unreadable">Не удалось прочитать файл.</string>
     <string name="user_scripts_new">Новый скрипт</string>
     <string name="user_scripts_edit">Скрипт</string>
     <string name="user_scripts_close">Закрыть</string>

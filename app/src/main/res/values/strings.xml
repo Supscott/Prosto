@@ -503,6 +503,11 @@
     <string name="user_scripts_note">Add only code you trust: a script can read and change everything on the pages it runs on. Changes apply when a page is reloaded.</string>
     <string name="user_scripts_unsupported">Update Android System WebView to run user scripts.</string>
     <string name="user_scripts_add">Add script</string>
+    <string name="user_scripts_add_file">Add from file</string>
+    <string name="user_scripts_file_refused_title">Script not opened</string>
+    <string name="user_scripts_file_too_large">The file is too large for a script.</string>
+    <string name="user_scripts_file_not_text">This is not a text file.</string>
+    <string name="user_scripts_file_unreadable">Could not read the file.</string>
     <string name="user_scripts_new">New script</string>
     <string name="user_scripts_edit">Script</string>
     <string name="user_scripts_close">Close</string>

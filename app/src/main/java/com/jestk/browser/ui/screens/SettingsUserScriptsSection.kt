@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,6 +47,8 @@ internal fun SettingsUserScriptsSection(
     isSupported: Boolean = areUserScriptsSupported(),
 ) {
     var editedId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Not saveable: a script can be larger than what saved instance state may hold.
+    var pickedCode by remember { mutableStateOf("") }
 
     Note(stringResource(R.string.user_scripts_note))
     if (!isSupported) Note(stringResource(R.string.user_scripts_unsupported), isError = true)
@@ -66,7 +69,13 @@ internal fun SettingsUserScriptsSection(
         Spacer(modifier = Modifier.height(16.dp))
     }
 
-    Button(onClick = { editedId = NEW_SCRIPT }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+    Button(
+        onClick = {
+            pickedCode = ""
+            editedId = NEW_SCRIPT
+        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+    ) {
         Icon(Icons.Default.Add, contentDescription = null)
         Text(
             text = stringResource(R.string.user_scripts_add),
@@ -74,6 +83,12 @@ internal fun SettingsUserScriptsSection(
             modifier = Modifier.padding(start = 8.dp),
         )
     }
+    UserScriptFileButton(
+        onLoaded = { code ->
+            pickedCode = code
+            editedId = NEW_SCRIPT
+        },
+    )
 
     val script = uiState.userScripts.find { it.id == editedId }
     if (editedId == NEW_SCRIPT || script != null) {
@@ -89,6 +104,7 @@ internal fun SettingsUserScriptsSection(
                 editedId = null
             },
             onDismiss = { editedId = null },
+            initialCode = pickedCode,
         )
     }
 }

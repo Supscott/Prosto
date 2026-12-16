@@ -80,16 +80,17 @@ internal fun UserScriptEditorDialog(
     onSave: (code: String, workspaceIds: Set<String>?) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
+    initialCode: String = "",
 ) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        UserScriptEditor(script, workspaces, onSave, onDelete, onDismiss)
+        UserScriptEditor(script, workspaces, onSave, onDelete, onDismiss, initialCode)
     }
 }
 
-/** The full-screen editor of one script (a null [script] adds one). */
+/** The full-screen editor of one script (a null [script] adds one, starting from [initialCode]). */
 @Composable
 internal fun UserScriptEditor(
     script: UserScript?,
@@ -97,8 +98,9 @@ internal fun UserScriptEditor(
     onSave: (code: String, workspaceIds: Set<String>?) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
+    initialCode: String = "",
 ) {
-    var code by remember { mutableStateOf(script?.code.orEmpty()) }
+    var code by remember { mutableStateOf(script?.code ?: initialCode) }
     var workspaceIds by remember { mutableStateOf(script?.workspaceIds) }
     var confirmDelete by remember { mutableStateOf(false) }
     val header = remember(code) { UserScriptHeader.parse(code) }
