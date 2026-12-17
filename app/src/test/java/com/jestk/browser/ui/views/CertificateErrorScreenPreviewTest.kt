@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import android.content.ClipboardManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,14 +68,19 @@ class CertificateErrorScreenPreviewTest {
 
     @Test
     @Config(qualifiers = "w640dp-h300dp-land-xxhdpi")
-    fun bothButtonsAreReachableOnShortScreen() {
+    fun addressCopiesAndButtonsAreReachableOnShortScreen() {
         var backs = 0
         var settings = 0
         composeRule.setContent {
             CertificateErrorScreen(host = LONG_HOST, fault = UNTRUSTED, onGoBack = { backs++ }, onOpenPrivateDns = { settings++ }, isDark = false)
         }
 
-        composeRule.onAllNodes(hasClickAction()).assertCountEquals(2)
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(3)
+        composeRule.onNode(hasClickAction() and hasText(PRIVATE_DNS_HOST)).performScrollTo().performClick()
+        val clipboard = composeRule.activity.getSystemService(ClipboardManager::class.java)
+        assertThat(clipboard.primaryClip?.getItemAt(0)?.text.toString()).isEqualTo(PRIVATE_DNS_HOST)
+        assertThat(settings).isEqualTo(0)
+
         composeRule.onNode(hasClickAction() and hasText("Open settings")).performScrollTo().performClick()
         assertThat(settings).isEqualTo(1)
         assertThat(backs).isEqualTo(0)
@@ -91,8 +97,8 @@ class CertificateErrorScreenPreviewTest {
         listOf(UNTRUSTED to 1, NAME_MISMATCH to 1, DATE to 0, OTHER to 0).forEach { (shown, count) ->
             fault = shown
             composeRule.waitForIdle()
-            composeRule.onAllNodes(hasText("dns.quad9.net", substring = true)).assertCountEquals(count)
-            composeRule.onAllNodes(hasClickAction()).assertCountEquals(1 + count)
+            composeRule.onAllNodes(hasText(PRIVATE_DNS_HOST)).assertCountEquals(count)
+            composeRule.onAllNodes(hasClickAction()).assertCountEquals(1 + 2 * count)
         }
     }
 

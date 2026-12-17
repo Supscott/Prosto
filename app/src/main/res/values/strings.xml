@@ -177,7 +177,9 @@
     <string name="certificate_error_body_untrusted">This device does not trust who issued the site\'s certificate, so the page was not opened. A network, a filter or a proxy may be replacing the certificate: try another network.</string>
     <string name="certificate_error_body_name_mismatch">The certificate is for a different site, so the page was not opened. A network, a filter or a proxy may be replacing the site: try another network.</string>
     <string name="certificate_error_body_other">The site\'s certificate is not valid, so the page was not opened.</string>
-    <string name="certificate_error_private_dns">Private DNS may help too: in Android\'s network settings, enter the provider hostname %1$s.</string>
+    <string name="certificate_error_private_dns">Private DNS may help too. In Android\'s network settings, enter this provider hostname:</string>
+    <string name="certificate_error_copy_dns">Copy address</string>
+    <string name="certificate_error_dns_copied">Address copied</string>
     <string name="certificate_error_open_settings">Open settings</string>
     <string name="certificate_error_issuer">Issued by %1$s</string>
     <string name="certificate_error_go_back">Go back</string>

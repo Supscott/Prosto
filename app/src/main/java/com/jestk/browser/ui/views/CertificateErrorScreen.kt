@@ -3,9 +3,7 @@ package com.jestk.browser.ui.views
 import android.os.Build
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -16,12 +14,10 @@ import com.jestk.browser.engine.CertificateFault
 import com.jestk.browser.engine.CertificateFaultKind
 import com.jestk.browser.ui.theme.LocalProstoTypography
 
-/** Quad9, for the Private DNS suggestion: a non-profit that says it keeps no IP addresses. Android needs a host name. */
-private const val PRIVATE_DNS_HOST = "dns.quad9.net"
-
 /**
  * Shown instead of a page whose certificate is invalid. It offers the way back and, where it may
- * help, Android's Private DNS setting: there is deliberately no "proceed" action. See [PageMessageScreen] for the colours and the modifiers.
+ * help, Android's Private DNS setting: there is deliberately no "proceed" action.
+ * See [PageMessageScreen] for the colours and the modifiers.
  */
 @Composable
 fun CertificateErrorScreen(
@@ -54,15 +50,7 @@ fun CertificateErrorScreen(
         }
         if (fault.kind.isPrivateDnsWorthTrying()) {
             Spacer(Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.certificate_error_private_dns, PRIVATE_DNS_HOST),
-                style = LocalProstoTypography.current.bodyMd,
-                color = colors.onBackground,
-                textAlign = TextAlign.Center,
-            )
-            TextButton(onClick = onOpenPrivateDns, colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
-                Text(text = stringResource(R.string.certificate_error_open_settings), style = LocalProstoTypography.current.bodyMd)
-            }
+            PrivateDnsSuggestion(colors, onOpenPrivateDns)
         }
     }
 }
