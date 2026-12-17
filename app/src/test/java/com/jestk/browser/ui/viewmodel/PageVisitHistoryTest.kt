@@ -11,6 +11,7 @@ import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.domain.model.SearchEngine
+import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.WebViewPool
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +78,8 @@ class PageVisitHistoryTest {
         db.close()
     }
 
-    private suspend fun visit(url: String): HistoryItem? = historyRepo.getAllHistory().first().find { it.url == url }
+    private suspend fun visit(url: String, workspaceId: String = Workspace.DEFAULT_PERSONAL_ID): HistoryItem? =
+        historyRepo.getAllHistory(workspaceId).first().find { it.url == url }
 
     @Test
     fun onePageLoadWithSeveralTitleAndFinishEvents_countsOneVisit() = runTest(testDispatcher) {
@@ -186,5 +188,33 @@ class PageVisitHistoryTest {
         assertThat(visit("https://spa.example/watch?v=1")?.visitCount).isEqualTo(1)
         assertThat(visit("https://spa.example/watch?v=1")?.title).isEqualTo("Video 1")
         assertThat(visit("https://spa.example/")?.title).isEqualTo("Home")
+    }
+
+    /** Its WebView stays alive, but `state.tabs` lists only the workspace on screen. */
+    @Test
+    fun sameDocumentNavigationInAnotherWorkspace_keepsAddressAndTitleTogether() = runTest(testDispatcher) {
+        val tabs = TabRepositoryImpl(db.tabDao(), testDispatcher)
+        val stored = tabs.createTab(url = "https://music.example/watch?v=1", title = "Song 1", workspaceId = "elsewhere")
+        uiState = uiState.copy(tabs = emptyList(), allTabs = listOf(stored), activeTabId = null)
+        val events = coordinator.pageEvents
+        events.handlePageStarted(stored.id, "https://music.example/watch?v=1")
+        events.handlePageFinished(stored.id, "https://music.example/watch?v=1", "Song 1")
+        advanceUntilIdle()
+
+        // `allTabs` still has the old address: the database has not emitted yet.
+        events.handlePageStarted(stored.id, "https://music.example/watch?v=2")
+        events.handleNavState(stored.id, canGoBack = true, canGoForward = false)
+        advanceUntilIdle()
+        assertThat(tabs.getTabById(stored.id)?.url).isEqualTo("https://music.example/watch?v=2")
+
+        events.handleTitleReceived(stored.id, "Song 2")
+        advanceUntilIdle()
+
+        val tab = tabs.getTabById(stored.id)
+        assertThat(tab?.url).isEqualTo("https://music.example/watch?v=2")
+        assertThat(tab?.title).isEqualTo("Song 2")
+        assertThat(visit("https://music.example/watch?v=1", "elsewhere")?.title).isEqualTo("Song 1")
+        assertThat(visit("https://music.example/watch?v=2", "elsewhere")?.title).isEqualTo("Song 2")
+        assertThat(visit("https://music.example/watch?v=2", "elsewhere")?.visitCount).isEqualTo(1)
     }
 }

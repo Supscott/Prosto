@@ -11,6 +11,7 @@ import com.jestk.browser.engine.PageUnderneath
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.ui.viewmodel.NavigationCommand
+import com.jestk.browser.ui.viewmodel.isInOtherWorkspace
 import com.jestk.browser.ui.viewmodel.isSameDomain
 import com.jestk.browser.ui.viewmodel.openTab
 import com.jestk.browser.util.UrlForLog
@@ -26,7 +27,7 @@ internal class PageEvents(
     private val ctx: TabCoordinatorContext,
 ) {
     private val tabRepository = ctx.tabRepository
-    private val historyRepository = ctx.historyRepository
+    private val visits = PageVisits(ctx.historyRepository)
     private val webViewPool = ctx.webViewPool
     private val tabThemeColors = ctx.tabThemeColors
     private val getCurrentState = ctx.getCurrentState
@@ -40,8 +41,8 @@ internal class PageEvents(
     private val timedOutExternalAppDomains = ctx.timedOutExternalAppDomains
     val certificateErrors = CertificateErrors(ctx)
 
-    /** Per tab, the URL whose visit is already in history; see [claimVisit]. */
-    private val recordedVisitUrls = mutableMapOf<String, String>()
+    /** Per tab, the URL its page reported last. A tab of another workspace has it in no state. */
+    private val reportedUrls = mutableMapOf<String, String>()
 
     /** Per tab, the URL that is showing an error page instead of the page. */
     private val failedUrls = mutableMapOf<String, String>()
@@ -85,7 +86,7 @@ internal class PageEvents(
     /** An error page is not a visit, and coming back from it to the last page counts that again. */
     private fun isFailedLoad(tabId: String, url: String): Boolean {
         val isFailed = failedUrls[tabId]?.substringBefore('#') == url.substringBefore('#')
-        if (isFailed) recordedVisitUrls.remove(tabId)
+        if (isFailed) visits.forget(tabId)
         return isFailed
     }
 
@@ -196,7 +197,8 @@ internal class PageEvents(
      */
     fun resetToHome(tabId: String) {
         certificateErrors.clear(tabId)
-        recordedVisitUrls.remove(tabId)
+        visits.forget(tabId)
+        reportedUrls.remove(tabId)
         failedUrls.remove(tabId)
         // The command is collected later; what the old WebView reports until then must not count.
         (webViewPool?.getWebView(tabId) as? NestedWebView)?.isDropped = true
@@ -275,7 +277,8 @@ internal class PageEvents(
         // A new navigation supersedes any offer queued for a previous page of this tab.
         pendingExternalAppPrompts.remove(tabId)
         tabLoadingProgress[tabId] = 15
-        val currentTab = getCurrentState().openTab(tabId)
+        val currentTab = tabWithReportedUrl(tabId)
+        reportedUrls[tabId] = url
         val sameDomain = currentTab != null && isSameDomain(currentTab.url, url)
         if (!sameDomain) {
             FaviconManager.deleteTabFavicons(tabId)
@@ -330,12 +333,14 @@ internal class PageEvents(
                 state.copy(tabs = updatedTabs)
             }
         }
-        if (shouldResetTitle) {
+        // A tab of another workspace is not in `state.tabs`: only the repository can hold its new address.
+        val isOnlyStored = currentTab != null && currentTab.url != url && getCurrentState().isInOtherWorkspace(tabId)
+        if (shouldResetTitle || isOnlyStored) {
             scope.launch(ioDispatcher) {
                 tabRepository.updateTabDetails(
                     id = tabId,
                     url = url,
-                    title = "",
+                    title = newTitle ?: currentTab?.title.orEmpty(),
                     canGoBack = currentTab?.canGoBack ?: false,
                     canGoForward = currentTab?.canGoForward ?: false
                 )
@@ -348,6 +353,15 @@ internal class PageEvents(
         }
     }
 
+    /** The open tab; `allTabs` follows the database, so another workspace's tab gets its address from the page. */
+    private fun tabWithReportedUrl(tabId: String): Tab? {
+        val tab = getCurrentState().openTab(tabId) ?: return null
+        return tab.copy(url = reportedUrlElsewhere(tabId) ?: tab.url)
+    }
+
+    private fun reportedUrlElsewhere(tabId: String): String? =
+        reportedUrls[tabId]?.takeIf { getCurrentState().isInOtherWorkspace(tabId) }
+
     fun handlePageFinished(tabId: String, url: String, title: String) {
         // Under the certificate error screen only a late finish of the page underneath can arrive.
         if (url.isEmpty() || url == "about:blank" || certificateErrors.isShown(tabId)) return
@@ -355,6 +369,7 @@ internal class PageEvents(
         endAwaitingResponse(tabId)
         ctx.httpsUpgrades.dropShown(tabId, url)
         tabLoadingProgress[tabId] = 100
+        reportedUrls[tabId] = url
         // A `$document` block page is shown but is not a visit: no history, no recent tab.
         val isBlockPage = BlockPage.isBlockPageTitle(title)
         val displayTitle = BlockPage.displayTitle(title).ifEmpty { url }
@@ -379,7 +394,7 @@ internal class PageEvents(
         val isUnpublishedPopup =
             WindowTransportHandler.isPopupPending(tabId) && getCurrentState().tabs.none { it.id == tabId }
         val isVisit = !isUnpublishedPopup && !isBlockPage && !isFailedLoad(tabId, url)
-        val isNewVisit = isVisit && claimVisit(tabId, url)
+        val isNewVisit = isVisit && visits.claim(tabId, url)
         scope.launch(ioDispatcher) {
             val tab = tabRepository.getTabById(tabId)
             tabRepository.updateTabDetails(
@@ -389,7 +404,7 @@ internal class PageEvents(
                 canGoBack = tab?.canGoBack ?: getCurrentState().canGoBack,
                 canGoForward = tab?.canGoForward ?: false,
             )
-            if (isVisit) persistVisit(tab, url, displayTitle, isNewVisit)
+            if (isVisit) visits.persist(tab, url, displayTitle, isNewVisit)
         }
     }
 
@@ -398,8 +413,7 @@ internal class PageEvents(
         val trimmedTitle = BlockPage.displayTitle(title).trim()
         if (trimmedTitle.isEmpty() || trimmedTitle.equals("about:blank", ignoreCase = true)) return
         if (certificateErrors.holdTitle(tabId, title)) return
-        val currentTab = getCurrentState().openTab(tabId)
-        val effectiveUrl = currentTab?.url.orEmpty()
+        val effectiveUrl = tabWithReportedUrl(tabId)?.url.orEmpty()
         if (effectiveUrl.isEmpty() || effectiveUrl == "about:blank") return
 
         updateUiState { state ->
@@ -419,7 +433,7 @@ internal class PageEvents(
         // A title for a page that has no visit yet (a same-document navigation never reports
         // onPageFinished) records it; later titles for the same page only rename that visit.
         val isVisit = !isBlockPage && !isFailedLoad(tabId, effectiveUrl)
-        val isNewVisit = isVisit && claimVisit(tabId, effectiveUrl)
+        val isNewVisit = isVisit && visits.claim(tabId, effectiveUrl)
         scope.launch(ioDispatcher) {
             val tab = tabRepository.getTabById(tabId)
             tabRepository.updateTabDetails(
@@ -429,28 +443,7 @@ internal class PageEvents(
                 canGoBack = tab?.canGoBack ?: (if (getCurrentState().activeTabId == tabId) getCurrentState().canGoBack else false),
                 canGoForward = tab?.canGoForward ?: false,
             )
-            if (isVisit) persistVisit(tab, effectiveUrl, trimmedTitle, isNewVisit)
-        }
-    }
-
-    /**
-     * True when [url] is a new visit for [tabId]: one page load reports several finish and title
-     * events (onReceivedTitle, doUpdateVisitedHistory, the back/forward cache finish), and only
-     * the first of them may count a visit. Main thread only.
-     */
-    private fun claimVisit(tabId: String, url: String): Boolean {
-        if (url.isEmpty() || url.startsWith("about:")) return false
-        return recordedVisitUrls.put(tabId, url) != url
-    }
-
-    private suspend fun persistVisit(tab: Tab?, url: String, title: String, isNewVisit: Boolean) {
-        // An incognito tab leaves no history visit. A tab that is gone may have been incognito.
-        if (tab == null || tab.isIncognito || url.isEmpty() || url.startsWith("about:")) return
-        val workspaceId = tab.workspaceId
-        if (isNewVisit) {
-            historyRepository.recordVisit(url, title, workspaceId = workspaceId)
-        } else {
-            historyRepository.updateVisitTitle(url, title, workspaceId = workspaceId)
+            if (isVisit) visits.persist(tab, effectiveUrl, trimmedTitle, isNewVisit)
         }
     }
 
@@ -483,12 +476,14 @@ internal class PageEvents(
         if (getCurrentState().activeTabId == tabId) {
             updateUiState { it.copy(canGoBack = canGoBack, canGoForward = canGoForward) }
         }
+        // The same navigation may still be storing its address.
+        val reportedUrl = reportedUrlElsewhere(tabId)
         scope.launch(ioDispatcher) {
             val tab = tabRepository.getTabById(tabId)
             if (tab != null) {
                 tabRepository.updateTabDetails(
                     id = tabId,
-                    url = tab.url,
+                    url = reportedUrl ?: tab.url,
                     title = tab.title,
                     canGoBack = canGoBack,
                     canGoForward = canGoForward,
