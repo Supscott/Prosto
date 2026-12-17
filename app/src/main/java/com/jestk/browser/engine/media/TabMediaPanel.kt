@@ -37,6 +37,8 @@ internal class TabMediaPanel(
     /** Tabs muted from the menu. Their media keeps playing silently; the sound comes back when the tab is shown. */
     private val mutedTabs = mutableSetOf<String>()
 
+    fun isMutedFromMenu(tabId: String): Boolean = tabId in mutedTabs
+
     private var watched: String? = null
     private var heardPlaying = false
     private var lastPlayingAt = 0L

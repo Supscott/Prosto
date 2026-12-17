@@ -38,6 +38,7 @@ class HiddenMediaKeeperTest {
     private val protected = mutableSetOf<String>()
     private lateinit var keeper: HiddenMediaKeeper
     private val shown = mutableListOf<String>()
+    private var mutedFromMenu = false
 
     @Before
     fun setUp() {
@@ -46,6 +47,7 @@ class HiddenMediaKeeperTest {
         keeper = HiddenMediaKeeper(
             webViewOf = { webView },
             protectFromEviction = { id, protect -> if (protect) protected += id else protected -= id },
+            isMutedFromMenu = { mutedFromMenu },
             onShown = { shown += it },
         )
         keeper.isEnabled = { enabled }
@@ -130,6 +132,47 @@ class HiddenMediaKeeperTest {
         assertThat(keeper.playingTabIds.value).isEmpty()
         assertThat(webView.scripts).contains(MediaPageScripts.PAUSE)
         assertThat(webView.pauses).isEqualTo(1)
+    }
+
+    @Test
+    fun mutedHiddenTab_isPausedAfterHalfAMinute() {
+        mutedFromMenu = true
+        hide()
+        advance(28)
+        assertThat(keeper.playingTabIds.value).containsExactly("a")
+        assertThat(webView.scripts).doesNotContain(MediaPageScripts.PAUSE)
+
+        advance(5)
+        assertThat(webView.scripts).contains(MediaPageScripts.PAUSE)
+        assertThat(webView.pauses).isEqualTo(1)
+        assertThat(keeper.playingTabIds.value).isEmpty()
+        assertThat(protected).isEmpty()
+    }
+
+    @Test
+    fun hiddenTabThatIsNotMuted_playsOn() {
+        hide()
+        advance(120)
+        assertThat(keeper.playingTabIds.value).containsExactly("a")
+        assertThat(webView.scripts).doesNotContain(MediaPageScripts.PAUSE)
+    }
+
+    @Test
+    fun unmutingOrShowingTheTab_startsTheCountAgain() {
+        mutedFromMenu = true
+        hide()
+        advance(20)
+        mutedFromMenu = false
+        advance(4)
+        mutedFromMenu = true
+        advance(28)
+        assertThat(keeper.playingTabIds.value).containsExactly("a")
+
+        keeper.onTabShown("a")
+        hide()
+        advance(28)
+        assertThat(keeper.playingTabIds.value).containsExactly("a")
+        assertThat(webView.scripts).doesNotContain(MediaPageScripts.PAUSE)
     }
 
     @Test

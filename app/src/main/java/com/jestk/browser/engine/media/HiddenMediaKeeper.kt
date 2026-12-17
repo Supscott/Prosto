@@ -2,6 +2,7 @@ package com.jestk.browser.engine.media
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import android.webkit.WebView
@@ -18,12 +19,15 @@ import kotlinx.coroutines.flow.update
  * ([MediaPageScripts.PROBE], Chrome's audibility rule). If so, the tab is kept: its WebView is not
  * paused and [playingTabIds] holds it for the dock's audio icon. Kept tabs are polled every
  * [POLL_INTERVAL_MS]; a tab whose media stopped, a tab shown again and a setting switched off all
- * release it. All methods run on the main thread.
+ * release it. A tab that is also muted from its menu is easily forgotten: its media is paused after
+ * [MUTED_PAUSE_AFTER_MS] (PRO-548). All methods run on the main thread.
  */
 internal class HiddenMediaKeeper(
     private val webViewOf: (String) -> WebView?,
     private val protectFromEviction: (tabId: String, protect: Boolean) -> Unit = { _, _ -> },
     private val handler: Handler = Handler(Looper.getMainLooper()),
+    private val isMutedFromMenu: (String) -> Boolean = { false },
+    private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
     /** [onTabShown] of a tab: lets the tab menu give back the sound it took. */
     private val onShown: (String) -> Unit = {},
 ) {
@@ -34,6 +38,9 @@ internal class HiddenMediaKeeper(
 
     /** Hidden tabs that are being kept playing. */
     val playingTabIds: StateFlow<Set<String>> = _playingTabIds
+
+    /** Kept tabs that are muted from the menu, with the time that was first seen. */
+    private val mutedSince = mutableMapOf<String, Long>()
 
     private val poll = Runnable { pollKept() }
 
@@ -64,14 +71,25 @@ internal class HiddenMediaKeeper(
         if (tabId in _playingTabIds.value) return
         protectFromEviction(tabId, true)
         _playingTabIds.update { it + tabId }
+        isMutedTooLong(tabId) // starts the count for a tab muted before it was hidden
         handler.removeCallbacks(poll)
         handler.postDelayed(poll, POLL_INTERVAL_MS)
     }
 
     private fun release(tabId: String) {
+        mutedSince.remove(tabId)
         if (tabId !in _playingTabIds.value) return
         protectFromEviction(tabId, false)
         _playingTabIds.update { it - tabId }
+    }
+
+    private fun isMutedTooLong(tabId: String): Boolean {
+        if (!isMutedFromMenu(tabId)) {
+            mutedSince.remove(tabId)
+            return false
+        }
+        val now = elapsedRealtime()
+        return now - mutedSince.getOrPut(tabId) { now } >= MUTED_PAUSE_AFTER_MS
     }
 
     private fun pollKept() {
@@ -81,8 +99,8 @@ internal class HiddenMediaKeeper(
                 release(tabId)
                 continue
             }
-            if (!isEnabled()) {
-                // The setting went off: stop the media itself, a plain onPause does not always silence it.
+            if (!isEnabled() || isMutedTooLong(tabId)) {
+                // Stop the media itself, a plain onPause does not always do it.
                 evaluate(webView, MediaPageScripts.PAUSE, null)
                 release(tabId)
                 pauseQuietly(webView)
@@ -122,5 +140,6 @@ internal class HiddenMediaKeeper(
     private companion object {
         const val TAG = "HiddenMediaKeeper"
         const val POLL_INTERVAL_MS = 3_000L
+        const val MUTED_PAUSE_AFTER_MS = 30_000L
     }
 }

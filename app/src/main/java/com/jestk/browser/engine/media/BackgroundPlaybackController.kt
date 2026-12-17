@@ -53,6 +53,8 @@ internal class BackgroundPlaybackController(
         val webView = tab?.let { webViewPool.getWebView(it.id) }
         if (!enabled || webView == null || tab == null) return
         if (inPictureInPicture || changingConfigurations) return
+        // Muted from its menu: nobody hears it, though its page still counts as audible.
+        if (webViewPool.tabMedia.isMutedFromMenu(tab.id)) return
         // The screen can turn off before the probe answers; keep the page visible from the start
         // and give it back its real visibility below when nothing is playing.
         keepVisible(webView as? NestedWebView)
