@@ -106,6 +106,7 @@ object ContentBlockingSetup {
     }
 
     private fun orientationFor(orientation: String?): Int = when (orientation) {
+        "any", "natural" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         "portrait", "portrait-primary" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         "portrait-secondary" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
         "landscape-secondary" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE

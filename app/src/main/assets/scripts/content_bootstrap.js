@@ -86,17 +86,29 @@
         }
 
         // ScreenOrientation lock bridge: WebView rejects screen.orientation.lock(), so
-        // fullscreen players cannot rotate. The methods are swapped only while the
-        // document is fullscreen; the rest of the time pages (and bot checks) see the
-        // untouched native functions.
+        // fullscreen players cannot rotate. The methods are swapped only while a tap may
+        // start fullscreen (a short window) and while the document is fullscreen; the
+        // rest of the time pages (and bot checks) see the untouched native functions.
         try {
             var orientationProto = globalThis.ScreenOrientation && globalThis.ScreenOrientation.prototype;
             var orientationBridge = bridge;
             var nativeLock = orientationProto && Object.getOwnPropertyDescriptor(orientationProto, 'lock');
             var nativeUnlock = orientationProto && Object.getOwnPropertyDescriptor(orientationProto, 'unlock');
             if (orientationBridge && nativeLock && nativeUnlock) {
+                var pendingOrientation = null;
+                var armTimer = 0;
+                var isFullscreenNow = function() {
+                    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+                };
                 var patchedLock = function lock(orientation) {
-                    try { orientationBridge.lockOrientation(orientation || 'landscape'); } catch(e) {}
+                    var requested = orientation || 'landscape';
+                    if (isFullscreenNow()) {
+                        try { orientationBridge.lockOrientation(requested); } catch(e) {}
+                    } else {
+                        // Players ask right after requestFullscreen(), before the document
+                        // is fullscreen: keep the answer for the fullscreenchange event.
+                        pendingOrientation = requested;
+                    }
                     return Promise.resolve();
                 };
                 var patchedUnlock = function unlock() {
@@ -110,41 +122,45 @@
                         configurable: nativeDescriptor.configurable
                     };
                 };
-                // Players call lock() right after requestFullscreen(), before the
-                // document is fullscreen, so that call reaches the native lock and
-                // fails. Like Chrome's media controls, rotate to landscape when the
-                // fullscreen element shows a landscape video.
-                var lockForVideo = function(video) {
-                    if (video.videoWidth > video.videoHeight) {
-                        try { orientationBridge.lockOrientation('landscape'); } catch(e) {}
-                    }
+                var setPatched = function(patched) {
+                    try {
+                        Object.defineProperty(orientationProto, 'lock', patched ? patchDescriptor(nativeLock, patchedLock) : nativeLock);
+                        Object.defineProperty(orientationProto, 'unlock', patched ? patchDescriptor(nativeUnlock, patchedUnlock) : nativeUnlock);
+                    } catch(e) {}
                 };
-                var autoLockFullscreenVideo = function(element) {
-                    var video = element.tagName === 'VIDEO' ? element : (element.querySelector && element.querySelector('video'));
-                    if (!video) return;
-                    if (video.videoWidth > 0) {
-                        lockForVideo(video);
-                    } else {
-                        video.addEventListener('loadedmetadata', function() {
-                            if (document.fullscreenElement || document.webkitFullscreenElement) lockForVideo(video);
-                        }, { once: true });
-                    }
+                // A fullscreen request needs a user gesture, so the swap is armed by the
+                // end of a tap or swipe and dropped again when no fullscreen followed.
+                var armOrientationBridge = function() {
+                    if (isFullscreenNow()) return;
+                    pendingOrientation = null;
+                    setPatched(true);
+                    clearTimeout(armTimer);
+                    armTimer = setTimeout(function() {
+                        if (!isFullscreenNow()) setPatched(false);
+                    }, 1500);
                 };
                 var onFullscreenChange = function() {
                     var fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement;
-                    var isFullscreen = !!fullscreenElement;
-                    try {
-                        Object.defineProperty(orientationProto, 'lock', isFullscreen ? patchDescriptor(nativeLock, patchedLock) : nativeLock);
-                        Object.defineProperty(orientationProto, 'unlock', isFullscreen ? patchDescriptor(nativeUnlock, patchedUnlock) : nativeUnlock);
-                    } catch(e) {}
-                    if (isFullscreen) {
-                        try { autoLockFullscreenVideo(fullscreenElement); } catch(e) {}
+                    setPatched(!!fullscreenElement);
+                    if (fullscreenElement) {
+                        clearTimeout(armTimer);
+                        var requested = pendingOrientation;
+                        pendingOrientation = null;
+                        // Like DuckDuckGo: the screen rotates only when the page asked for it.
+                        // A player that never calls lock() (YouTube's pull-down fullscreen)
+                        // stays in the current orientation.
+                        if (requested !== null) {
+                            try { orientationBridge.lockOrientation(requested); } catch(e) {}
+                        }
                     } else {
+                        pendingOrientation = null;
                         try { orientationBridge.unlockOrientation(); } catch(e) {}
                     }
                 };
                 document.addEventListener('fullscreenchange', onFullscreenChange, true);
                 document.addEventListener('webkitfullscreenchange', onFullscreenChange, true);
+                document.addEventListener('touchend', armOrientationBridge, { capture: true, passive: true });
+                document.addEventListener('click', armOrientationBridge, { capture: true, passive: true });
             }
         } catch(e) {}
 
