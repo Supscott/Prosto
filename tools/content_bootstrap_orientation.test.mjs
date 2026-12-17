@@ -53,7 +53,7 @@ function boot({ players = [PLAYER], shadowPlayers = [] } = {}) {
     const page = {
         calls,
         isNative: () => ScreenOrientation.prototype.lock === nativeLock,
-        lock: (type) => new ScreenOrientation().lock(type),
+        lock: (...args) => new ScreenOrientation().lock(...args),
         fire(type, at = ON_PLAYER, { isTrusted = true, inShadow = false, handler } = {}) {
             const point = type === 'touchend' ? { changedTouches: [at] } : at;
             const event = { type, isTrusted, ...point, composedPath: () => (inShadow ? [new ShadowRoot()] : []) };
@@ -143,4 +143,24 @@ test('the functions work during fullscreen and are native again after it', () =>
     page.setFullscreen(false);
     assert.deepEqual(page.calls, ['lock portrait', 'unlock']);
     assert.equal(page.isNative(), true);
+});
+
+test('a missing or unknown orientation is rejected as the native function does', async () => {
+    const page = boot();
+    page.setFullscreen(true);
+    const prefix = "Failed to execute 'lock' on 'ScreenOrientation': ";
+    const failure = (...args) => page.lock(...args).then(() => 'resolved', (e) => `${e.name}: ${e.message}`);
+    assert.equal(await failure(), `TypeError: ${prefix}1 argument required, but only 0 present.`);
+    for (const value of ['foo', undefined, null, '']) {
+        assert.equal(await failure(value), `TypeError: ${prefix}The provided value '${value}' is not a valid enum value of type OrientationLockType.`);
+    }
+    assert.deepEqual(page.calls, []);
+});
+
+test('every valid orientation reaches the app', async () => {
+    const page = boot();
+    page.setFullscreen(true);
+    const valid = ['any', 'natural', 'landscape', 'portrait', 'portrait-primary', 'portrait-secondary', 'landscape-primary', 'landscape-secondary'];
+    for (const value of valid) await page.lock(value);
+    assert.deepEqual(page.calls, valid.map((value) => `lock ${value}`));
 });

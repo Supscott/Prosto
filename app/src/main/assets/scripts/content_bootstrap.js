@@ -106,8 +106,16 @@
                 var isFullscreenNow = function() {
                     return !!(document.fullscreenElement || document.webkitFullscreenElement);
                 };
+                var ORIENTATIONS = ['any', 'natural', 'landscape', 'portrait', 'portrait-primary',
+                    'portrait-secondary', 'landscape-primary', 'landscape-secondary'];
                 var patchedLock = function lock(orientation) {
-                    var requested = orientation || 'landscape';
+                    var requested = String(orientation);
+                    if (ORIENTATIONS.indexOf(requested) === -1) {
+                        // The native function's own errors: a page could tell the swap by others.
+                        return Promise.reject(new TypeError("Failed to execute 'lock' on 'ScreenOrientation': " + (arguments.length
+                            ? "The provided value '" + requested + "' is not a valid enum value of type OrientationLockType."
+                            : '1 argument required, but only 0 present.')));
+                    }
                     if (isFullscreenNow()) {
                         try { orientationBridge.lockOrientation(requested); } catch(e) {}
                     } else {
