@@ -2,6 +2,7 @@ package com.jestk.browser.engine.media
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.webkit.WebView
 import com.jestk.browser.domain.model.TabMediaCommand
@@ -17,13 +18,15 @@ import org.json.JSONTokener
  * probed every [POLL_INTERVAL_MS] ([TabMediaScripts.STATE]) and the answer is published in [info].
  *
  * The player appears for a tab once its media was heard playing (playing, not muted) while the menu was open, and
- * then stays through pause and mute, so the user can resume; a tab muted from the menu has it again when the menu is
- * reopened. A tab that is silent or paused at first has none.
+ * stays through mute. After a pause it stays for [PAUSE_HOLD_MS], so the user can resume, and then goes; playing again
+ * brings it back. A tab muted from the menu has it again when the menu is reopened. A tab that is silent or paused at
+ * first has none.
  * All methods run on the main thread.
  */
 internal class TabMediaPanel(
     private val webViewOf: (String) -> WebView?,
     private val handler: Handler = Handler(Looper.getMainLooper()),
+    private val now: () -> Long = SystemClock::uptimeMillis,
 ) {
     private val _probe = MutableStateFlow<TabMediaProbe?>(null)
 
@@ -37,6 +40,8 @@ internal class TabMediaPanel(
 
     private var watched: String? = null
     private var heardPlaying = false
+    private var lastPlayingAt = 0L
+    private var lastInfo: TabMediaInfo? = null
     private var generation = 0
     private val poll = Runnable { probe() }
 
@@ -44,6 +49,7 @@ internal class TabMediaPanel(
         reset()
         watched = tabId
         heardPlaying = tabId in mutedTabs
+        lastPlayingAt = now()
         if (webViewOf(tabId) == null) _probe.value = TabMediaProbe(tabId, null) else probe()
     }
 
@@ -55,6 +61,7 @@ internal class TabMediaPanel(
         if (command is TabMediaCommand.SetMuted) {
             if (command.muted) mutedTabs += tabId else mutedTabs -= tabId
         }
+        if (command is TabMediaCommand.SetPlaying && watched == tabId) lastPlayingAt = now()
         evaluate(webView, script, null)
         if (watched == tabId) {
             handler.removeCallbacks(poll)
@@ -73,6 +80,7 @@ internal class TabMediaPanel(
         generation++
         watched = null
         heardPlaying = false
+        lastInfo = null
         handler.removeCallbacks(poll)
         _probe.value = null
     }
@@ -86,10 +94,23 @@ internal class TabMediaPanel(
             val parsed = parseTabMediaInfo(tabId, raw)
             if (parsed != null && !parsed.isMuted) mutedTabs -= tabId // a new page or an unmuted one: the page's word counts
             if (parsed != null && parsed.isPlaying && !parsed.isMuted) heardPlaying = true
-            _probe.value = TabMediaProbe(tabId, parsed.takeIf { heardPlaying })
+            if (parsed != null && parsed.isPlaying) lastPlayingAt = now()
+            if (parsed != null) lastInfo = parsed
+            _probe.value = TabMediaProbe(tabId, shownInfo(parsed))
             handler.removeCallbacks(poll)
             handler.postDelayed(poll, POLL_INTERVAL_MS)
         }
+    }
+
+    /** The player's state: the page's answer while it plays, the last known one for [PAUSE_HOLD_MS] after it stopped. */
+    private fun shownInfo(parsed: TabMediaInfo?): TabMediaInfo? {
+        if (!heardPlaying) return null
+        if (parsed?.isPlaying == true) return parsed
+        if (now() - lastPlayingAt >= PAUSE_HOLD_MS) {
+            heardPlaying = false
+            return null
+        }
+        return parsed ?: lastInfo?.copy(isPlaying = false)
     }
 
     private fun evaluate(webView: WebView, script: String, callback: ((String?) -> Unit)?) {
@@ -105,6 +126,7 @@ internal class TabMediaPanel(
         const val TAG = "TabMediaPanel"
         const val POLL_INTERVAL_MS = 1_000L
         const val SETTLE_DELAY_MS = 300L
+        const val PAUSE_HOLD_MS = 8_000L
     }
 }
 

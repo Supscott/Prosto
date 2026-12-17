@@ -53,6 +53,15 @@ internal object TabMediaScripts {
             ),
         )
 
+    /**
+     * Labels of the skip buttons of a site without an entry in [SITES]. A bare "Next" is left out on purpose: carousels
+     * and result pages use it too, so the label has to name a track, song, video or episode (or start with "skip to").
+     */
+    private const val GENERIC_PREVIOUS =
+        "/^skip to prev(ious)?( (track|song|video|episode))?$|^prev(ious)? (track|song|video|episode)\\b|^предыдущ\\S* (трек|песня|видео|композиция|эпизод)/i"
+    private const val GENERIC_NEXT =
+        "/^skip to next( (track|song|video|episode))?$|^next (track|song|video|episode)\\b|^следующ\\S* (трек|песня|видео|композиция|эпизод)/i"
+
     private val siteTable: String =
         JSONArray(
             SITES.map { site ->
@@ -80,10 +89,12 @@ internal object TabMediaScripts {
             "if(!e.paused){if(!e.muted&&e.volume>0){a=a||e}else{b=b||e}}else if(e.currentTime>0){c=c||e}}" +
             "return a||b||c}" +
             "function s(){var t=$siteTable,h=location.hostname;for(var k=0;k<t.length;k++){if(new RegExp(t[k].h).test(h))return t[k]}return null}" +
-            "function u(i){var o=s();if(!o)return null;var l=i?o.n:o.p;" +
-            "for(var j=0;j<l.length;j++){var q=l[j].split('@'),x=document.querySelectorAll(q[0])[+q[1]||0];" +
-            "if(x&&x.getClientRects().length>0&&!x.disabled&&!x.hasAttribute('disabled')&&x.getAttribute('aria-disabled')!=='true'" +
-            "&&!/disabled/i.test(x.className))return x}return null}" +
+            "function k(x){return x&&x.getClientRects().length>0&&!x.disabled&&!x.hasAttribute('disabled')" +
+            "&&x.getAttribute('aria-disabled')!=='true'&&!/disabled/i.test(x.className)}" +
+            "function u(i){var o=s(),l=o?(i?o.n:o.p):[];" +
+            "for(var j=0;j<l.length;j++){var q=l[j].split('@'),x=document.querySelectorAll(q[0])[+q[1]||0];if(k(x))return x}" +
+            "var r=i?$GENERIC_NEXT:$GENERIC_PREVIOUS,b=document.querySelectorAll('button[aria-label],[role=button][aria-label],button[title]');" +
+            "for(j=0;j<b.length;j++){if(r.test(b[j].getAttribute('aria-label')||b[j].title)&&k(b[j]))return b[j]}return null}" +
             "function d(k){var o=s(),q=o&&o[k],x=q&&document.querySelector(q);if(!x)return null;" +
             "return k==='i'?x.currentSrc||x.src||null:(x.textContent||'').trim().split(' \u2022 ')[0]||null}"
 

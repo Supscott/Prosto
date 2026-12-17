@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.TimeUnit
 
-/** The tab menu's mini-player: shown once audio was heard while the menu is open, kept through pause, gone with the menu. */
+/** The tab menu's mini-player: shown once audio was heard while the menu is open, held for a while after a pause, gone with the menu. */
 @RunWith(RobolectricTestRunner::class)
 class TabMediaPanelTest {
     private class FakeWebView(context: Context) : WebView(context) {
@@ -129,6 +129,51 @@ class TabMediaPanelTest {
         webView.answer = state(playing = true, muted = true)
         advance(1)
         assertThat(panel.probe.value!!.info!!.isMuted).isTrue()
+    }
+
+    @Test
+    fun pausedPlayer_goesAfterTheHold_andComesBackWhenPlayingAgain() {
+        webView.answer = state()
+        panel.watch("a")
+        panel.send("a", TabMediaCommand.SetPlaying(false))
+        webView.answer = state(playing = false)
+
+        advance(6)
+        assertThat(panel.probe.value!!.info!!.isPlaying).isFalse()
+
+        advance(3)
+        assertThat(panel.probe.value!!.info).isNull()
+        assertThat(panel.probe.value!!.tabId).isEqualTo("a")
+
+        webView.answer = state(playing = true)
+        advance(1)
+        assertThat(panel.probe.value!!.info!!.isPlaying).isTrue()
+    }
+
+    @Test
+    fun resumingWithinTheHold_restartsIt() {
+        webView.answer = state()
+        panel.watch("a")
+        webView.answer = state(playing = false)
+        advance(5)
+        webView.answer = state(playing = true)
+        advance(1)
+        webView.answer = state(playing = false)
+        advance(5)
+
+        assertThat(panel.probe.value!!.info).isNotNull()
+    }
+
+    @Test
+    fun pageThatAnswersNothingAfterPause_keepsTheLastInfoForTheHold() {
+        webView.answer = state()
+        panel.watch("a")
+        webView.answer = "null"
+        advance(3)
+
+        val info = panel.probe.value!!.info!!
+        assertThat(info.isPlaying).isFalse()
+        assertThat(info.title).isEqualTo("Song")
     }
 
     @Test
