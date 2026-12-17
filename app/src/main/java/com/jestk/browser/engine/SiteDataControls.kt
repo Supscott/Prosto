@@ -9,6 +9,8 @@ import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
 import com.jestk.browser.domain.model.SiteDataSize
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
@@ -44,6 +46,7 @@ class WebViewSiteData internal constructor(
     private val pool: WebViewPool,
     private val newWebView: () -> WebView,
     private val storeOf: (profileName: String?) -> SiteStore?,
+    private val siteDeleter: SiteDeleter = WebViewSiteDeleter,
 ) : SiteDataControls {
     constructor(pool: WebViewPool) : this(pool, { WebView(pool.applicationContext) }, ::siteStore)
 
@@ -66,7 +69,7 @@ class WebViewSiteData internal constructor(
         // A profile that was never made has nothing to clear.
         val store = storeOf(name) ?: return@withContext
         // Only newer WebViews can delete service workers and Cache Storage.
-        val canDeleteAll = isSupported(WebViewFeature.DELETE_BROWSING_DATA)
+        val canDeleteAll = siteDeleter.isSupported
         if (siteData && cache && canDeleteAll) {
             suspendCancellableCoroutine { done ->
                 WebStorageCompat.deleteBrowsingData(store.storage) { done.resume(Unit) }
@@ -84,24 +87,26 @@ class WebViewSiteData internal constructor(
     ) {
         suspendCancellableCoroutine { done -> store.cookies.removeAllCookies { done.resume(Unit) } }
         store.cookies.flush()
-        // Site by site, so the cache of the other sites stays. The list comes before deleteAllData.
-        if (canDeleteAll) originsOf(store.storage).forEach { deleteSite(store.storage, it) }
+        // Site by site, so the cache of the other sites stays. The list comes before deleteAllData, and all
+        // are awaited: a page reloaded earlier would come back from its old service worker.
+        if (canDeleteAll) {
+            coroutineScope {
+                siteDeleter.originsOf(store.storage).forEach { origin -> launch { deleteSite(store.storage, origin) } }
+            }
+        }
         store.storage.deleteAllData()
     }
 
-    private suspend fun originsOf(storage: WebStorage): List<String> =
-        suspendCancellableCoroutine { done ->
-            storage.getOrigins { origins ->
-                done.resume(origins?.values.orEmpty().mapNotNull { (it as? WebStorage.Origin)?.origin })
-            }
-        }
-
-    private fun deleteSite(
+    private suspend fun deleteSite(
         storage: WebStorage,
         origin: String,
-    ) {
-        runCatching { WebStorageCompat.deleteBrowsingDataForSite(storage, origin) {} }
-            .onFailure { Log.w(TAG, "Failed to delete the data of a site", it) }
+    ) = suspendCancellableCoroutine { done ->
+        try {
+            siteDeleter.delete(storage, origin) { done.resume(Unit) }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Failed to delete the data of a site", e)
+            done.resume(Unit)
+        }
     }
 
     /** `clearCache` empties the disk cache of the profile of the WebView it is called on. */
@@ -126,9 +131,39 @@ class WebViewSiteData internal constructor(
             }
         }
     }
+}
 
-    private fun isSupported(feature: String): Boolean =
-        runCatching { WebViewFeature.isFeatureSupported(feature) }.getOrDefault(false)
+/** Deletes everything one site keeps, service workers and Cache Storage included. */
+internal interface SiteDeleter {
+    val isSupported: Boolean
+
+    suspend fun originsOf(storage: WebStorage): List<String>
+
+    fun delete(
+        storage: WebStorage,
+        origin: String,
+        onDone: () -> Unit,
+    )
+}
+
+private object WebViewSiteDeleter : SiteDeleter {
+    override val isSupported: Boolean
+        get() = runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA) }.getOrDefault(false)
+
+    override suspend fun originsOf(storage: WebStorage): List<String> =
+        suspendCancellableCoroutine { done ->
+            storage.getOrigins { origins ->
+                done.resume(origins?.values.orEmpty().mapNotNull { (it as? WebStorage.Origin)?.origin })
+            }
+        }
+
+    override fun delete(
+        storage: WebStorage,
+        origin: String,
+        onDone: () -> Unit,
+    ) {
+        WebStorageCompat.deleteBrowsingDataForSite(storage, origin) { onDone() }
+    }
 }
 
 /** The store of [profileName], or the shared one for null. Null when the profile does not exist. */
