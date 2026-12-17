@@ -67,27 +67,32 @@ class CertificateErrorScreenPreviewTest {
 
     @Test
     @Config(qualifiers = "w640dp-h300dp-land-xxhdpi")
-    fun onlyButtonGoesBackAndIsReachableOnShortScreen() {
+    fun bothButtonsAreReachableOnShortScreen() {
         var backs = 0
+        var settings = 0
         composeRule.setContent {
-            CertificateErrorScreen(host = LONG_HOST, fault = UNTRUSTED, onGoBack = { backs++ }, isDark = false)
+            CertificateErrorScreen(host = LONG_HOST, fault = UNTRUSTED, onGoBack = { backs++ }, onOpenPrivateDns = { settings++ }, isDark = false)
         }
 
-        composeRule.onAllNodes(hasClickAction()).assertCountEquals(1)
-        composeRule.onNode(hasClickAction()).performScrollTo().performClick()
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(2)
+        composeRule.onNode(hasClickAction() and hasText("Open settings")).performScrollTo().performClick()
+        assertThat(settings).isEqualTo(1)
+        assertThat(backs).isEqualTo(0)
 
+        composeRule.onNode(hasClickAction() and hasText("Go back")).performScrollTo().performClick()
         assertThat(backs).isEqualTo(1)
     }
 
     @Test
     fun privateDnsIsSuggestedOnlyWhenTheNetworkMayReplaceTheSite() {
         var fault by mutableStateOf(OTHER)
-        composeRule.setContent { CertificateErrorScreen(host = HOST, fault = fault, onGoBack = {}, isDark = false) }
+        composeRule.setContent { CertificateErrorScreen(host = HOST, fault = fault, onGoBack = {}, onOpenPrivateDns = {}, isDark = false) }
 
         listOf(UNTRUSTED to 1, NAME_MISMATCH to 1, DATE to 0, OTHER to 0).forEach { (shown, count) ->
             fault = shown
             composeRule.waitForIdle()
             composeRule.onAllNodes(hasText("dns.quad9.net", substring = true)).assertCountEquals(count)
+            composeRule.onAllNodes(hasClickAction()).assertCountEquals(1 + count)
         }
     }
 
@@ -99,7 +104,7 @@ class CertificateErrorScreenPreviewTest {
         fontScale: Float? = null,
     ) {
         renderComposePreview(fileName, width = WIDTH_PX, height = HEIGHT_PX, fontScale = fontScale) {
-            CertificateErrorScreen(host = host, fault = fault, onGoBack = {}, isDark = isDark)
+            CertificateErrorScreen(host = host, fault = fault, onGoBack = {}, onOpenPrivateDns = {}, isDark = isDark)
         }
     }
 }

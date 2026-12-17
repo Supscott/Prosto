@@ -3,7 +3,9 @@ package com.jestk.browser.ui.views
 import android.os.Build
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,14 +20,15 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
 private const val PRIVATE_DNS_HOST = "dns.quad9.net"
 
 /**
- * Shown instead of a page whose certificate is invalid. It offers only the way back: there is
- * deliberately no "proceed" action. See [PageMessageScreen] for the colours and the modifiers.
+ * Shown instead of a page whose certificate is invalid. It offers the way back and, where it may
+ * help, Android's Private DNS setting: there is deliberately no "proceed" action. See [PageMessageScreen] for the colours and the modifiers.
  */
 @Composable
 fun CertificateErrorScreen(
     host: String,
     fault: CertificateFault,
     onGoBack: () -> Unit,
+    onOpenPrivateDns: () -> Unit,
     isDark: Boolean,
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
@@ -57,6 +60,9 @@ fun CertificateErrorScreen(
                 color = colors.onBackground,
                 textAlign = TextAlign.Center,
             )
+            TextButton(onClick = onOpenPrivateDns, colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
+                Text(text = stringResource(R.string.certificate_error_open_settings), style = LocalProstoTypography.current.bodyMd)
+            }
         }
     }
 }

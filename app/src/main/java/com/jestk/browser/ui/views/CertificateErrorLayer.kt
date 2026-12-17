@@ -19,6 +19,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CertificateError
 import com.jestk.browser.ui.viewmodel.ReloadTab
+import com.jestk.browser.util.PrivateDnsSettings
 import com.jestk.browser.util.UrlSecurityUtils
 import kotlinx.coroutines.delay
 
@@ -38,11 +39,13 @@ internal fun CertificateErrorLayer(
 ) {
     val error = uiState.shownCertificateError ?: return
     uiState.activeTabId?.let { ReloadOnNetworkChange(it, error, onEvent) }
+    val context = LocalContext.current
     val viewportPadding = rememberPageViewportPadding(uiState)
     CertificateErrorScreen(
         fault = error.fault,
         host = UrlSecurityUtils.extractHost(error.failedUrl).ifEmpty { error.failedUrl },
         onGoBack = { onEvent(BrowserUiEvent.HandleBackPress) },
+        onOpenPrivateDns = { PrivateDnsSettings.open(context) },
         isDark = LocalIsDarkTheme.current,
         modifier = modifier.pointerInput(Unit) { detectTapGestures {} },
         contentModifier = pageViewportModifier(viewportPadding),
