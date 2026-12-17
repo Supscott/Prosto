@@ -149,4 +149,40 @@ class TabMediaPanelTest {
         val http = parseTabMediaInfo("a", state().replace("https://", "http://"))!!
         assertThat(http.artworkUrl).isNull()
     }
+
+    @Test
+    fun mutedTab_keepsItsPlayerWhenTheMenuIsReopened_andGetsItsSoundBackWhenShown() {
+        webView.answer = state()
+        panel.watch("a")
+        panel.send("a", TabMediaCommand.SetMuted(true))
+        assertThat(panel.isMutedFromMenu("a")).isTrue()
+        panel.unwatch()
+
+        webView.answer = state(playing = true, muted = true)
+        panel.watch("a")
+        assertThat(panel.info.value!!.isMuted).isTrue()
+        panel.unwatch()
+
+        val before = webView.scripts.size
+        panel.onTabShown("a")
+
+        assertThat(webView.scripts.drop(before)).containsExactly(TabMediaScripts.command(TabMediaCommand.SetMuted(false)))
+        assertThat(panel.isMutedFromMenu("a")).isFalse()
+    }
+
+    @Test
+    fun showingATabThatWasNotMuted_doesNothing() {
+        panel.onTabShown("a")
+        assertThat(webView.scripts).isEmpty()
+    }
+
+    @Test
+    fun aPageThatReportsItself_unmuted_dropsTheMark() {
+        webView.answer = state()
+        panel.watch("a")
+        panel.send("a", TabMediaCommand.SetMuted(true))
+        webView.answer = state(playing = true, muted = false)
+        advance(1)
+        assertThat(panel.isMutedFromMenu("a")).isFalse()
+    }
 }

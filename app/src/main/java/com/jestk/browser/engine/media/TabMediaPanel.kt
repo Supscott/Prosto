@@ -16,7 +16,8 @@ import org.json.JSONTokener
  * probed every [POLL_INTERVAL_MS] ([TabMediaScripts.STATE]) and the answer is published in [info].
  *
  * The player appears for a tab once its media was heard playing (playing, not muted) while the menu was open, and
- * then stays through pause and mute, so the user can resume. A tab that is silent or paused at first has none.
+ * then stays through pause and mute, so the user can resume; a tab muted from the menu has it again when the menu is
+ * reopened. A tab that is silent or paused at first has none.
  * All methods run on the main thread.
  */
 internal class TabMediaPanel(
@@ -26,6 +27,11 @@ internal class TabMediaPanel(
     private val _info = MutableStateFlow<TabMediaInfo?>(null)
     val info: StateFlow<TabMediaInfo?> = _info
 
+    /** Tabs muted from the menu. Their media keeps playing silently; the sound comes back when the tab is shown. */
+    private val mutedTabs = mutableSetOf<String>()
+
+    fun isMutedFromMenu(tabId: String): Boolean = tabId in mutedTabs
+
     private var watched: String? = null
     private var heardPlaying = false
     private var generation = 0
@@ -34,6 +40,7 @@ internal class TabMediaPanel(
     fun watch(tabId: String) {
         reset()
         watched = tabId
+        heardPlaying = tabId in mutedTabs
         probe()
     }
 
@@ -42,11 +49,21 @@ internal class TabMediaPanel(
     fun send(tabId: String, command: TabMediaCommand) {
         val webView = webViewOf(tabId) ?: return
         val script = TabMediaScripts.command(command) ?: return
+        if (command is TabMediaCommand.SetMuted) {
+            if (command.muted) mutedTabs += tabId else mutedTabs -= tabId
+        }
         evaluate(webView, script, null)
         if (watched == tabId) {
             handler.removeCallbacks(poll)
             handler.postDelayed(poll, SETTLE_DELAY_MS)
         }
+    }
+
+    /** [tabId] is on screen again: its page gets its sound back, since nothing there says it was muted. */
+    fun onTabShown(tabId: String) {
+        if (!mutedTabs.remove(tabId)) return
+        val webView = webViewOf(tabId) ?: return
+        TabMediaScripts.command(TabMediaCommand.SetMuted(false))?.let { evaluate(webView, it, null) }
     }
 
     private fun reset() {
@@ -64,6 +81,7 @@ internal class TabMediaPanel(
         evaluate(webView, TabMediaScripts.STATE) { raw ->
             if (current != generation) return@evaluate
             val parsed = parseTabMediaInfo(tabId, raw)
+            if (parsed != null && !parsed.isMuted) mutedTabs -= tabId // a new page or an unmuted one: the page's word counts
             if (parsed != null && parsed.isPlaying && !parsed.isMuted) heardPlaying = true
             _info.value = parsed.takeIf { heardPlaying }
             handler.removeCallbacks(poll)
