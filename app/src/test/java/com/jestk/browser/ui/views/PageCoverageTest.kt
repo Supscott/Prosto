@@ -48,6 +48,14 @@ class PageCoverageTest {
     }
 
     @Test
+    fun crashScreenCoversThePageAndLeavesNoTabSwitchCard() {
+        val state = pageShown.copy(activeTabId = "a", crashedTabIds = setOf("a"))
+        assertThat(isPageCoveredByOverlay(state)).isTrue()
+        assertThat(tabSwitchPageKind(state)).isEqualTo(TabSwitchPageKind.Neutral)
+        assertThat(isPageCoveredByOverlay(state.copy(activeTabId = "b"))).isFalse()
+    }
+
+    @Test
     fun certificateErrorScreenCoversThePageAndLeavesNoTabSwitchCard() {
         val url = "https://wrong.host.example/"
         val state = BrowserUiState(

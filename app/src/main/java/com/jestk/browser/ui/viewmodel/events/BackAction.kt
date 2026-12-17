@@ -52,7 +52,8 @@ internal sealed interface BackAction {
  * overlays), then web history, then the tab itself. Pure: no side effects, no view model.
  * A certificate error screen stands in for web history: it goes back to the page underneath, and
  * without one the WebView's history is not used. A screen opened by a Back step skips the failed
- * entry instead, and with nothing before that entry the web history is exhausted.
+ * entry instead, and with nothing before that entry the web history is exhausted. So it is on the
+ * crash screen: the history died with the page.
  */
 internal fun resolveBackPress(state: BrowserUiState): BackAction {
     val certificateError = state.shownCertificateError
@@ -79,7 +80,7 @@ internal fun resolveBackPress(state: BrowserUiState): BackAction {
         }
         certificateError?.pageUnderneath != null ->
             return BackAction.DismissCertificateError(state.activeTabId.orEmpty())
-        certificateError == null && state.canGoBack -> return BackAction.GoBack
+        certificateError == null && !state.isPageCrashShown && state.canGoBack -> return BackAction.GoBack
     }
 
     // Web history is exhausted.

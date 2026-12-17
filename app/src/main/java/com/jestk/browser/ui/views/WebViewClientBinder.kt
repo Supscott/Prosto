@@ -23,6 +23,7 @@ import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnDocumentStarted
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
 import com.jestk.browser.ui.viewmodel.OnPageCommitted
+import com.jestk.browser.ui.viewmodel.OnRendererGone
 import com.jestk.browser.ui.viewmodel.GoBackFromBlockedDocument
 import com.jestk.browser.ui.viewmodel.OnSitePermissionCanceled
 import com.jestk.browser.ui.viewmodel.OnSitePermissionRequest
@@ -116,6 +117,8 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
                 // A video in fullscreen died with its page; nothing else would take its view off.
                 (webView.webChromeClient as? JestkWebChromeClient)?.onHideCustomView()
                 WindowTransportHandler.releasePopup(id)
+                // Before the pool forgets the tab: the WebView that replaces it loads the page unless it keeps crashing.
+                onEvent(OnRendererGone(id))
                 deps.webViewPool.discardCrashedWebView(id)
             },
             onFirstVisibleFrame = { id -> if (!isDropped()) deps.webViewPool.markFirstPaint(id) },

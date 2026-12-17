@@ -30,7 +30,7 @@ internal fun rememberSystemBarsEffects(
     val context = LocalContext.current
     val currentTab = uiState.tabs.find { it.id == uiState.activeTabId }
     val isHomeOrNeutral = uiState.isHomeContentVisible || uiState.isSettingsVisible || uiState.isDownloadsVisible ||
-        uiState.shownCertificateError != null
+        uiState.isPageErrorShown
 
     val resolvedColors = DynamicBarColors.resolve(
         isDark = isDark,

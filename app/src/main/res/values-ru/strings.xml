@@ -181,6 +181,8 @@
     <string name="certificate_error_body_other">Сертификат сайта недействителен, поэтому страница не открыта.</string>
     <string name="certificate_error_issuer">Выдан: %1$s</string>
     <string name="certificate_error_go_back">Назад</string>
+    <string name="page_crash_title">Страница упала</string>
+    <string name="page_crash_body">Prosto перезагрузил её, но она упала снова. Попробуйте закрыть другие вкладки: это освободит память.</string>
     <string name="popup_blocked_message">Всплывающее окно заблокировано</string>
     <string name="popup_blocked_allow_site">Разрешить для этого сайта</string>
     <string name="open_in_app_exclusion_message">Не предлагать открывать %1$s в приложении?</string>

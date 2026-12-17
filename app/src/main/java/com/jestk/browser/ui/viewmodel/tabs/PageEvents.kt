@@ -40,6 +40,7 @@ internal class PageEvents(
     private val pendingExternalAppPrompts = ctx.pendingExternalAppPrompts
     private val timedOutExternalAppDomains = ctx.timedOutExternalAppDomains
     val certificateErrors = CertificateErrors(ctx)
+    val rendererCrashes = RendererCrashes(ctx)
 
     /** Per tab, the URL its page reported last. A tab of another workspace has it in no state. */
     private val reportedUrls = mutableMapOf<String, String>()
@@ -98,6 +99,7 @@ internal class PageEvents(
         Log.d(TAG, "Navigating tab $activeId to ${UrlForLog.redact(finalUrl)} (engine=${matchedShortcutEngine?.id ?: "default"})")
         webViewPool?.onTabActivated(activeId, false)
         certificateErrors.clear(activeId)
+        rendererCrashes.forget(activeId)
         ctx.httpsUpgrades.drop(activeId)
         if (finalUrl.isEmpty()) {
             resetToHome(activeId)
@@ -197,6 +199,7 @@ internal class PageEvents(
      */
     fun resetToHome(tabId: String) {
         certificateErrors.clear(tabId)
+        rendererCrashes.forget(tabId)
         visits.forget(tabId)
         reportedUrls.remove(tabId)
         failedUrls.remove(tabId)

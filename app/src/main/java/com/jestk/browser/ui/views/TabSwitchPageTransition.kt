@@ -37,12 +37,12 @@ internal class TabSwitchExitFrame(val bitmap: Bitmap?, val direction: TabSwitchE
 
 /**
  * What the main viewport showed in a composition: a WebView page, Home, or a surface that leaves
- * no card (Settings, Downloads, the certificate error screen).
+ * no card (Settings, Downloads, the certificate error and crash screens).
  */
 internal enum class TabSwitchPageKind { WebView, Home, Neutral }
 
 internal fun tabSwitchPageKind(uiState: BrowserUiState): TabSwitchPageKind = when {
-    uiState.isSettingsVisible || uiState.isDownloadsVisible || uiState.shownCertificateError != null -> TabSwitchPageKind.Neutral
+    uiState.isSettingsVisible || uiState.isDownloadsVisible || uiState.isPageErrorShown -> TabSwitchPageKind.Neutral
     // The workspaces overview is its own transition: an exit card would bring the left page back.
     uiState.isWorkspacesOverviewVisible -> TabSwitchPageKind.Neutral
     uiState.isHomeContentVisible -> TabSwitchPageKind.Home

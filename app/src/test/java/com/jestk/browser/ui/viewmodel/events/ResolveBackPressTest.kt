@@ -139,6 +139,11 @@ class ResolveBackPressTest {
             BackAction.Nothing,
         ),
         Case(
+            "crash screen has no web history and closes the tab",
+            onWebsite.copy(crashedTabIds = setOf("a"), canGoBack = true, tabs = twoTabs),
+            BackAction.CloseTab("a"),
+        ),
+        Case(
             "overlays close before a certificate error screen",
             onWebsite.copy(certificateErrorsByTab = overPage, isMenuExpanded = true),
             BackAction.CollapseMenu,

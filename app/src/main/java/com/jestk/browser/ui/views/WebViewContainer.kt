@@ -206,7 +206,7 @@ fun WebViewContainer(
                     val nestedWebView = initialWebView as? NestedWebView
                     val nestedLoadedUrl = nestedWebView?.loadedUrl
                     val isUnloaded = nestedLoadedUrl.isNullOrEmpty() || nestedLoadedUrl == "about:blank"
-                    if (targetUrl.isNotBlank() && targetUrl != "about:blank") {
+                    if (targetUrl.isNotBlank() && targetUrl != "about:blank" && tabId !in currentUiState.crashedTabIds) {
                         if (isUnloaded && (initialWebView.url.isNullOrEmpty() || initialWebView.url == "about:blank")) {
                             if (!webViewPool.restoreSavedState(tabId, initialWebView, targetUrl)) {
                                 initialWebView.loadUrl(targetUrl)
@@ -228,7 +228,7 @@ fun WebViewContainer(
                             uiState.fullscreenCustomView != null
 
                     (swipeRefresh as? JestkSwipeRefreshLayout)?.syncWithPageLoading(uiState.isLoading)
-                    swipeRefresh.isEnabled = !isBlocked && !isHome && uiState.shownCertificateError == null
+                    swipeRefresh.isEnabled = !isBlocked && !isHome && !uiState.isPageErrorShown
 
                     swipeRefresh.setColorSchemeColors(primaryColor)
                     swipeRefresh.setProgressBackgroundColorSchemeColor(surfaceColor)
@@ -278,7 +278,8 @@ fun WebViewContainer(
                     val currentNested = targetWebView as? NestedWebView
                     val currentLoadedUrl = currentNested?.loadedUrl
                     val isCurrentUnloaded = currentLoadedUrl.isNullOrEmpty() || currentLoadedUrl == "about:blank"
-                    if (targetUrl.isNotBlank() && targetUrl != "about:blank") {
+                    // A page that keeps crashing loads again only when the user asks (the crash screen).
+                    if (targetUrl.isNotBlank() && targetUrl != "about:blank" && tabId !in uiState.crashedTabIds) {
                         if (isCurrentUnloaded && (targetWebView.url.isNullOrEmpty() || targetWebView.url == "about:blank")) {
                             if (!webViewPool.restoreSavedState(tabId, targetWebView, targetUrl)) {
                                 targetWebView.loadUrl(targetUrl)

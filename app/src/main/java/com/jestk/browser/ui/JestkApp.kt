@@ -57,6 +57,7 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.views.CertificateErrorLayer
+import com.jestk.browser.ui.views.PageCrashLayer
 import com.jestk.browser.ui.views.HomeScreen
 import com.jestk.browser.ui.navigation.onPagePress
 import com.jestk.browser.ui.navigation.rememberDockSheetState
@@ -208,6 +209,7 @@ fun JestkApp(
                     }
 
                     CertificateErrorLayer(uiState, handleUiEvent)
+                    PageCrashLayer(uiState, handleUiEvent)
 
                     // Card animation of a tab switch, above both the WebView container and Home.
                     TabSwitchPageHost(uiState, webViewPool, homeLayer, barColors.topPageColor, barColors.bottomPageColor)

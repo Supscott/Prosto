@@ -179,6 +179,8 @@
     <string name="certificate_error_body_other">The site\'s certificate is not valid, so the page was not opened.</string>
     <string name="certificate_error_issuer">Issued by %1$s</string>
     <string name="certificate_error_go_back">Go back</string>
+    <string name="page_crash_title">The page crashed</string>
+    <string name="page_crash_body">Prosto reloaded it, but it crashed again. Closing other tabs can free up memory for it.</string>
     <string name="popup_blocked_message">Popup blocked</string>
     <string name="popup_blocked_allow_site">Allow for this site</string>
     <string name="open_in_app_exclusion_message">Don\'t offer to open %1$s in the app?</string>

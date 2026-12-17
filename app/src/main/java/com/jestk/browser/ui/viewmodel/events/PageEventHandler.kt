@@ -14,6 +14,7 @@ import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnDocumentStarted
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
 import com.jestk.browser.ui.viewmodel.OnPageCommitted
+import com.jestk.browser.ui.viewmodel.OnRendererGone
 import com.jestk.browser.util.UrlForLog
 import com.jestk.browser.util.YouTubeUrlHelper
 
@@ -90,8 +91,11 @@ internal class PageEventHandler(
 
             is OnDocumentStarted -> {
                 tabCoordinator.pageEvents.certificateErrors.clear(event.tabId)
+                tabCoordinator.pageEvents.rendererCrashes.clear(event.tabId)
                 tabCoordinator.pageAppearance.handleNewDocument(event.tabId)
             }
+
+            is OnRendererGone -> tabCoordinator.pageEvents.rendererCrashes.handleRendererGone(event.tabId)
 
             is OnCertificateError -> {
                 tabCoordinator.pageEvents.certificateErrors.show(event.tabId, event.failedUrl, event.pageUnderneath, event.failedBackStep, event.fault)

@@ -81,15 +81,16 @@ internal class TabCoordinatorContext(
         pool.markAwaitingFirstPaint(tabId)
     }
 
-    /** A closed tab takes its "Proceed anyway" hosts and its certificate error with it. */
+    /** A closed tab takes its "Proceed anyway" hosts, its certificate error and its crash with it. */
     fun forgetTabSafetyState(tabId: String) {
         unpublishedCertificateErrors.remove(tabId)
         val current = getCurrentState()
-        if (current.documentAllowedHostsByTab.isEmpty() && current.certificateErrorsByTab.isEmpty()) return
+        if (tabId !in current.documentAllowedHostsByTab && tabId !in current.certificateErrorsByTab && tabId !in current.crashedTabIds) return
         updateUiState {
             it.copy(
                 documentAllowedHostsByTab = it.documentAllowedHostsByTab - tabId,
                 certificateErrorsByTab = it.certificateErrorsByTab - tabId,
+                crashedTabIds = it.crashedTabIds - tabId,
             )
         }
     }

@@ -139,6 +139,8 @@ data class BrowserUiState(
     val documentAllowedHostsByTab: Map<String, Set<String>> = emptyMap(),
     /** Tabs whose last main page was refused for its certificate, per tab id. */
     val certificateErrorsByTab: Map<String, CertificateError> = emptyMap(),
+    /** Tabs whose page keeps crashing: they show the crash screen and do not load by themselves. */
+    val crashedTabIds: Set<String> = emptySet(),
     val popupBlocked: PopupBlockedPrompt? = null,
     val allowedInsecureHosts: Set<String> = emptySet(),
     /** Every persisted per-site blocking switch-off, for all workspaces (CB-14). */
@@ -188,6 +190,14 @@ data class BrowserUiState(
     /** The certificate error screen on show: the active tab has one and Home is not drawn instead. */
     val shownCertificateError: CertificateError?
         get() = activeTabId?.let { certificateErrorsByTab[it] }?.takeUnless { isHomeContentVisible }
+
+    /** The crash screen is on show; a certificate error that came later covers it. */
+    val isPageCrashShown: Boolean
+        get() = activeTabId in crashedTabIds && activeTabId !in certificateErrorsByTab && !isHomeContentVisible
+
+    /** A full-page screen of the app stands in for the active tab's page. */
+    val isPageErrorShown: Boolean
+        get() = shownCertificateError != null || isPageCrashShown
 
     /** The active tab's load has had no answer from the network yet: the pill's fill runs back and forth. */
     val isAwaitingResponse: Boolean

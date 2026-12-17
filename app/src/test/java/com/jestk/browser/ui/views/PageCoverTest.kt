@@ -139,7 +139,7 @@ class PageCoverTest {
             folderSheetEditingFolderId showAddFavoritePrompt showClearHistoryPrompt searchEngines
             showAddEditSearchEnginePrompt editingSearchEngine isSearchEngineSwitcherEditExpanded blockedAdsCount
             blockedTrackersCount cleanPlayerVideoId cleanPlayerOriginalUrl cleanPlayerStartSeconds insecureHttpPrompt
-            blockedAdNavigation allowedAdNavigationUrls documentAllowedHostsByTab certificateErrorsByTab popupBlocked
+            blockedAdNavigation allowedAdNavigationUrls documentAllowedHostsByTab certificateErrorsByTab crashedTabIds popupBlocked
             allowedInsecureHosts siteAllowlist contentBlocking siteBlockingPromptHost siteBlockingPromptWorkspaceId userScripts
             backupStatus siteData
         """.trim().split(Regex("\\s+"))
