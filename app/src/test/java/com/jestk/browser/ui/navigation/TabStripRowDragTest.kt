@@ -14,7 +14,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -274,7 +273,7 @@ class TabStripRowDragTest {
         composeRule.onRoot().performTouchInput { up() }
         composeRule.mainClock.advanceTimeBy(300)
 
-        composeRule.onNodeWithText("Close tab").assertExists()
+        composeRule.onNodeWithTag("tab_context_close").assertExists()
     }
 
     @Test
@@ -572,7 +571,7 @@ class TabStripRowDragTest {
         render(tabs = fourTabs(activeIndex = 2), activeTabId = "tab3")
         longPressTab("tab_tab1")
 
-        composeRule.onNodeWithText("Close tab").assertExists()
+        composeRule.onNodeWithTag("tab_context_close").assertExists()
     }
 
     @Test
@@ -580,7 +579,7 @@ class TabStripRowDragTest {
         render(tabs = fourTabs(activeIndex = 0), activeTabId = "tab1")
         longPressTab("tab_tab1")
 
-        composeRule.onNodeWithText("Close tab").assertExists()
+        composeRule.onNodeWithTag("tab_context_close").assertExists()
     }
 
     @Test

@@ -23,6 +23,7 @@ import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.engine.download.HoriDownloadManager
 import com.jestk.browser.engine.media.HiddenMediaKeeper
+import com.jestk.browser.engine.media.TabMediaPanel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -184,6 +185,8 @@ class WebViewPool(
         webViewOf = { pool[it] },
         protectFromEviction = { tabId, protect -> if (protect) mediaPlayingTabs.add(tabId) else mediaPlayingTabs.remove(tabId) },
     )
+    /** The mini-player of the tab menu (open menu only). */
+    internal val tabMedia = TabMediaPanel(webViewOf = { pool[it] })
     internal var activeTabId: String? = null
         private set
     private var currentIsDark: Boolean? = null

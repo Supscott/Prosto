@@ -1,0 +1,113 @@
+package com.jestk.browser.engine.media
+
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.webkit.WebView
+import com.jestk.browser.domain.model.TabMediaCommand
+import com.jestk.browser.domain.model.TabMediaInfo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONObject
+import org.json.JSONTokener
+
+/**
+ * Feeds the mini-player of the tab menu: while the menu of a tab is open ([watch] until [unwatch]) the page is
+ * probed every [POLL_INTERVAL_MS] ([TabMediaScripts.STATE]) and the answer is published in [info].
+ *
+ * The player appears for a tab once its media was heard playing (playing, not muted) while the menu was open, and
+ * then stays through pause and mute, so the user can resume. A tab that is silent or paused at first has none.
+ * All methods run on the main thread.
+ */
+internal class TabMediaPanel(
+    private val webViewOf: (String) -> WebView?,
+    private val handler: Handler = Handler(Looper.getMainLooper()),
+) {
+    private val _info = MutableStateFlow<TabMediaInfo?>(null)
+    val info: StateFlow<TabMediaInfo?> = _info
+
+    private var watched: String? = null
+    private var heardPlaying = false
+    private var generation = 0
+    private val poll = Runnable { probe() }
+
+    fun watch(tabId: String) {
+        reset()
+        watched = tabId
+        probe()
+    }
+
+    fun unwatch() = reset()
+
+    fun send(tabId: String, command: TabMediaCommand) {
+        val webView = webViewOf(tabId) ?: return
+        val script = TabMediaScripts.command(command) ?: return
+        evaluate(webView, script, null)
+        if (watched == tabId) {
+            handler.removeCallbacks(poll)
+            handler.postDelayed(poll, SETTLE_DELAY_MS)
+        }
+    }
+
+    private fun reset() {
+        generation++
+        watched = null
+        heardPlaying = false
+        handler.removeCallbacks(poll)
+        _info.value = null
+    }
+
+    private fun probe() {
+        val tabId = watched ?: return
+        val webView = webViewOf(tabId) ?: return reset()
+        val current = generation
+        evaluate(webView, TabMediaScripts.STATE) { raw ->
+            if (current != generation) return@evaluate
+            val parsed = parseTabMediaInfo(tabId, raw)
+            if (parsed != null && parsed.isPlaying && !parsed.isMuted) heardPlaying = true
+            _info.value = parsed.takeIf { heardPlaying }
+            handler.removeCallbacks(poll)
+            handler.postDelayed(poll, POLL_INTERVAL_MS)
+        }
+    }
+
+    private fun evaluate(webView: WebView, script: String, callback: ((String?) -> Unit)?) {
+        try {
+            webView.evaluateJavascript(script, callback)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Media panel script failed", t)
+            callback?.invoke(null)
+        }
+    }
+
+    private companion object {
+        const val TAG = "TabMediaPanel"
+        const val POLL_INTERVAL_MS = 1_000L
+        const val SETTLE_DELAY_MS = 300L
+    }
+}
+
+/** Parses the raw `evaluateJavascript` answer of [TabMediaScripts.STATE]: a JSON string holding a JSON object, or `null`. */
+internal fun parseTabMediaInfo(tabId: String, raw: String?): TabMediaInfo? {
+    if (raw.isNullOrBlank() || raw == "null") return null
+    return try {
+        val json = JSONObject(JSONTokener(raw).nextValue() as? String ?: return null)
+        TabMediaInfo(
+            tabId = tabId,
+            isPlaying = json.optBoolean("playing"),
+            isMuted = json.optBoolean("muted"),
+            positionSeconds = json.optDouble("t", 0.0).takeIf { it.isFinite() } ?: 0.0,
+            durationSeconds = if (json.isNull("d")) null else json.optDouble("d").takeIf { it.isFinite() && it > 0 },
+            title = json.optStringOrNull("title"),
+            artist = json.optStringOrNull("artist"),
+            artworkUrl = json.optStringOrNull("art")?.takeIf { it.startsWith("https://") },
+            canPrevious = json.optBoolean("prev"),
+            canNext = json.optBoolean("next"),
+        )
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun JSONObject.optStringOrNull(name: String): String? =
+    if (isNull(name)) null else optString(name).trim().takeIf { it.isNotEmpty() }

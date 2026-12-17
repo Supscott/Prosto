@@ -24,6 +24,8 @@ import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.ui.viewmodel.ReloadTab
 import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
 import com.jestk.browser.ui.viewmodel.ToggleTabFavorite
+import com.jestk.browser.ui.viewmodel.UnwatchTabMedia
+import com.jestk.browser.ui.viewmodel.WatchTabMedia
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +48,8 @@ class TabContextMenuSiteActionsTest {
     private fun show(state: BrowserUiState, tab: Tab) {
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
-                val actions = tabMenuSiteActions(tab, state) { events += it }
+                // Opening the menu starts the media watch; these tests are about the other actions.
+                val actions = tabMenuSiteActions(tab, state) { if (it !is WatchTabMedia && it !is UnwatchTabMedia) events += it }
                 TabContextMenu(
                     expanded = true,
                     onDismissRequest = { dismissed = true },
@@ -60,6 +63,8 @@ class TabContextMenuSiteActionsTest {
                     onReload = actions.onReload,
                     webPrefs = actions.webPrefs,
                     onWebPrefsChange = actions.onWebPrefsChange,
+                    onFindInPage = actions.onFindInPage,
+                    media = actions.media,
                 )
             }
         }
@@ -126,15 +131,35 @@ class TabContextMenuSiteActionsTest {
     }
 
     @Test
-    fun iconRowOrderIsCopyShareFavoriteReload() {
+    fun closeAndReloadShareTheTopRowCloseFirstAndLinkActionsTheBottomRow() {
         val (state, tabs) = stateOf("https://example.com/a", inactiveUrl = "https://other.test/x")
         show(state, tabs.last())
 
-        fun x(description: Int) =
-            composeRule.onNodeWithContentDescription(string(description)).fetchSemanticsNode().positionInRoot.x
+        fun pos(description: Int) =
+            composeRule.onNodeWithContentDescription(string(description)).fetchSemanticsNode().positionInRoot
+        val reload = pos(R.string.reload_tab)
+        val close = pos(R.string.a11y_close_tab)
+        val links = listOf(R.string.copy_link_url, R.string.share_link, R.string.menu_add_to_favorites).map(::pos)
 
-        val order = listOf(R.string.copy_link_url, R.string.share_link, R.string.menu_add_to_favorites, R.string.reload_tab)
-        assertThat(order.map(::x)).isInStrictOrder()
+        assertThat(reload.y).isEqualTo(close.y)
+        assertThat(close.x).isLessThan(reload.x)
+        assertThat(links.map { it.x }).isInStrictOrder()
+        assertThat(links.map { it.y }.distinct()).hasSize(1)
+        assertThat(links.first().y).isGreaterThan(close.y)
+    }
+
+    @Test
+    fun inactiveTabMenuHasNoFindInPage() {
+        val (state, tabs) = stateOf("https://example.com/a", inactiveUrl = "https://other.test/x")
+        show(state, tabs.last())
+        node("tab_context_find_in_page").assertDoesNotExist()
+    }
+
+    @Test
+    fun activeTabMenuHasFindInPage() {
+        val (state, tabs) = stateOf("https://example.com/a")
+        show(state, tabs.first())
+        node("tab_context_find_in_page").assertExists()
     }
 
     @Test

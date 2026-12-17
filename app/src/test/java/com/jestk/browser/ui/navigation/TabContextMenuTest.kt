@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -135,7 +136,7 @@ class TabContextMenuTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Close tab").assertExists()
+        composeTestRule.onNodeWithTag("tab_context_close").assertExists()
         composeTestRule.onNodeWithContentDescription("Copy URL").assertExists()
         composeTestRule.onNodeWithContentDescription("Add to favorites").assertExists()
     }
@@ -183,7 +184,7 @@ class TabContextMenuTest {
         }
 
         composeTestRule.onNodeWithContentDescription("Reload").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Close tab").assertExists()
+        composeTestRule.onNodeWithTag("tab_context_close").assertExists()
     }
 
     @Test

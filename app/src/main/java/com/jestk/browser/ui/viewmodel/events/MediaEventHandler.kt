@@ -6,6 +6,9 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.MediaUiEvent
 import com.jestk.browser.ui.viewmodel.NavigationCommand
+import com.jestk.browser.ui.viewmodel.TabMediaControl
+import com.jestk.browser.ui.viewmodel.UnwatchTabMedia
+import com.jestk.browser.ui.viewmodel.WatchTabMedia
 import com.jestk.browser.util.YouTubeUrlHelper
 
 internal class MediaEventHandler(
@@ -29,6 +32,12 @@ internal class MediaEventHandler(
                     webViewPool?.onTabActivated(activeId, event.isPlaying)
                 }
             }
+
+            is WatchTabMedia -> webViewPool?.tabMedia?.watch(event.tabId)
+
+            is UnwatchTabMedia -> webViewPool?.tabMedia?.unwatch()
+
+            is TabMediaControl -> webViewPool?.tabMedia?.send(event.tabId, event.command)
 
             is BrowserUiEvent.SetFullscreenCustomView -> {
                 updateUiState {

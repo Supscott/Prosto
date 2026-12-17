@@ -1,0 +1,31 @@
+package com.jestk.browser.domain.model
+
+/** What the page of a tab with audible media is playing, as the tab menu's mini-player shows it. */
+data class TabMediaInfo(
+    val tabId: String,
+    val isPlaying: Boolean,
+    /** The page's media is muted (by the menu's mute button or by the page itself). */
+    val isMuted: Boolean,
+    val positionSeconds: Double,
+    /** Null for a live stream or an unknown length: the player has no seek bar then. */
+    val durationSeconds: Double?,
+    val title: String?,
+    val artist: String?,
+    val artworkUrl: String?,
+    /** The site has a previous/next control the browser can press. */
+    val canPrevious: Boolean,
+    val canNext: Boolean,
+)
+
+/** What the mini-player asks the page to do. */
+sealed interface TabMediaCommand {
+    data class SetPlaying(val playing: Boolean) : TabMediaCommand
+
+    data class SeekTo(val seconds: Double) : TabMediaCommand
+
+    data class SetMuted(val muted: Boolean) : TabMediaCommand
+
+    data object Previous : TabMediaCommand
+
+    data object Next : TabMediaCommand
+}

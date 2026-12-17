@@ -32,6 +32,7 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.overlays.rememberWorkspaceSwitcherState
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.viewmodel.WatchTabMedia
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.VibrationFeedback
@@ -118,7 +119,7 @@ class DockHostTest {
         inBar("Example Domain").performTouchInput { longClick() }
 
         composeRule.onNodeWithTag("tab_context_close").assertExists()
-        assertThat(events).isEmpty()
+        assertThat(events).containsExactly(WatchTabMedia("a"))
     }
 
     @Test

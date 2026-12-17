@@ -12,6 +12,9 @@ import com.jestk.browser.ui.viewmodel.FreezeTab
 import com.jestk.browser.ui.viewmodel.OpenDisableBlockingPrompt
 import com.jestk.browser.ui.viewmodel.ReloadTab
 import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
+import com.jestk.browser.ui.viewmodel.TabMediaControl
+import com.jestk.browser.ui.viewmodel.UnwatchTabMedia
+import com.jestk.browser.ui.viewmodel.WatchTabMedia
 import com.jestk.browser.ui.viewmodel.ToggleTabFavorite
 import com.jestk.browser.ui.viewmodel.favoriteOf
 import com.jestk.browser.ui.viewmodel.favoritablePageUrl
@@ -37,6 +40,7 @@ data class TabMenuSiteActions(
     val onFindInPage: (() -> Unit)? = null,
     /** Never on incognito tabs: a shortcut would outlive the private session. */
     val onAddToHomeScreen: (() -> Unit)? = null,
+    val media: TabMenuMedia = TabMenuMedia.None,
 ) {
     companion object {
         val None = TabMenuSiteActions()
@@ -58,7 +62,8 @@ fun tabMenuSiteActions(
     val canFreeze = tab.id != uiState.activeTabId && tab.id in uiState.loadedTabIds && !tab.isIncognito
     return TabMenuSiteActions(
         onFreeze = if (canFreeze) ({ onEvent(FreezeTab(tab.id)) }) else null,
-        onFindInPage = { onEvent(OpenFindInPage(tab.id)) },
+        // The search bar belongs to the page on screen: an inactive tab has nothing to highlight.
+        onFindInPage = if (tab.id == uiState.activeTabId) ({ onEvent(OpenFindInPage(tab.id)) }) else null,
         onAddToHomeScreen = if (tab.isIncognito) null else ({ onEvent(AddToHomeScreen(tab.id)) }),
         isFavorite = canFavorite && uiState.favoriteOf(tab) != null,
         onToggleFavorite = if (canFavorite) ({ onEvent(ToggleTabFavorite(tab.id)) }) else null,
@@ -72,5 +77,14 @@ fun tabMenuSiteActions(
         isLoading = isLoading,
         webPrefs = webPrefsFor(tab, uiState.workspaces, tab.workspaceId),
         onWebPrefsChange = { onEvent(SetTabWebPrefs(tab.id, it)) },
+        media =
+            TabMenuMedia(
+                info = uiState.tabMedia?.takeIf { it.tabId == tab.id },
+                fallbackTitle = tab.title,
+                onWatch = { onEvent(WatchTabMedia(tab.id)) },
+                onUnwatch = { onEvent(UnwatchTabMedia) },
+                onCommand = { onEvent(TabMediaControl(tab.id, it)) },
+                onOpenTab = if (tab.id == uiState.activeTabId) null else ({ onEvent(BrowserUiEvent.SelectTab(tab.id)) }),
+            ),
     )
 }

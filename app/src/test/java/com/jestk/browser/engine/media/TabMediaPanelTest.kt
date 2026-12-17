@@ -1,0 +1,152 @@
+package com.jestk.browser.engine.media
+
+import android.content.Context
+import android.os.Looper
+import android.webkit.ValueCallback
+import android.webkit.WebView
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.domain.model.TabMediaCommand
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.TimeUnit
+
+/** The tab menu's mini-player: shown once audio was heard while the menu is open, kept through pause, gone with the menu. */
+@RunWith(RobolectricTestRunner::class)
+class TabMediaPanelTest {
+    private class FakeWebView(context: Context) : WebView(context) {
+        /** The raw answer of the state probe (a JSON string holding a JSON object), or "null". */
+        var answer = "null"
+        val scripts = mutableListOf<String>()
+
+        override fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) {
+            scripts += script
+            resultCallback?.onReceiveValue(if (script == TabMediaScripts.STATE) answer else "null")
+        }
+    }
+
+    private fun state(playing: Boolean = true, muted: Boolean = false, duration: String = "200", prev: Boolean = false) =
+        "\"{\\\"playing\\\":$playing,\\\"muted\\\":$muted,\\\"t\\\":12.5,\\\"d\\\":$duration," +
+            "\\\"title\\\":\\\"Song\\\",\\\"artist\\\":\\\"Band\\\",\\\"art\\\":\\\"https://x.test/a.png\\\"," +
+            "\\\"prev\\\":$prev,\\\"next\\\":true}\""
+
+    private lateinit var webView: FakeWebView
+    private lateinit var panel: TabMediaPanel
+
+    @Before
+    fun setUp() {
+        webView = FakeWebView(ApplicationProvider.getApplicationContext())
+        panel = TabMediaPanel(webViewOf = { webView.takeIf { _ -> true } })
+    }
+
+    private fun advance(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS)
+
+    @Test
+    fun playingTab_showsPlayerWithPageDetails() {
+        webView.answer = state(prev = true)
+        panel.watch("a")
+
+        val info = panel.info.value!!
+        assertThat(info.tabId).isEqualTo("a")
+        assertThat(info.isPlaying).isTrue()
+        assertThat(info.positionSeconds).isEqualTo(12.5)
+        assertThat(info.durationSeconds).isEqualTo(200.0)
+        assertThat(info.title).isEqualTo("Song")
+        assertThat(info.artist).isEqualTo("Band")
+        assertThat(info.artworkUrl).isEqualTo("https://x.test/a.png")
+        assertThat(info.canPrevious).isTrue()
+        assertThat(info.canNext).isTrue()
+    }
+
+    @Test
+    fun silentOrPausedTab_hasNoPlayer() {
+        webView.answer = state(playing = false)
+        panel.watch("a")
+        assertThat(panel.info.value).isNull()
+
+        webView.answer = "null"
+        advance(2)
+        assertThat(panel.info.value).isNull()
+    }
+
+    @Test
+    fun mutedLoopingVideo_hasNoPlayer() {
+        webView.answer = state(playing = true, muted = true)
+        panel.watch("a")
+        assertThat(panel.info.value).isNull()
+    }
+
+    @Test
+    fun playerStaysThroughPauseAndMute_andFollowsThePage() {
+        webView.answer = state()
+        panel.watch("a")
+
+        webView.answer = state(playing = false)
+        advance(1)
+        assertThat(panel.info.value!!.isPlaying).isFalse()
+
+        webView.answer = state(playing = true, muted = true)
+        advance(1)
+        assertThat(panel.info.value!!.isMuted).isTrue()
+    }
+
+    @Test
+    fun liveStream_hasNoDuration() {
+        webView.answer = state(duration = "null")
+        panel.watch("a")
+        assertThat(panel.info.value!!.durationSeconds).isNull()
+    }
+
+    @Test
+    fun unwatch_clearsAndStopsProbing() {
+        webView.answer = state()
+        panel.watch("a")
+        panel.unwatch()
+        val probes = webView.scripts.size
+
+        advance(5)
+
+        assertThat(panel.info.value).isNull()
+        assertThat(webView.scripts.size).isEqualTo(probes)
+    }
+
+    @Test
+    fun watchingAnotherTab_forgetsThatTheFirstWasHeard() {
+        webView.answer = state()
+        panel.watch("a")
+        webView.answer = state(playing = false)
+        panel.watch("b")
+        assertThat(panel.info.value).isNull()
+    }
+
+    @Test
+    fun commands_runOnThePage() {
+        panel.send("a", TabMediaCommand.SetPlaying(false))
+        panel.send("a", TabMediaCommand.SeekTo(30.0))
+        panel.send("a", TabMediaCommand.Next)
+
+        assertThat(webView.scripts).containsExactly(
+            TabMediaScripts.command(TabMediaCommand.SetPlaying(false)),
+            TabMediaScripts.command(TabMediaCommand.SeekTo(30.0)),
+            TabMediaScripts.command(TabMediaCommand.Next),
+        )
+    }
+
+    @Test
+    fun seekToNothingUseful_runsNothing() {
+        assertThat(TabMediaScripts.command(TabMediaCommand.SeekTo(Double.NaN))).isNull()
+        assertThat(TabMediaScripts.command(TabMediaCommand.SeekTo(-1.0))).isNull()
+    }
+
+    @Test
+    fun parse_ignoresGarbageAndInsecureArtwork() {
+        assertThat(parseTabMediaInfo("a", null)).isNull()
+        assertThat(parseTabMediaInfo("a", "null")).isNull()
+        assertThat(parseTabMediaInfo("a", "\"not json\"")).isNull()
+        val http = parseTabMediaInfo("a", state().replace("https://", "http://"))!!
+        assertThat(http.artworkUrl).isNull()
+    }
+}

@@ -29,6 +29,11 @@ internal fun CoroutineScope.bindWebViewPool(
         }
     }
     launch {
+        pool.tabMedia.info.collect { media ->
+            state.update { it.copy(tabMedia = media) }
+        }
+    }
+    launch {
         pool.awaitingFirstPaintTabIds.collect { awaiting ->
             state.update { it.withAwaitingFirstPaint(awaiting) }
         }

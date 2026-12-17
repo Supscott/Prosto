@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,21 +25,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.domain.model.TabMediaCommand
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.workspaceDisplayName
 
 /**
  * Contextual dropdown menu on tabs (active or inactive); every action applies to that tab.
- * Layout, top to bottom: an icon row (Copy link, Share, Favorite toggle, Reload), Site settings (a second page
- * with the blocking, JavaScript and desktop site switches), the page group (Find in page, Add to Home screen), the
- * Organize group (folders, workspace) and Close tab in red.
+ * Layout, top to bottom: an icon row (Close tab in red, Reload), Site settings (a second page with the blocking,
+ * JavaScript and desktop site switches), the page group (Find in page on the active tab, Add to Home screen), the
+ * Organize group (folders, workspace), an icon row (Copy link, Share, Favorite toggle) and, for a tab with audio,
+ * the mini-player ([TabMenuMiniPlayer]). The top row is Close tab, Mute tab (audio tabs only) and Reload.
  * A null callback hides its item (Reload on home pages, Favorite and blocking on non-web URLs).
- * Flat tonal groups ([GroupedMenu]), 48dp touch targets for menu rows and icon buttons, NO BLUR.
+ * Flat tonal groups ([GroupedMenu]) without a shadow, 48dp touch targets for menu rows and icon buttons, NO BLUR.
  */
 @Composable
 fun TabContextMenu(
@@ -65,10 +69,15 @@ fun TabContextMenu(
     onFreeze: (() -> Unit)? = null,
     onFindInPage: (() -> Unit)? = null,
     onAddToHomeScreen: (() -> Unit)? = null,
+    media: TabMenuMedia = TabMenuMedia.None,
 ) {
     if (!expanded) return
 
     BackHandler(enabled = true, onBack = onDismissRequest)
+    DisposableEffect(Unit) {
+        media.onWatch()
+        onDispose { media.onUnwatch() }
+    }
 
     val density = LocalDensity.current
     val popupPositionProvider = remember(density) { TabContextMenuPositionProvider(density) }
@@ -101,6 +110,7 @@ fun TabContextMenu(
             onFreeze = onFreeze,
             onFindInPage = onFindInPage,
             onAddToHomeScreen = onAddToHomeScreen,
+            media = media,
         )
     }
 }
@@ -130,7 +140,9 @@ internal fun TabContextMenuCard(
     onFreeze: (() -> Unit)? = null,
     onFindInPage: (() -> Unit)? = null,
     onAddToHomeScreen: (() -> Unit)? = null,
+    media: TabMenuMedia = TabMenuMedia.None,
 ) {
+    val mediaInfo = media.info
     var showFolderPicker by remember { mutableStateOf(false) }
     var showWorkspacePicker by remember { mutableStateOf(false) }
     var showSiteSettings by remember { mutableStateOf(false) }
@@ -141,6 +153,7 @@ internal fun TabContextMenuCard(
     val canRemoveFromFolder = folderId != null && onRemoveFromFolder != null
 
     GroupedMenu(
+        elevation = 0.dp,
         // Scrolls where the window is too low for it, as in landscape.
         modifier = Modifier.widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH).width(IntrinsicSize.Max)
             .verticalScroll(rememberScrollState()),
@@ -195,16 +208,15 @@ internal fun TabContextMenuCard(
             }
         } else {
             group {
-                TabMenuActionRow(
-                    onCopyUrl = {
+                TabMenuTopRow(
+                    onCloseTab = {
                         onDismissRequest()
-                        onCopyUrl()
+                        onCloseTab()
                     },
                     onReload = onReload?.let { reload -> { onDismissRequest(); reload() } },
                     isLoading = isLoading,
-                    onShareLink = onShareLink?.let { share -> { onDismissRequest(); share() } },
-                    isFavorite = isFavorite,
-                    onToggleFavorite = onToggleFavorite?.let { toggle -> { onDismissRequest(); toggle() } },
+                    onToggleMute = mediaInfo?.let { info -> { media.onCommand(TabMediaCommand.SetMuted(!info.isMuted)) } },
+                    isMuted = mediaInfo?.isMuted == true,
                 )
             }
 
@@ -281,17 +293,19 @@ internal fun TabContextMenuCard(
             }
 
             group {
-                PopupMenuItem(
-                    icon = Icons.Default.Close,
-                    label = stringResource(R.string.a11y_close_tab),
-                    isActive = false,
-                    destructive = true,
-                    onClick = {
+                TabMenuLinkRow(
+                    onCopyUrl = {
                         onDismissRequest()
-                        onCloseTab()
+                        onCopyUrl()
                     },
-                    modifier = Modifier.testTag("tab_context_close"),
+                    onShareLink = onShareLink?.let { share -> { onDismissRequest(); share() } },
+                    isFavorite = isFavorite,
+                    onToggleFavorite = onToggleFavorite?.let { toggle -> { onDismissRequest(); toggle() } },
                 )
+            }
+
+            if (mediaInfo != null) {
+                group { TabMenuMiniPlayer(media, mediaInfo) }
             }
         }
     }

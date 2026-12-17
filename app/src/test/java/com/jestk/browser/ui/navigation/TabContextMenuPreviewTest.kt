@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.domain.model.TabMediaInfo
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
@@ -38,11 +39,26 @@ class TabContextMenuPreviewTest {
 
     private enum class Kind { WEB, WEB_FAVORITE_IN_FOLDER, HOME }
 
+    private val song =
+        TabMediaInfo(
+            tabId = "t",
+            isPlaying = true,
+            isMuted = false,
+            positionSeconds = 83.0,
+            durationSeconds = 251.0,
+            title = "A rather long track title that does not fit the menu width",
+            artist = "Some Band",
+            artworkUrl = null,
+            canPrevious = false,
+            canNext = true,
+        )
+
     @Composable
     private fun Frame(
         mode: ThemeMode,
         kind: Kind,
         fontScale: Float = 1f,
+        media: TabMediaInfo? = null,
     ) {
         val base = LocalDensity.current
         val dark = mode == ThemeMode.DARK
@@ -54,7 +70,7 @@ class TabContextMenuPreviewTest {
                     modifier =
                         Modifier
                             .width(250.dp)
-                            .height(640.dp)
+                            .height(if (media != null) 780.dp else 640.dp)
                             .background(if (dark) Color(0xFF0E1513) else Color(0xFFE9F6F2))
                             .padding(10.dp),
                     contentAlignment = Alignment.BottomStart,
@@ -80,6 +96,7 @@ class TabContextMenuPreviewTest {
                         onWebPrefsChange = if (web) ({}) else null,
                         onFindInPage = if (web) ({}) else null,
                         onAddToHomeScreen = if (web) ({}) else null,
+                        media = TabMenuMedia(info = media, fallbackTitle = "Page title"),
                     )
                 }
             }
@@ -145,4 +162,15 @@ class TabContextMenuPreviewTest {
             SiteSettingsFrame(ThemeMode.LIGHT, fontScale = 1.3f)
             SiteSettingsFrame(ThemeMode.DARK, fontScale = 1.3f)
         }
+
+    @Test
+    fun renderTabContextMenuPlayerPreview() {
+        renderComposePreview("tab_context_menu_player_preview.png", width = 1500, height = 1560) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Frame(ThemeMode.LIGHT, Kind.WEB, media = song)
+                Frame(ThemeMode.DARK, Kind.WEB, media = song.copy(isPlaying = false, isMuted = true, title = "Short", canPrevious = true))
+                Frame(ThemeMode.DARK, Kind.WEB, fontScale = 1.3f, media = song.copy(durationSeconds = null, artist = null))
+            }
+        }
+    }
 }

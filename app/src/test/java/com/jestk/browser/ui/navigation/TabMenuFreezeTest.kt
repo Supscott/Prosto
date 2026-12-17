@@ -40,10 +40,14 @@ class TabMenuFreezeTest {
     }
 
     @Test
-    fun incognitoTab_canBeSearchedButNotPinnedToTheHomeScreen() {
-        val actions = tabMenuSiteActions(incognito, state) {}
+    fun incognitoTab_cannotBePinnedToTheHomeScreen() {
+        assertThat(tabMenuSiteActions(incognito, state) {}.onAddToHomeScreen).isNull()
+    }
 
-        assertThat(actions.onFindInPage).isNotNull()
-        assertThat(actions.onAddToHomeScreen).isNull()
+    @Test
+    fun findInPage_isOfferedOnlyOnTheActiveTab() {
+        assertThat(tabMenuSiteActions(active, state) {}.onFindInPage).isNotNull()
+        assertThat(tabMenuSiteActions(loaded, state) {}.onFindInPage).isNull()
+        assertThat(tabMenuSiteActions(incognito, state.copy(activeTabId = incognito.id)) {}.onFindInPage).isNotNull()
     }
 }

@@ -537,6 +537,13 @@
     <string name="user_scripts_too_long">The script is too long.</string>
     <string name="user_scripts_all_workspaces">All workspaces</string>
     <string name="user_scripts_no_workspaces">No workspace</string>
+    <string name="tab_media_previous">Previous track</string>
+    <string name="tab_media_next">Next track</string>
+    <string name="tab_media_play">Play</string>
+    <string name="tab_media_pause">Pause</string>
+    <string name="tab_media_mute">Mute tab</string>
+    <string name="tab_media_unmute">Unmute tab</string>
+    <string name="tab_media_position">Playback position</string>
     <string name="tab_context_find_in_page">Find in page</string>
     <string name="tab_context_add_to_home">Add to Home screen</string>
     <string name="find_previous">Previous match</string>

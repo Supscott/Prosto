@@ -549,6 +549,13 @@
     <string name="user_scripts_too_long">Скрипт слишком длинный.</string>
     <string name="user_scripts_all_workspaces">Все пространства</string>
     <string name="user_scripts_no_workspaces">Ни одного пространства</string>
+    <string name="tab_media_previous">Предыдущий трек</string>
+    <string name="tab_media_next">Следующий трек</string>
+    <string name="tab_media_play">Воспроизвести</string>
+    <string name="tab_media_pause">Пауза</string>
+    <string name="tab_media_mute">Выключить звук вкладки</string>
+    <string name="tab_media_unmute">Включить звук вкладки</string>
+    <string name="tab_media_position">Позиция воспроизведения</string>
     <string name="tab_context_find_in_page">Найти на странице</string>
     <string name="tab_context_add_to_home">На главный экран</string>
     <string name="find_previous">Предыдущее совпадение</string>

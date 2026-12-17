@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,17 +45,62 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.WebPrefs
 
 /**
- * Icon-only quick actions on top of the tab menu: Copy link, Share, Favorite toggle, Reload.
+ * The top row of the tab menu: Close tab in red on the left, Mute tab in the middle for a tab with audio, Reload
+ * (Stop while loading) on the right. A null [onReload] hides Reload (home pages), a null [onToggleMute] hides Mute.
+ * The buttons are evenly spaced.
+ */
+@Composable
+internal fun TabMenuTopRow(
+    onCloseTab: () -> Unit,
+    onReload: (() -> Unit)?,
+    isLoading: Boolean,
+    onToggleMute: (() -> Unit)? = null,
+    isMuted: Boolean = false,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TabMenuIconButton(
+            icon = Icons.Default.Close,
+            description = stringResource(R.string.a11y_close_tab),
+            isActive = false,
+            onClick = onCloseTab,
+            testTag = "tab_context_close",
+            destructive = true,
+        )
+        if (onToggleMute != null) {
+            TabMenuIconButton(
+                icon = if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                description = stringResource(if (isMuted) R.string.tab_media_unmute else R.string.tab_media_mute),
+                isActive = isMuted,
+                onClick = onToggleMute,
+                testTag = "tab_context_mute",
+            )
+        }
+        if (onReload != null) {
+            TabMenuIconButton(
+                icon = if (isLoading) Icons.Default.Close else Icons.Default.Refresh,
+                description = stringResource(if (isLoading) R.string.stop_loading else R.string.reload_tab),
+                isActive = false,
+                onClick = onReload,
+                testTag = "tab_context_reload",
+            )
+        }
+    }
+}
+
+/**
+ * Icon-only link actions at the bottom of the tab menu: Copy link, Share, Favorite toggle.
  * A null callback hides its button; the remaining buttons stay evenly spaced.
  */
 @Composable
-internal fun TabMenuActionRow(
+internal fun TabMenuLinkRow(
     onCopyUrl: () -> Unit,
-    onReload: (() -> Unit)?,
     onShareLink: (() -> Unit)?,
     isFavorite: Boolean,
     onToggleFavorite: (() -> Unit)?,
-    isLoading: Boolean = false,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -73,19 +120,10 @@ internal fun TabMenuActionRow(
                 testTag = "tab_context_favorite",
             )
         }
-        if (onReload != null) {
-            TabMenuIconButton(
-                icon = if (isLoading) Icons.Default.Close else Icons.Default.Refresh,
-                description = stringResource(if (isLoading) R.string.stop_loading else R.string.reload_tab),
-                isActive = false,
-                onClick = onReload,
-                testTag = "tab_context_reload",
-            )
-        }
     }
 }
 
-/** 48dp touch target with the dock icon look: muted tint, accent tint with no tile behind it when active (a filled star). */
+/** 48dp touch target with the dock icon look: muted tint, accent tint with no tile behind it when active (a filled star), error tint when [destructive]. */
 @Composable
 private fun TabMenuIconButton(
     icon: ImageVector,
@@ -93,6 +131,7 @@ private fun TabMenuIconButton(
     isActive: Boolean,
     onClick: () -> Unit,
     testTag: String,
+    destructive: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
@@ -107,7 +146,7 @@ private fun TabMenuIconButton(
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = if (isActive) colors.primary else colors.onSurfaceVariant,
+            tint = if (destructive) colors.error else if (isActive) colors.primary else colors.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
         )
     }

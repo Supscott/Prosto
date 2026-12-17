@@ -133,7 +133,7 @@ class PageCoverTest {
             favorites workspaceHomeData isFavoritesExpanded favoriteNotice downloads lastDownloadNotification
             showDownloadSnackbar downloadFailure duplicateDownloadPrompt downloadConfirmPrompt activeDownloadIds
             downloadProgressMap settings isBottomBarVisible activeThemeColor activeBottomThemeColor
-            isMenuExpanded isVideoPlaying playingTabIds isFullscreenCustomView fullscreenCustomView fullscreenRequestedOrientation
+            isMenuExpanded isVideoPlaying playingTabIds tabMedia isFullscreenCustomView fullscreenCustomView fullscreenRequestedOrientation
             linkContextMenuUrl selectedImageUrl imageContextMenuLinkUrl contextMenuAnchor isDefaultBrowser
             isFeedbackCardVisible isFeedbackSheetVisible isTutorialVisible isFolderSheetVisible folderSheetTargetTabId
             folderSheetEditingFolderId showAddFavoritePrompt showClearHistoryPrompt searchEngines
