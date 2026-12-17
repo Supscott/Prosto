@@ -281,11 +281,6 @@ sealed interface BrowserUiEvent {
     data class SetFullscreenCustomView(
         val view: android.view.View?,
         val isFullscreen: Boolean,
-        val requestedOrientation: Int = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
-    ) : MediaUiEvent
-
-    data class UpdateFullscreenOrientation(
-        val orientation: Int,
     ) : MediaUiEvent
 
     data object ExitFullscreen : MediaUiEvent

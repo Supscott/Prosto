@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.views
 
 import android.content.Context
-import android.content.pm.ActivityInfo
 import android.view.View
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.core.app.ApplicationProvider
@@ -179,15 +178,12 @@ class VideoFullscreenSwipeTest {
             BrowserUiEvent.SetFullscreenCustomView(
                 view = dummyView,
                 isFullscreen = true,
-                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             )
         )
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isFullscreenCustomView).isTrue()
         assertThat(viewModel.uiState.value.fullscreenCustomView).isSameInstanceAs(dummyView)
-        assertThat(viewModel.uiState.value.fullscreenRequestedOrientation)
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
 
         // Trigger ExitFullscreen
         viewModel.onEvent(BrowserUiEvent.ExitFullscreen)
@@ -195,8 +191,6 @@ class VideoFullscreenSwipeTest {
 
         assertThat(viewModel.uiState.value.isFullscreenCustomView).isFalse()
         assertThat(viewModel.uiState.value.fullscreenCustomView).isNull()
-        assertThat(viewModel.uiState.value.fullscreenRequestedOrientation)
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
     }
 
     @Test
@@ -209,7 +203,7 @@ class VideoFullscreenSwipeTest {
             tabId = "tab-test",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, isFs, _ -> isFullscreenReported = isFs },
+            onFullscreenCustomViewChanged = { _, isFs -> isFullscreenReported = isFs },
             onVideoPlayingStateChanged = { },
         )
 

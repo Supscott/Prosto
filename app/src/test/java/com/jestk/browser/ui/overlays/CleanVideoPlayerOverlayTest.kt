@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.overlays
 
-import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import com.google.common.truth.Truth.assertThat
@@ -47,27 +46,6 @@ class CleanVideoPlayerOverlayTest {
 
         assertThat(isClosed).isFalse()
         assertThat(openOnWebUrl).isNull()
-    }
-
-    @Test
-    fun orientationTarget_shortsVsStandard() {
-        val standardUrl = "https://m.youtube.com/watch?v=dQw4w9WgXcQ"
-        val isStandardShort = standardUrl.contains("/shorts/", ignoreCase = true) || standardUrl.contains("/shorts", ignoreCase = true)
-        val standardOrientation = if (isStandardShort) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
-        assertThat(standardOrientation).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
-
-        val shortsUrl = "https://m.youtube.com/shorts/dQw4w9WgXcQ"
-        val isShorts = shortsUrl.contains("/shorts/", ignoreCase = true) || shortsUrl.contains("/shorts", ignoreCase = true)
-        val shortsOrientation = if (isShorts) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
-        assertThat(shortsOrientation).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
     }
 
     @Test

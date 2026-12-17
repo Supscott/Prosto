@@ -18,22 +18,20 @@ import org.robolectric.RobolectricTestRunner
 class JestkWebChromeClientTest {
 
     @Test
-    fun onShowCustomView_twoArgs_defaultsToUnspecifiedOrientation() {
+    fun onShowCustomView_twoArgs_reportsFullscreenUntilHidden() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val testView = View(context)
         var receivedView: View? = null
         var isFullscreenState = false
-        var receivedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         var videoPlayingState = false
 
         val client = JestkWebChromeClient(
             tabId = "tab-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { view, isFullscreen, orientation ->
+            onFullscreenCustomViewChanged = { view, isFullscreen ->
                 receivedView = view
                 isFullscreenState = isFullscreen
-                receivedOrientation = orientation
             },
             onVideoPlayingStateChanged = { isPlaying ->
                 videoPlayingState = isPlaying
@@ -48,7 +46,6 @@ class JestkWebChromeClientTest {
         assertThat(client.isCustomViewShowing()).isTrue()
         assertThat(isFullscreenState).isTrue()
         assertThat(receivedView).isSameInstanceAs(testView)
-        assertThat(receivedOrientation).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
         assertThat(testView.keepScreenOn).isTrue()
         assertThat(videoPlayingState).isTrue()
 
@@ -58,50 +55,22 @@ class JestkWebChromeClientTest {
         assertThat(client.isCustomViewShowing()).isFalse()
         assertThat(isFullscreenState).isFalse()
         assertThat(receivedView).isNull()
-        assertThat(receivedOrientation).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
         assertThat(testView.keepScreenOn).isFalse()
         assertThat(hiddenCallbackCalled).isTrue()
         assertThat(videoPlayingState).isFalse()
     }
 
     @Test
-    fun onShowCustomView_twoArgs_preservesNaturalOrientation() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val webView = NestedWebView(context).apply {
-            loadedUrl = "https://m.youtube.com/shorts/12345"
-        }
-        val testView = View(context)
-        var receivedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-
-        val client = JestkWebChromeClient(
-            tabId = "tab-shorts",
-            webView = webView,
-            onProgressChanged = { _, _ -> },
-            onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, orientation ->
-                receivedOrientation = orientation
-            },
-            onVideoPlayingStateChanged = { }
-        )
-
-        client.onShowCustomView(testView) { }
-
-        assertThat(receivedOrientation).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
-    }
-
-    @Test
-    fun onShowCustomView_threeArgs_preservesUnspecifiedOrientationWithoutForcedRotation() {
+    fun onShowCustomView_threeArgs_showsTheViewLikeTwoArgs() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val testView = View(context)
-        var receivedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        var receivedView: View? = null
 
         val client = JestkWebChromeClient(
             tabId = "tab-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, orientation ->
-                receivedOrientation = orientation
-            },
+            onFullscreenCustomViewChanged = { view, _ -> receivedView = view },
             onVideoPlayingStateChanged = { }
         )
 
@@ -110,7 +79,8 @@ class JestkWebChromeClientTest {
         @Suppress("DEPRECATION")
         client.onShowCustomView(testView, ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, callback)
 
-        assertThat(receivedOrientation).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+        assertThat(client.isCustomViewShowing()).isTrue()
+        assertThat(receivedView).isSameInstanceAs(testView)
     }
 
     @Test
@@ -126,7 +96,7 @@ class JestkWebChromeClientTest {
             tabId = "tab-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { view, _, _ -> lastReceivedView = view },
+            onFullscreenCustomViewChanged = { view, _ -> lastReceivedView = view },
             onVideoPlayingStateChanged = { }
         )
 
@@ -153,7 +123,7 @@ class JestkWebChromeClientTest {
             tabId = "tab-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
+            onFullscreenCustomViewChanged = { _, _ -> },
             onVideoPlayingStateChanged = { }
         )
 
@@ -176,7 +146,7 @@ class JestkWebChromeClientTest {
             tabId = "tab-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
+            onFullscreenCustomViewChanged = { _, _ -> },
             onVideoPlayingStateChanged = { },
         )
 
@@ -194,7 +164,7 @@ class JestkWebChromeClientTest {
             tabId = "tab-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
+            onFullscreenCustomViewChanged = { _, _ -> },
             onVideoPlayingStateChanged = { },
         )
 
@@ -207,104 +177,12 @@ class JestkWebChromeClientTest {
     }
 
     @Test
-    fun resolveOrientationFromAspectRatio_widescreenAndStandard_returnsSensorLandscape() {
-        // 16:9 widescreen
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(1920, 1080))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
-
-        // Exact 4:3
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(1600, 1200))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(4, 3))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
-
-        // 21:9 ultra-wide
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(2560, 1080))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
-    }
-
-    @Test
-    fun resolveOrientationFromAspectRatio_verticalAndSquare_returnsSensorPortrait() {
-        // 9:16 vertical (Shorts, TikTok, Reels)
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(1080, 1920))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
-
-        // 1:1 square (< 4:3)
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(1000, 1000))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
-
-        // 3:4 vertical
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(1200, 1600))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
-    }
-
-    @Test
-    fun resolveOrientationFromAspectRatio_invalidDimensions_returnsUnspecified() {
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(0, 0))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(0, 1080))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(1920, 0))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(-1, 1080))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
-        assertThat(JestkWebChromeClient.resolveOrientationFromAspectRatio(1920, -1))
-            .isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
-    }
-
-    @Test
-    fun onShowCustomView_withUnspecifiedOrientation_registersOrientationListener() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val webView = android.webkit.WebView(context)
-        val view = View(context)
-        var receivedOrientation: Int? = null
-
-        val client = JestkWebChromeClient(
-            tabId = "tab-1",
-            webView = webView,
-            onProgressChanged = { _, _ -> },
-            onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
-            onVideoPlayingStateChanged = { },
-            onFullscreenOrientationChanged = { orientation -> receivedOrientation = orientation }
-        )
-
-        client.onShowCustomView(view) { }
-        assertThat(client.isCustomViewShowing()).isTrue()
-    }
-
-    @Test
-    fun onShowCustomView_normalVideoUrl_defaultsToUnspecifiedOrientation() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val webView = NestedWebView(context).apply {
-            loadedUrl = "https://m.youtube.com/watch?v=dQw4w9WgXcQ"
-        }
-        val testView = View(context)
-        var receivedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-
-        val client = JestkWebChromeClient(
-            tabId = "tab-youtube",
-            webView = webView,
-            onProgressChanged = { _, _ -> },
-            onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, orientation ->
-                receivedOrientation = orientation
-            },
-            onVideoPlayingStateChanged = { }
-        )
-
-        client.onShowCustomView(testView) { }
-
-        assertThat(receivedOrientation).isEqualTo(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
-    }
-
-    @Test
     fun onShowFileChooser_defaultNullCallback_returnsFalse() {
         val client = JestkWebChromeClient(
             tabId = "tab-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
+            onFullscreenCustomViewChanged = { _, _ -> },
             onVideoPlayingStateChanged = { }
         )
 
@@ -332,7 +210,7 @@ class JestkWebChromeClientTest {
             tabId = "tab-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
+            onFullscreenCustomViewChanged = { _, _ -> },
             onVideoPlayingStateChanged = { },
             onShowFileChooser = { callback, params ->
                 callbackInvoked = true
@@ -356,7 +234,7 @@ class JestkWebChromeClientTest {
             tabId = "tab-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
+            onFullscreenCustomViewChanged = { _, _ -> },
             onVideoPlayingStateChanged = { },
             onShowFileChooser = { _, _ -> false }
         )
@@ -375,7 +253,7 @@ class JestkWebChromeClientTest {
             tabId = "tab-icon-1",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
+            onFullscreenCustomViewChanged = { _, _ -> },
             onVideoPlayingStateChanged = { },
             onFaviconReceived = { tabId, icon, pageUrl ->
                 receivedTabId = tabId
@@ -404,7 +282,7 @@ class JestkWebChromeClientTest {
             tabId = "tab-popup",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
+            onFullscreenCustomViewChanged = { _, _ -> },
             onVideoPlayingStateChanged = { },
             onCreateWindowRequest = { _, _, _, _ ->
                 createCalled = true
@@ -424,7 +302,7 @@ class JestkWebChromeClientTest {
             tabId = "tab-to-close",
             onProgressChanged = { _, _ -> },
             onTitleReceived = { _, _ -> },
-            onFullscreenCustomViewChanged = { _, _, _ -> },
+            onFullscreenCustomViewChanged = { _, _ -> },
             onVideoPlayingStateChanged = { },
             onCloseWindowRequest = { closedId = it }
         )

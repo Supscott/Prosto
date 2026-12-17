@@ -105,7 +105,8 @@ object ContentBlockingSetup {
         return allowlist.isAllowlisted(webView?.loadedUrl, workspaceId) || allowlist.isAllowlisted(frameUrl, workspaceId)
     }
 
-    private fun orientationFor(orientation: String?): Int = when (orientation) {
+    /** Maps a page's screen.orientation.lock() type to an Activity orientation; unknown types mean landscape. */
+    internal fun orientationFor(orientation: String?): Int = when (orientation) {
         "any", "natural" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         "portrait", "portrait-primary" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         "portrait-secondary" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT

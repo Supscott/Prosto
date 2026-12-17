@@ -1,6 +1,5 @@
 package com.jestk.browser.engine
 
-import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -16,7 +15,7 @@ class JestkWebChromeClient(
     private val webView: WebView? = null,
     private val onProgressChanged: (tabId: String, progress: Int) -> Unit,
     private val onTitleReceived: (tabId: String, title: String) -> Unit,
-    private val onFullscreenCustomViewChanged: (view: View?, isFullscreen: Boolean, requestedOrientation: Int) -> Unit,
+    private val onFullscreenCustomViewChanged: (view: View?, isFullscreen: Boolean) -> Unit,
     private val onVideoPlayingStateChanged: (isPlaying: Boolean) -> Unit,
     private val onFaviconReceived: ((tabId: String, icon: Bitmap, pageUrl: String?) -> Unit)? = null,
     private val onShowFileChooser: ((ValueCallback<Array<Uri>>?, FileChooserParams?) -> Boolean)? = null,
@@ -24,7 +23,6 @@ class JestkWebChromeClient(
     private val onSitePermissionCanceled: ((SitePermissionRequest) -> Unit)? = null,
     private val onCreateWindowRequest: ((view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message?) -> Boolean)? = null,
     private val onCloseWindowRequest: ((tabId: String) -> Unit)? = null,
-    private val onFullscreenOrientationChanged: ((orientation: Int) -> Unit)? = null
 ) : WebChromeClient() {
 
     private var customView: View? = null
@@ -108,7 +106,7 @@ class JestkWebChromeClient(
         customViewCallback = callback
         customView?.keepScreenOn = true
 
-        onFullscreenCustomViewChanged(view, true, ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+        onFullscreenCustomViewChanged(view, true)
         onVideoPlayingStateChanged(true)
     }
 
@@ -121,7 +119,7 @@ class JestkWebChromeClient(
         if (customView == null) return
         customView?.keepScreenOn = false
 
-        onFullscreenCustomViewChanged(null, false, ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+        onFullscreenCustomViewChanged(null, false)
         onVideoPlayingStateChanged(false)
         try {
             customViewCallback?.onCustomViewHidden()
@@ -131,17 +129,4 @@ class JestkWebChromeClient(
     }
 
     fun isCustomViewShowing(): Boolean = customView != null
-
-    companion object {
-        fun resolveOrientationFromAspectRatio(videoWidth: Int, videoHeight: Int): Int {
-            if (videoWidth <= 0 || videoHeight <= 0) {
-                return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
-            return if (videoWidth.toLong() * 3L >= videoHeight.toLong() * 4L) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            }
-        }
-    }
 }

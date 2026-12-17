@@ -1,6 +1,5 @@
 package com.jestk.browser.ui.viewmodel.events
 
-import android.content.pm.ActivityInfo
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -44,18 +43,7 @@ internal class MediaEventHandler(
                     it.copy(
                         fullscreenCustomView = event.view,
                         isFullscreenCustomView = event.isFullscreen,
-                        fullscreenRequestedOrientation = event.requestedOrientation,
                     )
-                }
-            }
-
-            is BrowserUiEvent.UpdateFullscreenOrientation -> {
-                updateUiState { current ->
-                    if (current.isFullscreenCustomView) {
-                        current.copy(fullscreenRequestedOrientation = event.orientation)
-                    } else {
-                        current
-                    }
                 }
             }
 
@@ -65,7 +53,6 @@ internal class MediaEventHandler(
                     it.copy(
                         isFullscreenCustomView = false,
                         fullscreenCustomView = null,
-                        fullscreenRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
                     )
                 }
             }

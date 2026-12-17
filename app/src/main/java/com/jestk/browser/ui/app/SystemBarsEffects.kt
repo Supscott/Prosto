@@ -84,17 +84,12 @@ internal fun rememberSystemBarsEffects(
     }
 
     val isFullscreenVideo = uiState.isFullscreenCustomView
-    val requestedOrientation = uiState.fullscreenRequestedOrientation
-    LaunchedEffect(isFullscreenVideo, requestedOrientation) {
+    // Only the page rotates the screen, through screen.orientation.lock() (ContentBlockingSetup);
+    // this frees the rotation when fullscreen ends without the page unlocking it (crash, navigation).
+    LaunchedEffect(isFullscreenVideo) {
         val activity = context.findActivity() ?: return@LaunchedEffect
-        if (isFullscreenVideo) {
-            if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-                activity.requestedOrientation = requestedOrientation
-            }
-        } else {
-            if (activity.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
+        if (!isFullscreenVideo && activity.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
 

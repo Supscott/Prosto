@@ -110,7 +110,6 @@ data class BrowserUiState(
     val tabMedia: com.jestk.browser.domain.model.TabMediaProbe? = null,
     val isFullscreenCustomView: Boolean = false,
     val fullscreenCustomView: android.view.View? = null,
-    val fullscreenRequestedOrientation: Int = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
     val linkContextMenuUrl: String? = null,
     val selectedImageUrl: String? = null,
     val imageContextMenuLinkUrl: String? = null,
