@@ -14,8 +14,8 @@ import com.jestk.browser.engine.CertificateFault
 import com.jestk.browser.engine.CertificateFaultKind
 import com.jestk.browser.ui.theme.LocalProstoTypography
 
-/** A public resolver for the Private DNS suggestion; Android needs a host name to turn it on. */
-private const val PRIVATE_DNS_HOST = "dns.google"
+/** Quad9, for the Private DNS suggestion: a non-profit that says it keeps no IP addresses. Android needs a host name. */
+private const val PRIVATE_DNS_HOST = "dns.quad9.net"
 
 /**
  * Shown instead of a page whose certificate is invalid. It offers only the way back: there is

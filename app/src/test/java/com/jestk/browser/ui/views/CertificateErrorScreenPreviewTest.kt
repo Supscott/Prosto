@@ -87,7 +87,7 @@ class CertificateErrorScreenPreviewTest {
         listOf(UNTRUSTED to 1, NAME_MISMATCH to 1, DATE to 0, OTHER to 0).forEach { (shown, count) ->
             fault = shown
             composeRule.waitForIdle()
-            composeRule.onAllNodes(hasText("dns.google", substring = true)).assertCountEquals(count)
+            composeRule.onAllNodes(hasText("dns.quad9.net", substring = true)).assertCountEquals(count)
         }
     }
 
