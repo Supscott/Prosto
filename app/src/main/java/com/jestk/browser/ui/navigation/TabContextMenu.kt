@@ -229,7 +229,7 @@ internal fun TabContextMenuCard(
                     },
                     onReload = onReload?.let { reload -> { onDismissRequest(); reload() } },
                     isLoading = isLoading,
-                    onToggleMute = mediaInfo?.let { info -> { media.onCommand(TabMediaCommand.SetMuted(!info.isMuted)) } },
+                    onToggleMute = mediaInfo?.takeIf { it.canMute }?.let { info -> { media.onCommand(TabMediaCommand.SetMuted(!info.isMuted)) } },
                     isMuted = mediaInfo?.isMuted == true,
                 )
             }

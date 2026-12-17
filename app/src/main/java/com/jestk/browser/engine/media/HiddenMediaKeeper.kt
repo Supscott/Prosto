@@ -24,8 +24,6 @@ internal class HiddenMediaKeeper(
     private val webViewOf: (String) -> WebView?,
     private val protectFromEviction: (tabId: String, protect: Boolean) -> Unit = { _, _ -> },
     private val handler: Handler = Handler(Looper.getMainLooper()),
-    /** The tab was muted from its menu: its muted media still counts as playing. */
-    private val isMutedFromMenu: (String) -> Boolean = { false },
     /** [onTabShown] of a tab: lets the tab menu give back the sound it took. */
     private val onShown: (String) -> Unit = {},
 ) {
@@ -47,7 +45,7 @@ internal class HiddenMediaKeeper(
             pause()
             return
         }
-        probe(tabId, webView) { state ->
+        probe(webView) { state ->
             when {
                 webView.visibility != View.GONE -> Unit // shown again meanwhile: it resumed already
                 state == MediaPageState.PLAYING && isEnabled() -> keep(tabId)
@@ -90,7 +88,7 @@ internal class HiddenMediaKeeper(
                 pauseQuietly(webView)
                 continue
             }
-            probe(tabId, webView) { state ->
+            probe(webView) { state ->
                 if (tabId in _playingTabIds.value && state != MediaPageState.PLAYING) {
                     release(tabId)
                     if (webView.visibility == View.GONE) pauseQuietly(webView)
@@ -100,9 +98,8 @@ internal class HiddenMediaKeeper(
         if (_playingTabIds.value.isNotEmpty()) handler.postDelayed(poll, POLL_INTERVAL_MS)
     }
 
-    private fun probe(tabId: String, webView: WebView, onState: (MediaPageState) -> Unit) {
-        val script = if (isMutedFromMenu(tabId)) MediaPageScripts.PROBE_IGNORING_MUTE else MediaPageScripts.PROBE
-        evaluate(webView, script) { raw -> onState(MediaPageState.parse(raw)) }
+    private fun probe(webView: WebView, onState: (MediaPageState) -> Unit) {
+        evaluate(webView, MediaPageScripts.PROBE) { raw -> onState(MediaPageState.parse(raw)) }
     }
 
     private fun evaluate(webView: WebView, script: String, callback: ((String?) -> Unit)?) {

@@ -117,9 +117,7 @@ internal object TabMediaScripts {
                 command.seconds.takeIf { it.isFinite() && it >= 0 }?.let {
                     "(function(){$PRELUDE var e=p();if(e&&isFinite(e.duration))e.currentTime=Math.min($it,e.duration)})()"
                 }
-            is TabMediaCommand.SetMuted ->
-                "(function(){var m=document.querySelectorAll('video,audio');" +
-                    "for(var i=0;i<m.length;i++){m[i].muted=${command.muted}}})()"
+            is TabMediaCommand.SetMuted -> null // the whole WebView is muted, see TabAudioMute
             TabMediaCommand.Previous -> "(function(){$PRELUDE var x=u(0);if(x)(x.querySelector('button')||x).click()})()"
             TabMediaCommand.Next -> "(function(){$PRELUDE var x=u(1);if(x)(x.querySelector('button')||x).click()})()"
         }

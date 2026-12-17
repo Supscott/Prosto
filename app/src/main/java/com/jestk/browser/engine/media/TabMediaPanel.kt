@@ -27,6 +27,7 @@ internal class TabMediaPanel(
     private val webViewOf: (String) -> WebView?,
     private val handler: Handler = Handler(Looper.getMainLooper()),
     private val now: () -> Long = SystemClock::uptimeMillis,
+    private val audioMute: TabAudioMute = WebViewAudioMute,
 ) {
     private val _probe = MutableStateFlow<TabMediaProbe?>(null)
 
@@ -35,8 +36,6 @@ internal class TabMediaPanel(
 
     /** Tabs muted from the menu. Their media keeps playing silently; the sound comes back when the tab is shown. */
     private val mutedTabs = mutableSetOf<String>()
-
-    fun isMutedFromMenu(tabId: String): Boolean = tabId in mutedTabs
 
     private var watched: String? = null
     private var heardPlaying = false
@@ -57,12 +56,14 @@ internal class TabMediaPanel(
 
     fun send(tabId: String, command: TabMediaCommand) {
         val webView = webViewOf(tabId) ?: return
-        val script = TabMediaScripts.command(command) ?: return
         if (command is TabMediaCommand.SetMuted) {
+            if (!audioMute.isSupported) return
+            audioMute.set(webView, command.muted)
             if (command.muted) mutedTabs += tabId else mutedTabs -= tabId
+        } else {
+            evaluate(webView, TabMediaScripts.command(command) ?: return, null)
         }
         if (command is TabMediaCommand.SetPlaying && watched == tabId) lastPlayingAt = now()
-        evaluate(webView, script, null)
         if (watched == tabId) {
             handler.removeCallbacks(poll)
             handler.postDelayed(poll, SETTLE_DELAY_MS)
@@ -73,7 +74,7 @@ internal class TabMediaPanel(
     fun onTabShown(tabId: String) {
         if (!mutedTabs.remove(tabId)) return
         val webView = webViewOf(tabId) ?: return
-        TabMediaScripts.command(TabMediaCommand.SetMuted(false))?.let { evaluate(webView, it, null) }
+        audioMute.set(webView, false)
     }
 
     private fun reset() {
@@ -92,11 +93,12 @@ internal class TabMediaPanel(
         evaluate(webView, TabMediaScripts.STATE) { raw ->
             if (current != generation) return@evaluate
             val parsed = parseTabMediaInfo(tabId, raw)
-            if (parsed != null && !parsed.isMuted) mutedTabs -= tabId // a new page or an unmuted one: the page's word counts
             if (parsed != null && parsed.isPlaying && !parsed.isMuted) heardPlaying = true
             if (parsed != null && parsed.isPlaying) lastPlayingAt = now()
             if (parsed != null) lastInfo = parsed
-            _probe.value = TabMediaProbe(tabId, shownInfo(parsed))
+            // The button shows and undoes the menu's own mute, not what the page did to its elements.
+            val shown = shownInfo(parsed)?.copy(isMuted = tabId in mutedTabs, canMute = audioMute.isSupported)
+            _probe.value = TabMediaProbe(tabId, shown)
             handler.removeCallbacks(poll)
             handler.postDelayed(poll, POLL_INTERVAL_MS)
         }

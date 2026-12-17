@@ -185,7 +185,6 @@ class WebViewPool(
     /** Keeps a hidden tab playing when the Background playback setting is on (PRO-524). */
     internal val hiddenMedia = HiddenMediaKeeper(
         webViewOf = { pool[it] },
-        isMutedFromMenu = tabMedia::isMutedFromMenu,
         onShown = tabMedia::onTabShown,
         protectFromEviction = { tabId, protect -> if (protect) mediaPlayingTabs.add(tabId) else mediaPlayingTabs.remove(tabId) },
     )

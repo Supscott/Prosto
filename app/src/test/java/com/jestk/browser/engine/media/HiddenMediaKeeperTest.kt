@@ -20,16 +20,12 @@ class HiddenMediaKeeperTest {
     /** A WebView whose page answers the media probe with [state] and records what ran. */
     private class FakeWebView(context: Context) : WebView(context) {
         var state = "playing"
-
-        /** What the probe that counts muted media answers; a page muted from the menu is silent to the plain probe. */
-        var stateIgnoringMute = "playing"
         var pauses = 0
         val scripts = mutableListOf<String>()
 
         override fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) {
             scripts += script
-            val answer = if (script == MediaPageScripts.PROBE_IGNORING_MUTE) stateIgnoringMute else state
-            resultCallback?.onReceiveValue("\"$answer\"")
+            resultCallback?.onReceiveValue("\"$state\"")
         }
 
         override fun onPause() {
@@ -41,7 +37,6 @@ class HiddenMediaKeeperTest {
     private var enabled = true
     private val protected = mutableSetOf<String>()
     private lateinit var keeper: HiddenMediaKeeper
-    private var mutedFromMenu = false
     private val shown = mutableListOf<String>()
 
     @Before
@@ -51,7 +46,6 @@ class HiddenMediaKeeperTest {
         keeper = HiddenMediaKeeper(
             webViewOf = { webView },
             protectFromEviction = { id, protect -> if (protect) protected += id else protected -= id },
-            isMutedFromMenu = { mutedFromMenu },
             onShown = { shown += it },
         )
         keeper.isEnabled = { enabled }
@@ -135,27 +129,6 @@ class HiddenMediaKeeperTest {
         advance(4)
         assertThat(keeper.playingTabIds.value).isEmpty()
         assertThat(webView.scripts).contains(MediaPageScripts.PAUSE)
-        assertThat(webView.pauses).isEqualTo(1)
-    }
-
-    @Test
-    fun tabMutedFromTheMenu_keepsPlayingSilently() {
-        mutedFromMenu = true
-        webView.state = "none"
-        webView.stateIgnoringMute = "playing"
-        hide()
-        assertThat(webView.pauses).isEqualTo(0)
-        assertThat(keeper.playingTabIds.value).containsExactly("a")
-
-        advance(3)
-        assertThat(keeper.playingTabIds.value).containsExactly("a")
-    }
-
-    @Test
-    fun silentTabIsStillPausedWhenItWasNotMutedFromTheMenu() {
-        webView.state = "none"
-        webView.stateIgnoringMute = "playing"
-        hide()
         assertThat(webView.pauses).isEqualTo(1)
     }
 

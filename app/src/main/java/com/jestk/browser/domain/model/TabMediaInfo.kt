@@ -4,7 +4,7 @@ package com.jestk.browser.domain.model
 data class TabMediaInfo(
     val tabId: String,
     val isPlaying: Boolean,
-    /** The page's media is muted (by the menu's mute button or by the page itself). */
+    /** The tab is muted by the menu's mute button. (As the page probe parses it: the page muted its media itself.) */
     val isMuted: Boolean,
     val positionSeconds: Double,
     /** Null for a live stream or an unknown length: the player has no seek bar then. */
@@ -15,6 +15,8 @@ data class TabMediaInfo(
     /** The site has a previous/next control the browser can press. */
     val canPrevious: Boolean,
     val canNext: Boolean,
+    /** The WebView can mute a whole tab. */
+    val canMute: Boolean = true,
 )
 
 /**

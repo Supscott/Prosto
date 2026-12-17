@@ -47,13 +47,22 @@ class TabMediaPanelTest {
             "\\\"title\\\":\\\"Song\\\",\\\"artist\\\":\\\"Band\\\",\\\"art\\\":\\\"https://x.test/a.png\\\"," +
             "\\\"prev\\\":$prev,\\\"next\\\":true}\""
 
+    private class FakeMute(override val isSupported: Boolean = true) : TabAudioMute {
+        val calls = mutableListOf<Boolean>()
+
+        override fun set(webView: WebView, muted: Boolean) {
+            calls += muted
+        }
+    }
+
+    private val mute = FakeMute()
     private lateinit var webView: FakeWebView
     private lateinit var panel: TabMediaPanel
 
     @Before
     fun setUp() {
         webView = FakeWebView(ApplicationProvider.getApplicationContext())
-        panel = TabMediaPanel(webViewOf = { webView.takeIf { _ -> true } })
+        panel = TabMediaPanel(webViewOf = { webView }, audioMute = mute)
     }
 
     private fun advance(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS)
@@ -118,7 +127,7 @@ class TabMediaPanelTest {
     }
 
     @Test
-    fun playerStaysThroughPauseAndMute_andFollowsThePage() {
+    fun playerStaysThroughPauseAndThePagesOwnMute() {
         webView.answer = state()
         panel.watch("a")
 
@@ -128,7 +137,8 @@ class TabMediaPanelTest {
 
         webView.answer = state(playing = true, muted = true)
         advance(1)
-        assertThat(panel.probe.value!!.info!!.isMuted).isTrue()
+        assertThat(panel.probe.value!!.info!!.isPlaying).isTrue()
+        assertThat(panel.probe.value!!.info!!.isMuted).isFalse()
     }
 
     @Test
@@ -238,34 +248,48 @@ class TabMediaPanelTest {
         webView.answer = state()
         panel.watch("a")
         panel.send("a", TabMediaCommand.SetMuted(true))
-        assertThat(panel.isMutedFromMenu("a")).isTrue()
         panel.unwatch()
 
-        webView.answer = state(playing = true, muted = true)
         panel.watch("a")
         assertThat(panel.probe.value!!.info!!.isMuted).isTrue()
         panel.unwatch()
 
-        val before = webView.scripts.size
+        panel.onTabShown("a")
+        panel.watch("a")
+
+        assertThat(mute.calls).containsExactly(true, false).inOrder()
+        assertThat(panel.probe.value!!.info!!.isMuted).isFalse()
+    }
+
+    /** A background video the page muted itself must not get sound when the tab is unmuted. */
+    @Test
+    fun muting_runsNothingOnThePage() {
+        panel.send("a", TabMediaCommand.SetMuted(true))
+        panel.send("a", TabMediaCommand.SetMuted(false))
+        panel.send("a", TabMediaCommand.SetMuted(true))
         panel.onTabShown("a")
 
-        assertThat(webView.scripts.drop(before)).containsExactly(TabMediaScripts.command(TabMediaCommand.SetMuted(false)))
-        assertThat(panel.isMutedFromMenu("a")).isFalse()
+        assertThat(webView.scripts).isEmpty()
+        assertThat(mute.calls).containsExactly(true, false, true, false).inOrder()
     }
 
     @Test
     fun showingATabThatWasNotMuted_doesNothing() {
         panel.onTabShown("a")
         assertThat(webView.scripts).isEmpty()
+        assertThat(mute.calls).isEmpty()
     }
 
     @Test
-    fun aPageThatReportsItself_unmuted_dropsTheMark() {
+    fun webViewThatCannotMute_offersNoMute() {
+        val unsupported = FakeMute(isSupported = false)
+        panel = TabMediaPanel(webViewOf = { webView }, audioMute = unsupported)
         webView.answer = state()
         panel.watch("a")
         panel.send("a", TabMediaCommand.SetMuted(true))
-        webView.answer = state(playing = true, muted = false)
-        advance(1)
-        assertThat(panel.isMutedFromMenu("a")).isFalse()
+
+        assertThat(unsupported.calls).isEmpty()
+        assertThat(panel.probe.value!!.info!!.canMute).isFalse()
+        assertThat(panel.probe.value!!.info!!.isMuted).isFalse()
     }
 }
