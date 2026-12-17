@@ -13,6 +13,7 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.SiteAllowlistEntry
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.domain.model.TabMediaProbe
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.theme.JestkBrowserTheme
@@ -45,7 +46,9 @@ class TabContextMenuSiteActionsTest {
 
     private fun string(id: Int): String = RuntimeEnvironment.getApplication().getString(id)
 
-    private fun show(state: BrowserUiState, tab: Tab) {
+    private fun show(base: BrowserUiState, tab: Tab) {
+        // The page has already answered the media probe, so the menu opens at once.
+        val state = base.copy(tabMedia = base.tabMedia ?: TabMediaProbe(tab.id, null))
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 // Opening the menu starts the media watch; these tests are about the other actions.

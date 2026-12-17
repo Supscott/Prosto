@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LayoutModifier
@@ -54,10 +55,12 @@ import com.jestk.browser.domain.model.TabMediaInfo
 
 /**
  * What the tab menu needs for its mini-player. [onWatch] and [onUnwatch] bracket the time the menu is open, [info] is
- * null while the tab plays nothing, [onOpenTab] is set for a background tab (tapping the track switches to it).
+ * null while the tab plays nothing, [probed] says whether that is known yet, [onOpenTab] is set for a background tab (tapping the track switches to it).
  */
 data class TabMenuMedia(
     val info: TabMediaInfo? = null,
+    /** The first probe of the page has answered, so [info] is final for the menu's first frame. */
+    val probed: Boolean = true,
     val fallbackTitle: String = "",
     val onWatch: () -> Unit = {},
     val onUnwatch: () -> Unit = {},
@@ -138,7 +141,7 @@ internal fun TabMenuMiniPlayer(media: TabMenuMedia, info: TabMediaInfo) {
 private fun Artwork(url: String?) {
     Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
         Icon(Icons.Default.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-        if (url != null) AsyncImage(model = url, contentDescription = null, modifier = Modifier.size(40.dp))
+        if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(40.dp))
     }
 }
 

@@ -9,6 +9,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabMediaCommand
 import com.jestk.browser.domain.model.TabMediaInfo
+import com.jestk.browser.domain.model.TabMediaProbe
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
@@ -40,7 +41,7 @@ class TabMenuMiniPlayerTest {
         )
 
     private fun show(tab: Tab, info: TabMediaInfo?, expanded: Boolean = true) {
-        val state = BrowserUiState(tabs = listOf(active, other), activeTabId = "a", tabMedia = info)
+        val state = BrowserUiState(tabs = listOf(active, other), activeTabId = "a", tabMedia = TabMediaProbe(info?.tabId ?: tab.id, info))
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 val actions = tabMenuSiteActions(tab, state) { events += it }
@@ -122,6 +123,31 @@ class TabMenuMiniPlayerTest {
         show(active, media(tabId = "a"))
         composeRule.onNodeWithTag("tab_media_title", useUnmergedTree = true).performClick()
         assertThat(events.filterIsInstance<BrowserUiEvent.SelectTab>()).isEmpty()
+    }
+
+    @Test
+    fun menuOpensOnlyOnceThePageHasAnswered_orAfterAShortWait() {
+        val state = BrowserUiState(tabs = listOf(active, other), activeTabId = "a")
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                val actions = tabMenuSiteActions(other, state) { events += it }
+                TabContextMenu(expanded = true, onDismissRequest = {}, onCloseTab = {}, onCopyUrl = {}, media = actions.media)
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(100)
+        composeRule.onNodeWithTag("tab_context_close").assertDoesNotExist()
+
+        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.onNodeWithTag("tab_context_close").assertExists()
+    }
+
+    @Test
+    fun menuOpensAtOnceWithThePlayerWhenTheAnswerIsThere() {
+        composeRule.mainClock.autoAdvance = false
+        show(other, media())
+        composeRule.mainClock.advanceTimeBy(50)
+        composeRule.onNodeWithTag("tab_media_player").assertExists()
     }
 
     @Test

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,9 @@ import com.jestk.browser.domain.model.TabMediaCommand
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.workspaceDisplayName
+import kotlinx.coroutines.delay
+
+private const val MEDIA_PROBE_WAIT_MS = 300L
 
 /**
  * Contextual dropdown menu on tabs (active or inactive); every action applies to that tab.
@@ -73,11 +77,21 @@ fun TabContextMenu(
 ) {
     if (!expanded) return
 
-    BackHandler(enabled = true, onBack = onDismissRequest)
     DisposableEffect(Unit) {
         media.onWatch()
         onDispose { media.onUnwatch() }
     }
+    // Open once the page has said whether it plays audio, so the mini-player is in the menu's first frame; a page
+    // that does not answer in time gets the menu without it.
+    var ready by remember { mutableStateOf(media.probed) }
+    LaunchedEffect(media.probed) { if (media.probed) ready = true }
+    LaunchedEffect(Unit) {
+        delay(MEDIA_PROBE_WAIT_MS)
+        ready = true
+    }
+    if (!ready) return
+
+    BackHandler(enabled = true, onBack = onDismissRequest)
 
     val density = LocalDensity.current
     val popupPositionProvider = remember(density) { TabContextMenuPositionProvider(density) }

@@ -7,6 +7,7 @@ import android.webkit.WebView
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.TabMediaCommand
+import com.jestk.browser.domain.model.TabMediaProbe
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,9 +23,22 @@ class TabMediaPanelTest {
         var answer = "null"
         val scripts = mutableListOf<String>()
 
+        /** Holds the probe's callback until [answerNow]. */
+        var deferAnswers = false
+        private var pending: ValueCallback<String>? = null
+
         override fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) {
             scripts += script
+            if (deferAnswers && script == TabMediaScripts.STATE) {
+                pending = resultCallback
+                return
+            }
             resultCallback?.onReceiveValue(if (script == TabMediaScripts.STATE) answer else "null")
+        }
+
+        fun answerNow(raw: String) {
+            pending?.onReceiveValue(raw)
+            pending = null
         }
     }
 
@@ -49,7 +63,7 @@ class TabMediaPanelTest {
         webView.answer = state(prev = true)
         panel.watch("a")
 
-        val info = panel.info.value!!
+        val info = panel.probe.value!!.info!!
         assertThat(info.tabId).isEqualTo("a")
         assertThat(info.isPlaying).isTrue()
         assertThat(info.positionSeconds).isEqualTo(12.5)
@@ -62,21 +76,45 @@ class TabMediaPanelTest {
     }
 
     @Test
+    fun silentTab_isAnsweredAsNoPlayer_soTheMenuCanOpen() {
+        webView.answer = "null"
+        panel.watch("a")
+        assertThat(panel.probe.value).isEqualTo(TabMediaProbe("a", null))
+    }
+
+    @Test
+    fun beforeTheFirstAnswer_nothingIsPublished() {
+        webView.deferAnswers = true
+        panel.watch("a")
+        assertThat(panel.probe.value).isNull()
+
+        webView.answerNow(state())
+        assertThat(panel.probe.value!!.info).isNotNull()
+    }
+
+    @Test
+    fun unloadedTab_isAnsweredAtOnce() {
+        panel = TabMediaPanel(webViewOf = { null })
+        panel.watch("a")
+        assertThat(panel.probe.value).isEqualTo(TabMediaProbe("a", null))
+    }
+
+    @Test
     fun silentOrPausedTab_hasNoPlayer() {
         webView.answer = state(playing = false)
         panel.watch("a")
-        assertThat(panel.info.value).isNull()
+        assertThat(panel.probe.value?.info).isNull()
 
         webView.answer = "null"
         advance(2)
-        assertThat(panel.info.value).isNull()
+        assertThat(panel.probe.value?.info).isNull()
     }
 
     @Test
     fun mutedLoopingVideo_hasNoPlayer() {
         webView.answer = state(playing = true, muted = true)
         panel.watch("a")
-        assertThat(panel.info.value).isNull()
+        assertThat(panel.probe.value?.info).isNull()
     }
 
     @Test
@@ -86,18 +124,18 @@ class TabMediaPanelTest {
 
         webView.answer = state(playing = false)
         advance(1)
-        assertThat(panel.info.value!!.isPlaying).isFalse()
+        assertThat(panel.probe.value!!.info!!.isPlaying).isFalse()
 
         webView.answer = state(playing = true, muted = true)
         advance(1)
-        assertThat(panel.info.value!!.isMuted).isTrue()
+        assertThat(panel.probe.value!!.info!!.isMuted).isTrue()
     }
 
     @Test
     fun liveStream_hasNoDuration() {
         webView.answer = state(duration = "null")
         panel.watch("a")
-        assertThat(panel.info.value!!.durationSeconds).isNull()
+        assertThat(panel.probe.value!!.info!!.durationSeconds).isNull()
     }
 
     @Test
@@ -109,7 +147,7 @@ class TabMediaPanelTest {
 
         advance(5)
 
-        assertThat(panel.info.value).isNull()
+        assertThat(panel.probe.value?.info).isNull()
         assertThat(webView.scripts.size).isEqualTo(probes)
     }
 
@@ -119,7 +157,7 @@ class TabMediaPanelTest {
         panel.watch("a")
         webView.answer = state(playing = false)
         panel.watch("b")
-        assertThat(panel.info.value).isNull()
+        assertThat(panel.probe.value?.info).isNull()
     }
 
     @Test
@@ -160,7 +198,7 @@ class TabMediaPanelTest {
 
         webView.answer = state(playing = true, muted = true)
         panel.watch("a")
-        assertThat(panel.info.value!!.isMuted).isTrue()
+        assertThat(panel.probe.value!!.info!!.isMuted).isTrue()
         panel.unwatch()
 
         val before = webView.scripts.size

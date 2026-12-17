@@ -29,7 +29,7 @@ internal fun CoroutineScope.bindWebViewPool(
         }
     }
     launch {
-        pool.tabMedia.info.collect { media ->
+        pool.tabMedia.probe.collect { media ->
             state.update { it.copy(tabMedia = media) }
         }
     }

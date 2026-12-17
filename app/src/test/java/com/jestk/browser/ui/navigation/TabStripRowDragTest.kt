@@ -271,7 +271,8 @@ class TabStripRowDragTest {
         composeRule.onRoot().performTouchInput { down(start) }
         composeRule.mainClock.advanceTimeBy(700)
         composeRule.onRoot().performTouchInput { up() }
-        composeRule.mainClock.advanceTimeBy(300)
+        // The menu waits up to 300 ms for the media probe, which nothing answers here.
+        composeRule.mainClock.advanceTimeBy(700)
 
         composeRule.onNodeWithTag("tab_context_close").assertExists()
     }
@@ -596,7 +597,7 @@ class TabStripRowDragTest {
         composeRule.onRoot().performTouchInput { down(start) }
         composeRule.mainClock.advanceTimeBy(700)
         composeRule.onRoot().performTouchInput { up() }
-        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.mainClock.advanceTimeBy(700)
     }
 
     private fun findNode(tag: String): androidx.compose.ui.semantics.SemanticsNode? =

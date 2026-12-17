@@ -117,6 +117,7 @@ class DockHostTest {
         show(state())
 
         inBar("Example Domain").performTouchInput { longClick() }
+        composeRule.mainClock.advanceTimeBy(400)
 
         composeRule.onNodeWithTag("tab_context_close").assertExists()
         assertThat(events).containsExactly(WatchTabMedia("a"))

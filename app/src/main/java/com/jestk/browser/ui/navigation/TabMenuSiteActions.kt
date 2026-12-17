@@ -79,7 +79,8 @@ fun tabMenuSiteActions(
         onWebPrefsChange = { onEvent(SetTabWebPrefs(tab.id, it)) },
         media =
             TabMenuMedia(
-                info = uiState.tabMedia?.takeIf { it.tabId == tab.id },
+                info = uiState.tabMedia?.takeIf { it.tabId == tab.id }?.info,
+                probed = uiState.tabMedia?.tabId == tab.id,
                 fallbackTitle = tab.title,
                 onWatch = { onEvent(WatchTabMedia(tab.id)) },
                 onUnwatch = { onEvent(UnwatchTabMedia) },

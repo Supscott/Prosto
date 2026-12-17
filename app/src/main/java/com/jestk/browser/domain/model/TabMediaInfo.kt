@@ -17,6 +17,12 @@ data class TabMediaInfo(
     val canNext: Boolean,
 )
 
+/**
+ * The answer of the first probe for the tab whose menu is open: the menu waits for it before it opens, so a player
+ * cannot pop in afterwards. [info] is null when the tab plays nothing.
+ */
+data class TabMediaProbe(val tabId: String, val info: TabMediaInfo?)
+
 /** What the mini-player asks the page to do. */
 sealed interface TabMediaCommand {
     data class SetPlaying(val playing: Boolean) : TabMediaCommand

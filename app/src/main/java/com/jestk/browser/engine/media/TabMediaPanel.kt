@@ -6,6 +6,7 @@ import android.util.Log
 import android.webkit.WebView
 import com.jestk.browser.domain.model.TabMediaCommand
 import com.jestk.browser.domain.model.TabMediaInfo
+import com.jestk.browser.domain.model.TabMediaProbe
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
@@ -24,8 +25,10 @@ internal class TabMediaPanel(
     private val webViewOf: (String) -> WebView?,
     private val handler: Handler = Handler(Looper.getMainLooper()),
 ) {
-    private val _info = MutableStateFlow<TabMediaInfo?>(null)
-    val info: StateFlow<TabMediaInfo?> = _info
+    private val _probe = MutableStateFlow<TabMediaProbe?>(null)
+
+    /** Null until the first answer for the watched tab, which is published even when the tab plays nothing. */
+    val probe: StateFlow<TabMediaProbe?> = _probe
 
     /** Tabs muted from the menu. Their media keeps playing silently; the sound comes back when the tab is shown. */
     private val mutedTabs = mutableSetOf<String>()
@@ -41,7 +44,7 @@ internal class TabMediaPanel(
         reset()
         watched = tabId
         heardPlaying = tabId in mutedTabs
-        probe()
+        if (webViewOf(tabId) == null) _probe.value = TabMediaProbe(tabId, null) else probe()
     }
 
     fun unwatch() = reset()
@@ -71,7 +74,7 @@ internal class TabMediaPanel(
         watched = null
         heardPlaying = false
         handler.removeCallbacks(poll)
-        _info.value = null
+        _probe.value = null
     }
 
     private fun probe() {
@@ -83,7 +86,7 @@ internal class TabMediaPanel(
             val parsed = parseTabMediaInfo(tabId, raw)
             if (parsed != null && !parsed.isMuted) mutedTabs -= tabId // a new page or an unmuted one: the page's word counts
             if (parsed != null && parsed.isPlaying && !parsed.isMuted) heardPlaying = true
-            _info.value = parsed.takeIf { heardPlaying }
+            _probe.value = TabMediaProbe(tabId, parsed.takeIf { heardPlaying })
             handler.removeCallbacks(poll)
             handler.postDelayed(poll, POLL_INTERVAL_MS)
         }

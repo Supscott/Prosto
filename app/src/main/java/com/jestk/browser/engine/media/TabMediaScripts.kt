@@ -2,52 +2,97 @@ package com.jestk.browser.engine.media
 
 import com.jestk.browser.domain.model.TabMediaCommand
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * One-shot scripts behind the tab menu's mini-player. Like [MediaPageScripts] they run only on demand, define no
- * `window.*` names, replace no natives and leave nothing a page can enumerate. They only read the page
- * (`navigator.mediaSession.metadata` is read, never wrapped) or call methods of its own media elements.
+ * `window.*` names, replace no natives and leave nothing a page can enumerate. They only read the page or call
+ * methods of its own media elements and buttons.
  *
- * Previous/next press the site's own buttons, found by [SKIP_BUTTONS]; a site without an entry has no such buttons.
+ * Android WebView has no `navigator.mediaSession`, so the track data and the previous/next buttons come from the
+ * site's own page: [SITES] lists, per site, the selectors of its buttons and of the title, artist and artwork. A site
+ * without an entry has no track buttons and takes its title from the tab.
  */
 internal object TabMediaScripts {
-    /** Host pattern, previous selector, next selector. The first matching host wins. */
-    private val SKIP_BUTTONS =
+    /**
+     * A site of [SITES]: [host] is a regex for `location.hostname`. [previous] and [next] hold selectors tried in
+     * order (`css@n` takes the n-th match, 0 by default; a button is usable when shown and not disabled), the rest
+     * is where the page shows the track ([artist] is cut at the first " • ").
+     */
+    private class Site(
+        val host: String,
+        val previous: List<String>,
+        val next: List<String>,
+        val title: String? = null,
+        val artist: String? = null,
+        val artwork: String? = null,
+    )
+
+    private val SITES =
         listOf(
-            Triple("(^|\\.)music\\.youtube\\.com$", ".previous-button", ".next-button"),
-            Triple("(^|\\.)youtube\\.com$", ".ytp-prev-button", ".ytp-next-button"),
-            Triple("(^|\\.)soundcloud\\.com$", ".skipControl__previous", ".skipControl__next"),
-            Triple(
+            // The mobile page has a big control row in the player page and only a mini bar (play, next) elsewhere.
+            Site(
+                host = "(^|\\.)music\\.youtube\\.com$",
+                previous = listOf("ytmusic-player-controls .previous-button", "ytmusic-player-bar .previous-button"),
+                next = listOf("ytmusic-player-controls .next-button", "ytmusic-player-bar .next-button"),
+                title = "ytmusic-player-bar .title",
+                artist = "ytmusic-player-bar .byline",
+                artwork = "ytmusic-player-bar img",
+            ),
+            // The mobile player builds its controls after the first tap on the video; prev and next are the two of this class.
+            Site(
+                host = "(^|\\.)youtube\\.com$",
+                previous = listOf(".ytp-prev-button", "button.player-middle-controls-prev-next-button@0"),
+                next = listOf(".ytp-next-button", "button.player-middle-controls-prev-next-button@1"),
+            ),
+            Site("(^|\\.)soundcloud\\.com$", listOf(".skipControl__previous"), listOf(".skipControl__next")),
+            Site(
                 "(^|\\.)spotify\\.com$",
-                "[data-testid=\"control-button-skip-back\"]",
-                "[data-testid=\"control-button-skip-forward\"]",
+                listOf("[data-testid='control-button-skip-back']"),
+                listOf("[data-testid='control-button-skip-forward']"),
             ),
         )
 
-    private val skipTable: String =
-        JSONArray(SKIP_BUTTONS.map { (host, prev, next) -> JSONArray(listOf(host, prev, next)) }).toString()
+    private val siteTable: String =
+        JSONArray(
+            SITES.map { site ->
+                JSONObject()
+                    .put("h", site.host)
+                    .put("p", JSONArray(site.previous))
+                    .put("n", JSONArray(site.next))
+                    .apply {
+                        site.title?.let { put("t", it) }
+                        site.artist?.let { put("a", it) }
+                        site.artwork?.let { put("i", it) }
+                    }
+            },
+        ).toString()
 
     /**
      * Helpers shared by every script: `p()` picks the media element (audible and playing first, then a muted one that
-     * plays, then a paused one that was started; Chrome's 5 s minimum, a live stream's duration is Infinity), `u(i)`
-     * finds the usable skip button (0 previous, 1 next).
+     * plays, then a paused one that was started; Chrome's 5 s minimum, a live stream's duration is Infinity), `s()`
+     * the [SITES] entry of this page, `u(i)` its usable skip button (0 previous, 1 next), `d(k)` a text or image
+     * source the site shows (`t` title, `a` artist, `i` artwork).
      */
     private val PRELUDE =
         "function p(){var m=document.querySelectorAll('video,audio'),a=null,b=null,c=null;" +
             "for(var i=0;i<m.length;i++){var e=m[i];if(e.ended||!(e.duration>=5))continue;" +
             "if(!e.paused){if(!e.muted&&e.volume>0){a=a||e}else{b=b||e}}else if(e.currentTime>0){c=c||e}}" +
             "return a||b||c}" +
-            "function u(i){var t=$skipTable,h=location.hostname;" +
-            "for(var k=0;k<t.length;k++){if(new RegExp(t[k][0]).test(h)){var s=t[k][i+1],x=document.querySelector(s);" +
-            "return x&&!x.disabled&&x.getAttribute('aria-disabled')!=='true'&&x.getClientRects().length>0?x:null}}" +
-            "return null}"
+            "function s(){var t=$siteTable,h=location.hostname;for(var k=0;k<t.length;k++){if(new RegExp(t[k].h).test(h))return t[k]}return null}" +
+            "function u(i){var o=s();if(!o)return null;var l=i?o.n:o.p;" +
+            "for(var j=0;j<l.length;j++){var q=l[j].split('@'),x=document.querySelectorAll(q[0])[+q[1]||0];" +
+            "if(x&&x.getClientRects().length>0&&!x.disabled&&!x.hasAttribute('disabled')&&x.getAttribute('aria-disabled')!=='true'" +
+            "&&!/disabled/i.test(x.className))return x}return null}" +
+            "function d(k){var o=s(),q=o&&o[k],x=q&&document.querySelector(q);if(!x)return null;" +
+            "return k==='i'?x.currentSrc||x.src||null:(x.textContent||'').trim().split(' \u2022 ')[0]||null}"
 
     /** The picked element's state as a JSON string, or null when the page has no media worth a player. */
     val STATE =
         "(function(){$PRELUDE var e=p();if(!e)return null;" +
-            "var d=navigator.mediaSession,md=d&&d.metadata,ar=md&&md.artwork&&md.artwork.length?md.artwork[md.artwork.length-1].src:null;" +
+            "var ms=navigator.mediaSession,md=ms&&ms.metadata,ar=md&&md.artwork&&md.artwork.length?md.artwork[md.artwork.length-1].src:null;" +
             "return JSON.stringify({playing:!e.paused,muted:!!e.muted,t:e.currentTime,d:isFinite(e.duration)?e.duration:null," +
-            "title:md?md.title:null,artist:md?md.artist:null,art:ar,prev:!!u(0),next:!!u(1)})})()"
+            "title:md?md.title:d('t'),artist:md?md.artist:d('a'),art:ar||d('i'),prev:!!u(0),next:!!u(1)})})()"
 
     fun command(command: TabMediaCommand): String? =
         when (command) {
@@ -64,7 +109,7 @@ internal object TabMediaScripts {
             is TabMediaCommand.SetMuted ->
                 "(function(){var m=document.querySelectorAll('video,audio');" +
                     "for(var i=0;i<m.length;i++){m[i].muted=${command.muted}}})()"
-            TabMediaCommand.Previous -> "(function(){$PRELUDE var x=u(0);if(x)x.click()})()"
-            TabMediaCommand.Next -> "(function(){$PRELUDE var x=u(1);if(x)x.click()})()"
+            TabMediaCommand.Previous -> "(function(){$PRELUDE var x=u(0);if(x)(x.querySelector('button')||x).click()})()"
+            TabMediaCommand.Next -> "(function(){$PRELUDE var x=u(1);if(x)(x.querySelector('button')||x).click()})()"
         }
 }
