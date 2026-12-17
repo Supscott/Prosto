@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.webkit.WebView
+import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.WebViewPool
@@ -69,13 +70,21 @@ internal class BackgroundPlaybackController(
                     pageState = MediaPageState.parse(raw),
                 )
             if (keep) {
-                candidate = Candidate(tab.id, tab.title, hostOf(tab.url))
+                candidate = candidateFor(tab)
                 startIfReady()
             } else {
                 keepVisible(null)
             }
         }
     }
+
+    /** The notification and the media session are visible on the lock screen, so an incognito tab is not named there. */
+    private fun candidateFor(tab: Tab): Candidate =
+        if (tab.isIncognito) {
+            Candidate(tab.id, appContext.getString(R.string.background_playback_title), host = "")
+        } else {
+            Candidate(tab.id, tab.title, hostOf(tab.url))
+        }
 
     /** The Activity is no longer visible; a short pause (dialog, permission prompt) never gets here. */
     fun onActivityStopped() {
