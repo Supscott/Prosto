@@ -179,6 +179,7 @@
     <string name="certificate_error_body_untrusted">Устройство не доверяет тому, кто выдал сертификат сайта, поэтому страница не открыта. Сеть, фильтр или прокси могут подменять сертификат: попробуйте другую сеть.</string>
     <string name="certificate_error_body_name_mismatch">Сертификат выдан для другого сайта, поэтому страница не открыта. Сеть, фильтр или прокси могут подменять сайт: попробуйте другую сеть.</string>
     <string name="certificate_error_body_other">Сертификат сайта недействителен, поэтому страница не открыта.</string>
+    <string name="certificate_error_private_dns">Может помочь и частный DNS-сервер: в настройках сети Android укажите для него имя хоста %1$s.</string>
     <string name="certificate_error_issuer">Выдан: %1$s</string>
     <string name="certificate_error_go_back">Назад</string>
     <string name="page_crash_title">Страница упала</string>

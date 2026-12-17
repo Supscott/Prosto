@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import android.os.Build
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
@@ -12,6 +13,9 @@ import com.jestk.browser.R
 import com.jestk.browser.engine.CertificateFault
 import com.jestk.browser.engine.CertificateFaultKind
 import com.jestk.browser.ui.theme.LocalProstoTypography
+
+/** A public resolver for the Private DNS suggestion; Android needs a host name to turn it on. */
+private const val PRIVATE_DNS_HOST = "dns.google"
 
 /**
  * Shown instead of a page whose certificate is invalid. It offers only the way back: there is
@@ -45,8 +49,25 @@ fun CertificateErrorScreen(
                 textAlign = TextAlign.Center,
             )
         }
+        if (fault.kind.isPrivateDnsWorthTrying()) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.certificate_error_private_dns, PRIVATE_DNS_HOST),
+                style = LocalProstoTypography.current.bodyMd,
+                color = colors.onBackground,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
+
+/**
+ * A network that answers with another server's address shows as either of these. The WebView has no
+ * Secure DNS of its own and looks names up through Android, which has Private DNS since 9.
+ */
+private fun CertificateFaultKind.isPrivateDnsWorthTrying(): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        (this == CertificateFaultKind.Untrusted || this == CertificateFaultKind.NameMismatch)
 
 private fun CertificateFaultKind.bodyRes(): Int = when (this) {
     CertificateFaultKind.Date -> R.string.certificate_error_body_date

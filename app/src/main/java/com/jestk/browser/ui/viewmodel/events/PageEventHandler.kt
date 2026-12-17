@@ -98,7 +98,9 @@ internal class PageEventHandler(
             is OnRendererGone -> tabCoordinator.pageEvents.rendererCrashes.handleRendererGone(event.tabId)
 
             is OnCertificateError -> {
-                tabCoordinator.pageEvents.certificateErrors.show(event.tabId, event.failedUrl, event.pageUnderneath, event.failedBackStep, event.fault)
+                tabCoordinator.pageEvents.certificateErrors.show(
+                    event.tabId, event.failedUrl, event.pageUnderneath, event.failedBackStep, event.fault, event.network,
+                )
             }
 
             is BrowserUiEvent.OnTitleReceived -> {

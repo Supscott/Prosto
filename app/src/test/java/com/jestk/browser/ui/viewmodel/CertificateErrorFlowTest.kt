@@ -14,7 +14,9 @@ import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.NestedWebView
+import com.jestk.browser.engine.NetworkPath
 import com.jestk.browser.engine.PageUnderneath
+import com.jestk.browser.engine.STALE_ADDRESS_MS
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.adblock.goBackPastBlockPages
 import com.jestk.browser.engine.takeFailedBackStep
@@ -37,6 +39,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
 /** The certificate error screen's state: what the tab shows under it and what removes it (PRO-338). */
@@ -335,6 +339,26 @@ class CertificateErrorFlowTest {
         coordinator.closing.closeAllTabs()
         advanceUntilIdle()
         assertThat(uiState.certificateErrorsByTab).isEmpty()
+    }
+
+    /** The WebView can still use the old network's address there, so that failure is no verdict yet (PRO-554). */
+    @Test
+    fun anotherNetworkIsBlamedOnlyOnceTheOldAddressIsGone() = runTest(testDispatcher) {
+        start()
+        val tab = openTab(page)
+        val home = NetworkPath(1, isValidated = true)
+        val mobile = NetworkPath(2, isValidated = true)
+        screens.show(tab, bad, underneath, network = home)
+        val failedAtMs = uiState.certificateErrorsByTab.getValue(tab).failedAtMs
+
+        ShadowSystemClock.advanceBy(Duration.ofMillis(STALE_ADDRESS_MS - 1_000))
+        screens.show(tab, bad, underneath, network = mobile)
+        assertThat(uiState.certificateErrorsByTab[tab]?.network).isEqualTo(home)
+        assertThat(uiState.certificateErrorsByTab[tab]?.failedAtMs).isEqualTo(failedAtMs)
+
+        ShadowSystemClock.advanceBy(Duration.ofMillis(1_000))
+        screens.show(tab, bad, underneath, network = mobile)
+        assertThat(uiState.certificateErrorsByTab[tab]?.network).isEqualTo(mobile)
     }
 
     /** The events of a popup's refused first load, which can all come before its tab exists. */

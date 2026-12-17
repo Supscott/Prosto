@@ -1,10 +1,13 @@
 package com.jestk.browser.ui.viewmodel.tabs
 
+import android.os.SystemClock
 import com.jestk.browser.engine.CertificateFault
 import com.jestk.browser.engine.FailedBackStep
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.NestedWebView
+import com.jestk.browser.engine.NetworkPath
 import com.jestk.browser.engine.PageUnderneath
+import com.jestk.browser.engine.STALE_ADDRESS_MS
 import com.jestk.browser.engine.adblock.BlockPage
 import com.jestk.browser.engine.adblock.canGoBackPastBlockPages
 import com.jestk.browser.engine.stepBack
@@ -32,13 +35,23 @@ internal class CertificateErrors(
         pageUnderneath: PageUnderneath?,
         failedBackStep: FailedBackStep? = null,
         fault: CertificateFault = CertificateFault(),
+        network: NetworkPath? = null,
     ) {
         val state = ctx.getCurrentState()
         val tab = state.tabs.find { it.id == tabId } ?: state.allTabs.find { it.id == tabId }
         // Try again fails under the screen that is already up: it stays the one a Back step opened.
-        val backStep = failedBackStep
-            ?: state.certificateErrorsByTab[tabId]?.takeIf { it.failedUrl == failedUrl }?.failedBackStep
-        val error = CertificateError(failedUrl, pageUnderneath, backStep, fault)
+        val earlier = state.certificateErrorsByTab[tabId]?.takeIf { it.failedUrl == failedUrl }
+        val now = SystemClock.elapsedRealtime()
+        // Until the old network's address is gone, a failure says nothing about the new network.
+        val origin = earlier?.takeIf { it.network != null && it.network != network && now - it.failedAtMs < STALE_ADDRESS_MS }
+        val error = CertificateError(
+            failedUrl = failedUrl,
+            pageUnderneath = pageUnderneath,
+            failedBackStep = failedBackStep ?: earlier?.failedBackStep,
+            fault = fault,
+            network = origin?.network ?: network,
+            failedAtMs = origin?.failedAtMs ?: now,
+        )
         if (tab == null) {
             ctx.unpublishedCertificateErrors[tabId] = error
             return
@@ -58,7 +71,7 @@ internal class CertificateErrors(
         val error = ctx.unpublishedCertificateErrors.remove(tabId)
             ?: ctx.getCurrentState().certificateErrorsByTab[tabId]
             ?: return
-        show(tabId, error.failedUrl, error.pageUnderneath, error.failedBackStep, error.fault)
+        show(tabId, error.failedUrl, error.pageUnderneath, error.failedBackStep, error.fault, error.network)
     }
 
     /**

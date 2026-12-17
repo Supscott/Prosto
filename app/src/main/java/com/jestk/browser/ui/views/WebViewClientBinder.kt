@@ -11,6 +11,7 @@ import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.userscript.syncUserScripts
 import com.jestk.browser.ui.viewmodel.tabById
 import com.jestk.browser.engine.WindowTransportHandler
+import com.jestk.browser.engine.currentNetworkPath
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.engine.adblock.BlockPageAction
@@ -127,7 +128,9 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
     ).apply {
         onLoadFailureChanged = { url, errorCode -> onEvent(OnLoadFailureChanged(tabId, url, errorCode)) }
         onPageCommitted = { url -> onEvent(OnPageCommitted(tabId, url)) }
-        onCertificateError = { url, page, backStep, fault -> onEvent(OnCertificateError(tabId, url, page, backStep, fault)) }
+        onCertificateError = { url, page, backStep, fault ->
+            onEvent(OnCertificateError(tabId, url, page, backStep, fault, webView.context.currentNetworkPath()))
+        }
         onDocumentStarted = { onEvent(OnDocumentStarted(tabId)) }
     }
     webView.webChromeClient = JestkWebChromeClient(

@@ -1,8 +1,12 @@
 package com.jestk.browser.ui.views
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -73,6 +77,18 @@ class CertificateErrorScreenPreviewTest {
         composeRule.onNode(hasClickAction()).performScrollTo().performClick()
 
         assertThat(backs).isEqualTo(1)
+    }
+
+    @Test
+    fun privateDnsIsSuggestedOnlyWhenTheNetworkMayReplaceTheSite() {
+        var fault by mutableStateOf(OTHER)
+        composeRule.setContent { CertificateErrorScreen(host = HOST, fault = fault, onGoBack = {}, isDark = false) }
+
+        listOf(UNTRUSTED to 1, NAME_MISMATCH to 1, DATE to 0, OTHER to 0).forEach { (shown, count) ->
+            fault = shown
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasText("dns.google", substring = true)).assertCountEquals(count)
+        }
     }
 
     private fun render(
