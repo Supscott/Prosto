@@ -179,7 +179,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
     val feedbackPromptSnoozedUntil = map[SettingKeys.FEEDBACK_PROMPT_SNOOZED_UNTIL]?.toLongOrNull() ?: 0L
     val isHomePrivacyCardEnabled = map[SettingKeys.HOME_PRIVACY_CARD_ENABLED]?.toBooleanStrictOrNull() ?: true
     val isTutorialCompleted = map[SettingKeys.TUTORIAL_COMPLETED]?.toBooleanStrictOrNull() ?: false
-    val isBackgroundPlaybackEnabled = map[SettingKeys.BACKGROUND_PLAYBACK_ENABLED]?.toBooleanStrictOrNull() ?: false
+    val isBackgroundPlaybackEnabled = map[SettingKeys.BACKGROUND_PLAYBACK_ENABLED]?.toBooleanStrictOrNull() ?: true
     val isAskBeforeDownloadEnabled = map[SettingKeys.ASK_BEFORE_DOWNLOAD_ENABLED]?.toBooleanStrictOrNull() ?: true
     val festiveThemeChoice = map[SettingKeys.FESTIVE_THEME_ENABLED]?.toBooleanStrictOrNull()
 

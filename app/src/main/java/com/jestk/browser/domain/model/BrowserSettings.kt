@@ -20,7 +20,7 @@ data class BrowserSettings(
     val feedbackPromptSnoozedUntil: Long = 0L,
     val isHomePrivacyCardEnabled: Boolean = true,
     val isTutorialCompleted: Boolean = false,
-    val isBackgroundPlaybackEnabled: Boolean = false,
+    val isBackgroundPlaybackEnabled: Boolean = true,
     val isAskBeforeDownloadEnabled: Boolean = true,
     /** The user's winter theme switch (PRO-181); null = never chosen, so the season decides (PRO-308). */
     val festiveThemeChoice: Boolean? = null,
