@@ -27,6 +27,10 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <!-- Passkeys: a browser tells the credential provider the page's origin. Without it the WebView's
+         WebAuthn call throws a SecurityException on the main thread and kills the app. -->
+    <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_SET_ORIGIN" />
+
     <queries>
         <!-- Popular external apps for deep linking and open-in-app prompts -->
         <package android:name="com.reddit.frontpage" />

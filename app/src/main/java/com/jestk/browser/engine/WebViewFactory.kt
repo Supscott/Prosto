@@ -44,6 +44,13 @@ internal fun WebViewPool.createConfiguredWebView(context: Context, profileName: 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE)) {
             WebSettingsCompat.setBackForwardCacheEnabled(webView.settings, true)
         }
+        // Passkeys: the page's WebAuthn calls go to the phone's credential provider for any site.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+            WebSettingsCompat.setWebAuthenticationSupport(
+                webView.settings,
+                WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER,
+            )
+        }
         configureProfileAndCookies(webView, profileName)
         try {
             val blobBridge = pendingBlobDownloads.createBridge(webView) { dataUrl, contentDisposition, mimeType ->
