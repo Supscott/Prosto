@@ -86,15 +86,21 @@
         }
 
         // ScreenOrientation lock bridge: WebView rejects screen.orientation.lock(), so
-        // fullscreen players cannot rotate. The methods are swapped only while a tap may
-        // start fullscreen (a short window) and while the document is fullscreen; the
-        // rest of the time pages (and bot checks) see the untouched native functions.
+        // fullscreen players cannot rotate. The methods are swapped only while the document is
+        // fullscreen and for a moment after a tap on a player, which may call lock() before
+        // it is; at any other time, and after any other tap, pages (and bot checks) see the
+        // untouched native functions.
         try {
             var orientationProto = globalThis.ScreenOrientation && globalThis.ScreenOrientation.prototype;
             var orientationBridge = bridge;
             var nativeLock = orientationProto && Object.getOwnPropertyDescriptor(orientationProto, 'lock');
             var nativeUnlock = orientationProto && Object.getOwnPropertyDescriptor(orientationProto, 'unlock');
             if (orientationBridge && nativeLock && nativeUnlock) {
+                // Taken before the scriptlets and the page can wrap them.
+                var nativeSetTimeout = window.setTimeout;
+                var nativeClearTimeout = window.clearTimeout;
+                var ARMED_MS = 500;
+                var PLAYER_MARGIN_PX = 80;
                 var pendingOrientation = null;
                 var armTimer = 0;
                 var isFullscreenNow = function() {
@@ -128,22 +134,51 @@
                         Object.defineProperty(orientationProto, 'unlock', patched ? patchDescriptor(nativeUnlock, patchedUnlock) : nativeUnlock);
                     } catch(e) {}
                 };
-                // A fullscreen request needs a user gesture, so the swap is armed by the
-                // end of a tap or swipe and dropped again when no fullscreen followed.
-                var armOrientationBridge = function() {
-                    if (isFullscreenNow()) return;
-                    pendingOrientation = null;
-                    setPatched(true);
-                    clearTimeout(armTimer);
-                    armTimer = setTimeout(function() {
-                        if (!isFullscreenNow()) setPatched(false);
-                    }, 1500);
+                // A video, or the canvas of a game, under the gesture; its buttons may lie just
+                // outside it. A player in a shadow tree is found through the event's path.
+                var isOnPlayer = function(event) {
+                    var roots = [document];
+                    var path = event.composedPath();
+                    for (var i = 0; i < path.length; i++) {
+                        if (path[i] instanceof ShadowRoot) roots.push(path[i]);
+                    }
+                    var isKey = event.type === 'keydown';
+                    for (var r = 0; r < roots.length; r++) {
+                        var players = roots[r].querySelectorAll('video,canvas');
+                        for (var j = 0; j < players.length; j++) {
+                            var box = players[j].getBoundingClientRect();
+                            if (box.width < 120 || box.height < 60) continue;
+                            if (isKey) {
+                                if (box.bottom > 0 && box.top < window.innerHeight) return true;
+                                continue;
+                            }
+                            var touch = event.changedTouches ? event.changedTouches[0] : event;
+                            if (touch && touch.clientX >= box.left - PLAYER_MARGIN_PX && touch.clientX <= box.right + PLAYER_MARGIN_PX &&
+                                touch.clientY >= box.top - PLAYER_MARGIN_PX && touch.clientY <= box.bottom + PLAYER_MARGIN_PX) return true;
+                        }
+                    }
+                    return false;
+                };
+                // One tap reports pointerup, touchend and click, and a player may use any of
+                // them: a request made in one must outlive the next, so only a new gesture drops it.
+                var startGesture = function(event) {
+                    if (event.isTrusted) pendingOrientation = null;
+                };
+                var armOrientationBridge = function(event) {
+                    try {
+                        if (!event.isTrusted || isFullscreenNow() || !isOnPlayer(event)) return;
+                        setPatched(true);
+                        nativeClearTimeout(armTimer);
+                        armTimer = nativeSetTimeout(function() {
+                            if (!isFullscreenNow()) setPatched(false);
+                        }, ARMED_MS);
+                    } catch(e) {}
                 };
                 var onFullscreenChange = function() {
                     var fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement;
                     setPatched(!!fullscreenElement);
                     if (fullscreenElement) {
-                        clearTimeout(armTimer);
+                        nativeClearTimeout(armTimer);
                         var requested = pendingOrientation;
                         pendingOrientation = null;
                         // Like DuckDuckGo: the screen rotates only when the page asked for it.
@@ -159,8 +194,13 @@
                 };
                 document.addEventListener('fullscreenchange', onFullscreenChange, true);
                 document.addEventListener('webkitfullscreenchange', onFullscreenChange, true);
-                document.addEventListener('touchend', armOrientationBridge, { capture: true, passive: true });
-                document.addEventListener('click', armOrientationBridge, { capture: true, passive: true });
+                // On window, so that they run before any listener of the page.
+                var passiveCapture = { capture: true, passive: true };
+                window.addEventListener('pointerdown', startGesture, passiveCapture);
+                window.addEventListener('keydown', startGesture, passiveCapture);
+                ['pointerup', 'touchend', 'click', 'keydown'].forEach(function(type) {
+                    window.addEventListener(type, armOrientationBridge, passiveCapture);
+                });
             }
         } catch(e) {}
 
