@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import coil.request.CachePolicy
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabMediaCommand
@@ -148,6 +150,20 @@ class TabMenuMiniPlayerTest {
         show(other, media())
         composeRule.mainClock.advanceTimeBy(50)
         composeRule.onNodeWithTag("tab_media_player").assertExists()
+    }
+
+    @Test
+    fun artworkIsNotKeptOnDisk_theTabMayBeIncognito() {
+        val request = artworkRequest(ApplicationProvider.getApplicationContext(), "https://x.test/a.png")
+        assertThat(request.data).isEqualTo("https://x.test/a.png")
+        assertThat(request.diskCachePolicy).isEqualTo(CachePolicy.DISABLED)
+    }
+
+    @Test
+    fun noMuteButtonWhereTheWebViewCannotMuteATab() {
+        show(other, media().copy(canMute = false))
+        composeRule.onNodeWithTag("tab_media_player").assertExists()
+        composeRule.onNodeWithTag("tab_context_mute").assertDoesNotExist()
     }
 
     @Test

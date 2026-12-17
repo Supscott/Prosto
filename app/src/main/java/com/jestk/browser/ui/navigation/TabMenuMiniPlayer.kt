@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.ui.layout.LayoutModifier
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,6 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.TabMediaCommand
 import com.jestk.browser.domain.model.TabMediaInfo
@@ -141,9 +145,22 @@ internal fun TabMenuMiniPlayer(media: TabMenuMedia, info: TabMediaInfo) {
 private fun Artwork(url: String?) {
     Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
         Icon(Icons.Default.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-        if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(40.dp))
+        if (url != null) {
+            AsyncImage(
+                model = artworkRequest(LocalContext.current, url),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(40.dp),
+            )
+        }
     }
 }
+
+/** The tab may be incognito, and the disk cache would keep what it played after the session. */
+internal fun artworkRequest(
+    context: Context,
+    url: String,
+): ImageRequest = ImageRequest.Builder(context).data(url).diskCachePolicy(CachePolicy.DISABLED).build()
 
 @Composable
 private fun PlayerButton(
