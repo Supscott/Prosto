@@ -1,7 +1,10 @@
 package com.jestk.browser.ui.overlays
 
+import android.os.Looper
+import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.descendants
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.util.YouTubeUrlHelper
@@ -9,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -46,6 +50,30 @@ class CleanVideoPlayerOverlayTest {
 
         assertThat(isClosed).isFalse()
         assertThat(openOnWebUrl).isNull()
+    }
+
+    /** An unhandled crash in any WebView of the renderer kills the app (PRO-552). */
+    @Test
+    fun aRendererCrashIsHandledAndClosesThePlayer() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        var isClosed = false
+        val composeView = ComposeView(activity).apply {
+            setContent {
+                JestkBrowserTheme {
+                    CleanVideoPlayerOverlay(videoId = "a", originalUrl = "", onClose = { isClosed = true }, onOpenOnWeb = {})
+                }
+            }
+        }
+        activity.setContentView(composeView)
+        shadowOf(Looper.getMainLooper()).idle()
+        val webView = composeView.descendants.filterIsInstance<WebView>().single()
+
+        assertThat(webView.webViewClient.onRenderProcessGone(webView, null)).isTrue()
+        assertThat(isClosed).isTrue()
+
+        composeView.disposeComposition()
+        assertThat(shadowOf(webView).wasDestroyCalled()).isTrue()
+        assertThat(shadowOf(webView).lastLoadedUrl).isNotEqualTo("about:blank")
     }
 
     @Test

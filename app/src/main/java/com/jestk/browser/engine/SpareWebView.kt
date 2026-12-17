@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.MutableContextWrapper
 import android.os.Looper
 import android.util.Log
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
+import android.webkit.WebViewClient
 
 /**
  * Keeps one configured, unused WebView ready for the next tab, like Chrome's spare renderer:
@@ -26,7 +28,7 @@ internal class SpareWebView(
             isScheduled = false
             if (spare == null) {
                 try {
-                    spare = create(MutableContextWrapper(context), profileName)
+                    spare = create(MutableContextWrapper(context), profileName).also { it.webViewClient = SpareClient() }
                     spareProfile = profileName
                 } catch (t: Throwable) {
                     Log.w(TAG, "Failed to build spare WebView", t)
@@ -54,6 +56,20 @@ internal class SpareWebView(
     fun clear() {
         spare?.let(::destroy)
         spare = null
+    }
+
+    /**
+     * Lets the app outlive a renderer crash: the spare shares the renderer with the tabs, and
+     * Chromium kills the app when any WebView of a dead renderer does not handle it (PRO-552).
+     * The tab that takes the spare sets its own client.
+     */
+    private inner class SpareClient : WebViewClient() {
+        override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+            Log.w(TAG, "Render process of the spare WebView gone (didCrash=${detail?.didCrash()})")
+            if (spare === view) spare = null
+            view?.let(::destroy)
+            return true
+        }
     }
 
     private fun destroy(webView: WebView) {

@@ -18,16 +18,37 @@ FAVICON_MANAGER = (
 )
 
 
-def check_webkit_crash_resilience():
-    """Verify WebKit onRenderProcessGone crash resilience invariant."""
+WEB_VIEW_CLIENT_SUBCLASS = re.compile(
+    r"^(?P<head>.*)\b(?:class \w+[^{=]*|object )\s*:\s*\w*WebViewClient\(\)", re.MULTILINE
+)
+
+
+def check_webkit_crash_resilience(main_dir=MAIN_DIR):
+    """Every WebViewClient of the app must override onRenderProcessGone.
+
+    Chromium asks each WebView of a dead renderer and kills the app when one does not handle it,
+    so a single client without the override is enough (PRO-552: the spare WebView).
+    """
     if not WEB_CLIENT.exists():
         return [f"{WEB_CLIENT.relative_to(ROOT)} not found"]
-    content = WEB_CLIENT.read_text(encoding="utf-8")
-    if "override fun onRenderProcessGone" not in content:
-        return [
+    errors = []
+    if "override fun onRenderProcessGone" not in WEB_CLIENT.read_text(encoding="utf-8"):
+        errors.append(
             f"{WEB_CLIENT.relative_to(ROOT)}: does not override onRenderProcessGone"
+        )
+    for path in sorted(main_dir.rglob("*.kt")):
+        content = path.read_text(encoding="utf-8")
+        clients = [
+            m
+            for m in WEB_VIEW_CLIENT_SUBCLASS.finditer(content)
+            if "abstract" not in m.group(0)
         ]
-    return []
+        if len(clients) > content.count("override fun onRenderProcessGone"):
+            name = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+            errors.append(
+                f"{name}: a WebViewClient does not override onRenderProcessGone"
+            )
+    return errors
 
 
 def check_stable_favicon_paths():

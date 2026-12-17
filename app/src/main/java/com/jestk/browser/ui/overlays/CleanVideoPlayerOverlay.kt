@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -106,6 +107,7 @@ fun CleanVideoPlayerOverlay(
     profileName: String? = null,
 ) {
     var playerWebView by remember { mutableStateOf<WebView?>(null) }
+    var isRendererGone by remember { mutableStateOf(false) }
     var isPlaybackRestricted by remember { mutableStateOf(false) }
     var customView by remember { mutableStateOf<android.view.View?>(null) }
     var customViewCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
@@ -188,8 +190,11 @@ fun CleanVideoPlayerOverlay(
             customView = null
             customViewCallback = null
             playerWebView?.apply {
-                stopLoading()
-                loadUrl("about:blank")
+                // A WebView whose renderer died may only be destroyed.
+                if (!isRendererGone) {
+                    stopLoading()
+                    loadUrl("about:blank")
+                }
                 destroy()
             }
             playerWebView = null
@@ -329,6 +334,13 @@ fun CleanVideoPlayerOverlay(
                                             return true
                                         }
                                         return false
+                                    }
+
+                                    // Unhandled, it would take the whole app down (PRO-552).
+                                    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                                        isRendererGone = true
+                                        onClose()
+                                        return true
                                     }
                                 }
 

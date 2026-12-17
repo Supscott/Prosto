@@ -112,7 +112,12 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
                 deps.uiState().allowedAdNavigationUrls.any { it == url || (host.isNotEmpty() && UrlSecurityUtils.extractHost(it) == host) }
             },
             isAutoConsentEnabled = { deps.uiState().settings.autoConsentEnabled },
-            onRenderProcessGone = { id -> deps.webViewPool.discardCrashedWebView(id) },
+            onRenderProcessGone = { id ->
+                // A video in fullscreen died with its page; nothing else would take its view off.
+                (webView.webChromeClient as? JestkWebChromeClient)?.onHideCustomView()
+                WindowTransportHandler.releasePopup(id)
+                deps.webViewPool.discardCrashedWebView(id)
+            },
             onFirstVisibleFrame = { id -> if (!isDropped()) deps.webViewPool.markFirstPaint(id) },
             onAppLinkCancelled = { id, page -> onEvent(OnAppLinkCancelled(id, page)) },
         ),
