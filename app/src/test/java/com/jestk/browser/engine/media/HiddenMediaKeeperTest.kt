@@ -21,6 +21,7 @@ class HiddenMediaKeeperTest {
     private class FakeWebView(context: Context) : WebView(context) {
         var state = "playing"
         var pauses = 0
+        var resumes = 0
         val scripts = mutableListOf<String>()
 
         override fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) {
@@ -31,6 +32,10 @@ class HiddenMediaKeeperTest {
         override fun onPause() {
             pauses++
         }
+
+        override fun onResume() {
+            resumes++
+        }
     }
 
     private lateinit var webView: FakeWebView
@@ -39,6 +44,7 @@ class HiddenMediaKeeperTest {
     private lateinit var keeper: HiddenMediaKeeper
     private val shown = mutableListOf<String>()
     private var mutedFromMenu = false
+    private var menuOpen = false
 
     @Before
     fun setUp() {
@@ -48,6 +54,7 @@ class HiddenMediaKeeperTest {
             webViewOf = { webView },
             protectFromEviction = { id, protect -> if (protect) protected += id else protected -= id },
             isMutedFromMenu = { mutedFromMenu },
+            isMenuOpen = { menuOpen },
             onShown = { shown += it },
         )
         keeper.isEnabled = { enabled }
@@ -180,6 +187,57 @@ class HiddenMediaKeeperTest {
         hide()
         keeper.onTabShown("a")
         assertThat(shown).containsExactly("a")
+        assertThat(keeper.playingTabIds.value).isEmpty()
+    }
+
+    @Test
+    fun playFromTheMenu_wakesAndKeepsATabReleasedAfterAPause() {
+        hide()
+        webView.state = "paused"
+        advance(4)
+        assertThat(webView.pauses).isEqualTo(1)
+
+        keeper.onPlayRequested("a")
+        webView.state = "playing"
+        assertThat(webView.resumes).isEqualTo(1)
+        advance(10)
+        assertThat(keeper.playingTabIds.value).containsExactly("a")
+        assertThat(protected).containsExactly("a")
+        assertThat(webView.pauses).isEqualTo(1)
+    }
+
+    @Test
+    fun playFromTheMenu_thatStartsNothing_letsTheTabSleepAgain() {
+        webView.state = "paused"
+        keeper.onPlayRequested("a")
+        advance(4)
+        assertThat(keeper.playingTabIds.value).isEmpty()
+        assertThat(webView.pauses).isEqualTo(1)
+    }
+
+    @Test
+    fun playFromTheMenu_leavesAShownTabAndTheSettingOffAlone() {
+        webView.visibility = View.VISIBLE
+        keeper.onPlayRequested("a")
+        webView.visibility = View.GONE
+        enabled = false
+        keeper.onPlayRequested("a")
+        assertThat(webView.resumes).isEqualTo(0)
+        assertThat(keeper.playingTabIds.value).isEmpty()
+    }
+
+    @Test
+    fun tabPausedFromItsOpenMenu_staysAwakeUntilTheMenuCloses() {
+        hide()
+        menuOpen = true
+        webView.state = "paused"
+        advance(10)
+        assertThat(webView.pauses).isEqualTo(0)
+        assertThat(keeper.playingTabIds.value).containsExactly("a")
+
+        menuOpen = false
+        advance(4)
+        assertThat(webView.pauses).isEqualTo(1)
         assertThat(keeper.playingTabIds.value).isEmpty()
     }
 }

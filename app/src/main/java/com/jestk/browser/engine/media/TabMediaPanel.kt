@@ -28,6 +28,8 @@ internal class TabMediaPanel(
     private val handler: Handler = Handler(Looper.getMainLooper()),
     private val now: () -> Long = SystemClock::uptimeMillis,
     private val audioMute: TabAudioMute = WebViewAudioMute,
+    /** Called before a command that may start the tab's media, so a paused WebView can be woken first. */
+    private val onPlayRequested: (String) -> Unit = {},
 ) {
     private val _probe = MutableStateFlow<TabMediaProbe?>(null)
 
@@ -40,6 +42,10 @@ internal class TabMediaPanel(
     fun isMutedFromMenu(tabId: String): Boolean = tabId in mutedTabs
 
     private var watched: String? = null
+
+    /** The menu of [tabId] is open. */
+    fun isWatching(tabId: String): Boolean = watched == tabId
+
     private var heardPlaying = false
     private var lastPlayingAt = 0L
     private var lastInfo: TabMediaInfo? = null
@@ -63,7 +69,9 @@ internal class TabMediaPanel(
             audioMute.set(webView, command.muted)
             if (command.muted) mutedTabs += tabId else mutedTabs -= tabId
         } else {
-            evaluate(webView, TabMediaScripts.command(command) ?: return, null)
+            val script = TabMediaScripts.command(command) ?: return
+            if (command.mayStartMedia()) onPlayRequested(tabId)
+            evaluate(webView, script, null)
         }
         if (command is TabMediaCommand.SetPlaying && watched == tabId) lastPlayingAt = now()
         if (watched == tabId) {
@@ -71,6 +79,13 @@ internal class TabMediaPanel(
             handler.postDelayed(poll, SETTLE_DELAY_MS)
         }
     }
+
+    private fun TabMediaCommand.mayStartMedia(): Boolean =
+        when (this) {
+            is TabMediaCommand.SetPlaying -> playing
+            TabMediaCommand.Previous, TabMediaCommand.Next -> true
+            is TabMediaCommand.SeekTo, is TabMediaCommand.SetMuted -> false
+        }
 
     /** [tabId] is on screen again: its page gets its sound back, since nothing there says it was muted. */
     fun onTabShown(tabId: String) {

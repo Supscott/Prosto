@@ -181,11 +181,12 @@ class WebViewPool(
     internal val mediaPlayingTabs = ConcurrentHashMap.newKeySet<String>()
 
     /** The mini-player of the tab menu (open menu only). */
-    internal val tabMedia = TabMediaPanel(webViewOf = { pool[it] })
+    internal val tabMedia = TabMediaPanel(webViewOf = { pool[it] }, onPlayRequested = { hiddenMedia.onPlayRequested(it) })
     /** Keeps a hidden tab playing when the Background playback setting is on (PRO-524). */
-    internal val hiddenMedia = HiddenMediaKeeper(
+    internal val hiddenMedia: HiddenMediaKeeper = HiddenMediaKeeper(
         webViewOf = { pool[it] },
         isMutedFromMenu = tabMedia::isMutedFromMenu,
+        isMenuOpen = tabMedia::isWatching,
         onShown = tabMedia::onTabShown,
         protectFromEviction = { tabId, protect -> if (protect) mediaPlayingTabs.add(tabId) else mediaPlayingTabs.remove(tabId) },
     )

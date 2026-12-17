@@ -292,4 +292,29 @@ class TabMediaPanelTest {
         assertThat(panel.probe.value!!.info!!.canMute).isFalse()
         assertThat(panel.probe.value!!.info!!.isMuted).isFalse()
     }
+
+    @Test
+    fun commandsThatMayStartMedia_wakeTheTabBeforeTheirScriptRuns() {
+        val scriptsAtWake = mutableListOf<Int>()
+        panel = TabMediaPanel(webViewOf = { webView }, audioMute = mute, onPlayRequested = { scriptsAtWake += webView.scripts.size })
+
+        panel.send("a", TabMediaCommand.SetPlaying(true))
+        panel.send("a", TabMediaCommand.Next)
+        panel.send("a", TabMediaCommand.Previous)
+        assertThat(scriptsAtWake).containsExactly(0, 1, 2).inOrder()
+
+        panel.send("a", TabMediaCommand.SetPlaying(false))
+        panel.send("a", TabMediaCommand.SeekTo(5.0))
+        panel.send("a", TabMediaCommand.SetMuted(true))
+        assertThat(scriptsAtWake).hasSize(3)
+    }
+
+    @Test
+    fun onlyTheTabWhoseMenuIsOpen_isWatched() {
+        panel.watch("a")
+        assertThat(panel.isWatching("a")).isTrue()
+        assertThat(panel.isWatching("b")).isFalse()
+        panel.unwatch()
+        assertThat(panel.isWatching("a")).isFalse()
+    }
 }
