@@ -104,7 +104,7 @@ fun TabStripRow(
         val measuredTextWidthDp = rememberActiveTabTextWidth(activeDisplayInfo, density)
 
         val contentOverheadDp =
-            if (uiState.settings.dockOptions.showCloseButton) {
+            if (uiState.showsCloseButton(activeTabIsHome)) {
                 ActiveTabPillDefaults.ContentOverhead
             } else {
                 ActiveTabPillDefaults.ContentOverheadNoClose

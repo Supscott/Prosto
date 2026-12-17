@@ -31,6 +31,10 @@ internal fun tabDisplayInfo(
 internal fun openSearchFor(url: String): BrowserUiEvent =
     BrowserUiEvent.OpenSearch(prefilledUrl = url.takeIf { it.isNotBlank() && it != "about:blank" }, openInNewTab = false)
 
+/** Whether the active pill shows its close cross: not on the only tab when that tab is Home, where closing does nothing. */
+internal fun BrowserUiState.showsCloseButton(tabIsHome: Boolean): Boolean =
+    settings.dockOptions.showCloseButton && !(tabIsHome && tabs.size <= 1)
+
 /** [ActiveTabPill] wired to [tab]: the dock's pill and the address bar are this one composable. */
 @Composable
 internal fun TabPill(
@@ -46,19 +50,20 @@ internal fun TabPill(
 ) {
     val context = LocalContext.current
     val displayInfo = tabDisplayInfo(tab, uiState)
+    val tabIsHome = tab.isHomeTab || (uiState.isHome && tab.id == uiState.activeTabId)
     ActiveTabPill(
         title = displayInfo.title,
         domain = displayInfo.domain,
         url = displayInfo.url,
         faviconUrl = tab.faviconUrl,
-        isHome = tab.isHomeTab || (uiState.isHome && tab.id == uiState.activeTabId),
+        isHome = tabIsHome,
         isIncognito = tab.isIncognito,
         isDark = isDark,
         isLoading = uiState.isLoading,
         loadingProgress = uiState.loadingProgress,
         isIndeterminate = uiState.isAwaitingResponse,
         isCertificateError = displayInfo.isCertificateError,
-        showClose = uiState.settings.dockOptions.showCloseButton,
+        showClose = uiState.showsCloseButton(tabIsHome),
         onOpenSearch = { onEvent(openSearchFor(displayInfo.url)) },
         onLongClick = onLongClick,
         onClose = { onEvent(BrowserUiEvent.CloseTab(tab.id)) },
