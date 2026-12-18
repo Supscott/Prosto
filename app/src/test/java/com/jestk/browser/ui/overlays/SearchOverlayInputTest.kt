@@ -507,6 +507,46 @@ class SearchOverlayInputTest {
     }
 
     @Test
+    fun searchOverlay_swipeDownOnHistoryScreen_doesNotDismissOverlay() {
+        val events = mutableListOf<BrowserUiEvent>()
+        val state = BrowserUiState(
+            searchQuery = "",
+            settings = BrowserSettings(searchEngine = SearchEngine.GOOGLE),
+            isSearchHistoryExpanded = true,
+            searchHistorySuggestions = listOf(
+                HistoryItem(
+                    id = 1L,
+                    url = "https://google.com/search?q=jetpack+compose",
+                    title = "Jetpack Compose",
+                    timestamp = System.currentTimeMillis()
+                )
+            )
+        )
+
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                SearchOverlay(
+                    uiState = state,
+                    onEvent = { events.add(it) },
+                    isImeVisible = false
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("search_history_scroll_container", useUnmergedTree = true).performTouchInput {
+            swipeDown(startY = top + 10f, endY = bottom - 10f, durationMillis = 200)
+        }
+        composeTestRule.waitForIdle()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        org.robolectric.shadows.ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+
+        assertTrue(
+            "The History screen closes only with its back button",
+            events.filterIsInstance<BrowserUiEvent.DismissOverlay>().isEmpty(),
+        )
+    }
+
+    @Test
     fun searchOverlay_shortSwipeDownOnHistoryContainer_doesNotDismiss() {
         val events = mutableListOf<BrowserUiEvent>()
         val state = BrowserUiState(

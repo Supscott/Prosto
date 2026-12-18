@@ -185,7 +185,7 @@ fun SearchOverlay(
 
             val nestedScrollConnection = rememberPullDownDismiss(
                 scrollState = scrollState,
-                isImeVisible = effectiveIsImeVisible,
+                isBlocked = effectiveIsImeVisible || uiState.isSearchHistoryExpanded,
                 isDropdownOpen = isDropdownOpen,
                 onCloseDropdown = { isDropdownOpen = false },
                 onDismiss = {
@@ -454,7 +454,7 @@ fun SearchOverlay(
                     onSwipeDown = {
                         if (isDropdownOpen) {
                             isDropdownOpen = false
-                        } else {
+                        } else if (!isHistory) {
                             onEvent(BrowserUiEvent.DismissOverlay)
                         }
                     },

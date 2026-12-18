@@ -12,16 +12,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 
-/** A pull down past the top of the list, with the keyboard hidden, closes the engine menu, else the screen. */
+/**
+ * A pull down past the top of the list closes the engine menu, else the screen, unless [isBlocked]
+ * (keyboard shown, or the History screen, which only its back button closes).
+ */
 @Composable
 internal fun rememberPullDownDismiss(
     scrollState: ScrollState,
-    isImeVisible: Boolean,
+    isBlocked: Boolean,
     isDropdownOpen: Boolean,
     onCloseDropdown: () -> Unit,
     onDismiss: () -> Unit,
 ): NestedScrollConnection {
-    val imeVisible by rememberUpdatedState(isImeVisible)
+    val blocked by rememberUpdatedState(isBlocked)
     val dropdownOpen by rememberUpdatedState(isDropdownOpen)
     val currentCloseDropdown by rememberUpdatedState(onCloseDropdown)
     val currentDismiss by rememberUpdatedState(onDismiss)
@@ -38,7 +41,7 @@ internal fun rememberPullDownDismiss(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (source == NestedScrollSource.UserInput && !imeVisible && scrollState.value == 0) {
+                if (source == NestedScrollSource.UserInput && !blocked && scrollState.value == 0) {
                     if (available.y > 0f) {
                         accumulatedDragY += available.y
                         if (accumulatedDragY >= dismissThresholdPx && !isDismissTriggered) {
