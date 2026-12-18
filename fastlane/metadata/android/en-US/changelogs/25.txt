@@ -1,0 +1,7 @@
+* Passkeys: sign in through the phone's credential provider
+* Certificate errors say why the certificate was refused, and offer Private DNS or another network
+* Mini-player in the tab menu with track buttons, YouTube Music included
+* Background playback is on by default
+* A page that keeps crashing shows a screen instead of taking the browser down
+* Text size slider, user scripts from a file, clearing site data per workspace
+* Fixes for workspaces, tab menu, History and fullscreen rotation
