@@ -60,7 +60,7 @@
       <img src="assets/home-dark.png" alt="Home page in the dark theme: protection statistics, favorites and the tab dock" width="240" /><br/><sub>Dark theme</sub>
     </td>
     <td align="center" width="33%">
-      <img src="assets/settings-dark.png" alt="Settings: quick-toggle tiles and six categories" width="240" /><br/><sub>Settings</sub>
+      <img src="assets/settings-dark.png" alt="Settings: quick-toggle tiles and the category list" width="240" /><br/><sub>Settings</sub>
     </td>
   </tr>
 </table>
@@ -99,10 +99,12 @@
 
 ### And also
 
-- **Tab menu:** long-press a tab to copy or share its link, find text in the page, add it to favorites or to your home screen, reload or stop it, freeze it in the background, change its site settings, put it in a folder, move it to another workspace or close it.
+- **Tab menu:** long-press a tab to close or reload it from the top row, copy or share its link, find text in the page, add it to favorites or to your home screen, freeze it in the background, change its site settings, put it in a folder, move it to another workspace or mute it. A tab with sound shows a mini-player with play, pause and track buttons.
 - **Camera and microphone:** Prosto asks before a site can use them. Allow once, always or block, and revoke access in Settings.
 - **History:** open it from the dock menu, by day or by site. Each workspace keeps its own.
-- **Certificate errors:** a page with an invalid certificate is not opened. Prosto says why and offers a way back.
+- **Certificate errors:** a page with an invalid certificate is not opened. Prosto says why the certificate was refused and who issued it, offers a way back, and can reload on another network or point you to Android's Private DNS setting.
+- **Crashes:** a page whose renderer crashes does not take the browser down. If it keeps crashing, a screen replaces the endless reload.
+- **Passkeys:** sign in with passkeys through your phone's credential provider. Some managers ask you to trust the browser the first time (Bitwarden does). Google Password Manager does not accept Prosto yet.
 - **Incognito tabs:** long-press "+" and pick an incognito tab. It runs in a separate profile, keeps its cookies and storage apart, saves no history, blocks screenshots and is wiped when you close it. A violet dock and a mask badge show you are in one.
 - **Fresh start:** come back after 30 minutes away and a new tab is waiting, with a pill that takes you back to the last one.
 - **Instant loading:** a warm engine and preconnect start pages right away. Tab history is restored, a back/forward cache makes Back instant, and the previous frame stays on screen until the new page paints, so there is no blank flash.
@@ -117,9 +119,10 @@
 - **Dock layouts:** choose where the dock sits, at the bottom or the top of the screen, with the address bar in it or a strip of circles only. Switches in Settings turn the search button, the close button and the address on or off.
 - **Per-tab and per-workspace switches:** turn JavaScript and the desktop User-Agent on or off for one tab or for a whole workspace.
 - **Material 3 design:** light, dark or system theme, and the interface takes the color of the current workspace. On Android 12 and newer that color can be your wallpaper's (Material You); a new install starts with it.
-- **User scripts:** add your own scripts in Settings → Advanced. They need a recent Android System WebView.
+- **User scripts:** add your own scripts in Settings → Advanced, typed in or from a `.js` or `.txt` file. They need a recent Android System WebView.
+- **Site data and text size:** clear cookies, site data and cache for one workspace in Settings, and set the text size of pages with a slider.
 - **Export and import:** save workspaces, folders, tabs, favorites, history, settings and user scripts to one file in Settings → Advanced, and add them back after a reinstall or on another phone. No account, no server. The file is not encrypted and leaves out incognito tabs and sign-ins.
-- **Settings and tour:** settings are grouped into six categories with their own screens, plus quick-toggle tiles for the switches you use most. A short stories-style tour shows the gestures; start it from the Home screen card or from Settings → About.
+- **Settings and tour:** settings are grouped into categories with their own screens, plus quick-toggle tiles for the switches you use most. A Hints category has a switch for each hint and a master switch. A short stories-style tour shows the gestures; start it from the Home screen card or from Settings → About.
 
 ---
 
@@ -180,8 +183,8 @@ Also good to know:
 
 You need:
 
-- **JDK:** OpenJDK 17 or JDK 23
-- **Android SDK:** Compile SDK 35, Build Tools 35.0.0
+- **JDK:** JDK 23, the version the Gradle daemon is pinned to (the code targets Java 17)
+- **Android SDK:** Compile SDK 36, Min SDK 26
 - **Gradle:** the wrapper is included
 - **Rust:** not needed. The native blocking library ships prebuilt for `arm64-v8a`, `armeabi-v7a` and `x86_64`; see [`native/adblock-jni/README.md`](native/adblock-jni/README.md) to rebuild it.
 
