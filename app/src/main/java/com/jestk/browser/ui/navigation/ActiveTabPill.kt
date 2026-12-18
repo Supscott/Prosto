@@ -175,6 +175,7 @@ fun ActiveTabPill(
                                 },
                             )
                             .padding(start = 14.dp, end = if (showClose) 8.dp else 14.dp),
+                    horizontalArrangement = if (showClose) Arrangement.Start else Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                 // Bare favicon container (no background box)
@@ -234,7 +235,7 @@ fun ActiveTabPill(
                 Column(
                     modifier =
                         Modifier
-                            .weight(1f)
+                            .weight(1f, fill = showClose)
                             .padding(vertical = 2.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
