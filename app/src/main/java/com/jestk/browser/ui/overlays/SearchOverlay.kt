@@ -156,7 +156,7 @@ fun SearchOverlay(
                     onClick = {
                         if (isDropdownOpen) {
                             isDropdownOpen = false
-                        } else {
+                        } else if (!uiState.isSearchHistoryExpanded) {
                             onEvent(BrowserUiEvent.DismissOverlay)
                         }
                     },

@@ -547,6 +547,32 @@ class SearchOverlayInputTest {
     }
 
     @Test
+    fun searchOverlay_swipeDownOnHistoryHeader_doesNotDismissOverlay() {
+        val events = mutableListOf<BrowserUiEvent>()
+        val state = BrowserUiState(
+            searchQuery = "",
+            settings = BrowserSettings(searchEngine = SearchEngine.GOOGLE),
+            isSearchHistoryExpanded = true,
+        )
+
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                SearchOverlay(uiState = state, onEvent = { events.add(it) }, isImeVisible = false)
+            }
+        }
+
+        composeTestRule.onNodeWithText("History").performTouchInput {
+            swipeDown(startY = top, endY = top + 200f, durationMillis = 200)
+        }
+        composeTestRule.waitForIdle()
+
+        assertTrue(
+            "A swipe that ends over the background must not count as a tap on it",
+            events.filterIsInstance<BrowserUiEvent.DismissOverlay>().isEmpty(),
+        )
+    }
+
+    @Test
     fun searchOverlay_shortSwipeDownOnHistoryContainer_doesNotDismiss() {
         val events = mutableListOf<BrowserUiEvent>()
         val state = BrowserUiState(
