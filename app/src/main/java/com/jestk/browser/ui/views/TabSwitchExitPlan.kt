@@ -4,6 +4,7 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.ui.navigation.DockItem
 import com.jestk.browser.ui.navigation.computeDockItems
+import com.jestk.browser.ui.viewmodel.LastTabPrompt
 
 /** Tuning constants of the page-change animation played when another tab is picked. */
 internal object TabSwitchTransitionSpec {
@@ -78,6 +79,14 @@ internal fun dockPositionOf(tabId: String, tabs: List<Tab>, folders: List<TabFol
         }
     }
 }
+
+/**
+ * The switch from [oldTabId] to [newTabId] is the Home tab that opens when the app comes back after
+ * a long time away ([prompt] is the "Last tab" offer made together with it): the old page must not
+ * play as a leaving card, or it flashes before Home.
+ */
+internal fun isResumeSwitch(prompt: LastTabPrompt?, oldTabId: String, newTabId: String): Boolean =
+    prompt != null && prompt.previousTabId == oldTabId && prompt.newTabId == newTabId
 
 /**
  * Decides how the outgoing page of a tab switch is animated, or null for no animation.

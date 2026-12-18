@@ -88,7 +88,9 @@ internal fun rememberTabSwitchPageTransition(
     val oldTabId = state.committedTabId
     val oldKind = state.committedKind
     if (tabId != null && oldTabId != null && oldTabId != tabId) {
-        val direction = if (oldKind == TabSwitchPageKind.Neutral || !animatorsEnabled(context)) {
+        val skipExit = oldKind == TabSwitchPageKind.Neutral || !animatorsEnabled(context) ||
+            isResumeSwitch(uiState.lastTabPrompt, oldTabId, tabId)
+        val direction = if (skipExit) {
             null
         } else {
             planTabSwitchExit(

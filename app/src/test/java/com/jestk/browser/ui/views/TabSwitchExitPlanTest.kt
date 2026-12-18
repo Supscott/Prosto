@@ -3,9 +3,12 @@ package com.jestk.browser.ui.views
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.LastTabPrompt
 import com.jestk.browser.domain.model.TabFolder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TabSwitchExitPlanTest {
@@ -31,6 +34,15 @@ class TabSwitchExitPlanTest {
     ) = planTabSwitchExit(old, new, oldTabs, newTabs, folders, oldWorkspace, newWorkspace, exitRunning, oldIsHome, newIsHome)
 
     private fun homeTab(id: String) = Tab(id = id, url = "")
+
+    @Test
+    fun homeOpenedOnResumeIsNotAnAnimatedSwitch() {
+        val prompt = LastTabPrompt(previousTabId = "a", newTabId = "h")
+        assertTrue(isResumeSwitch(prompt, "a", "h"))
+        assertFalse("no prompt: an ordinary switch", isResumeSwitch(null, "a", "h"))
+        assertFalse("another tab left", isResumeSwitch(prompt, "b", "h"))
+        assertFalse("Last tab pressed: the way back animates", isResumeSwitch(prompt, "h", "a"))
+    }
 
     @Test
     fun homeToTabFollowsDockOrder() {
