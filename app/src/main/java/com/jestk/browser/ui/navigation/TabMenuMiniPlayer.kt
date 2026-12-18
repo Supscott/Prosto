@@ -1,12 +1,15 @@
 package com.jestk.browser.ui.navigation
 
 import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -20,6 +23,7 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -205,9 +212,36 @@ private fun SeekBar(position: Double, duration: Double, onSeek: (Double) -> Unit
                 onSeek(shown.toDouble())
             },
             valueRange = 0f..duration.toFloat(),
+            track = { state -> SeekTrack(state) },
+            thumb = { Box(Modifier.size(SeekThumbWidth, SeekThumbHeight).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(SeekThumbWidth / 2))) },
             modifier = Modifier.weight(1f).padding(horizontal = 6.dp).semantics { contentDescription = description }.testTag("tab_media_seek"),
         )
         Text(formatMediaTime(duration), style = labelStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+private val SeekThumbWidth = 4.dp
+private val SeekThumbHeight = 24.dp
+private val SeekTrackHeight = 8.dp
+private val SeekThumbGap = 6.dp
+
+/** The flat slider of the README banner: a thick tonal track, a tall thin handle with a gap on each side, no end dot. */
+@Composable
+private fun SeekTrack(state: SliderState) {
+    val active = MaterialTheme.colorScheme.primary
+    val inactive = MaterialTheme.colorScheme.primaryContainer
+    val span = state.valueRange.endInclusive - state.valueRange.start
+    val fraction = if (span > 0f) ((state.value - state.valueRange.start) / span).coerceIn(0f, 1f) else 0f
+    Canvas(Modifier.fillMaxWidth().height(SeekThumbHeight)) {
+        val thumbW = SeekThumbWidth.toPx()
+        val gap = SeekThumbGap.toPx()
+        val h = SeekTrackHeight.toPx()
+        val top = (size.height - h) / 2
+        val centre = thumbW / 2 + fraction * (size.width - thumbW)
+        val activeEnd = centre - thumbW / 2 - gap
+        val inactiveStart = centre + thumbW / 2 + gap
+        if (activeEnd > 0f) drawRoundRect(active, Offset(0f, top), Size(activeEnd, h), CornerRadius(h / 2))
+        if (inactiveStart < size.width) drawRoundRect(inactive, Offset(inactiveStart, top), Size(size.width - inactiveStart, h), CornerRadius(h / 2))
     }
 }
 
