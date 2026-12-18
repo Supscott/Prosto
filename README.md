@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.png" alt="Prosto, a browser for Android: your tabs always in sight. One-handed, fast, private." width="100%" />
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/hero.png"><img src="assets/readme/light/hero.png" alt="Prosto, a browser for Android: your tabs always in sight. One-handed, fast, private." width="100%"></picture>
 
 # Prosto
 
@@ -96,6 +96,16 @@
     </td>
   </tr>
 </table>
+
+### More
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/dock-layouts.png"><img src="assets/readme/light/dock-layouts.png" alt="Your dock, where your thumb is: the four dock layouts, with the address in the tab, on top, the dock on top, and the address at the bottom" width="100%"></picture>
+  <br><br>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/mini-player.png"><img src="assets/readme/light/mini-player.png" alt="Mini-player in the tab menu: long-press a tab with sound to get play, pause and track buttons" width="100%"></picture>
+  <br><br>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/user-scripts.png"><img src="assets/readme/light/user-scripts.png" alt="Your own scripts: add a user script in Settings, typed in or from a file, and choose where it runs" width="100%"></picture>
+</p>
 
 ### And also
 
