@@ -9,10 +9,10 @@ Changelog: https://github.com/Supscott/Prosto/releases
 Donate: https://ko-fi.com/jestk
 
 AutoName: Prosto
-Binaries: https://github.com/Supscott/Prosto/releases/download/v%v/prosto.apk
 
 RepoType: git
 Repo: https://github.com/Supscott/Prosto.git
+Binaries: https://github.com/Supscott/Prosto/releases/download/v%v/prosto.apk
 
 Builds:
   - versionName: 0.20.0
@@ -26,7 +26,6 @@ Builds:
       - yes
     rm:
       - app/src/main/jniLibs
-      - gradle/gradle-daemon-jvm.properties
     prebuild:
       - sed -i -e '/foojay/d' ../settings.gradle.kts
       - rustup default 1.97.0
