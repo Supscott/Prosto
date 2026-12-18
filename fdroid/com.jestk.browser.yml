@@ -15,9 +15,9 @@ RepoType: git
 Repo: https://github.com/Supscott/Prosto.git
 
 Builds:
-  - versionName: 0.19.0
-    versionCode: 24
-    commit: v0.19.0
+  - versionName: 0.20.0
+    versionCode: 25
+    commit: v0.20.0
     subdir: app
     sudo:
       - apt-get update
@@ -44,5 +44,5 @@ AllowedAPKSigningKeys: d4ecfbd566cab4fb27dc6b1f4431f97549366781e394fa175157c53da
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 0.19.0
-CurrentVersionCode: 24
+CurrentVersion: 0.20.0
+CurrentVersionCode: 25
