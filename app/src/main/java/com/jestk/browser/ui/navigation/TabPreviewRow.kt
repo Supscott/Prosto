@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -38,7 +37,9 @@ import com.jestk.browser.ui.components.DockTabSize
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlin.math.abs
+import kotlin.math.PI
 import kotlin.math.exp
+import kotlin.math.sqrt
 import kotlin.math.roundToInt
 
 /** Every card is as wide as a circle tab and its spacing less a 2dp gap, so their top edges stand level; the wide active pill gets no wider one. */
@@ -91,6 +92,21 @@ internal fun previewScale(centerPx: Float, focusPx: Float, sigmaPx: Float, magni
 }
 
 /**
+ * How far the card at [centerPx] moves sideways so that the grown cards push their neighbours apart instead of
+ * lying over them: the fisheye map `x -> focus + integral of the scale`, which keeps the finger's own point fixed.
+ */
+internal fun previewShift(centerPx: Float, focusPx: Float, sigmaPx: Float, magnify: Float): Float =
+    (MAGNIFY - 1f) * magnify * sigmaPx * (sqrt(PI.toFloat()) / 2f) * erf((centerPx - focusPx) / sigmaPx)
+
+/** The error function (Abramowitz and Stegun 7.1.26, error under 2e-7). */
+internal fun erf(x: Float): Float {
+    val t = 1f / (1f + 0.3275911f * abs(x))
+    val poly = ((((1.061405429f * t - 1.453152027f) * t + 1.421413741f) * t - 0.284496736f) * t + 0.254829592f) * t
+    val y = 1f - poly * exp(-x * x)
+    return if (x < 0f) -y else y
+}
+
+/**
  * 9:16 cards over the dock's tabs while the dock is raised (PRO-574). Each stands over its own tab;
  * a collapsed folder shows the count of its open tabs. A tap opens the tab; a finger resting on a card
  * magnifies it and, less, its neighbours, and the magnifying follows the finger. A touch on the dock or a
@@ -136,15 +152,19 @@ internal fun TabPreviewRow(
     val closePx = with(density) { CloseDragDistance.toPx() }
     val sigmaPx = cardWidthPx * 0.9f
     val fadePx = with(density) { EdgeFade.toPx() }
+    // Room on both sides for the cards that grow and push apart past the strip's ends.
+    val padPx = cardWidthPx * 1.5f
     val pinnedPx = with(density) { PinnedAddTabWidth.toPx() }
-    val canBack = stripState.canScrollBackward
-    val canForward = stripState.canScrollForward
-
     fun infoFor(key: Any) = stripState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
 
     fun scaleOf(key: Any): Float {
         val info = infoFor(key) ?: return 1f
         return compact.value * previewScale(info.offset + info.size / 2f, focus.floatValue, sigmaPx, magnify.value)
+    }
+
+    fun shiftOf(key: Any): Float {
+        val info = infoFor(key) ?: return 0f
+        return previewShift(info.offset + info.size / 2f, focus.floatValue, sigmaPx, magnify.value)
     }
 
     // The room of the cards: the strip's width, from the capsule's middle out to over (under) the cards' biggest size.
@@ -157,24 +177,15 @@ internal fun TabPreviewRow(
                     val strip = anchor.stripBounds ?: return@offset IntOffset(-100_000, 0)
                     val h = viewportHeight(strip)
                     val y = if (atTop) strip.bottom - strip.height / 2f else strip.top + strip.height / 2f - h
-                    IntOffset((strip.left - origin.x).roundToInt(), (y - origin.y).roundToInt())
+                    IntOffset((strip.left - padPx - origin.x).roundToInt(), (y - origin.y).roundToInt())
                 }
                 .layout { measurable, _ ->
                     val strip = anchor.stripBounds
-                    val w = strip?.width?.roundToInt() ?: 0
+                    val w = strip?.let { (it.width + 2 * padPx).roundToInt() } ?: 0
                     val h = strip?.let { viewportHeight(it).roundToInt() } ?: 0
                     val placeable = measurable.measure(Constraints.fixed(w, h))
                     layout(w, h) { placeable.place(0, 0) }
                 }
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .tabStripEdgeFade(
-                    isFadeActive = canBack || canForward,
-                    canScrollBackward = canBack,
-                    canScrollForward = canForward,
-                    leftFadeWidthPx = fadePx,
-                    rightFadeWidthPx = fadePx,
-                    rightPinnedOffsetPx = pinnedPx,
-                ),
         ) {
             for (rawKey in visibleKeys) {
                 val itemKey = rawKey as? String ?: continue
@@ -191,7 +202,7 @@ internal fun TabPreviewRow(
                                 if (info == null || strip == null) return@offset IntOffset(-100_000, 0)
                                 val h = viewportHeight(strip)
                                 val y = if (atTop) strip.height / 2f + gapPx else h - strip.height / 2f - gapPx - cardHeightPx
-                                IntOffset((info.offset + (info.size - cardWidthPx) / 2f).roundToInt(), y.roundToInt())
+                                IntOffset((padPx + info.offset + (info.size - cardWidthPx) / 2f).roundToInt(), y.roundToInt())
                             }
                             .zIndex(if (itemKey == focusedKey) 1f else 0f)
                             .graphicsLayer {
@@ -207,7 +218,13 @@ internal fun TabPreviewRow(
                                 // Tucked: the card sits behind the capsule and comes out with the menu.
                                 val tuck = previewTuck(sheet.menuFraction) * (cardHeightPx + gapPx + strip.height / 2f)
                                 translationY = if (atTop) -tuck else tuck
-                                alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - sheet.pull)
+                                translationX = shiftOf(itemKey)
+                                // The strip's own edge fade, as an alpha per card: no offscreen layer to redraw on every scroll frame.
+                                val info = infoFor(itemKey)!!
+                                val center = info.offset + info.size / 2f
+                                val left = if (stripState.canScrollBackward) (center / fadePx).coerceIn(0f, 1f) else 1f
+                                val right = if (stripState.canScrollForward) ((strip.width - pinnedPx - center) / fadePx).coerceIn(0f, 1f) else 1f
+                                alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - sheet.pull) * left * right
                             }
                             .previewGestures(itemKey, if (atTop) -1f else 1f, closePx) {
                                 PreviewGestureActions(
@@ -222,7 +239,7 @@ internal fun TabPreviewRow(
                                             val info = infoFor(itemKey)
                                             if (info != null) {
                                                 // The finger in the strip's coordinates: the card is scaled about its middle.
-                                                focus.floatValue = info.offset + info.size / 2f + (local.x - cardWidthPx / 2f) * scaleOf(itemKey)
+                                                focus.floatValue = info.offset + info.size / 2f + shiftOf(itemKey) + (local.x - cardWidthPx / 2f) * scaleOf(itemKey)
                                                 isMagnifying = true
                                             }
                                         }

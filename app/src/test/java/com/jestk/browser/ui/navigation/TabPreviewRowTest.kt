@@ -22,4 +22,27 @@ class TabPreviewRowTest {
         assertEquals(1f, far, 0.001f)
         assertEquals(1f, previewScale(100f, 100f, 40f, 0f), 0f)
     }
+
+    @Test
+    fun grownCardsPushTheirNeighboursApart() {
+        assertEquals(0f, previewShift(100f, 100f, 40f, 1f), 0.001f)
+        val right = previewShift(144f, 100f, 40f, 1f)
+        val left = previewShift(56f, 100f, 40f, 1f)
+        assertTrue(right > 0f)
+        assertEquals(-right, left, 0.001f)
+        assertEquals(0f, previewShift(144f, 100f, 40f, 0f), 0f)
+        // Past the bump the whole side moves by the same amount: the row stays whole.
+        assertEquals(previewShift(500f, 100f, 40f, 1f), previewShift(900f, 100f, 40f, 1f), 0.01f)
+    }
+
+    @Test
+    fun neighboursNeverLieOverTheGrownCard() {
+        val width = 42f
+        val step = 44f
+        val focus = 100f
+        // The card under the finger and the next one, as the strip draws them.
+        val gap = (focus + step + previewShift(focus + step, focus, 38f, 1f)) - focus -
+            (width * previewScale(focus, focus, 38f, 1f) / 2f + width * previewScale(focus + step, focus, 38f, 1f) / 2f)
+        assertTrue("gap $gap", gap >= 0f)
+    }
 }
