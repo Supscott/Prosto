@@ -53,8 +53,8 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlin.math.roundToInt
 
-/** Every card is as wide as a circle tab, so their top edges stand level; the wide active pill gets no wider one. */
-private val PreviewWidth = DockTabSize
+/** Every card is as wide as a circle tab and its spacing less a 2dp gap, so their top edges stand level; the wide active pill gets no wider one. */
+private val PreviewWidth = DockTabSize + TabSpacing - 2.dp
 
 /** Between the capsule and the cards: past the panel's lip. */
 private val PreviewGap = 24.dp
@@ -161,7 +161,7 @@ internal fun TabPreviewRow(
                         .testTag("tab_preview_$itemKey"),
                 ) {
                     when (item) {
-                        is DockItem.TabItem -> TabPreviewCard(item.tab, item.tab.id == uiState.activeTabId, isEnlarged)
+                        is DockItem.TabItem -> TabPreviewCard(item.tab, item.tab.id == uiState.activeTabId)
                         is DockItem.FolderItem -> FolderPreviewCard(item.folder.color, count ?: 0)
                     }
                 }
@@ -179,7 +179,7 @@ private fun openPreview(item: DockItem, onEvent: (BrowserUiEvent) -> Unit) {
 }
 
 @Composable
-private fun TabPreviewCard(tab: Tab, isActive: Boolean, isEnlarged: Boolean) {
+private fun TabPreviewCard(tab: Tab, isActive: Boolean) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(8.dp)
     Box(
@@ -198,16 +198,6 @@ private fun TabPreviewCard(tab: Tab, isActive: Boolean, isEnlarged: Boolean) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Public, null, tint = colors.onSurfaceVariant.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
             }
-        }
-        if (isEnlarged && tab.title.isNotBlank()) {
-            Text(
-                text = tab.title,
-                color = Color.White,
-                fontSize = 6.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 3.dp, vertical = 1.dp),
-            )
         }
     }
 }
