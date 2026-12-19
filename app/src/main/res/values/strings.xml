@@ -525,6 +525,10 @@
     <string name="dock_close_button_summary">Without it, close a tab from its long-press menu or by dragging it off the dock</string>
     <string name="dock_address_title">Page address on the active tab</string>
     <string name="dock_address_summary">Instead of the title and domain</string>
+    <string name="dock_previews_title">Tab previews</string>
+    <string name="dock_previews_summary">Page cards over the tabs while the dock menu is open</string>
+    <string name="dock_previews_turn_off">Turn off tab previews</string>
+    <string name="previews_off_pill">Previews are off. You can turn them on in Settings</string>
     <string name="settings_category_scripts">User scripts</string>
     <string name="user_scripts_note">Add only code you trust: a script can read and change everything on the pages it runs on. Changes apply when a page is reloaded.</string>
     <string name="user_scripts_unsupported">Update Android System WebView to run user scripts.</string>

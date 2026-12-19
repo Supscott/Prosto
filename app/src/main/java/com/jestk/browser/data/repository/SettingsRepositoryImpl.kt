@@ -157,6 +157,7 @@ class SettingsRepositoryImpl(
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_SEARCH_BUTTON_ENABLED, options.showSearchButton.toString()))
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_CLOSE_BUTTON_ENABLED, options.showCloseButton.toString()))
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_ADDRESS_ENABLED, options.showAddress.toString()))
+            settingDao.setSetting(SettingEntity(SettingKeys.DOCK_PREVIEWS_ENABLED, options.showPreviews.toString()))
         }
 
     override suspend fun setPageTextZoom(percent: Int) =

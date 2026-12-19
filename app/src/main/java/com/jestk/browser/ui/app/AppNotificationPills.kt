@@ -51,6 +51,7 @@ internal fun BoxScope.AppNotificationPills(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     isBottomBarVisible: Boolean,
+    dockLiftPx: () -> Float = { 0f },
 ) {
     val context = LocalContext.current
     val snackbarBaseBottomOffset by animateDpAsState(
@@ -186,6 +187,7 @@ internal fun BoxScope.AppNotificationPills(
 
     DownloadFailedPill(uiState, onEvent, snackbarBaseBottomOffset)
     FavoriteNoticePillHost(uiState, onEvent, snackbarBaseBottomOffset)
+    PreviewsOffPillHost(uiState, onEvent, snackbarBaseBottomOffset, dockLiftPx)
 
     // External App Floating Notification Pill
     AnimatedVisibility(

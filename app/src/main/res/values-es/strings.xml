@@ -527,6 +527,10 @@
     <string name="dock_close_button_summary">Sin él, cierra una pestaña desde su menú de pulsación larga o arrastrándola fuera del dock</string>
     <string name="dock_address_title">Dirección de la página en la pestaña activa</string>
     <string name="dock_address_summary">En lugar del título y el dominio</string>
+    <string name="dock_previews_title">Vistas previas de pestañas</string>
+    <string name="dock_previews_summary">Tarjetas de las páginas sobre las pestañas mientras el menú del dock está abierto</string>
+    <string name="dock_previews_turn_off">Desactivar las vistas previas de pestañas</string>
+    <string name="previews_off_pill">Vistas previas desactivadas. Puedes activarlas en los ajustes</string>
     <string name="settings_category_scripts">Scripts de usuario</string>
     <string name="user_scripts_note">Añade solo código de confianza: un script puede leer y cambiar todo en las páginas donde se ejecuta. Los cambios se aplican al recargar la página.</string>
     <string name="user_scripts_unsupported">Actualiza Android System WebView para ejecutar scripts de usuario.</string>

@@ -43,6 +43,15 @@ internal fun captureTabThumbnail(pool: WebViewPool, tabId: String, onEvent: (Bro
     }
 }
 
+/** The dock starts to rise: its tab preview shows the page as it is now, and a switch from there has nothing left to capture. */
+internal fun captureUncoveredThumbnail(state: BrowserUiState, pool: WebViewPool, onEvent: (BrowserUiEvent) -> Unit) {
+    val tabId = state.shownPageTabId ?: return
+    val view = pool.getWebView(tabId) ?: return
+    SnapshotEngine.captureUncovered(view, tabId) { path ->
+        if (path != null) onEvent(BrowserUiEvent.OnSnapshotCaptured(tabId, path))
+    }
+}
+
 /** The app leaves the screen: the shown page is stored as the user last saw it. */
 internal fun captureShownTabThumbnail(state: BrowserUiState, pool: WebViewPool, onEvent: (BrowserUiEvent) -> Unit) {
     state.shownPageTabId?.let { captureTabThumbnail(pool, it, onEvent) }

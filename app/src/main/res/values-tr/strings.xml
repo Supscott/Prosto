@@ -521,6 +521,10 @@
     <string name="dock_close_button_summary">Kapalıyken sekmeyi uzun basış menüsünden veya dock’tan dışarı sürükleyerek kapat</string>
     <string name="dock_address_title">Etkin sekmede sayfa adresi</string>
     <string name="dock_address_summary">Başlık ve alan adı yerine</string>
+    <string name="dock_previews_title">Sekme önizlemeleri</string>
+    <string name="dock_previews_summary">Dock menüsü açıkken sekmelerin üzerindeki sayfa kartları</string>
+    <string name="dock_previews_turn_off">Sekme önizlemelerini kapat</string>
+    <string name="previews_off_pill">Önizlemeler kapalı. Ayarlardan açabilirsin</string>
     <string name="settings_category_scripts">Kullanıcı betikleri</string>
     <string name="user_scripts_note">Yalnızca güvendiğin kodu ekle: bir betik, çalıştığı sayfalardaki her şeyi okuyabilir ve değiştirebilir. Değişiklikler sayfa yeniden yüklendiğinde uygulanır.</string>
     <string name="user_scripts_unsupported">Kullanıcı betiklerini çalıştırmak için Android System WebView’i güncelle.</string>

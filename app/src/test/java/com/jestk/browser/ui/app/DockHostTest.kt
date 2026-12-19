@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.BrowserSettings
@@ -53,6 +54,7 @@ class DockHostTest {
     val composeRule = createComposeRule()
 
     private val events = mutableListOf<BrowserUiEvent>()
+    private val raises = mutableListOf<Boolean>()
     private val url = "https://example.com/page"
 
     private val vibration =
@@ -80,7 +82,7 @@ class DockHostTest {
                 JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                     val switcher = rememberWorkspaceSwitcherState()
                     Box(Modifier.fillMaxSize()) {
-                        DockHost(state, { events += it }, isShown = true, workspaceSwitcher = switcher, pagePressCount = { 0 })
+                        DockHost(state, { events += it }, isShown = true, workspaceSwitcher = switcher, pagePressCount = { 0 }, onRaisedChange = { raises += it })
                     }
                 }
             }
@@ -100,6 +102,17 @@ class DockHostTest {
         inBar("Example Domain").assertExists().performClick()
 
         assertThat(events).containsExactly(openSearch)
+    }
+
+    @Test
+    fun `a swipe reports the raise before the menu opens and the return once`() {
+        show(state())
+
+        composeRule.onNodeWithTag("dock_bar").performTouchInput { swipeUp(startY = centerY, endY = centerY - 300f) }
+        composeRule.waitForIdle()
+
+        assertThat(events).contains(BrowserUiEvent.SetMenuExpanded(true))
+        assertThat(raises.take(2)).containsExactly(false, true).inOrder()
     }
 
     @Test

@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
@@ -31,29 +32,34 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.ui.components.DockTabSize
+import com.jestk.browser.ui.components.FloatingMenuElevation
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
-import com.jestk.browser.ui.viewmodel.BrowserUiState
-import kotlin.math.abs
-import kotlin.math.PI
-import kotlin.math.exp
-import kotlin.math.sign
-import kotlin.math.sqrt
 import kotlin.math.roundToInt
 
+/** Between two cards, at rest and magnified. */
+private val CardGap = 2.dp
+
 /** Every card is as wide as a circle tab and its spacing less a 2dp gap, so their top edges stand level; the wide active pill gets no wider one. */
-private val PreviewWidth = DockTabSize + TabSpacing - 2.dp
+private val PreviewWidth = DockTabSize + TabSpacing - CardGap
 
 /** Between the capsule and the cards: past the panel's lip. */
 private val PreviewGap = 24.dp
 private val EdgeFade = 28.dp
 private const val ASPECT = 16f / 9f
 
-/** The card under the finger grows this much; the neighbours less, like the macOS dock. */
-private const val MAGNIFY = 2f
-private const val TAIL_PUSH = 1.6f
-
 private val CloseDragDistance = 48.dp
+
+/** The off button: its distance to the last card, and the least to the screen's side; the capsule's own is [CapsuleEdge]. */
+private val OffButtonGap = 8.dp
+private val OffButtonEdge = 4.dp
+private val CapsuleEdge = 16.dp
+
+/** The label of the magnified card: its distance to the card and to the screen's sides, and its widest. */
+private val LabelGap = 8.dp
+private val LabelMaxWidth = 240.dp
 
 /** Where the dock's tab strip is on the screen; the cards stand over (under, for a top dock) it. */
 @Stable
@@ -71,48 +77,23 @@ internal fun Modifier.reportStripBounds(anchor: TabPreviewAnchor?): Modifier =
 internal fun previewTuck(menuFraction: Float): Float = 1f - menuFraction.coerceIn(0f, 1f)
 
 /**
- * The card's scale: [MAGNIFY] while the finger at [focusPx] is on the card (within [halfPx] of its [centerPx]),
- * falling off to 1 beyond that, so the neighbours grow only a little. [magnify] `0..1` is how far the magnifying is on.
- */
-internal fun previewScale(centerPx: Float, focusPx: Float, sigmaPx: Float, halfPx: Float, magnify: Float): Float {
-    val d = (abs(centerPx - focusPx) - halfPx).coerceAtLeast(0f) / sigmaPx
-    return 1f + (MAGNIFY - 1f) * magnify * exp(-d * d)
-}
-
-/**
- * How far the card at [centerPx] moves sideways so that the grown cards push their neighbours apart instead of
- * lying over them: the fisheye map `x -> focus + integral of the scale`, which keeps the finger's own point fixed.
- */
-internal fun previewShift(centerPx: Float, focusPx: Float, sigmaPx: Float, halfPx: Float, magnify: Float): Float {
-    val t = centerPx - focusPx
-    val flat = t.coerceIn(-halfPx, halfPx)
-    // A little more than the integral: the bump's convex tail would otherwise leave the cards touching.
-    val tail = TAIL_PUSH * sign(t) * sigmaPx * (sqrt(PI.toFloat()) / 2f) * erf((abs(t) - halfPx).coerceAtLeast(0f) / sigmaPx)
-    return (MAGNIFY - 1f) * magnify * (flat + tail)
-}
-
-/** The error function (Abramowitz and Stegun 7.1.26, error under 2e-7). */
-internal fun erf(x: Float): Float {
-    val t = 1f / (1f + 0.3275911f * abs(x))
-    val poly = ((((1.061405429f * t - 1.453152027f) * t + 1.421413741f) * t - 0.284496736f) * t + 0.254829592f) * t
-    val y = 1f - poly * exp(-x * x)
-    return if (x < 0f) -y else y
-}
-
-/**
  * 9:16 cards over the dock's tabs while the dock is raised (PRO-574). Each stands over its own tab;
  * a collapsed folder shows the count of its open tabs. A tap opens the tab; a finger resting on a card
  * magnifies it and, less, its neighbours, and the magnifying follows the finger. Placed after the dock in composition, so the strip's layout is current when the
- * cards read it; drawn behind it, so they come out from behind it.
+ * cards read it; drawn behind it, so they come out from behind it. The card under the finger carries its
+ * name past its outer edge; lifting the finger only shrinks it again, so looking never switches the tab.
  */
 @Composable
 internal fun TabPreviewRow(
-    uiState: BrowserUiState,
+    tabs: List<Tab>,
+    folders: List<TabFolder>,
+    activeTabId: String?,
     sheet: DockSheetState,
     stripState: LazyListState,
     anchor: TabPreviewAnchor,
     atTop: Boolean,
     onEvent: (BrowserUiEvent) -> Unit,
+    onTurnOff: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (!sheet.isRaised) return
@@ -122,42 +103,45 @@ internal fun TabPreviewRow(
     var isMagnifying by remember { mutableStateOf(false) }
     val magnify = animateFloatAsState(if (isMagnifying) 1f else 0f, label = "PreviewMagnify")
     val currentOnEvent by rememberUpdatedState(onEvent)
-    val dockItems = remember(uiState.tabs, uiState.folders) { computeDockItems(uiState.tabs, uiState.folders).associateBy { it.key } }
+    val dockItems = remember(tabs, folders) { computeDockItems(tabs, folders).associateBy { it.key } }
     // Only a change of which tabs are in view recomposes; their positions are read in layout and drawing.
     val visibleKeys by remember(stripState) { derivedStateOf { stripState.layoutInfo.visibleItemsInfo.map { it.key } } }
-    // The card nearest the finger stands over its neighbours; it changes rarely, unlike the finger.
-    val focusedKey by remember(stripState) {
-        derivedStateOf {
-            if (!isMagnifying) {
-                null
-            } else {
-                stripState.layoutInfo.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - focus.floatValue) }?.key
-            }
-        }
-    }
+    val isLabelShown by remember { derivedStateOf { magnify.value > 0f } }
     val density = LocalDensity.current
     val cardWidthPx = with(density) { PreviewWidth.toPx() }
     val cardHeightPx = cardWidthPx * ASPECT
     val gapPx = with(density) { PreviewGap.toPx() }
     val closePx = with(density) { CloseDragDistance.toPx() }
-    val halfPx = cardWidthPx / 2f
-    // The neighbours grow only a little: the bump falls off within about half a card past the card under the finger.
-    val sigmaPx = cardWidthPx * 0.5f
+    val cardGapPx = with(density) { CardGap.toPx() }
     val fadePx = with(density) { EdgeFade.toPx() }
     // Room on both sides for the cards that grow and push apart past the strip's ends.
     val padPx = cardWidthPx * 1.5f
     val pinnedPx = with(density) { PinnedAddTabWidth.toPx() }
     fun infoFor(key: Any) = stripState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
 
-    fun scaleOf(key: Any): Float {
-        val info = infoFor(key) ?: return 1f
-        return previewScale(info.offset + info.size / 2f, focus.floatValue, sigmaPx, halfPx, magnify.value)
+    // The tabs in view that have a card, with their places at rest, and the same row under the finger: worked out once a frame.
+    val cards by remember(stripState, dockItems) {
+        derivedStateOf { stripState.layoutInfo.visibleItemsInfo.filter { info -> dockItems[info.key]?.hasPreviewCard == true } }
     }
+    val restCenters by remember(stripState, dockItems) { derivedStateOf { FloatArray(cards.size) { cards[it].offset + cards[it].size / 2f } } }
+    val slots by remember(stripState, dockItems, density) {
+        derivedStateOf { previewSlots(restCenters, focus.floatValue, cardWidthPx, cardGapPx, magnify.value) }
+    }
+    fun indexOf(key: Any) = cards.indexOfFirst { it.key == key }
 
-    fun shiftOf(key: Any): Float {
-        val info = infoFor(key) ?: return 0f
-        return previewShift(info.offset + info.size / 2f, focus.floatValue, sigmaPx, halfPx, magnify.value)
+    fun scaleOf(key: Any): Float = indexOf(key).let { if (it < 0) 1f else slots.scales[it] }
+
+    fun shiftOf(key: Any): Float = indexOf(key).let { if (it < 0) 0f else slots.centers[it] - restCenters[it] }
+
+    // The card under the finger stands over its neighbours; it changes rarely, unlike the finger.
+    val focusedKey by remember(stripState, dockItems, density) {
+        derivedStateOf {
+            if (!isMagnifying || cards.isEmpty()) null else cards[previewIndex(restCenters, focus.floatValue, cardWidthPx + cardGapPx)].key
+        }
     }
+    // The label fades out with the magnifying, after the finger has left its card.
+    val lastFocused = remember { arrayOfNulls<Any>(1) }
+    if (focusedKey != null) lastFocused[0] = focusedKey
 
     // The viewport reaches padPx past the strip, but never past the screen: a layout wider than its parent is
     // centred by Compose, which shifted every card sideways.
@@ -165,12 +149,46 @@ internal fun TabPreviewRow(
     fun viewportRight(strip: Rect) = (strip.right + padPx).coerceAtMost(origin.x + screenWidth)
 
     // The room of the cards: the strip's width, from the capsule's middle out to over (under) the cards' biggest size.
-    fun viewportHeight(strip: Rect) = cardHeightPx * MAGNIFY + gapPx + strip.height / 2f
+    fun viewportHeight(strip: Rect) = cardHeightPx * PREVIEW_MAGNIFY + gapPx + strip.height / 2f
 
     Box(modifier.fillMaxSize().onGloballyPositioned {
         origin = it.positionInWindow()
         screenWidth = it.size.width.toFloat()
     }.testTag("tab_previews")) {
+        // Right after the last card, or, once the strip scrolls, in one place over the dock's search button; under the cards.
+        PreviewsOffButton(
+            onTurnOff,
+            Modifier
+                .layout { measurable, _ ->
+                    val button = measurable.measure(Constraints())
+                    layout(button.width, button.height) {
+                        val strip = anchor.stripBounds ?: return@layout
+                        // At the cards' foot, the end by the dock.
+                        val y = if (atTop) strip.bottom + gapPx else strip.top - gapPx - button.height
+                        val isStripFull = stripState.canScrollForward || stripState.canScrollBackward
+                        val x =
+                            if (isStripFull) {
+                                // Without a search button the strip ends where the capsule does, and so does this one.
+                                (strip.right - origin.x + (DockTabSize.toPx() - button.width) / 2f)
+                                    .coerceAtMost(screenWidth - CapsuleEdge.toPx() - button.width)
+                            } else {
+                                val end = strip.left - origin.x + (restCenters.lastOrNull() ?: 0f) + cardWidthPx / 2f
+                                (end + OffButtonGap.toPx()).coerceAtMost(screenWidth - OffButtonEdge.toPx() - button.width)
+                            }
+                        button.place(
+                            x.roundToInt(),
+                            (y - origin.y).roundToInt(),
+                        )
+                    }
+                }
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    val tuck = previewTuck(sheet.menuFraction) * (cardHeightPx + gapPx + (anchor.stripBounds?.height ?: 0f) / 2f)
+                    translationY = if (atTop) -tuck else tuck
+                    alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - sheet.pull) * (1f - magnify.value)
+                }
+                .testTag("tab_previews_off"),
+        )
         Box(
             Modifier
                 .offset {
@@ -190,9 +208,27 @@ internal fun TabPreviewRow(
             for (rawKey in visibleKeys) {
                 val itemKey = rawKey as? String ?: continue
                 val item = dockItems[itemKey] ?: continue
-                if (item is DockItem.FolderItem && !item.folder.isCollapsed) continue
+                if (!item.hasPreviewCard) continue
                 key(itemKey) {
-                    val count = (item as? DockItem.FolderItem)?.let { f -> uiState.tabs.count { it.folderId == f.folder.id } } ?: 0
+                    // Null away from the edges, so a scroll redraws only the cards the gradient crosses.
+                    val edgeFade by remember(stripState, itemKey, density) {
+                        derivedStateOf {
+                            val info = infoFor(itemKey)
+                            val strip = anchor.stripBounds
+                            if (info == null || strip == null) {
+                                null
+                            } else {
+                                previewEdgeFade(
+                                    leftPx = info.offset + (info.size - cardWidthPx) / 2f,
+                                    endPx = strip.width - pinnedPx,
+                                    fadePx = fadePx,
+                                    canScrollBackward = stripState.canScrollBackward,
+                                    canScrollForward = stripState.canScrollForward,
+                                ).takeIf { it.isOver(cardWidthPx) }
+                            }
+                        }
+                    }
+                    val count = (item as? DockItem.FolderItem)?.let { f -> tabs.count { it.folderId == f.folder.id } } ?: 0
                     Box(
                         Modifier
                             .size(with(density) { cardWidthPx.toDp() }, with(density) { cardHeightPx.toDp() })
@@ -206,8 +242,15 @@ internal fun TabPreviewRow(
                             }
                             .zIndex(if (itemKey == focusedKey) 1f else 0f)
                             .graphicsLayer {
+                                val edge = edgeFade
+                                // Only a card under the edge gradient goes through a buffer, one of its own size; one
+                                // buffer for the whole row was redrawn on every scroll frame.
+                                compositingStrategy = if (edge == null) CompositingStrategy.ModulateAlpha else CompositingStrategy.Offscreen
+                                shadowElevation = FloatingMenuElevation.toPx() * (edge?.shadow(cardWidthPx) ?: 1f)
+                                shape = PreviewCardShape
+                                clip = true
                                 val strip = anchor.stripBounds
-                                if (strip == null || infoFor(itemKey) == null) {
+                                if (strip == null || infoFor(itemKey) == null || edge?.isGone(cardWidthPx) == true) {
                                     alpha = 0f
                                     return@graphicsLayer
                                 }
@@ -219,13 +262,9 @@ internal fun TabPreviewRow(
                                 val tuck = previewTuck(sheet.menuFraction) * (cardHeightPx + gapPx + strip.height / 2f)
                                 translationY = if (atTop) -tuck else tuck
                                 translationX = shiftOf(itemKey)
-                                // The strip's own edge fade, as an alpha per card: no offscreen layer to redraw on every scroll frame.
-                                val info = infoFor(itemKey)!!
-                                val center = info.offset + info.size / 2f
-                                val left = if (stripState.canScrollBackward) (center / fadePx).coerceIn(0f, 1f) else 1f
-                                val right = if (stripState.canScrollForward) ((strip.width - pinnedPx - center) / fadePx).coerceIn(0f, 1f) else 1f
-                                alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - sheet.pull) * left * right
+                                alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - sheet.pull)
                             }
+                            .previewEdgeFade { edgeFade }
                             .previewGestures(itemKey, if (atTop) -1f else 1f, closePx) {
                                 PreviewGestureActions(
                                     onTap = { openPreview(item, currentOnEvent) },
@@ -248,15 +287,46 @@ internal fun TabPreviewRow(
                             .testTag("tab_preview_$itemKey"),
                     ) {
                         when (item) {
-                            is DockItem.TabItem -> TabPreviewCard(item.tab, item.tab.id == uiState.activeTabId)
+                            is DockItem.TabItem -> TabPreviewCard(item.tab, item.tab.id == activeTabId)
                             is DockItem.FolderItem -> FolderPreviewCard(item.folder.color, count)
                         }
                     }
                 }
             }
         }
+        val labelled = lastFocused[0]?.let(dockItems::get)
+        if (isLabelShown && labelled != null) {
+            PreviewLabel(
+                labelled,
+                Modifier
+                    .layout { measurable, constraints ->
+                        val margin = LabelGap.roundToPx()
+                        val widest = minOf(LabelMaxWidth.roundToPx(), constraints.maxWidth - 2 * margin).coerceAtLeast(0)
+                        val label = measurable.measure(Constraints(maxWidth = widest))
+                        layout(label.width, label.height) {
+                            val info = infoFor(labelled.key)
+                            val strip = anchor.stripBounds
+                            if (info == null || strip == null) return@layout
+                            val center = strip.left - origin.x + info.offset + info.size / 2f + shiftOf(labelled.key)
+                            val x = (center - label.width / 2f).roundToInt().coerceIn(margin, (constraints.maxWidth - margin - label.width).coerceAtLeast(margin))
+                            val reach = gapPx + cardHeightPx * scaleOf(labelled.key) + margin
+                            val y = if (atTop) strip.bottom + reach else strip.top - reach - label.height
+                            label.place(x, (y - origin.y).roundToInt())
+                        }
+                    }
+                    .graphicsLayer {
+                        // Through an offscreen buffer the label's shadow would be cut to a rectangle while it fades.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                        alpha = magnify.value * (1f - sheet.pull)
+                    }
+                    .testTag("tab_preview_label"),
+            )
+        }
     }
 }
+
+/** The tabs of an open folder have cards of their own. */
+private val DockItem.hasPreviewCard: Boolean get() = this !is DockItem.FolderItem || folder.isCollapsed
 
 private fun openPreview(item: DockItem, onEvent: (BrowserUiEvent) -> Unit) {
     when (item) {

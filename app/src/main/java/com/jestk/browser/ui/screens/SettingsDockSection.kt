@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.ui.res.stringResource
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.DockOptions
@@ -40,6 +41,15 @@ internal fun SettingsGroupScope.dockOptionRows(
             summary = stringResource(R.string.dock_address_summary),
             checked = options.showAddress,
             onCheckedChange = { onEvent(SetDockOptions(options.copy(showAddress = it))) },
+        )
+    }
+    row {
+        SettingToggleRow(
+            icon = Icons.Default.ViewCarousel,
+            title = stringResource(R.string.dock_previews_title),
+            summary = stringResource(R.string.dock_previews_summary),
+            checked = options.showPreviews,
+            onCheckedChange = { onEvent(SetDockOptions(options.copy(showPreviews = it))) },
         )
     }
 }

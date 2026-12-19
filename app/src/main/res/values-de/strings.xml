@@ -521,6 +521,10 @@
     <string name="dock_close_button_summary">Ohne es schließt du einen Tab über sein Menü bei langem Drücken oder indem du ihn aus dem Dock ziehst</string>
     <string name="dock_address_title">Seitenadresse am aktiven Tab</string>
     <string name="dock_address_summary">Statt Titel und Domain</string>
+    <string name="dock_previews_title">Tab-Vorschauen</string>
+    <string name="dock_previews_summary">Seitenkarten über den Tabs, solange das Dock-Menü offen ist</string>
+    <string name="dock_previews_turn_off">Tab-Vorschauen ausschalten</string>
+    <string name="previews_off_pill">Vorschauen sind aus. Du kannst sie in den Einstellungen einschalten</string>
     <string name="settings_category_scripts">Benutzerskripte</string>
     <string name="user_scripts_note">Füge nur Code hinzu, dem du vertraust: Ein Skript kann alles auf den Seiten lesen und ändern, auf denen es läuft. Änderungen gelten, sobald eine Seite neu geladen wird.</string>
     <string name="user_scripts_unsupported">Aktualisiere Android System WebView, um Benutzerskripte auszuführen.</string>

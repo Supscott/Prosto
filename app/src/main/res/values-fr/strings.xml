@@ -527,6 +527,10 @@
     <string name="dock_close_button_summary">Sans lui, fermez un onglet depuis son menu d’appui long ou en le faisant glisser hors du dock</string>
     <string name="dock_address_title">Adresse de la page sur l’onglet actif</string>
     <string name="dock_address_summary">À la place du titre et du domaine</string>
+    <string name="dock_previews_title">Aperçus des onglets</string>
+    <string name="dock_previews_summary">Cartes des pages au-dessus des onglets quand le menu du dock est ouvert</string>
+    <string name="dock_previews_turn_off">Désactiver les aperçus des onglets</string>
+    <string name="previews_off_pill">Aperçus désactivés. Vous pouvez les activer dans les paramètres</string>
     <string name="settings_category_scripts">Scripts utilisateur</string>
     <string name="user_scripts_note">N’ajoutez que du code de confiance : un script peut lire et modifier tout le contenu des pages où il s’exécute. Les changements s’appliquent au rechargement de la page.</string>
     <string name="user_scripts_unsupported">Mettez à jour Android System WebView pour exécuter des scripts utilisateur.</string>

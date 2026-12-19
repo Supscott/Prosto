@@ -47,6 +47,7 @@ internal fun BrowserUiState.hasTransientPill(): Boolean =
         popupBlocked != null ||
         downloadFailure != null ||
         favoriteNotice != null ||
+        isPreviewsOffNoticeShown ||
         blockedAdNavigation != null ||
         insecureHttpPrompt != null
 

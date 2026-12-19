@@ -8,4 +8,6 @@ data class DockOptions(
     val showCloseButton: Boolean = true,
     /** The page address on the active tab instead of its title and domain. */
     val showAddress: Boolean = false,
+    /** The page cards over the raised dock (PRO-574); their own button turns them off. */
+    val showPreviews: Boolean = true,
 )

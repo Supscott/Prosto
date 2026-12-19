@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.drawable.toBitmap
+import java.util.WeakHashMap
 
 private const val OPAQUE_ALPHA = 128
 private const val LIGHT_CHANNEL = 230
@@ -36,11 +37,26 @@ private inline fun isMostlyVisible(pixels: IntArray, matches: (red: Int, green: 
     return opaque > 0 && matching.toLong() * 100 >= opaque.toLong() * MATCH_PERCENT
 }
 
+/**
+ * Answers per loaded bitmap, weakly held. Coil hands out the same bitmap again, and reading a hardware
+ * bitmap back stalls the main thread for milliseconds, at every tab switch. Main thread only.
+ */
+private val whiteAnswers = WeakHashMap<Bitmap, Boolean>()
+private val blackAnswers = WeakHashMap<Bitmap, Boolean>()
+
+private inline fun Drawable.answer(answers: WeakHashMap<Bitmap, Boolean>, check: (IntArray) -> Boolean): Boolean {
+    val bitmap = (this as? BitmapDrawable)?.bitmap
+    if (bitmap != null) answers[bitmap]?.let { return it }
+    val answer = check(readPixels() ?: return false)
+    if (bitmap != null) answers[bitmap] = answer
+    return answer
+}
+
 /** [isAlmostWhiteIcon] for a loaded image. */
-internal fun Drawable.isAlmostWhiteIcon(): Boolean = readPixels()?.let(::isAlmostWhiteIcon) == true
+internal fun Drawable.isAlmostWhiteIcon(): Boolean = answer(whiteAnswers) { isAlmostWhiteIcon(it) }
 
 /** [isAlmostBlackIcon] for a loaded image. */
-internal fun Drawable.isAlmostBlackIcon(): Boolean = readPixels()?.let(::isAlmostBlackIcon) == true
+internal fun Drawable.isAlmostBlackIcon(): Boolean = answer(blackAnswers) { isAlmostBlackIcon(it) }
 
 /** A hardware bitmap is copied first: its pixels are unreadable. Null when the copy fails. */
 private fun Drawable.readPixels(): IntArray? {

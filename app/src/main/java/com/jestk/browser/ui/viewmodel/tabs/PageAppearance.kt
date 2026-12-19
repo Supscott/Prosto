@@ -22,6 +22,8 @@ internal class PageAppearance(
     private val tabBottomThemeColors = ctx.tabBottomThemeColors
 
     fun handleSnapshot(tabId: String, path: String) {
+        // The file is rewritten in place. Storing the same path again would reload every tab from the database.
+        if (getCurrentState().tabs.any { it.id == tabId && it.snapshotPath == path }) return
         scope.launch(ioDispatcher) {
             tabRepository.updateSnapshot(tabId, path)
         }

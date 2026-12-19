@@ -58,6 +58,7 @@ class PageCoverTest {
         PageLayer.DownloadPill -> page.copy(showDownloadSnackbar = true, lastDownloadNotification = DownloadItem())
         PageLayer.DownloadFailedPill -> page.copy(downloadFailure = DownloadFailure(1L, "a.zip", "failed"))
         PageLayer.FavoritePill -> page.copy(favoriteNotice = FavoriteNotice(1L, added = true))
+        PageLayer.PreviewsOffPill -> page.copy(isPreviewsOffNoticeShown = true)
         PageLayer.ExternalAppPill -> page.copy(
             externalAppPrompt = ExternalAppPrompt(
                 tabId = "tab",
@@ -132,7 +133,7 @@ class PageCoverTest {
             searchHistorySuggestions isSearchHistoryExpanded isHistoryFromMenu historyGrouping isLoadingMoreHistory hasMoreHistory
             favorites workspaceHomeData isFavoritesExpanded favoriteNotice downloads lastDownloadNotification
             showDownloadSnackbar downloadFailure duplicateDownloadPrompt downloadConfirmPrompt activeDownloadIds
-            downloadProgressMap settings isBottomBarVisible activeThemeColor activeBottomThemeColor
+            downloadProgressMap settings isPreviewsOffNoticeShown isBottomBarVisible activeThemeColor activeBottomThemeColor
             isMenuExpanded isVideoPlaying playingTabIds tabMedia isFullscreenCustomView fullscreenCustomView
             linkContextMenuUrl selectedImageUrl imageContextMenuLinkUrl contextMenuAnchor isDefaultBrowser
             isFeedbackCardVisible isFeedbackSheetVisible isTutorialVisible isFolderSheetVisible folderSheetTargetTabId

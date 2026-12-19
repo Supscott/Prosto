@@ -537,6 +537,10 @@
     <string name="dock_close_button_summary">Без него вкладку закрывают через меню по долгому нажатию или вытянув из дока</string>
     <string name="dock_address_title">Адрес на активной вкладке</string>
     <string name="dock_address_summary">Вместо заголовка и домена</string>
+    <string name="dock_previews_title">Превью вкладок</string>
+    <string name="dock_previews_summary">Карточки страниц над вкладками, пока открыто меню дока</string>
+    <string name="dock_previews_turn_off">Выключить превью вкладок</string>
+    <string name="previews_off_pill">Превью выключены. Вы можете включить их в настройках</string>
     <string name="settings_category_scripts">Скрипты</string>
     <string name="user_scripts_note">Добавляйте только код, которому доверяете: скрипт видит и меняет всё на страницах, где работает. Изменения вступают в силу после перезагрузки страницы.</string>
     <string name="user_scripts_unsupported">Чтобы скрипты работали, обновите Android System WebView.</string>

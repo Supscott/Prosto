@@ -96,6 +96,7 @@ data class BrowserUiState(
     val downloadProgressMap: Map<Long, DownloadProgressInfo> = emptyMap(),
     // Settings
     val settings: BrowserSettings = BrowserSettings(),
+    val isPreviewsOffNoticeShown: Boolean = false,
     // Update
     // UI Dynamics & Gestures
     val isBottomBarVisible: Boolean = true,

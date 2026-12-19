@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jestk.browser.domain.model.Hint
+import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.app.AppDialogs
 import com.jestk.browser.ui.app.AppNotificationPills
@@ -56,6 +57,7 @@ import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
+import com.jestk.browser.ui.viewmodel.captureUncoveredThumbnail
 import com.jestk.browser.ui.views.CertificateErrorLayer
 import com.jestk.browser.ui.views.PageCrashLayer
 import com.jestk.browser.ui.views.HomeScreen
@@ -252,6 +254,9 @@ fun JestkApp(
                         workspaceSwitcher = workspaceSwitcher,
                         pagePressCount = { pagePresses },
                         sheet = dockSheet,
+                        onRaisedChange = { isRaised ->
+                            if (isRaised) captureUncoveredThumbnail(viewModel.uiState.value, webViewPool, viewModel::onEvent) else SnapshotEngine.forgetUncovered()
+                        },
                     )
                 }
 
@@ -263,7 +268,9 @@ fun JestkApp(
                 FindInPageHost(uiState, handleUiEvent, webViewPool, Modifier.align(Alignment.BottomCenter))
 
                 if (!hasDockPrompt(uiState)) {
-                    AppNotificationPills(uiState, handleUiEvent, isDockShown)
+                    AppNotificationPills(uiState, handleUiEvent, isDockShown) {
+                        if (uiState.settings.dockLayout.isDockAtTop) 0f else dockSheet.liftPx
+                    }
                 }
 
                 AppDialogs(uiState, handleUiEvent, webViewPool)

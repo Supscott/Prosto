@@ -25,6 +25,7 @@ import com.jestk.browser.ui.viewmodel.SetBackgroundPlaybackEnabled
 import com.jestk.browser.ui.viewmodel.SetDockLayout
 import com.jestk.browser.ui.viewmodel.DockSwipeOpened
 import com.jestk.browser.ui.viewmodel.SetDockOptions
+import com.jestk.browser.ui.viewmodel.SetPreviewsOffNotice
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SetHintSettings
 import com.jestk.browser.ui.viewmodel.SetPageTextZoom
@@ -87,9 +88,16 @@ internal class SettingsEventHandler(
             }
 
             is SetDockOptions -> {
-                updateUiState { it.copy(settings = it.settings.copy(dockOptions = event.options)) }
+                updateUiState {
+                    it.copy(
+                        settings = it.settings.copy(dockOptions = event.options),
+                        isPreviewsOffNoticeShown = it.isPreviewsOffNoticeShown && !event.options.showPreviews,
+                    )
+                }
                 scope.launch(ioDispatcher) { settingsRepository.setDockOptions(event.options) }
             }
+
+            is SetPreviewsOffNotice -> updateUiState { it.copy(isPreviewsOffNoticeShown = event.isShown) }
 
             is SetPageTextZoom -> {
                 updateUiState { it.copy(settings = it.settings.copy(pageTextZoom = event.percent)) }

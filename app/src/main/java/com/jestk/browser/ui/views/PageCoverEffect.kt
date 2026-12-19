@@ -38,6 +38,7 @@ internal enum class PageLayer(val cover: PageCover, val isShown: (BrowserUiState
     DownloadPill(PageCover.Pills, { it.showDownloadSnackbar && it.lastDownloadNotification != null }),
     DownloadFailedPill(PageCover.Pills, { it.downloadFailure != null }),
     FavoritePill(PageCover.Pills, { it.favoriteNotice != null }),
+    PreviewsOffPill(PageCover.Pills, { it.isPreviewsOffNoticeShown }),
     ExternalAppPill(PageCover.Pills, { it.externalAppPrompt != null }),
     OpenInAppExclusionPill(PageCover.Pills, { it.openInAppExclusionPrompt != null }),
     PopupBlockedPill(PageCover.Pills, { it.popupBlocked != null }),

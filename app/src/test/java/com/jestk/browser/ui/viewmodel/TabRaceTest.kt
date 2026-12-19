@@ -51,6 +51,7 @@ class TabRaceTest {
 
     /** Runs inside the next move, after the database has the tab in its new workspace. */
     private var duringMove: () -> Unit = {}
+    private var snapshotWrites = 0
     private lateinit var coordinator: TabCoordinator
 
     @Before
@@ -65,6 +66,11 @@ class TabRaceTest {
             override suspend fun updateWorkspaceId(id: String, workspaceId: String, folderId: String?) {
                 tabRepo.updateWorkspaceId(id, workspaceId, folderId)
                 duringMove()
+            }
+
+            override suspend fun updateSnapshot(id: String, snapshotPath: String) {
+                snapshotWrites++
+                tabRepo.updateSnapshot(id, snapshotPath)
             }
         }
         coordinator = TabCoordinator(
@@ -127,6 +133,21 @@ class TabRaceTest {
         assertThat(uiState.activeTabId).isEqualTo("c")
         assertThat(uiState.tabs.map { it.id }).containsExactly("c")
         assertThat(storedActive()).isEqualTo("c")
+    }
+
+    @Test
+    fun aSnapshotRewrittenInPlaceIsStoredOnce() = runTest(testDispatcher) {
+        seed("a")
+        show(active = "a")
+        coordinator.pageAppearance.handleSnapshot("a", "/files/tab_a.jpg")
+        advanceUntilIdle()
+        show(active = "a")
+
+        coordinator.pageAppearance.handleSnapshot("a", "/files/tab_a.jpg")
+        advanceUntilIdle()
+
+        assertThat(uiState.tabs.single().snapshotPath).isEqualTo("/files/tab_a.jpg")
+        assertThat(snapshotWrites).isEqualTo(1)
     }
 
     @Test

@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -36,6 +38,8 @@ import com.jestk.browser.ui.overlays.WorkspaceSwitcherState
 import com.jestk.browser.ui.theme.DockTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.SetDockOptions
+import com.jestk.browser.ui.viewmodel.SetPreviewsOffNotice
 
 /** How far a hidden dock or bar sits past its screen edge. */
 private val HiddenOffset = 120.dp
@@ -104,11 +108,17 @@ internal fun BoxScope.DockHost(
     workspaceSwitcher: WorkspaceSwitcherState,
     pagePressCount: () -> Int,
     sheet: DockSheetState = rememberDockSheetState(),
+    /** True as the dock starts to leave its place, while the page is still uncovered; false once it is back. */
+    onRaisedChange: (Boolean) -> Unit = {},
 ) {
     val slide = rememberChromeSlide(isShown, uiState.isFullscreenCustomView)
     val dockAtTop = uiState.settings.dockLayout.isDockAtTop
     val stripState = rememberLazyListState()
     val previewAnchor = remember { TabPreviewAnchor() }
+    val currentOnRaisedChange by rememberUpdatedState(onRaisedChange)
+    LaunchedEffect(sheet) {
+        snapshotFlow { sheet.isDragging || sheet.isRaised }.collect { currentOnRaisedChange(it) }
+    }
     // An incognito tab gets the dark violet dock whatever the app theme is.
     DockTheme(isIncognito = uiState.activeTab?.isIncognito == true) {
         // Before the dock: the dock's context menus open over the bar. Home has none.
@@ -144,7 +154,23 @@ internal fun BoxScope.DockHost(
                         .zIndex(1f),
             )
             // After the dock: the strip is laid out first, so the cards never lag a frame behind a scroll; drawn under it.
-            TabPreviewRow(uiState, sheet, stripState, previewAnchor, atTop = dockAtTop, onEvent = onEvent)
+            val dockOptions = uiState.settings.dockOptions
+            if (dockOptions.showPreviews) {
+                TabPreviewRow(
+                    uiState.tabs,
+                    uiState.folders,
+                    uiState.activeTabId,
+                    sheet,
+                    stripState,
+                    previewAnchor,
+                    atTop = dockAtTop,
+                    onEvent = onEvent,
+                    onTurnOff = {
+                        onEvent(SetDockOptions(dockOptions.copy(showPreviews = false)))
+                        onEvent(SetPreviewsOffNotice(true))
+                    },
+                )
+            }
         }
     }
 }

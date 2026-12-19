@@ -168,39 +168,74 @@ object SnapshotEngine {
         }
     }
 
+    /** The tab whose stored snapshot is what the user sees of it now, under the raised dock, and whether its page is still the same. Main thread. */
+    private var uncovered: Pair<String, () -> Boolean>? = null
+
+    /**
+     * Copies the shown page from the screen just before the dock's menu covers it. Leaving the tab from under
+     * the menu then needs no software draw of the page, which costs the switch its first frames. Does nothing
+     * when the page cannot be copied: [captureLeaving] then draws it as before.
+     */
+    fun captureUncovered(webView: WebView, tabId: String, onComplete: (String?) -> Unit) {
+        uncovered = null
+        val view = webView as? NestedWebView ?: return
+        if (!isStorable(view) || !WebViewCapture.isCopyable(view, PageCover.None)) return
+        val bitmap = createThumbnail(view, tabId) ?: return
+        val isAsked = copyThumbnail(view, tabId, bitmap) { path ->
+            if (path == null) uncovered = null
+            onComplete(path)
+        }
+        if (isAsked) uncovered = tabId to WebViewCapture.sameDocumentCheck(view)
+    }
+
+    /** The menu is gone: the page may scroll and change again. */
+    fun forgetUncovered() {
+        uncovered = null
+    }
+
     /**
      * Stores what the user last saw of a tab they are leaving. The page is read now, before it is
-     * hidden: copied from the screen, or drawn when something of ours (the dock menu) covers it.
+     * hidden: copied from the screen, or drawn when something of ours covers it, unless
+     * [captureUncovered] has stored it already.
      */
     fun captureLeaving(webView: WebView, tabId: String, onComplete: (String?) -> Unit) {
-        val width = webView.width
-        val height = webView.height
         val view = webView as? NestedWebView
-        if (view == null || view.isIncognito || !view.showsCurrentDocument || width <= 0 || height <= 0) {
+        val isStored = uncovered?.let { (id, isSameDocument) -> id == tabId && isSameDocument() } == true
+        if (view == null || isStored || !isStorable(view)) {
             onComplete(null)
             return
         }
-        val context = view.context.applicationContext
-        val bitmap = try {
-            val targetHeight = (height * THUMBNAIL_WIDTH.toFloat() / width).toInt().coerceAtLeast(1)
-            Bitmap.createBitmap(THUMBNAIL_WIDTH, targetHeight, Bitmap.Config.ARGB_8888)
-        } catch (e: OutOfMemoryError) {
-            Log.w(TAG, "Out of memory capturing tab $tabId", e)
+        val bitmap = createThumbnail(view, tabId)
+        if (bitmap == null) {
             onComplete(null)
             return
         }
-        val area = Rect(0, 0, width, height)
-        val save = { saveSnapshotBitmap(bitmap, tabId, context, onComplete) }
-        val isAsked = WebViewCapture.copyFromScreen(view, area, bitmap, PageCover.None) { copied ->
-            if (copied) save() else onComplete(null)
-        }
-        if (isAsked) return
+        if (copyThumbnail(view, tabId, bitmap, onComplete)) return
         try {
-            WebViewCapture.drawArea(view, area, bitmap)
-            save()
+            WebViewCapture.drawArea(view, Rect(0, 0, view.width, view.height), bitmap)
+            saveSnapshotBitmap(bitmap, tabId, view.context, onComplete)
         } catch (e: Exception) {
             Log.w(TAG, "Could not draw tab $tabId", e)
             onComplete(null)
+        }
+    }
+
+    private fun isStorable(view: NestedWebView): Boolean =
+        !view.isIncognito && view.showsCurrentDocument && view.width > 0 && view.height > 0
+
+    private fun createThumbnail(view: WebView, tabId: String): Bitmap? = try {
+        val targetHeight = (view.height * THUMBNAIL_WIDTH.toFloat() / view.width).toInt().coerceAtLeast(1)
+        Bitmap.createBitmap(THUMBNAIL_WIDTH, targetHeight, Bitmap.Config.ARGB_8888)
+    } catch (e: OutOfMemoryError) {
+        Log.w(TAG, "Out of memory capturing tab $tabId", e)
+        null
+    }
+
+    /** False when the page cannot be copied from the screen; [onComplete] is then never called. */
+    private fun copyThumbnail(view: WebView, tabId: String, into: Bitmap, onComplete: (String?) -> Unit): Boolean {
+        val context = view.context.applicationContext
+        return WebViewCapture.copyFromScreen(view, Rect(0, 0, view.width, view.height), into, PageCover.None) { copied ->
+            if (copied) saveSnapshotBitmap(into, tabId, context, onComplete) else onComplete(null)
         }
     }
 
