@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import coil.compose.AsyncImage
+import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.engine.WallpaperStore
 
 /** The workspace's photo behind Home, under a veil of the surface colour so the cards and the title stay legible in either theme. */
@@ -21,8 +22,10 @@ internal fun HomeWallpaper(name: String, modifier: Modifier = Modifier) {
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = HOME_WALLPAPER_VEIL)))
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = if (LocalIsDarkTheme.current) VEIL_DARK else VEIL_LIGHT)))
     }
 }
 
-private const val HOME_WALLPAPER_VEIL = 0.5f
+/** A light veil whitens the photo, so the light theme gets a thin one; the dark theme needs more for the text. */
+private const val VEIL_LIGHT = 0.2f
+private const val VEIL_DARK = 0.5f
