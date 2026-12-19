@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -24,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.components.DockBottomMargin
 import com.jestk.browser.ui.navigation.AddressBar
 import com.jestk.browser.ui.navigation.DockSheetState
+import com.jestk.browser.ui.navigation.TabPreviewAnchor
+import com.jestk.browser.ui.navigation.TabPreviewRow
 import com.jestk.browser.ui.navigation.rememberDockSheetState
 import com.jestk.browser.ui.navigation.UnifiedBottomBar
 import com.jestk.browser.ui.overlays.WorkspaceSwitcherState
@@ -101,6 +104,8 @@ internal fun BoxScope.DockHost(
 ) {
     val slide = rememberChromeSlide(isShown, uiState.isFullscreenCustomView)
     val dockAtTop = uiState.settings.dockLayout.isDockAtTop
+    val stripState = rememberLazyListState()
+    val previewAnchor = remember { TabPreviewAnchor() }
     // An incognito tab gets the dark violet dock whatever the app theme is.
     DockTheme(isIncognito = uiState.activeTab?.isIncognito == true) {
         // Before the dock: the dock's context menus open over the bar. Home has none.
@@ -121,10 +126,14 @@ internal fun BoxScope.DockHost(
                         .then(edge),
             )
         }
+        // Before the dock: the cards come out from behind it.
+        TabPreviewRow(uiState, sheet, stripState, previewAnchor, atTop = dockAtTop, onEvent = onEvent)
         UnifiedBottomBar(
             uiState = uiState,
             onEvent = onEvent,
             sheet = sheet,
+            stripState = stripState,
+            previewAnchor = previewAnchor,
             pagePressCount = pagePressCount,
             modifier =
                 Modifier

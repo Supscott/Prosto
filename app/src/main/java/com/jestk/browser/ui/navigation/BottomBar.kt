@@ -36,6 +36,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -82,6 +84,8 @@ fun UnifiedBottomBar(
     modifier: Modifier = Modifier,
     sheet: DockSheetState = rememberDockSheetState(),
     pagePressCount: () -> Int = { 0 },
+    stripState: LazyListState = rememberLazyListState(),
+    previewAnchor: TabPreviewAnchor? = null,
 ) {
     val currentOnEvent by rememberUpdatedState(onEvent)
     val currentUiState by rememberUpdatedState(uiState)
@@ -262,12 +266,14 @@ fun UnifiedBottomBar(
                             .weight(1f)
                             .fillMaxHeight()
                             .testTag("dock_capsule")
+                            .reportStripBounds(previewAnchor)
                     ) {
                         TabStripRow(
                             uiState = uiState,
                             onEvent = onEvent,
                             isDark = isDark,
                             pagePressCount = pagePressCount,
+                            lazyListState = stripState,
                         )
                     }
 
