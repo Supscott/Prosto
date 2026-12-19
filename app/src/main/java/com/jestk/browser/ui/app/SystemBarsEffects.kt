@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.jestk.browser.domain.model.WallpaperTone
 import com.jestk.browser.ui.theme.DynamicBarColors
 import com.jestk.browser.ui.theme.ResolvedBarColors
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -47,6 +48,13 @@ internal fun rememberSystemBarsEffects(
         bottomScreenColor = animatedBarColor(resolvedColors.bottomScreenColor, "BottomScreenColor"),
     )
 
+    // Over a Home wallpaper of known tone the icons of the bars follow the photo, as Home itself does.
+    val homeBarsLight =
+        uiState.activeHomeWallpaper
+            .takeIf { uiState.isHomeContentVisible && currentTab?.isIncognito != true }
+            ?.let { WallpaperTone.of(it) }
+            ?.let { tone -> if (tone == WallpaperTone.LIGHT) true else if (tone == WallpaperTone.DARK) false else null }
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         val isFullscreen = uiState.isFullscreenCustomView
@@ -56,8 +64,8 @@ internal fun rememberSystemBarsEffects(
             val window = activity?.window
             if (window != null) {
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-                insetsController.isAppearanceLightStatusBars = colors.isAppearanceLightStatusBars
-                insetsController.isAppearanceLightNavigationBars = colors.isAppearanceLightNavigationBars
+                insetsController.isAppearanceLightStatusBars = homeBarsLight ?: colors.isAppearanceLightStatusBars
+                insetsController.isAppearanceLightNavigationBars = homeBarsLight ?: colors.isAppearanceLightNavigationBars
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     window.isNavigationBarContrastEnforced = false

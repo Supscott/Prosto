@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +35,10 @@ import com.jestk.browser.ui.components.workspaceDisplayName
 import com.jestk.browser.ui.festive.FestiveHomeSnow
 import com.jestk.browser.ui.festive.FestiveThemeToggle
 import com.jestk.browser.ui.festive.festiveSnowCap
+import com.jestk.browser.domain.model.WallpaperTone
+import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.theme.rememberWorkspaceColorScheme
 import com.jestk.browser.ui.theme.workspaceAccentColor
 import com.jestk.browser.ui.viewmodel.AssignHomeWallpaper
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
@@ -45,6 +49,11 @@ private val ScreenGutter = 16.dp
 private val CardGap = 12.dp
 private val SectionGap = 24.dp
 private val CardCap = 7.dp
+
+/** What lies over a wallpaper of unmeasured or middling brightness; a decided one needs none. */
+private const val VEIL_LIGHT = 0.2f
+private const val VEIL_DARK = 0.5f
+private const val VEIL_MID = 0.2f
 
 /**
  * Home Screen: deliberately quiet. A fresh install shows the workspace title, one tutorial card
@@ -58,6 +67,47 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     isPreview: Boolean = false,
 ) {
+    val wallpaperTabId = uiState.activeTabId
+    if (!isPreview && uiState.activeWorkspace?.wallpapers?.isNotEmpty() == true && wallpaperTabId != null) {
+        LaunchedEffect(wallpaperTabId) { onEvent(AssignHomeWallpaper(wallpaperTabId)) }
+    }
+    val wallpaper = uiState.activeHomeWallpaper
+    val appIsDark = LocalIsDarkTheme.current
+    // A decided photo sets the colours of Home itself; incognito keeps its own violet.
+    val tone = if (wallpaper == null || uiState.activeTab?.isIncognito == true) WallpaperTone.UNKNOWN else WallpaperTone.of(wallpaper)
+    val isDark =
+        when (tone) {
+            WallpaperTone.DARK -> true
+            WallpaperTone.LIGHT -> false
+            else -> appIsDark
+        }
+    val veil =
+        when (tone) {
+            WallpaperTone.DARK, WallpaperTone.LIGHT -> 0f
+            WallpaperTone.MID -> VEIL_MID
+            WallpaperTone.UNKNOWN -> if (appIsDark) VEIL_DARK else VEIL_LIGHT
+        }
+    if (isDark == appIsDark) {
+        HomeScreenContent(uiState, onEvent, modifier, isPreview, wallpaper, veil)
+    } else {
+        val scheme = rememberWorkspaceColorScheme(uiState.activeWorkspace?.color, isDark)
+        CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
+            MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography) {
+                HomeScreenContent(uiState, onEvent, modifier, isPreview, wallpaper, veil)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreenContent(
+    uiState: BrowserUiState,
+    onEvent: (BrowserUiEvent) -> Unit,
+    modifier: Modifier,
+    isPreview: Boolean,
+    wallpaper: String?,
+    veil: Float,
+) {
     val scrollState = rememberScrollState()
     val activeWorkspace = uiState.activeWorkspace
     val settings = uiState.settings
@@ -69,15 +119,8 @@ fun HomeScreen(
         settings.isHomePrivacyCardEnabled && uiState.blockedAdsCount + uiState.blockedTrackersCount > 0
     val cardModifier = Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)
 
-    val wallpaperTabId = uiState.activeTabId
-    val hasWallpapers = activeWorkspace?.wallpapers?.isNotEmpty() == true
-    if (!isPreview && hasWallpapers && wallpaperTabId != null) {
-        LaunchedEffect(wallpaperTabId) { onEvent(AssignHomeWallpaper(wallpaperTabId)) }
-    }
-    val wallpaper = uiState.homeWallpapers[wallpaperTabId]?.takeIf { activeWorkspace?.wallpapers?.contains(it) == true }
-
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        if (wallpaper != null) HomeWallpaper(wallpaper)
+        if (wallpaper != null) HomeWallpaper(wallpaper, veil)
         FestiveHomeSnow(isPreview = isPreview)
 
         // Scrolling foreground content

@@ -3,6 +3,8 @@ package com.jestk.browser.engine
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import com.jestk.browser.domain.model.WallpaperTone
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -16,6 +18,11 @@ private const val TAG = "WallpaperStore"
 /** The longest side a stored wallpaper keeps: the phone's screen is smaller, and ten full photos would weigh too much. */
 private const val MAX_SIDE = 1600
 private const val QUALITY = 85
+
+/** Title, privacy card and favorites stand in the upper half of Home once the tour card is gone; the dock below has its own background. */
+private const val TOP_SHARE = 0.5f
+private const val SAMPLE_WIDTH = 16
+private const val SAMPLE_HEIGHT = 8
 
 /** Home wallpapers (PRO-579): the picked photos are copied, shrunk, into the app's own folder; a workspace keeps their names. */
 object WallpaperStore {
@@ -59,12 +66,22 @@ object WallpaperStore {
                     } else {
                         decoded
                     }
-                val name = "${UUID.randomUUID()}.webp"
+                val name = "${UUID.randomUUID()}.${topTone(bitmap).tag}.webp"
                 val target = file(name) ?: return@runCatching null
                 target.outputStream().use { bitmap.compress(webpFormat(), QUALITY, it) }
                 name
             }.onFailure { Log.w(TAG, "Wallpaper import failed", it) }.getOrNull()
         }
+
+    /** The brightness of the part of the photo under the title and the cards, from a 16x8 copy of it. */
+    private fun topTone(bitmap: Bitmap): WallpaperTone {
+        val top = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, maxOf(1, (bitmap.height * TOP_SHARE).toInt()))
+        val small = Bitmap.createScaledBitmap(top, SAMPLE_WIDTH, SAMPLE_HEIGHT, true)
+        val pixels = IntArray(SAMPLE_WIDTH * SAMPLE_HEIGHT).also { small.getPixels(it, 0, SAMPLE_WIDTH, 0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT) }
+        val mean =
+            pixels.sumOf { 0.2126 * Color.red(it) + 0.7152 * Color.green(it) + 0.0722 * Color.blue(it) } / (pixels.size * 255.0)
+        return WallpaperTone.fromLuminance(mean.toFloat())
+    }
 
     fun delete(names: Collection<String>) {
         names.forEach { file(it)?.delete() }

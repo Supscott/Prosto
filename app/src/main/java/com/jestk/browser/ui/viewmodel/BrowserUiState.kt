@@ -164,6 +164,10 @@ data class BrowserUiState(
     val activeTab: Tab?
         get() = tabs.find { it.id == activeTabId }
 
+    /** The wallpaper file behind the active Home tab, if its workspace still has it. */
+    val activeHomeWallpaper: String?
+        get() = homeWallpapers[activeTabId]?.takeIf { activeWorkspace?.wallpapers?.contains(it) == true }
+
     val activeTabIndex: Int
         get() = if (tabs.isEmpty()) 0 else tabs.indexOfFirst { it.id == activeTabId }.coerceIn(0, tabs.lastIndex)
 
