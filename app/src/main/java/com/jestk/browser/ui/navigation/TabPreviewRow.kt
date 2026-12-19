@@ -21,8 +21,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -39,6 +37,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.exp
+import kotlin.math.sign
 import kotlin.math.sqrt
 import kotlin.math.roundToInt
 
@@ -52,32 +51,18 @@ private const val ASPECT = 16f / 9f
 
 /** The card under the finger grows this much; the neighbours less, like the macOS dock. */
 private const val MAGNIFY = 2f
+private const val TAIL_PUSH = 1.6f
 
-/** A touch on the dock or a scroll shrinks the cards to this. */
-private const val COMPACT = 0.6f
 private val CloseDragDistance = 48.dp
 
-/** Where the dock's tab strip is on the screen, and whether a finger is on it; the cards stand over (under, for a top dock) it. */
+/** Where the dock's tab strip is on the screen; the cards stand over (under, for a top dock) it. */
 @Stable
 class TabPreviewAnchor {
     var stripBounds by mutableStateOf<Rect?>(null)
-    var isTouched by mutableStateOf(false)
 }
 
 internal fun Modifier.reportStripBounds(anchor: TabPreviewAnchor?): Modifier =
-    if (anchor == null) {
-        this
-    } else {
-        onGloballyPositioned { anchor.stripBounds = it.boundsInWindow() }.pointerInput(anchor) {
-            awaitPointerEventScope {
-                while (true) {
-                    // Watches only: the strip's own gestures see every event.
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    anchor.isTouched = event.changes.any { it.pressed }
-                }
-            }
-        }
-    }
+    if (anchor == null) this else onGloballyPositioned { anchor.stripBounds = it.boundsInWindow() }
 
 /**
  * How far a card is still tucked behind the dock, `1` fully hidden to `0` out: the cards come out
@@ -85,9 +70,12 @@ internal fun Modifier.reportStripBounds(anchor: TabPreviewAnchor?): Modifier =
  */
 internal fun previewTuck(menuFraction: Float): Float = 1f - menuFraction.coerceIn(0f, 1f)
 
-/** The card's scale: grows towards [MAGNIFY] as the finger at [focusPx] nears its [centerPx], by [magnify] `0..1`. */
-internal fun previewScale(centerPx: Float, focusPx: Float, sigmaPx: Float, magnify: Float): Float {
-    val d = (centerPx - focusPx) / sigmaPx
+/**
+ * The card's scale: [MAGNIFY] while the finger at [focusPx] is on the card (within [halfPx] of its [centerPx]),
+ * falling off to 1 beyond that, so the neighbours grow only a little. [magnify] `0..1` is how far the magnifying is on.
+ */
+internal fun previewScale(centerPx: Float, focusPx: Float, sigmaPx: Float, halfPx: Float, magnify: Float): Float {
+    val d = (abs(centerPx - focusPx) - halfPx).coerceAtLeast(0f) / sigmaPx
     return 1f + (MAGNIFY - 1f) * magnify * exp(-d * d)
 }
 
@@ -95,8 +83,13 @@ internal fun previewScale(centerPx: Float, focusPx: Float, sigmaPx: Float, magni
  * How far the card at [centerPx] moves sideways so that the grown cards push their neighbours apart instead of
  * lying over them: the fisheye map `x -> focus + integral of the scale`, which keeps the finger's own point fixed.
  */
-internal fun previewShift(centerPx: Float, focusPx: Float, sigmaPx: Float, magnify: Float): Float =
-    (MAGNIFY - 1f) * magnify * sigmaPx * (sqrt(PI.toFloat()) / 2f) * erf((centerPx - focusPx) / sigmaPx)
+internal fun previewShift(centerPx: Float, focusPx: Float, sigmaPx: Float, halfPx: Float, magnify: Float): Float {
+    val t = centerPx - focusPx
+    val flat = t.coerceIn(-halfPx, halfPx)
+    // A little more than the integral: the bump's convex tail would otherwise leave the cards touching.
+    val tail = TAIL_PUSH * sign(t) * sigmaPx * (sqrt(PI.toFloat()) / 2f) * erf((abs(t) - halfPx).coerceAtLeast(0f) / sigmaPx)
+    return (MAGNIFY - 1f) * magnify * (flat + tail)
+}
 
 /** The error function (Abramowitz and Stegun 7.1.26, error under 2e-7). */
 internal fun erf(x: Float): Float {
@@ -109,8 +102,7 @@ internal fun erf(x: Float): Float {
 /**
  * 9:16 cards over the dock's tabs while the dock is raised (PRO-574). Each stands over its own tab;
  * a collapsed folder shows the count of its open tabs. A tap opens the tab; a finger resting on a card
- * magnifies it and, less, its neighbours, and the magnifying follows the finger. A touch on the dock or a
- * scroll shrinks them. Placed after the dock in composition, so the strip's layout is current when the
+ * magnifies it and, less, its neighbours, and the magnifying follows the finger. Placed after the dock in composition, so the strip's layout is current when the
  * cards read it; drawn behind it, so they come out from behind it.
  */
 @Composable
@@ -125,12 +117,10 @@ internal fun TabPreviewRow(
 ) {
     if (!sheet.isRaised) return
     var origin by remember { mutableStateOf(Offset.Zero) }
+    var screenWidth by remember { mutableFloatStateOf(0f) }
     val focus = remember { mutableFloatStateOf(0f) }
     var isMagnifying by remember { mutableStateOf(false) }
-    var isDraggingCards by remember { mutableStateOf(false) }
     val magnify = animateFloatAsState(if (isMagnifying) 1f else 0f, label = "PreviewMagnify")
-    val isCompact = (anchor.isTouched && !sheet.isDragging) || stripState.isScrollInProgress || isDraggingCards
-    val compact = animateFloatAsState(if (isCompact) COMPACT else 1f, label = "PreviewCompact")
     val currentOnEvent by rememberUpdatedState(onEvent)
     val dockItems = remember(uiState.tabs, uiState.folders) { computeDockItems(uiState.tabs, uiState.folders).associateBy { it.key } }
     // Only a change of which tabs are in view recomposes; their positions are read in layout and drawing.
@@ -150,7 +140,9 @@ internal fun TabPreviewRow(
     val cardHeightPx = cardWidthPx * ASPECT
     val gapPx = with(density) { PreviewGap.toPx() }
     val closePx = with(density) { CloseDragDistance.toPx() }
-    val sigmaPx = cardWidthPx * 0.9f
+    val halfPx = cardWidthPx / 2f
+    // The neighbours grow only a little: the bump falls off within about half a card past the card under the finger.
+    val sigmaPx = cardWidthPx * 0.5f
     val fadePx = with(density) { EdgeFade.toPx() }
     // Room on both sides for the cards that grow and push apart past the strip's ends.
     val padPx = cardWidthPx * 1.5f
@@ -159,29 +151,37 @@ internal fun TabPreviewRow(
 
     fun scaleOf(key: Any): Float {
         val info = infoFor(key) ?: return 1f
-        return compact.value * previewScale(info.offset + info.size / 2f, focus.floatValue, sigmaPx, magnify.value)
+        return previewScale(info.offset + info.size / 2f, focus.floatValue, sigmaPx, halfPx, magnify.value)
     }
 
     fun shiftOf(key: Any): Float {
         val info = infoFor(key) ?: return 0f
-        return previewShift(info.offset + info.size / 2f, focus.floatValue, sigmaPx, magnify.value)
+        return previewShift(info.offset + info.size / 2f, focus.floatValue, sigmaPx, halfPx, magnify.value)
     }
+
+    // The viewport reaches padPx past the strip, but never past the screen: a layout wider than its parent is
+    // centred by Compose, which shifted every card sideways.
+    fun viewportLeft(strip: Rect) = (strip.left - padPx).coerceAtLeast(origin.x)
+    fun viewportRight(strip: Rect) = (strip.right + padPx).coerceAtMost(origin.x + screenWidth)
 
     // The room of the cards: the strip's width, from the capsule's middle out to over (under) the cards' biggest size.
     fun viewportHeight(strip: Rect) = cardHeightPx * MAGNIFY + gapPx + strip.height / 2f
 
-    Box(modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }.testTag("tab_previews")) {
+    Box(modifier.fillMaxSize().onGloballyPositioned {
+        origin = it.positionInWindow()
+        screenWidth = it.size.width.toFloat()
+    }.testTag("tab_previews")) {
         Box(
             Modifier
                 .offset {
                     val strip = anchor.stripBounds ?: return@offset IntOffset(-100_000, 0)
                     val h = viewportHeight(strip)
                     val y = if (atTop) strip.bottom - strip.height / 2f else strip.top + strip.height / 2f - h
-                    IntOffset((strip.left - padPx - origin.x).roundToInt(), (y - origin.y).roundToInt())
+                    IntOffset((viewportLeft(strip) - origin.x).roundToInt(), (y - origin.y).roundToInt())
                 }
                 .layout { measurable, _ ->
                     val strip = anchor.stripBounds
-                    val w = strip?.let { (it.width + 2 * padPx).roundToInt() } ?: 0
+                    val w = strip?.let { (viewportRight(it) - viewportLeft(it)).roundToInt() } ?: 0
                     val h = strip?.let { viewportHeight(it).roundToInt() } ?: 0
                     val placeable = measurable.measure(Constraints.fixed(w, h))
                     layout(w, h) { placeable.place(0, 0) }
@@ -202,7 +202,7 @@ internal fun TabPreviewRow(
                                 if (info == null || strip == null) return@offset IntOffset(-100_000, 0)
                                 val h = viewportHeight(strip)
                                 val y = if (atTop) strip.height / 2f + gapPx else h - strip.height / 2f - gapPx - cardHeightPx
-                                IntOffset((padPx + info.offset + (info.size - cardWidthPx) / 2f).roundToInt(), y.roundToInt())
+                                IntOffset((strip.left - viewportLeft(strip) + info.offset + (info.size - cardWidthPx) / 2f).roundToInt(), y.roundToInt())
                             }
                             .zIndex(if (itemKey == focusedKey) 1f else 0f)
                             .graphicsLayer {
@@ -231,7 +231,6 @@ internal fun TabPreviewRow(
                                     onTap = { openPreview(item, currentOnEvent) },
                                     onScroll = { dx -> stripState.dispatchRawDelta(-dx) },
                                     onSwipeDown = { currentOnEvent(BrowserUiEvent.SetMenuExpanded(false)) },
-                                    onDragging = { isDraggingCards = it },
                                     onHold = { local ->
                                         if (local == null) {
                                             isMagnifying = false

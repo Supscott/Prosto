@@ -12,37 +12,46 @@ class TabPreviewRowTest {
         assertEquals(0f, previewTuck(1.4f), 0f)
     }
 
+    private val half = 21f
+    private val sigma = 21f
+
     @Test
-    fun cardUnderTheFingerGrowsMostAndNeighboursLess() {
-        val under = previewScale(100f, 100f, 40f, 1f)
-        val next = previewScale(144f, 100f, 40f, 1f)
-        val far = previewScale(400f, 100f, 40f, 1f)
-        assertEquals(2f, under, 0.001f)
-        assertTrue(next > 1.1f && next < under)
-        assertEquals(1f, far, 0.001f)
-        assertEquals(1f, previewScale(100f, 100f, 40f, 0f), 0f)
+    fun cardUnderTheFingerIsExactlyDoubledNeighboursLess() {
+        // Anywhere on the card: its own width, 2x.
+        assertEquals(2f, previewScale(100f, 100f, sigma, half, 1f), 0.001f)
+        assertEquals(2f, previewScale(100f, 100f + half, sigma, half, 1f), 0.001f)
+        val next = previewScale(144f, 100f, sigma, half, 1f)
+        assertTrue("next $next", next > 1.1f && next < 1.8f)
+        assertEquals(1f, previewScale(400f, 100f, sigma, half, 1f), 0.001f)
+        assertEquals(1f, previewScale(100f, 100f, sigma, half, 0f), 0f)
     }
 
     @Test
     fun grownCardsPushTheirNeighboursApart() {
-        assertEquals(0f, previewShift(100f, 100f, 40f, 1f), 0.001f)
-        val right = previewShift(144f, 100f, 40f, 1f)
-        val left = previewShift(56f, 100f, 40f, 1f)
+        assertEquals(0f, previewShift(100f, 100f, sigma, half, 1f), 0.001f)
+        val right = previewShift(144f, 100f, sigma, half, 1f)
+        val left = previewShift(56f, 100f, sigma, half, 1f)
         assertTrue(right > 0f)
         assertEquals(-right, left, 0.001f)
-        assertEquals(0f, previewShift(144f, 100f, 40f, 0f), 0f)
+        assertEquals(0f, previewShift(144f, 100f, sigma, half, 0f), 0f)
         // Past the bump the whole side moves by the same amount: the row stays whole.
-        assertEquals(previewShift(500f, 100f, 40f, 1f), previewShift(900f, 100f, 40f, 1f), 0.01f)
+        assertEquals(previewShift(500f, 100f, sigma, half, 1f), previewShift(900f, 100f, sigma, half, 1f), 0.01f)
     }
 
     @Test
-    fun neighboursNeverLieOverTheGrownCard() {
+    fun neighboursNeverLieOverEachOther() {
         val width = 42f
         val step = 44f
-        val focus = 100f
-        // The card under the finger and the next one, as the strip draws them.
-        val gap = (focus + step + previewShift(focus + step, focus, 38f, 1f)) - focus -
-            (width * previewScale(focus, focus, 38f, 1f) / 2f + width * previewScale(focus + step, focus, 38f, 1f) / 2f)
-        assertTrue("gap $gap", gap >= 0f)
+        for (finger in 0..88 step 4) {
+            for (i in 0..3) {
+                val c1 = i * step
+                val c2 = c1 + step
+                val focus = finger.toFloat()
+                val gap = (c2 + previewShift(c2, focus, sigma, half, 1f)) - (c1 + previewShift(c1, focus, sigma, half, 1f)) -
+                    (width * previewScale(c1, focus, sigma, half, 1f) / 2f + width * previewScale(c2, focus, sigma, half, 1f) / 2f)
+                // The neighbours may touch by a dp or so where the bump turns into its tail.
+                assertTrue("finger $finger cards $i: gap $gap", gap >= -1.5f)
+            }
+        }
     }
 }

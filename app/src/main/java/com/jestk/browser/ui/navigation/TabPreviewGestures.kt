@@ -20,7 +20,6 @@ internal class PreviewGestureActions(
     val onTap: () -> Unit,
     val onScroll: (Float) -> Unit,
     val onSwipeDown: () -> Unit,
-    val onDragging: (Boolean) -> Unit,
     /** The finger in the card's own coordinates while it magnifies; null when it lifts. */
     val onHold: (Offset?) -> Unit,
 )
@@ -52,7 +51,6 @@ internal fun Modifier.previewGestures(
             Outcome.TAP -> a.onTap()
             Outcome.CANCEL -> Unit
             Outcome.DRAG -> {
-                a.onDragging(true)
                 var closed = 0f
                 var closedDone = false
                 trackUntilUp(down.id) { change ->
@@ -68,7 +66,6 @@ internal fun Modifier.previewGestures(
                         }
                     }
                 }
-                a.onDragging(false)
             }
             null -> {
                 a.onHold(down.position)
