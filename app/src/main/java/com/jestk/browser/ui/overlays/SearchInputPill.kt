@@ -33,6 +33,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -72,6 +82,7 @@ internal fun HeroSearchInputField(
     textFieldValue: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
     completionSuffix: String = "",
+    onAcceptCompletion: () -> Unit = {},
     searchEngine: SearchEngine,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
@@ -151,6 +162,9 @@ internal fun HeroSearchInputField(
             )
 
             // Input Text Field
+            var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+            val acceptCompletion by rememberUpdatedState(onAcceptCompletion)
+            val suffixLength by rememberUpdatedState(completionSuffix.length)
             BasicTextField(
                 value = textFieldValue,
                 onValueChange = onValueChange,
@@ -171,8 +185,35 @@ internal fun HeroSearchInputField(
                     autoCorrectEnabled = false,
                 ),
                 keyboardActions = KeyboardActions(onGo = { onSubmit() }, onSearch = { onSubmit() }),
+                onTextLayout = { textLayout = it },
                 modifier = Modifier
                     .weight(1f)
+                    .onPreviewKeyEvent { event ->
+                        val accepts = event.key == Key.DirectionRight || event.key == Key.MoveEnd
+                        if (accepts && suffixLength > 0) {
+                            if (event.type == KeyEventType.KeyDown) acceptCompletion()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    .pointerInput(Unit) {
+                        // A tap on the highlighted suggestion accepts it (the cursor cannot enter it).
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val up = waitForUpOrCancellation(PointerEventPass.Initial)
+                            val layout = textLayout
+                            if (up != null && suffixLength > 0 && layout != null &&
+                                (up.position - down.position).getDistance() < viewConfiguration.touchSlop
+                            ) {
+                                val tapped = layout.getOffsetForPosition(
+                                    Offset(up.position.x, layout.size.height / 2f),
+                                )
+                                val typedEnd = layout.layoutInput.text.length - suffixLength
+                                if (tapped > typedEnd) acceptCompletion()
+                            }
+                        }
+                    }
                     .heightIn(min = 48.dp)
                     .focusRequester(focusRequester),
                 decorationBox = { innerTextField ->

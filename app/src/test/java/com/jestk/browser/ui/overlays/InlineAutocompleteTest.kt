@@ -41,13 +41,36 @@ class InlineAutocompleteTest {
     }
 
     @Test
-    fun backspace_dropsTheCompletionAndDeletesOneCharacter() {
+    fun backspace_removesOnlyTheCompletionFirst() {
         val afterGit = typeEachChar("git").last()
         val afterBackspace = afterGit.onEdit(typed("gi"), match)
-        assertThat(afterBackspace.value.text).isEqualTo("gi")
+        assertThat(afterBackspace.value.text).isEqualTo("git")
         assertThat(afterBackspace.completion).isNull()
+        assertThat(afterBackspace.submitText).isEqualTo("git")
+        // The next Backspace deletes a character as usual and shows no completion.
+        val second = afterBackspace.onEdit(typed("gi"), match)
+        assertThat(second.value.text).isEqualTo("gi")
+        assertThat(second.completion).isNull()
         // Typing forward again brings the completion back.
-        assertThat(afterBackspace.onEdit(typed("git"), match).completion).isEqualTo("github.com")
+        assertThat(second.onEdit(typed("git"), match).completion).isEqualTo("github.com")
+    }
+
+    @Test
+    fun accept_writesTheCompletionIntoTheTextAndPutsTheCursorAfterIt() {
+        val accepted = typeEachChar("git").last().accept()
+        assertThat(accepted.value.text).isEqualTo("github.com")
+        assertThat(accepted.value.selection).isEqualTo(TextRange(10))
+        assertThat(accepted.completion).isNull()
+        assertThat(accepted.submitText).isEqualTo("github.com")
+        // Now an ordinary editable text: Backspace deletes one character.
+        val edited = accepted.onEdit(typed("github.co"), match)
+        assertThat(edited.value.text).isEqualTo("github.co")
+    }
+
+    @Test
+    fun accept_withoutCompletion_changesNothing() {
+        val input = InlineAutocompleteInput(typed("abc"))
+        assertThat(input.accept()).isEqualTo(input)
     }
 
     @Test

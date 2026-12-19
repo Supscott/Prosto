@@ -432,7 +432,7 @@ class SearchOverlayInputTest {
     }
 
     @Test
-    fun searchOverlay_backspaceOnAutocomplete_cancelsAutocompletion_withoutTrappingUser() {
+    fun searchOverlay_backspaceOnAutocomplete_removesOnlyTheCompletion_withoutTrappingUser() {
         val events = mutableListOf<BrowserUiEvent>()
         val favorites = listOf(
             FavoriteItem(id = 1, title = "GitHub", url = "https://github.com/torvalds"),
@@ -457,13 +457,13 @@ class SearchOverlayInputTest {
         composeTestRule.onNodeWithText("Search with Google").performTextInput("git")
         composeTestRule.onNodeWithText("github.com").assertExists()
 
-        // Backspace deletes the last typed character and hides the completion.
+        // The first Backspace removes only the completion; the typed text stays.
         composeTestRule.onNodeWithText("github.com").performTextReplacement("gi")
         composeTestRule.onNodeWithText("github.com").assertDoesNotExist()
-        composeTestRule.onNodeWithText("gi").assertExists()
+        composeTestRule.onNodeWithText("git").assertExists()
 
         // Typing forward finds "gitlab.com"
-        composeTestRule.onNodeWithText("gi").performTextInput("tl")
+        composeTestRule.onNodeWithText("git").performTextInput("l")
         composeTestRule.onNodeWithText("gitlab.com").assertExists()
     }
 

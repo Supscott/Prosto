@@ -423,7 +423,11 @@ fun SearchOverlay(
                                 history = uiState.searchHistorySuggestions,
                             )
                         }
-                        if (newValue.text != oldText) onEvent(BrowserUiEvent.UpdateSearchQuery(newValue.text))
+                        if (input.value.text != oldText) onEvent(BrowserUiEvent.UpdateSearchQuery(input.value.text))
+                    },
+                    onAcceptCompletion = {
+                        input = input.accept()
+                        onEvent(BrowserUiEvent.UpdateSearchQuery(input.value.text))
                     },
                     searchEngine = carouselState.currentEngine,
                     focusRequester = focusRequester,
