@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.jestk.browser.domain.model.WallpaperTone
 import com.jestk.browser.ui.theme.DynamicBarColors
 import com.jestk.browser.ui.theme.ResolvedBarColors
+import com.jestk.browser.ui.views.homeLook
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.findActivity
 
@@ -53,7 +54,8 @@ internal fun rememberSystemBarsEffects(
         uiState.activeHomeWallpaper
             .takeIf { uiState.isHomeContentVisible && currentTab?.isIncognito != true }
             ?.let { WallpaperTone.of(it) }
-            ?.let { tone -> if (tone == WallpaperTone.LIGHT) true else if (tone == WallpaperTone.DARK) false else null }
+            ?.takeIf { it == WallpaperTone.LIGHT || it == WallpaperTone.DARK }
+            ?.let { tone -> !homeLook(tone, isDark).isDark }
 
     val view = LocalView.current
     if (!view.isInEditMode) {

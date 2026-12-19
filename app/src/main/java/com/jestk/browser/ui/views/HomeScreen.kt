@@ -50,11 +50,6 @@ private val CardGap = 12.dp
 private val SectionGap = 24.dp
 private val CardCap = 7.dp
 
-/** What lies over a wallpaper of unmeasured or middling brightness; a decided one needs none. */
-private const val VEIL_LIGHT = 0.2f
-private const val VEIL_DARK = 0.5f
-private const val VEIL_MID = 0.2f
-
 /**
  * Home Screen: deliberately quiet. A fresh install shows the workspace title, one tutorial card
  * and the (empty) favorites row; everything else appears only once there is something to show.
@@ -75,18 +70,7 @@ fun HomeScreen(
     val appIsDark = LocalIsDarkTheme.current
     // A decided photo sets the colours of Home itself; incognito keeps its own violet.
     val tone = if (wallpaper == null || uiState.activeTab?.isIncognito == true) WallpaperTone.UNKNOWN else WallpaperTone.of(wallpaper)
-    val isDark =
-        when (tone) {
-            WallpaperTone.DARK -> true
-            WallpaperTone.LIGHT -> false
-            else -> appIsDark
-        }
-    val veil =
-        when (tone) {
-            WallpaperTone.DARK, WallpaperTone.LIGHT -> 0f
-            WallpaperTone.MID -> VEIL_MID
-            WallpaperTone.UNKNOWN -> if (appIsDark) VEIL_DARK else VEIL_LIGHT
-        }
+    val (isDark, veil) = homeLook(tone, appIsDark)
     if (isDark == appIsDark) {
         HomeScreenContent(uiState, onEvent, modifier, isPreview, wallpaper, veil)
     } else {
