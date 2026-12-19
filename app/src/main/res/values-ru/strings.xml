@@ -476,6 +476,9 @@
     <string name="tutorial_default_title">Сделайте Prosto основным</string>
     <string name="tutorial_default_body">Ссылки из других приложений будут открываться сразу в Prosto.</string>
     <string name="tutorial_mock_default_browser_app">Браузер по умолчанию</string>
+    <string name="tutorial_tabmenu_title">Меню вкладки и мини-плеер</string>
+    <string name="tutorial_tabmenu_body">Удерживайте вкладку, чтобы открыть её меню. Если во вкладке играет звук, внизу будет мини-плеер: пауза, переключение и перемотка, не покидая страницу.</string>
+    <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Обучение</string>
     <string name="settings_tutorial_summary">Пройти знакомство с Prosto ещё раз</string>
     <string name="settings_home_privacy_card_title">Статистика защиты на главной</string>

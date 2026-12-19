@@ -22,6 +22,13 @@ internal val TutorialSlides: List<TutorialSlide> =
         TutorialSlide(R.string.tutorial_dock_title, R.string.tutorial_dock_body, topDockBody = R.string.tutorial_dock_body_top_dock, durationMs = DOCK_SCENE_DURATION_MS) { p ->
             TutorialDockScene(p)
         },
+        TutorialSlide(
+            R.string.tutorial_tabmenu_title,
+            R.string.tutorial_tabmenu_body,
+            durationMs = TAB_MENU_SCENE_DURATION_MS,
+        ) { p ->
+            TutorialTabMenuScene(p)
+        },
         TutorialSlide(R.string.tutorial_folders_title, R.string.tutorial_folders_body, durationMs = FOLDER_SCENE_DURATION_MS) { p ->
             TutorialFolderScene(p)
         },

@@ -466,6 +466,9 @@
     <string name="tutorial_default_title">Haz de Prosto tu navegador predeterminado</string>
     <string name="tutorial_default_body">Abre todos los enlaces de otras apps directamente en Prosto.</string>
     <string name="tutorial_mock_default_browser_app">App de navegador predeterminada</string>
+    <string name="tutorial_tabmenu_title">Menú de pestaña y minirreproductor</string>
+    <string name="tutorial_tabmenu_body">Mantén pulsada una pestaña para abrir su menú. Si la pestaña reproduce sonido, abajo está el minirreproductor: pausa, cambia de pista y avanza sin salir de tu página.</string>
+    <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Tutorial</string>
     <string name="settings_tutorial_summary">Repite el recorrido rápido por Prosto</string>
     <string name="settings_home_privacy_card_title">Estadísticas de protección en Inicio</string>

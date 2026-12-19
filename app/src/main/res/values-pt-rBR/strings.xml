@@ -466,6 +466,9 @@
     <string name="tutorial_default_title">Torne o Prosto seu padrão</string>
     <string name="tutorial_default_body">Abra todos os links de outros apps direto no Prosto.</string>
     <string name="tutorial_mock_default_browser_app">App de navegador padrão</string>
+    <string name="tutorial_tabmenu_title">Menu da aba e minirreprodutor</string>
+    <string name="tutorial_tabmenu_body">Segure uma aba para abrir o menu dela. Se a aba tocar som, o minirreprodutor fica embaixo: pause, troque de faixa e avance sem sair da sua página.</string>
+    <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Tutorial</string>
     <string name="settings_tutorial_summary">Rever o tour rápido do Prosto</string>
     <string name="settings_home_privacy_card_title">Estatísticas de proteção no Início</string>

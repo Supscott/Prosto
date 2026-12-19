@@ -460,6 +460,9 @@
     <string name="tutorial_default_title">Prosto’yu varsayılan yap</string>
     <string name="tutorial_default_body">Diğer uygulamalardaki tüm bağlantıları doğrudan Prosto’da aç.</string>
     <string name="tutorial_mock_default_browser_app">Varsayılan tarayıcı uygulaması</string>
+    <string name="tutorial_tabmenu_title">Sekme menüsü ve mini oynatıcı</string>
+    <string name="tutorial_tabmenu_body">Menüsünü açmak için bir sekmeye basılı tutun. Sekme ses çalıyorsa altta mini oynatıcı bulunur: sayfanızdan ayrılmadan duraklatın, parça değiştirin ve ileri sarın.</string>
+    <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Eğitim</string>
     <string name="settings_tutorial_summary">Prosto’nun hızlı turunu yeniden oynat</string>
     <string name="settings_home_privacy_card_title">Ana sayfada koruma istatistikleri</string>

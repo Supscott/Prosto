@@ -460,6 +460,9 @@
     <string name="tutorial_default_title">Mach Prosto zu deinem Standard</string>
     <string name="tutorial_default_body">Öffne alle Links aus anderen Apps direkt in Prosto.</string>
     <string name="tutorial_mock_default_browser_app">Standard-Browser-App</string>
+    <string name="tutorial_tabmenu_title">Tab-Menü und Mini-Player</string>
+    <string name="tutorial_tabmenu_body">Halte einen Tab gedrückt, um sein Menü zu öffnen. Spielt der Tab Ton ab, ist unten der Mini-Player: Pause, Titelwechsel und Spulen, ohne deine Seite zu verlassen.</string>
+    <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Tutorial</string>
     <string name="settings_tutorial_summary">Den kurzen Rundgang durch Prosto wiederholen</string>
     <string name="settings_home_privacy_card_title">Schutzstatistik auf der Startseite</string>

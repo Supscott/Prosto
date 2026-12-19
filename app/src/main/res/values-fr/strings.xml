@@ -466,6 +466,9 @@
     <string name="tutorial_default_title">Faites de Prosto votre navigateur par défaut</string>
     <string name="tutorial_default_body">Ouvrez tous les liens d’autres applis directement dans Prosto.</string>
     <string name="tutorial_mock_default_browser_app">Appli de navigateur par défaut</string>
+    <string name="tutorial_tabmenu_title">Menu de l’onglet et mini-lecteur</string>
+    <string name="tutorial_tabmenu_body">Maintenez un onglet pour ouvrir son menu. Si l’onglet lit du son, le mini-lecteur est en bas : pause, piste suivante et avance sans quitter votre page.</string>
+    <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Tutoriel</string>
     <string name="settings_tutorial_summary">Revoir la visite rapide de Prosto</string>
     <string name="settings_home_privacy_card_title">Statistiques de protection sur l’accueil</string>
