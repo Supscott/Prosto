@@ -523,6 +523,9 @@
     <string name="dock_address_summary">Statt Titel und Domain</string>
     <string name="dock_previews_title">Tab-Vorschauen</string>
     <string name="dock_previews_summary">Seitenkarten über den Tabs, solange das Dock-Menü offen ist</string>
+    <string name="dock_tabs_button_title">Tab-Übersicht</string>
+    <string name="dock_tabs_button_summary">Öffnet das Raster aller Tabs</string>
+    <string name="dock_tabs_button">Tab-Übersicht öffnen</string>
     <string name="dock_previews_turn_off">Tab-Vorschauen ausschalten</string>
     <string name="previews_off_pill">Vorschauen sind aus. Du kannst sie in den Einstellungen einschalten</string>
     <string name="settings_category_scripts">Benutzerskripte</string>

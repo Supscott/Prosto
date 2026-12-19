@@ -529,6 +529,9 @@
     <string name="dock_address_summary">No lugar do título e do domínio</string>
     <string name="dock_previews_title">Prévias das abas</string>
     <string name="dock_previews_summary">Cartões das páginas sobre as abas enquanto o menu do dock está aberto</string>
+    <string name="dock_tabs_button_title">Visão geral das abas</string>
+    <string name="dock_tabs_button_summary">Abre a grade de todas as abas</string>
+    <string name="dock_tabs_button">Abrir a visão geral das abas</string>
     <string name="dock_previews_turn_off">Desativar as prévias das abas</string>
     <string name="previews_off_pill">Prévias desativadas. Você pode ativá-las nas configurações</string>
     <string name="settings_category_scripts">Scripts de usuário</string>

@@ -49,6 +49,7 @@ internal val PORTABLE_SETTINGS =
         SettingKeys.DOCK_CLOSE_BUTTON_ENABLED,
         SettingKeys.DOCK_ADDRESS_ENABLED,
         SettingKeys.DOCK_PREVIEWS_ENABLED,
+        SettingKeys.DOCK_TABS_BUTTON_ENABLED,
         SettingKeys.HINTS_ENABLED,
         SettingKeys.HIDDEN_HINTS,
         SettingKeys.PAGE_TEXT_ZOOM,

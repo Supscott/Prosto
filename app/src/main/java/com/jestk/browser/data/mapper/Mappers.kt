@@ -219,6 +219,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
                 showCloseButton = map[SettingKeys.DOCK_CLOSE_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: true,
                 showAddress = map[SettingKeys.DOCK_ADDRESS_ENABLED]?.toBooleanStrictOrNull() ?: false,
                 showPreviews = map[SettingKeys.DOCK_PREVIEWS_ENABLED]?.toBooleanStrictOrNull() ?: true,
+                showTabsButton = map[SettingKeys.DOCK_TABS_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: false,
             ),
         pageTextZoom = PageTextZoom.parse(map[SettingKeys.PAGE_TEXT_ZOOM]),
         dockSwipeCount = map[SettingKeys.DOCK_SWIPE_COUNT]?.toIntOrNull() ?: 0,

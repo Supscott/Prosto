@@ -29,6 +29,7 @@ object SettingKeys {
     const val DOCK_CLOSE_BUTTON_ENABLED = "dock_close_button_enabled"
     const val DOCK_ADDRESS_ENABLED = "dock_address_enabled"
     const val DOCK_PREVIEWS_ENABLED = "dock_previews_enabled"
+    const val DOCK_TABS_BUTTON_ENABLED = "dock_tabs_button_enabled"
     const val DOCK_SWIPE_COUNT = "dock_swipe_count"
     const val HINTS_ENABLED = "hints_enabled"
     const val HIDDEN_HINTS = "hidden_hints"

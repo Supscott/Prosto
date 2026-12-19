@@ -10,4 +10,6 @@ data class DockOptions(
     val showAddress: Boolean = false,
     /** The page cards over the raised dock (PRO-574); their own button turns them off. */
     val showPreviews: Boolean = true,
+    /** A button after the tab strip that opens the tab overview. */
+    val showTabsButton: Boolean = false,
 )

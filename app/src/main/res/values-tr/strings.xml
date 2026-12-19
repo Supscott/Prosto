@@ -523,6 +523,9 @@
     <string name="dock_address_summary">Başlık ve alan adı yerine</string>
     <string name="dock_previews_title">Sekme önizlemeleri</string>
     <string name="dock_previews_summary">Dock menüsü açıkken sekmelerin üzerindeki sayfa kartları</string>
+    <string name="dock_tabs_button_title">Sekmelere genel bakış</string>
+    <string name="dock_tabs_button_summary">Tüm sekmelerin ızgarasını açar</string>
+    <string name="dock_tabs_button">Sekmelere genel bakışı aç</string>
     <string name="dock_previews_turn_off">Sekme önizlemelerini kapat</string>
     <string name="previews_off_pill">Önizlemeler kapalı. Ayarlardan açabilirsin</string>
     <string name="settings_category_scripts">Kullanıcı betikleri</string>

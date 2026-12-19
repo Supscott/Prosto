@@ -539,6 +539,9 @@
     <string name="dock_address_summary">Вместо заголовка и домена</string>
     <string name="dock_previews_title">Превью вкладок</string>
     <string name="dock_previews_summary">Карточки страниц над вкладками, пока открыто меню дока</string>
+    <string name="dock_tabs_button_title">Обзор вкладок</string>
+    <string name="dock_tabs_button_summary">Открывает сетку всех вкладок</string>
+    <string name="dock_tabs_button">Открыть обзор вкладок</string>
     <string name="dock_previews_turn_off">Выключить превью вкладок</string>
     <string name="previews_off_pill">Превью выключены. Вы можете включить их в настройках</string>
     <string name="settings_category_scripts">Скрипты</string>

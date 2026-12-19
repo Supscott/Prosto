@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -274,6 +275,16 @@ fun UnifiedBottomBar(
                             isDark = isDark,
                             pagePressCount = pagePressCount,
                             lazyListState = stripState,
+                        )
+                    }
+
+                    if (uiState.settings.dockOptions.showTabsButton) {
+                        DockSideButton(
+                            icon = Icons.Default.GridView,
+                            contentDescription = stringResource(R.string.dock_tabs_button),
+                            isActive = false,
+                            onClick = { onEvent(BrowserUiEvent.OpenTabGrid) },
+                            modifier = Modifier.testTag("dock_tabs_button"),
                         )
                     }
 

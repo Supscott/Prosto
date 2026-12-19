@@ -527,6 +527,9 @@
     <string name="dock_address_summary">Instead of the title and domain</string>
     <string name="dock_previews_title">Tab previews</string>
     <string name="dock_previews_summary">Page cards over the tabs while the dock menu is open</string>
+    <string name="dock_tabs_button_title">Tabs overview</string>
+    <string name="dock_tabs_button_summary">Opens the grid of all tabs</string>
+    <string name="dock_tabs_button">Open tabs overview</string>
     <string name="dock_previews_turn_off">Turn off tab previews</string>
     <string name="previews_off_pill">Previews are off. You can turn them on in Settings</string>
     <string name="settings_category_scripts">User scripts</string>

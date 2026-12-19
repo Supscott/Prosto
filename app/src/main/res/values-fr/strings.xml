@@ -529,6 +529,9 @@
     <string name="dock_address_summary">À la place du titre et du domaine</string>
     <string name="dock_previews_title">Aperçus des onglets</string>
     <string name="dock_previews_summary">Cartes des pages au-dessus des onglets quand le menu du dock est ouvert</string>
+    <string name="dock_tabs_button_title">Vue d’ensemble des onglets</string>
+    <string name="dock_tabs_button_summary">Ouvre la grille de tous les onglets</string>
+    <string name="dock_tabs_button">Ouvrir la vue d’ensemble des onglets</string>
     <string name="dock_previews_turn_off">Désactiver les aperçus des onglets</string>
     <string name="previews_off_pill">Aperçus désactivés. Vous pouvez les activer dans les paramètres</string>
     <string name="settings_category_scripts">Scripts utilisateur</string>

@@ -2,6 +2,7 @@ package com.jestk.browser.ui.screens
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewCarousel
@@ -50,6 +51,15 @@ internal fun SettingsGroupScope.dockOptionRows(
             summary = stringResource(R.string.dock_previews_summary),
             checked = options.showPreviews,
             onCheckedChange = { onEvent(SetDockOptions(options.copy(showPreviews = it))) },
+        )
+    }
+    row {
+        SettingToggleRow(
+            icon = Icons.Default.GridView,
+            title = stringResource(R.string.dock_tabs_button_title),
+            summary = stringResource(R.string.dock_tabs_button_summary),
+            checked = options.showTabsButton,
+            onCheckedChange = { onEvent(SetDockOptions(options.copy(showTabsButton = it))) },
         )
     }
 }
