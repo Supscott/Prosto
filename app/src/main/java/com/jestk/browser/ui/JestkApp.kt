@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.app.pillLiftPx
 import com.jestk.browser.ui.app.AppDialogs
 import com.jestk.browser.ui.app.AppNotificationPills
 import com.jestk.browser.ui.app.AppOverlays
@@ -268,8 +269,13 @@ fun JestkApp(
                 FindInPageHost(uiState, handleUiEvent, webViewPool, Modifier.align(Alignment.BottomCenter))
 
                 if (!hasDockPrompt(uiState)) {
+                    val pillDensity = LocalDensity.current
                     AppNotificationPills(uiState, handleUiEvent, isDockShown) {
-                        if (uiState.settings.dockLayout.isDockAtTop) 0f else dockSheet.liftPx
+                        if (uiState.settings.dockLayout.isDockAtTop) {
+                            0f
+                        } else {
+                            pillDensity.pillLiftPx(dockSheet, uiState.settings.dockOptions.showPreviews)
+                        }
                     }
                 }
 

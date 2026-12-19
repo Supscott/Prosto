@@ -43,12 +43,12 @@ import kotlin.math.roundToInt
 private val CardGap = 2.dp
 
 /** Every card is as wide as a circle tab and its spacing less a 2dp gap, so their top edges stand level; the wide active pill gets no wider one. */
-private val PreviewWidth = DockTabSize + TabSpacing - CardGap
+internal val PreviewWidth = DockTabSize + TabSpacing - CardGap
 
 /** Between the capsule and the cards: past the panel's lip. */
 private val PreviewGap = 24.dp
 private val EdgeFade = 28.dp
-private const val ASPECT = 16f / 9f
+internal const val ASPECT = 16f / 9f
 
 private val CloseDragDistance = 48.dp
 

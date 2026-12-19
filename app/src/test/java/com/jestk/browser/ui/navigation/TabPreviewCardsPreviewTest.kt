@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -29,6 +30,7 @@ import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.app.AppNotificationPills
+import com.jestk.browser.ui.app.pillLiftPx
 import com.jestk.browser.ui.app.DockHost
 import com.jestk.browser.ui.overlays.rememberWorkspaceSwitcherState
 import com.jestk.browser.ui.theme.JestkBrowserTheme
@@ -87,8 +89,9 @@ class TabPreviewCardsPreviewTest {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
                         val sheet = rememberDockSheetState()
+                        val density = LocalDensity.current
                         DockHost(state, { events += it }, isShown = true, workspaceSwitcher = rememberWorkspaceSwitcherState(), pagePressCount = { 0 }, sheet = sheet)
-                        AppNotificationPills(state, { events += it }, isBottomBarVisible = true, dockLiftPx = { sheet.liftPx })
+                        AppNotificationPills(state, { events += it }, isBottomBarVisible = true, dockLiftPx = { density.pillLiftPx(sheet, state.settings.dockOptions.showPreviews) })
                     }
                 }
             }
@@ -168,6 +171,21 @@ class TabPreviewCardsPreviewTest {
         // The panel reaches 18dp past the capsule.
         assertThat((dock.top - pill.bottom).value).isAtLeast(18f)
         capture("tab_previews_off_notice.png")
+    }
+
+    @Test
+    fun everyNoticeStandsOverTheRaisedDockAndItsCards() {
+        composeRule.mainClock.autoAdvance = false
+        show(
+            state().copy(showUndoTabCloseSnackbar = true, recentlyClosedTab = Tab(id = "gone", url = "https://example.org", title = "Closed page")),
+            fontScale = 1.15f,
+        )
+        composeRule.mainClock.advanceTimeBy(1_500)
+
+        val pill = composeRule.onNodeWithText("Closed page", substring = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val card = composeRule.onNodeWithTag("tab_preview_hn").getUnclippedBoundsInRoot()
+        capture("tab_previews_undo_notice.png")
+        assertThat((card.top - pill.bottom).value).isAtLeast(0f)
     }
 
     @Test

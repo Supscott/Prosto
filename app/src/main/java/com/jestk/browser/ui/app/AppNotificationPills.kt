@@ -12,7 +12,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,7 +33,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.jestk.browser.R
 import com.jestk.browser.ui.components.swipeToDismissPill
 import com.jestk.browser.ui.components.tabDisplayTitle
@@ -46,12 +51,24 @@ import com.jestk.browser.ui.viewmodel.ExternalAppDismissReason
 import com.jestk.browser.ui.viewmodel.RecordOpenInAppDismissal
 import com.jestk.browser.util.DownloadFileOpener
 
+/** The notification pills over the page; [dockLiftPx] raises them all with a raised dock, read in layout only. */
 @Composable
-internal fun BoxScope.AppNotificationPills(
+internal fun AppNotificationPills(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     isBottomBarVisible: Boolean,
     dockLiftPx: () -> Float = { 0f },
+) {
+    Box(Modifier.fillMaxSize().offset { IntOffset(0, -dockLiftPx().roundToInt()) }) {
+        NotificationPills(uiState, onEvent, isBottomBarVisible)
+    }
+}
+
+@Composable
+private fun BoxScope.NotificationPills(
+    uiState: BrowserUiState,
+    onEvent: (BrowserUiEvent) -> Unit,
+    isBottomBarVisible: Boolean,
 ) {
     val context = LocalContext.current
     val snackbarBaseBottomOffset by animateDpAsState(
@@ -187,7 +204,7 @@ internal fun BoxScope.AppNotificationPills(
 
     DownloadFailedPill(uiState, onEvent, snackbarBaseBottomOffset)
     FavoriteNoticePillHost(uiState, onEvent, snackbarBaseBottomOffset)
-    PreviewsOffPillHost(uiState, onEvent, snackbarBaseBottomOffset, dockLiftPx)
+    PreviewsOffPillHost(uiState, onEvent, snackbarBaseBottomOffset)
 
     // External App Floating Notification Pill
     AnimatedVisibility(

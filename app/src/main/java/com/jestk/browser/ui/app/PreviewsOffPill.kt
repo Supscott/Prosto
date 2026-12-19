@@ -9,7 +9,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -24,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.components.NoticePill
@@ -33,18 +31,13 @@ import com.jestk.browser.ui.navigation.PreviewsOffIcon
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.SetPreviewsOffNotice
-import kotlin.math.roundToInt
 
-/** Added to the gap over a raised dock, whose panel reaches past the capsule. */
-private val RaisedGap = 8.dp
-
-/** "Previews are off": shown while the dock is still raised, so it stands over it and goes down with it. */
+/** "Previews are off": shown while the dock is still raised; like every pill it stands over it and goes down with it. */
 @Composable
 internal fun BoxScope.PreviewsOffPillHost(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     baseBottomOffset: Dp,
-    dockLiftPx: () -> Float,
 ) {
     val dismiss = { onEvent(SetPreviewsOffNotice(false)) }
     AnimatedVisibility(
@@ -53,10 +46,6 @@ internal fun BoxScope.PreviewsOffPillHost(
         exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) + slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it },
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .offset {
-                val lift = dockLiftPx()
-                IntOffset(0, -(lift + lift.coerceAtMost(RaisedGap.toPx())).roundToInt())
-            }
             .navigationBarsPadding()
             .padding(
                 bottom = baseBottomOffset +
