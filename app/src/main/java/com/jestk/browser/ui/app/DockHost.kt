@@ -4,7 +4,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.components.DockBottomMargin
@@ -126,19 +129,22 @@ internal fun BoxScope.DockHost(
                         .then(edge),
             )
         }
-        // Before the dock: the cards come out from behind it.
-        TabPreviewRow(uiState, sheet, stripState, previewAnchor, atTop = dockAtTop, onEvent = onEvent)
-        UnifiedBottomBar(
-            uiState = uiState,
-            onEvent = onEvent,
-            sheet = sheet,
-            stripState = stripState,
-            previewAnchor = previewAnchor,
-            pagePressCount = pagePressCount,
-            modifier =
-                Modifier
-                    .align(if (dockAtTop) Alignment.TopCenter else Alignment.BottomCenter)
-                    .chromeSlide(slide, towardsTop = dockAtTop, workspaceSwitcher),
-        )
+        Box(Modifier.fillMaxSize()) {
+            UnifiedBottomBar(
+                uiState = uiState,
+                onEvent = onEvent,
+                sheet = sheet,
+                stripState = stripState,
+                previewAnchor = previewAnchor,
+                pagePressCount = pagePressCount,
+                modifier =
+                    Modifier
+                        .align(if (dockAtTop) Alignment.TopCenter else Alignment.BottomCenter)
+                        .chromeSlide(slide, towardsTop = dockAtTop, workspaceSwitcher)
+                        .zIndex(1f),
+            )
+            // After the dock: the strip is laid out first, so the cards never lag a frame behind a scroll; drawn under it.
+            TabPreviewRow(uiState, sheet, stripState, previewAnchor, atTop = dockAtTop, onEvent = onEvent)
+        }
     }
 }
