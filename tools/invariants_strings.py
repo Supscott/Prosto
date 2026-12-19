@@ -20,21 +20,23 @@ def check_localization_parity():
     entirely; a key that exists in one locale only renders as the default language.
     """
     values_en = MAIN_DIR / "res" / "values" / "strings.xml"
-    values_ru = MAIN_DIR / "res" / "values-ru" / "strings.xml"
-    if not values_en.exists() or not values_ru.exists():
+    locale_dirs = sorted((MAIN_DIR / "res").glob("values-*/strings.xml"))
+    if not values_en.exists() or not (MAIN_DIR / "res" / "values-ru" / "strings.xml").exists():
         return ["string resource bundles not found"]
 
     en_strings, en_plurals = _resource_keys(values_en)
-    ru_strings, ru_plurals = _resource_keys(values_ru)
     errors = []
-    for key in sorted(en_strings - ru_strings):
-        errors.append(f"values/strings.xml: string '{key}' is missing from values-ru")
-    for key in sorted(ru_strings - en_strings):
-        errors.append(f"values-ru/strings.xml: string '{key}' has no English counterpart")
-    for key in sorted(en_plurals - ru_plurals):
-        errors.append(f"values/strings.xml: plurals '{key}' are missing from values-ru")
-    for key in sorted(ru_plurals - en_plurals):
-        errors.append(f"values-ru/strings.xml: plurals '{key}' have no English counterpart")
+    for values_loc in locale_dirs:
+        name = values_loc.parent.name
+        loc_strings, loc_plurals = _resource_keys(values_loc)
+        for key in sorted(en_strings - loc_strings):
+            errors.append(f"values/strings.xml: string '{key}' is missing from {name}")
+        for key in sorted(loc_strings - en_strings):
+            errors.append(f"{name}/strings.xml: string '{key}' has no English counterpart")
+        for key in sorted(en_plurals - loc_plurals):
+            errors.append(f"values/strings.xml: plurals '{key}' are missing from {name}")
+        for key in sorted(loc_plurals - en_plurals):
+            errors.append(f"{name}/strings.xml: plurals '{key}' have no English counterpart")
     return errors
 
 
