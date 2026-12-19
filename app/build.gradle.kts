@@ -29,6 +29,11 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+        // The ABIs tools/build_native.sh builds the blocking library for. Without the filter, AndroidX
+        // libraries add x86, where the app would run without the native engine.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
     }
 
     // Google's encrypted dependency list in the signing block: F-Droid refuses APKs that carry it.

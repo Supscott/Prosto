@@ -183,7 +183,7 @@ Also good to know:
 - **No sync.** Tabs, favorites and settings live on one phone. Cross-device sync is [planned](#planned).
 - **Android 8.0 (API 26) and newer only.** There is no iOS or desktop version.
 - **Google Play is a closed test for now.** [Join it](#join-the-closed-test), or install the APK from GitHub. The app does not check for updates itself: use Obtainium, or download the new APK from GitHub Releases.
-- **The blocking library is prebuilt for three ABIs:** `arm64-v8a`, `armeabi-v7a` and `x86_64`.
+- **The APK supports three ABIs:** `arm64-v8a`, `armeabi-v7a` and `x86_64`. It does not support 32-bit `x86` devices and emulators.
 - **Blocking is not perfect.** A filter can break a site or miss an ad. Use "Allow for this site" when a page does not work.
 - **Prosto is at version 0.x.** Things still change between releases.
 
