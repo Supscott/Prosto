@@ -133,13 +133,13 @@ private fun WallpaperTile(name: String, onRemove: () -> Unit, modifier: Modifier
                     .padding(4.dp)
                     .size(22.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f))
+                    .background(MaterialTheme.colorScheme.primary)
                     .clickable(role = Role.Button, onClick = onRemove),
         ) {
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(R.string.workspace_wallpaper_remove),
-                tint = MaterialTheme.colorScheme.surface,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(14.dp),
             )
         }
