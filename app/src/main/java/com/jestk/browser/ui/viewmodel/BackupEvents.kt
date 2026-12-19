@@ -6,7 +6,7 @@ import com.jestk.browser.domain.repository.ImportResult
 sealed interface BackupEvent : SettingsUiEvent
 
 /** [location] is the document the user created in the system file picker. */
-data class ExportData(val location: String) : BackupEvent
+data class ExportData(val location: String, val includeWallpapers: Boolean = false) : BackupEvent
 
 data class ImportData(val location: String) : BackupEvent
 

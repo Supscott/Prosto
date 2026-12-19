@@ -57,7 +57,11 @@ internal fun SettingsCategoryContent(
             }
             SettingsCategory.ADVANCED -> {
                 SettingsSectionHeader(title = stringResource(R.string.settings_group_data))
-                SettingsBackupSection(status = uiState.backupStatus, onEvent = onEvent)
+                SettingsBackupSection(
+                    status = uiState.backupStatus,
+                    onEvent = onEvent,
+                    hasWallpapers = uiState.workspaces.any { it.wallpapers.isNotEmpty() },
+                )
                 SettingsSectionHeader(title = stringResource(R.string.settings_category_scripts))
                 SettingsUserScriptsSection(uiState = uiState, onEvent = onEvent)
             }

@@ -374,6 +374,12 @@
     <string name="color_violet">Violet</string>
     <string name="color_graphite">Graphite</string>
     <string name="workspace_color_title">Couleur de l’espace de travail</string>
+    <string name="workspace_wallpapers_title">Fonds d’écran</string>
+    <string name="workspace_wallpapers_summary">Fond de la page d’accueil. Chaque nouvel onglet affiche le suivant</string>
+    <string name="workspace_wallpaper_add">Ajouter des fonds d’écran</string>
+    <string name="workspace_wallpaper_remove">Supprimer le fond d’écran</string>
+    <string name="backup_wallpapers_title">Inclure les fonds d’écran</string>
+    <string name="backup_wallpapers_summary">Les photos sont ajoutées au fichier de sauvegarde, qui devient plus gros</string>
     <string name="workspace_save">Enregistrer</string>
     <string name="workspace_create">Créer</string>
     <string name="workspace_delete">Supprimer l’espace de travail</string>

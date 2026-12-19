@@ -454,6 +454,7 @@ sealed interface BrowserUiEvent {
         val name: String,
         val color: Int,
         val webPrefs: WebPrefs = WebPrefs(),
+        val wallpapers: List<String> = emptyList(),
     ) : TabUiEvent
 
     data class UpdateWorkspace(

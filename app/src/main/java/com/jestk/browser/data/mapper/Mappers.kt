@@ -115,6 +115,8 @@ fun WorkspaceEntity.toDomain(): Workspace =
         profileName = profileName,
         createdAt = createdAt,
         webPrefs = WebPrefs(javaScript = javaScriptEnabled, desktopUa = desktopUserAgent),
+        wallpapers = wallpapers.lines().filter { it.isNotBlank() },
+        wallpaperCursor = wallpaperCursor,
     )
 
 fun Workspace.toEntity(): WorkspaceEntity =
@@ -127,6 +129,8 @@ fun Workspace.toEntity(): WorkspaceEntity =
         createdAt = createdAt,
         javaScriptEnabled = webPrefs.javaScript,
         desktopUserAgent = webPrefs.desktopUa,
+        wallpapers = wallpapers.joinToString("\n"),
+        wallpaperCursor = wallpaperCursor,
     )
 
 fun FavoriteEntity.toDomain(): FavoriteItem =

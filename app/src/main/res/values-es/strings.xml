@@ -374,6 +374,12 @@
     <string name="color_violet">Violeta</string>
     <string name="color_graphite">Grafito</string>
     <string name="workspace_color_title">Color del espacio de trabajo</string>
+    <string name="workspace_wallpapers_title">Fondos de pantalla</string>
+    <string name="workspace_wallpapers_summary">Fondo de la página de inicio. Cada pestaña nueva muestra el siguiente</string>
+    <string name="workspace_wallpaper_add">Añadir fondos</string>
+    <string name="workspace_wallpaper_remove">Quitar fondo</string>
+    <string name="backup_wallpapers_title">Incluir fondos</string>
+    <string name="backup_wallpapers_summary">Las fotos se añaden al archivo de la copia, que será más grande</string>
     <string name="workspace_save">Guardar</string>
     <string name="workspace_create">Crear</string>
     <string name="workspace_delete">Eliminar espacio de trabajo</string>

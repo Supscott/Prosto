@@ -2,8 +2,8 @@ package com.jestk.browser.domain.repository
 
 /** Moves the user's data to a file and back (PRO-510). A location is the address the system file picker returned. */
 interface BackupRepository {
-    /** Writes the data to [location]; false when the file could not be written. */
-    suspend fun exportTo(location: String): Boolean
+    /** Writes the data to [location]; false when the file could not be written. [includeWallpapers] adds the Home photos. */
+    suspend fun exportTo(location: String, includeWallpapers: Boolean = false): Boolean
 
     /** Adds what [location] holds and the app lacks. Anything but [ImportResult.Done] changed nothing. */
     suspend fun importFrom(location: String): ImportResult

@@ -10,12 +10,14 @@ import com.jestk.browser.domain.model.ProtectionLevel
 import com.jestk.browser.domain.repository.BackupRepository
 import com.jestk.browser.domain.repository.ImportResult
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.WallpaperStore
 import com.jestk.browser.engine.adblock.ContentBlockingControls
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.Callable
@@ -31,10 +33,10 @@ class BackupRepositoryImpl(
 ) : BackupRepository {
     private val dao get() = database.backupDao()
 
-    override suspend fun exportTo(location: String): Boolean =
+    override suspend fun exportTo(location: String, includeWallpapers: Boolean): Boolean =
         withContext(ioDispatcher) {
             val level = contentBlocking?.status?.first()?.level
-            val data = database.runInTransaction(Callable { readAll() }).forExport().copy(protectionLevel = level)
+            val data = database.runInTransaction(Callable { readAll() }).forExport().copy(protectionLevel = level).withWallpapers(includeWallpapers)
             val bytes = BackupFileCodec.encode(data, createdAt = clock()).toByteArray()
             try {
                 // "wt" also cuts a longer file that the user chose to overwrite.
@@ -63,7 +65,8 @@ class BackupRepositoryImpl(
             }
         }
 
-    private suspend fun add(file: BackupData): ImportResult {
+    private suspend fun add(decoded: BackupData): ImportResult {
+        val (file, stored) = decoded.storingWallpapers()
         val changes =
             database.runInTransaction(
                 Callable {
@@ -75,6 +78,9 @@ class BackupRepositoryImpl(
                     ).also(::write)
                 },
             )
+        // A photo of a workspace that was not added has no owner.
+        val kept = (changes.added.workspaces + changes.updatedWorkspaces).flatMap { it.wallpapers.lines() }.toSet()
+        WallpaperStore.delete(stored - kept)
         changes.added.protectionLevel?.let { applyProtectionLevel(it) }
         return changes.added.run {
             ImportResult.Done(
@@ -144,6 +150,31 @@ class BackupRepositoryImpl(
         /** About 150,000 pages of history; a file picked by mistake must not fill the memory. */
         const val MAX_BYTES = 32 * 1024 * 1024
     }
+}
+
+private fun BackupData.withWallpapers(include: Boolean): BackupData =
+    if (!include) {
+        this
+    } else {
+        copy(
+            wallpaperImages =
+                workspaces.associate { row ->
+                    row.id to row.wallpapers.lines().filter { it.isNotBlank() }.mapNotNull { WallpaperStore.file(it)?.takeIf(File::exists)?.readBytes() }
+                },
+        )
+    }
+
+/** Writes the photos of the file into the app and names them in their workspaces; returns the data and the new file names. */
+private suspend fun BackupData.storingWallpapers(): Pair<BackupData, Set<String>> {
+    if (wallpaperImages.isEmpty()) return this to emptySet()
+    val stored = HashSet<String>()
+    val rows =
+        workspaces.map { row ->
+            val names = wallpaperImages[row.id].orEmpty().mapNotNull { WallpaperStore.importBytes(it) }
+            stored += names
+            row.copy(wallpapers = names.joinToString("\n"))
+        }
+    return copy(workspaces = rows) to stored
 }
 
 /** Drops what has nowhere to go back to: Home tabs, and the rows a deleted workspace left behind. */

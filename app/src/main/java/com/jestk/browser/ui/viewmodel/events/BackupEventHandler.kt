@@ -21,7 +21,7 @@ internal class BackupEventHandler(
     fun handle(event: BackupEvent) {
         val repository = repository ?: return
         when (event) {
-            is ExportData -> start { BackupStatus.Exported(repository.exportTo(event.location)) }
+            is ExportData -> start { BackupStatus.Exported(repository.exportTo(event.location, event.includeWallpapers)) }
             is ImportData -> start { BackupStatus.Imported(repository.importFrom(event.location)) }
             DismissBackupStatus -> if (!isRunning) show(null)
         }

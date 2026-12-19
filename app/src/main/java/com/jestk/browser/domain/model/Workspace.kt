@@ -9,8 +9,14 @@ data class Workspace(
     val profileName: String = id,
     val createdAt: Long = System.currentTimeMillis(),
     val webPrefs: WebPrefs = WebPrefs(),
+    /** Home page backgrounds (PRO-579): file names in the app's wallpaper folder, at most [MAX_WALLPAPERS]. */
+    val wallpapers: List<String> = emptyList(),
+    /** The next wallpaper a new Home tab takes; it goes round the list. */
+    val wallpaperCursor: Int = 0,
 ) {
     companion object {
+        const val MAX_WALLPAPERS = 10
+
         const val DEFAULT_PERSONAL_ID = "default_personal"
         const val DEFAULT_WORK_ID = "default_work"
 

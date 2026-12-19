@@ -370,6 +370,12 @@
     <string name="color_violet">Mor</string>
     <string name="color_graphite">Grafit</string>
     <string name="workspace_color_title">Çalışma alanı rengi</string>
+    <string name="workspace_wallpapers_title">Duvar kâğıtları</string>
+    <string name="workspace_wallpapers_summary">Ana sayfanın arka planı. Her yeni sekme sıradakini gösterir</string>
+    <string name="workspace_wallpaper_add">Duvar kâğıdı ekle</string>
+    <string name="workspace_wallpaper_remove">Duvar kâğıdını kaldır</string>
+    <string name="backup_wallpapers_title">Duvar kâğıtlarını ekle</string>
+    <string name="backup_wallpapers_summary">Fotoğraflar yedek dosyasına eklenir, dosya büyür</string>
     <string name="workspace_save">Kaydet</string>
     <string name="workspace_create">Oluştur</string>
     <string name="workspace_delete">Çalışma alanını sil</string>

@@ -34,6 +34,7 @@ import com.jestk.browser.domain.repository.WorkspaceRepository
 import com.jestk.browser.engine.AdBlockerEngine
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.SnapshotEngine
+import com.jestk.browser.engine.WallpaperStore
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.download.DownloadLocations
 import com.jestk.browser.engine.download.HoriDownloadManager
@@ -71,6 +72,7 @@ class DefaultAppContainer(
     init {
         SnapshotEngine.init(context.applicationContext)
         FaviconManager.init(context.applicationContext)
+        WallpaperStore.init(context.applicationContext)
     }
 
     override val database: AppDatabase by lazy {

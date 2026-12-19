@@ -370,6 +370,12 @@
     <string name="color_violet">Violett</string>
     <string name="color_graphite">Graphit</string>
     <string name="workspace_color_title">Farbe des Arbeitsbereichs</string>
+    <string name="workspace_wallpapers_title">Hintergrundbilder</string>
+    <string name="workspace_wallpapers_summary">Hintergrund der Startseite. Jeder neue Tab zeigt das nächste</string>
+    <string name="workspace_wallpaper_add">Hintergrundbilder hinzufügen</string>
+    <string name="workspace_wallpaper_remove">Hintergrundbild entfernen</string>
+    <string name="backup_wallpapers_title">Hintergrundbilder sichern</string>
+    <string name="backup_wallpapers_summary">Die Fotos kommen in die Sicherungsdatei, sie wird größer</string>
     <string name="workspace_save">Speichern</string>
     <string name="workspace_create">Erstellen</string>
     <string name="workspace_delete">Arbeitsbereich löschen</string>

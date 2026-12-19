@@ -12,6 +12,8 @@ import com.jestk.browser.domain.model.ProtectionLevel
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.SiteAllowlistHosts
 import com.jestk.browser.domain.model.UserScript
+import android.util.Base64
+import com.jestk.browser.domain.model.Workspace
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -41,7 +43,7 @@ internal object BackupFileCodec {
             .put("format", FORMAT)
             .put("version", VERSION)
             .put("createdAt", createdAt)
-            .put("workspaces", data.workspaces.toJson { encodeWorkspace(it) })
+            .put("workspaces", data.workspaces.toJson { encodeWorkspace(it, data.wallpaperImages[it.id].orEmpty()) })
             .put("folders", data.folders.toJson { encodeFolder(it) })
             .put("tabs", data.tabs.toJson { encodeTab(it) })
             .put("favorites", data.favorites.toJson { encodeFavorite(it) })
@@ -72,6 +74,7 @@ internal object BackupFileCodec {
         val settings = root.optJSONObject("settings") ?: JSONObject()
         return BackupData(
             workspaces = root.items("workspaces", ::decodeWorkspace).distinctBy { it.id },
+            wallpaperImages = decodeWallpapers(root),
             folders = root.items("folders", ::decodeFolder).distinctBy { it.id },
             tabs = root.items("tabs", ::decodeTab).distinctBy { it.id },
             favorites = root.items("favorites", ::decodeFavorite).distinctBy { it.workspaceId to it.url },
@@ -84,14 +87,33 @@ internal object BackupFileCodec {
         )
     }
 
-    private fun encodeWorkspace(row: WorkspaceEntity) =
+    private fun encodeWorkspace(row: WorkspaceEntity, images: List<ByteArray>) =
         JSONObject()
+            .apply {
+                if (images.isNotEmpty()) put("wallpapers", JSONArray(images.map { Base64.encodeToString(it, Base64.NO_WRAP) }))
+            }
             .put("id", row.id)
             .put("name", row.name)
             .put("color", row.color)
             .put("javaScript", row.javaScriptEnabled)
             .put("desktopSite", row.desktopUserAgent)
             .put("createdAt", row.createdAt)
+
+    /** At most [Workspace.MAX_WALLPAPERS] photos a workspace; what is not valid base64 is skipped. */
+    private fun decodeWallpapers(root: JSONObject): Map<String, List<ByteArray>> {
+        val result = HashMap<String, List<ByteArray>>()
+        val rows = root.optJSONArray("workspaces") ?: return result
+        for (index in 0 until rows.length()) {
+            val row = rows.optJSONObject(index) ?: continue
+            val id = row.id("id") ?: continue
+            val images = row.optJSONArray("wallpapers") ?: continue
+            result[id] =
+                (0 until minOf(images.length(), Workspace.MAX_WALLPAPERS)).mapNotNull {
+                    runCatching { Base64.decode(images.getString(it), Base64.DEFAULT) }.getOrNull()?.takeIf { bytes -> bytes.isNotEmpty() }
+                }
+        }
+        return result
+    }
 
     private fun decodeWorkspace(json: JSONObject, index: Int): WorkspaceEntity? {
         val id = json.id("id") ?: return null

@@ -97,6 +97,8 @@ data class BrowserUiState(
     // Settings
     val settings: BrowserSettings = BrowserSettings(),
     val isPreviewsOffNoticeShown: Boolean = false,
+    /** The wallpaper file each Home tab shows (PRO-579); chosen when the tab first appears. */
+    val homeWallpapers: Map<String, String> = emptyMap(),
     // Update
     // UI Dynamics & Gestures
     val isBottomBarVisible: Boolean = true,

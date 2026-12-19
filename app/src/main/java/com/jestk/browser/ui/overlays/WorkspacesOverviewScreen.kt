@@ -443,8 +443,8 @@ fun WorkspacesOverviewScreen(
                 workspace = currentEditing,
                 isLastWorkspace = workspaces.size <= 1,
                 onDismiss = { editingWorkspace = null },
-                onSave = { newName, newColor, webPrefs ->
-                    onEvent(BrowserUiEvent.UpdateWorkspace(currentEditing.copy(name = newName, color = newColor, webPrefs = webPrefs)))
+                onSave = { newName, newColor, webPrefs, wallpapers ->
+                    onEvent(BrowserUiEvent.UpdateWorkspace(currentEditing.copy(name = newName, color = newColor, webPrefs = webPrefs, wallpapers = wallpapers)))
                     editingWorkspace = null
                 },
                 onDelete = {
@@ -459,8 +459,8 @@ fun WorkspacesOverviewScreen(
                 workspace = null,
                 isLastWorkspace = false,
                 onDismiss = { isNewWorkspaceSheetVisible = false },
-                onSave = { name, color, webPrefs ->
-                    onEvent(BrowserUiEvent.CreateWorkspace(name, color, webPrefs))
+                onSave = { name, color, webPrefs, wallpapers ->
+                    onEvent(BrowserUiEvent.CreateWorkspace(name, color, webPrefs, wallpapers))
                     isNewWorkspaceSheetVisible = false
                 },
             )

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -40,6 +41,7 @@ class WorkspaceEditSheetPreviewTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private var saved: WebPrefs? = null
+    private var savedWallpapers: List<String>? = null
 
     @Test
     fun editSheet_light() {
@@ -77,6 +79,25 @@ class WorkspaceEditSheetPreviewTest {
         assertThat(saved).isEqualTo(WebPrefs(javaScript = false, desktopUa = true))
     }
 
+    @Test
+    fun wallpapers_showTilesAndARemovedOneIsNotSaved() {
+        show(isDark = false, workspace = Workspace.DEFAULT_PERSONAL.copy(wallpapers = listOf("a.webp", "b.webp", "c.webp")))
+        capture("workspace_sheet_wallpapers_light.png")
+        composeTestRule.onNodeWithTag("workspace_wallpaper_tile_1").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("workspace_wallpaper_add").assertIsDisplayed()
+
+        composeTestRule.onAllNodesWithContentDescription("Remove wallpaper")[1].performClick()
+        composeTestRule.onNodeWithTag("workspace_save_button").performScrollTo().performClick()
+
+        assertThat(savedWallpapers).containsExactly("a.webp", "c.webp").inOrder()
+    }
+
+    @Test
+    fun noAddTileOverTheLimit() {
+        show(isDark = false, workspace = Workspace.DEFAULT_PERSONAL.copy(wallpapers = List(Workspace.MAX_WALLPAPERS) { "$it.webp" }))
+        composeTestRule.onNodeWithTag("workspace_wallpaper_add").assertDoesNotExist()
+    }
+
     private fun show(isDark: Boolean, workspace: Workspace?) {
         composeTestRule.setContent {
             JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
@@ -85,7 +106,10 @@ class WorkspaceEditSheetPreviewTest {
                     workspace = workspace,
                     isLastWorkspace = false,
                     onDismiss = {},
-                    onSave = { _, _, webPrefs -> saved = webPrefs },
+                    onSave = { _, _, webPrefs, wallpapers ->
+                        saved = webPrefs
+                        savedWallpapers = wallpapers
+                    },
                     onDelete = {},
                 )
             }

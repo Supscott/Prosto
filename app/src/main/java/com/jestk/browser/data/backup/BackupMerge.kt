@@ -111,6 +111,7 @@ private fun mergeWorkspaces(
                 position = if (takesFileOrder) source.position else row.position,
                 javaScriptEnabled = source.javaScriptEnabled,
                 desktopUserAgent = source.desktopUserAgent,
+                wallpapers = source.wallpapers,
             ).takeIf { it != row }
         }
     return Merged(added, updated)

@@ -381,6 +381,12 @@
     <string name="color_violet">Фиолетовый</string>
     <string name="color_graphite">Графитовый</string>
     <string name="workspace_color_title">Цвет пространства</string>
+    <string name="workspace_wallpapers_title">Обои</string>
+    <string name="workspace_wallpapers_summary">Фон главной страницы. Каждая новая вкладка показывает следующее</string>
+    <string name="workspace_wallpaper_add">Добавить обои</string>
+    <string name="workspace_wallpaper_remove">Удалить обои</string>
+    <string name="backup_wallpapers_title">Обои в резервной копии</string>
+    <string name="backup_wallpapers_summary">Фотографии попадают в файл копии, он становится больше</string>
     <string name="workspace_save">Сохранить</string>
     <string name="workspace_create">Создать</string>
     <string name="workspace_delete">Удалить пространство</string>

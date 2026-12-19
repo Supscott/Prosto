@@ -373,6 +373,12 @@
     <string name="color_violet">Violet</string>
     <string name="color_graphite">Graphite</string>
     <string name="workspace_color_title">Workspace color</string>
+    <string name="workspace_wallpapers_title">Wallpapers</string>
+    <string name="workspace_wallpapers_summary">Home page background. Each new tab shows the next one</string>
+    <string name="workspace_wallpaper_add">Add wallpapers</string>
+    <string name="workspace_wallpaper_remove">Remove wallpaper</string>
+    <string name="backup_wallpapers_title">Include wallpapers</string>
+    <string name="backup_wallpapers_summary">Photos are added to the backup file, which makes it larger</string>
     <string name="workspace_save">Save</string>
     <string name="workspace_create">Create</string>
     <string name="workspace_delete">Delete workspace</string>

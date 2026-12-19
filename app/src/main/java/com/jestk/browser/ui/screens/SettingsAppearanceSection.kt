@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.components.WorkspaceColorPicker
+import com.jestk.browser.ui.components.WorkspaceWallpapers
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.WinterThemeButton
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
@@ -45,6 +46,12 @@ internal fun SettingsAppearanceSection(
             selected = workspace.color,
             onSelect = { onEvent(BrowserUiEvent.UpdateWorkspace(workspace.copy(color = it))) },
             tagPrefix = "settings_workspace_color",
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        WorkspaceWallpapers(
+            wallpapers = workspace.wallpapers,
+            onChange = { onEvent(BrowserUiEvent.UpdateWorkspace(workspace.copy(wallpapers = it))) },
+            tagPrefix = "settings_workspace_wallpaper",
         )
     }
 

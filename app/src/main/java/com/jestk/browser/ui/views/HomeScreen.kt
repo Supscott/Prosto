@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -35,6 +36,7 @@ import com.jestk.browser.ui.festive.FestiveThemeToggle
 import com.jestk.browser.ui.festive.festiveSnowCap
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.workspaceAccentColor
+import com.jestk.browser.ui.viewmodel.AssignHomeWallpaper
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
@@ -67,7 +69,15 @@ fun HomeScreen(
         settings.isHomePrivacyCardEnabled && uiState.blockedAdsCount + uiState.blockedTrackersCount > 0
     val cardModifier = Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)
 
+    val wallpaperTabId = uiState.activeTabId
+    val hasWallpapers = activeWorkspace?.wallpapers?.isNotEmpty() == true
+    if (!isPreview && hasWallpapers && wallpaperTabId != null) {
+        LaunchedEffect(wallpaperTabId) { onEvent(AssignHomeWallpaper(wallpaperTabId)) }
+    }
+    val wallpaper = uiState.homeWallpapers[wallpaperTabId]?.takeIf { activeWorkspace?.wallpapers?.contains(it) == true }
+
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        if (wallpaper != null) HomeWallpaper(wallpaper)
         FestiveHomeSnow(isPreview = isPreview)
 
         // Scrolling foreground content

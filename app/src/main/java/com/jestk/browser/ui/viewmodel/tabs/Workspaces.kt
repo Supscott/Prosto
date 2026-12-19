@@ -10,6 +10,7 @@ import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.ProfileCleanup
 import com.jestk.browser.engine.SnapshotEngine
+import com.jestk.browser.engine.WallpaperStore
 import com.jestk.browser.engine.WebViewStateStore
 import com.jestk.browser.engine.applyTabWebPrefs
 import kotlinx.coroutines.Dispatchers
@@ -136,7 +137,7 @@ internal class Workspaces(
         }
     }
 
-    fun createWorkspace(name: String, color: Int, webPrefs: WebPrefs = WebPrefs()) {
+    fun createWorkspace(name: String, color: Int, webPrefs: WebPrefs = WebPrefs(), wallpapers: List<String> = emptyList()) {
         scope.launch(ioDispatcher) {
             val currentWorkspaces = workspaceRepository?.getAllWorkspacesSync() ?: getCurrentState().workspaces
             val id = "ws_${System.currentTimeMillis()}_${java.util.UUID.randomUUID().toString().take(6)}"
@@ -149,6 +150,7 @@ internal class Workspaces(
                 profileName = id,
                 createdAt = System.currentTimeMillis(),
                 webPrefs = webPrefs,
+                wallpapers = wallpapers,
             )
             workspaceRepository?.insertWorkspace(workspace)
         }
@@ -158,7 +160,26 @@ internal class Workspaces(
         scope.launch(ioDispatcher) {
             val previous = getCurrentState().workspaces.find { it.id == workspace.id }
             workspaceRepository?.updateWorkspace(workspace)
+            if (previous != null) WallpaperStore.delete(previous.wallpapers - workspace.wallpapers.toSet())
             if (previous != null && previous.webPrefs != workspace.webPrefs) followNewWebPrefs(previous.webPrefs, workspace)
+        }
+    }
+
+    /** A Home tab takes the next wallpaper of its workspace, round and round; a tab that has one keeps it. */
+    fun assignHomeWallpaper(tabId: String) {
+        scope.launch(ioDispatcher) {
+            val state = getCurrentState()
+            val workspace = state.activeWorkspace ?: return@launch
+            if (tabId in state.homeWallpapers || workspace.wallpapers.isEmpty()) return@launch
+            val index = workspace.wallpaperCursor.mod(workspace.wallpapers.size)
+            val next = workspace.copy(wallpaperCursor = (index + 1) % workspace.wallpapers.size)
+            updateUiState {
+                it.copy(
+                    homeWallpapers = it.homeWallpapers + (tabId to workspace.wallpapers[index]),
+                    workspaces = it.workspaces.map { ws -> if (ws.id == next.id) next else ws },
+                )
+            }
+            workspaceRepository?.updateWorkspace(next)
         }
     }
 
@@ -238,6 +259,7 @@ internal class Workspaces(
                 // WebView teardown and profile deletion are @UiThread; this coroutine runs on IO.
                 webViewPool?.let { ProfileCleanup.deleteWorkspaceProfile(it, profileToDelete, tabsToDelete.map { tab -> tab.id }) }
                 workspaceRepository?.deleteWorkspace(workspaceId)
+                WallpaperStore.delete(wsToDelete?.wallpapers.orEmpty())
             }
         }
     }

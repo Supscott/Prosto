@@ -23,6 +23,8 @@ internal data class BackupData(
     val userScripts: List<UserScriptEntity> = emptyList(),
     val settings: Map<String, String> = emptyMap(),
     val protectionLevel: ProtectionLevel? = null,
+    /** The Home photos of a workspace, in order: only in a file written with them, never in the database. */
+    val wallpaperImages: Map<String, List<ByteArray>> = emptyMap(),
 )
 
 /** The settings an export carries. A new key goes here or to [SERVICE_SETTINGS]; a test checks it. */

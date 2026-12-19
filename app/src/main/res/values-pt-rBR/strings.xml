@@ -374,6 +374,12 @@
     <string name="color_violet">Violeta</string>
     <string name="color_graphite">Grafite</string>
     <string name="workspace_color_title">Cor do espaço de trabalho</string>
+    <string name="workspace_wallpapers_title">Papéis de parede</string>
+    <string name="workspace_wallpapers_summary">Fundo da página inicial. Cada nova aba mostra o próximo</string>
+    <string name="workspace_wallpaper_add">Adicionar papéis de parede</string>
+    <string name="workspace_wallpaper_remove">Remover papel de parede</string>
+    <string name="backup_wallpapers_title">Incluir papéis de parede</string>
+    <string name="backup_wallpapers_summary">As fotos entram no arquivo de backup, que fica maior</string>
     <string name="workspace_save">Salvar</string>
     <string name="workspace_create">Criar</string>
     <string name="workspace_delete">Excluir espaço de trabalho</string>

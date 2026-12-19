@@ -16,7 +16,7 @@ class BackupEventsTest {
     private val calls = mutableListOf<String>()
     private val repository =
         object : BackupRepository {
-            override suspend fun exportTo(location: String): Boolean {
+            override suspend fun exportTo(location: String, includeWallpapers: Boolean): Boolean {
                 calls += "export $location"
                 return false
             }

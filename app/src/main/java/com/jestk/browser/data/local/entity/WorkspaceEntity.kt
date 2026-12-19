@@ -24,4 +24,9 @@ data class WorkspaceEntity(
     val javaScriptEnabled: Boolean = true,
     @ColumnInfo(defaultValue = "0")
     val desktopUserAgent: Boolean = false,
+    /** File names of the Home wallpapers, one per line. */
+    @ColumnInfo(defaultValue = "")
+    val wallpapers: String = "",
+    @ColumnInfo(defaultValue = "0")
+    val wallpaperCursor: Int = 0,
 )

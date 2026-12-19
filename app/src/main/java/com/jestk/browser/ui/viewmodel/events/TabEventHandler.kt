@@ -3,6 +3,7 @@ package com.jestk.browser.ui.viewmodel.events
 import android.util.Log
 import com.jestk.browser.domain.model.InsecureNavigationTarget
 import com.jestk.browser.domain.model.OverlayType
+import com.jestk.browser.ui.viewmodel.AssignHomeWallpaper
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.DomainGroupUiEvent
@@ -108,13 +109,15 @@ internal class TabEventHandler(
 
             is BrowserUiEvent.CreateWorkspace -> {
                 Log.d(TAG, "Workspace command: create workspace ${event.name}")
-                tabCoordinator.workspaces.createWorkspace(event.name, event.color, event.webPrefs)
+                tabCoordinator.workspaces.createWorkspace(event.name, event.color, event.webPrefs, event.wallpapers)
             }
 
             is BrowserUiEvent.UpdateWorkspace -> {
                 Log.d(TAG, "Workspace command: update workspace ${event.workspace.id}")
                 tabCoordinator.workspaces.updateWorkspace(event.workspace)
             }
+
+            is AssignHomeWallpaper -> tabCoordinator.workspaces.assignHomeWallpaper(event.tabId)
 
             is BrowserUiEvent.DeleteWorkspace -> {
                 Log.d(TAG, "Workspace command: delete workspace ${event.workspaceId}")
