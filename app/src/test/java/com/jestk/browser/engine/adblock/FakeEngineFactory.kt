@@ -5,6 +5,9 @@ import java.io.File
 /** Counts compiles and restores; the "blob" is a fixed marker so a corrupt file is detectable. */
 internal class FakeEngineFactory(
     private val failAttempt: Int = -1,
+    /** Runs before each compile, for example to hold it. */
+    private val beforeCompile: () -> Unit = {},
+    private val newMatcher: () -> FakeContentMatcher = { FakeContentMatcher() },
 ) : EngineFactory {
     private var attempts = 0
     var compiles = 0
@@ -19,6 +22,7 @@ internal class FakeEngineFactory(
     val trustedLists = mutableListOf<List<String>>()
 
     override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine? {
+        beforeCompile()
         threads += Thread.currentThread()
         if (compiledLists.size < MAX_RECORDED) {
             compiledLists += lists.map { it.text }
@@ -26,7 +30,7 @@ internal class FakeEngineFactory(
         }
         if (++attempts == failAttempt) return null
         compiles++
-        val matcher = FakeContentMatcher().also { matchers += it }
+        val matcher = newMatcher().also { matchers += it }
         return CompiledEngine(matcher) { it.writeBytes(BLOB); true }
     }
 

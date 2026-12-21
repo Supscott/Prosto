@@ -2,6 +2,7 @@ package com.jestk.browser.engine
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.os.Looper
 import android.util.Log
 import com.jestk.browser.domain.repository.BlockedRequestStats
 import com.jestk.browser.engine.adblock.AuthDomainAllowlist
@@ -10,6 +11,7 @@ import com.jestk.browser.engine.adblock.BlockedResponses
 import com.jestk.browser.engine.adblock.CosmeticResources
 import com.jestk.browser.engine.adblock.Decision
 import com.jestk.browser.engine.adblock.EngineDecider
+import com.jestk.browser.engine.adblock.EngineSet
 import com.jestk.browser.engine.adblock.EngineStore
 import com.jestk.browser.engine.adblock.HostListMatcher
 import com.jestk.browser.engine.adblock.NativeBackend
@@ -25,10 +27,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.InputStream
 
 object AdBlockerEngine {
     private const val TAG = "AdBlockerEngine"
+
+    /** The longest a request or frame waits for the engines: a page must not hang on a slow phone. */
+    private const val ENGINE_WAIT_MS = 2_500L
 
     @Volatile
     private var isInitialized = false
@@ -86,6 +93,21 @@ object AdBlockerEngine {
         initJob?.join()
     }
 
+    /**
+     * The engines for a request or frame of a page. While they load, the calling background thread waits for
+     * them, as uBlock Origin holds requests until its lists are there: the page asked for right after the app
+     * starts would otherwise get no hiding rules and no scriptlets until it is reloaded (APP-618). They
+     * take 0.5 to 0.8 s from the cache and about 1.2 s after an update of the app (emulator). Null when
+     * there are none after [ENGINE_WAIT_MS], and at once on the main thread, which must not wait.
+     */
+    private fun enginesForPage(): EngineSet? {
+        engineStore.current()?.let { return it }
+        val loading = initJob?.takeIf { it.isActive } ?: return engineStore.current()
+        if (Looper.myLooper() == Looper.getMainLooper()) return null
+        runBlocking { withTimeoutOrNull(ENGINE_WAIT_MS) { loading.join() } }
+        return engineStore.current()
+    }
+
     private fun loadRulesFromAssets(context: Context) {
         try {
             context.assets.open(HostListMatcher.PRECOMPILED_ASSET).use { inputStream ->
@@ -127,7 +149,7 @@ object AdBlockerEngine {
         try {
             val parsed = UrlParser.parseUrl(url) ?: return Decision.ALLOW
             if (parsed.host.isEmpty() || AuthDomainAllowlist.isAllowlistedAuthDomain(parsed.host)) return Decision.ALLOW
-            val set = engineStore.current()
+            val set = enginesForPage()
             if (set != null) {
                 return EngineDecider.decide(set, url, sourceUrl.ifEmpty { url }, type, adsEnabled, trackersEnabled)
             }
@@ -222,12 +244,12 @@ object AdBlockerEngine {
 
     /**
      * Cosmetic resources for [url] (CB-07): the ads engine's when ads are on, with the privacy
-     * engine's scriptlets merged in when trackers are on. [CosmeticResources.EMPTY] until the
-     * native engines are ready, so cosmetic filtering degrades to nothing, never to a guess.
+     * engine's scriptlets merged in when trackers are on. [CosmeticResources.EMPTY] without the
+     * native engines, so cosmetic filtering degrades to nothing, never to a guess.
      */
     fun cosmeticResources(url: String, adsEnabled: Boolean, trackersEnabled: Boolean): CosmeticResources {
         if (!adsEnabled && !trackersEnabled) return CosmeticResources.EMPTY
-        val set = engineStore.current() ?: return CosmeticResources.EMPTY
+        val set = enginesForPage() ?: return CosmeticResources.EMPTY
         val base = if (adsEnabled) set.ads.cosmeticResources(url) else CosmeticResources.EMPTY
         if (!trackersEnabled) return base
         val extra = set.privacy.cosmeticResources(url).scriptlets.filter { it !in base.scriptlets }
