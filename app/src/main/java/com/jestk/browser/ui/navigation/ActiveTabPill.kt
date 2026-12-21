@@ -147,7 +147,9 @@ fun ActiveTabPill(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .clip(CircleShape),
+                    .clip(CircleShape)
+                    // Closed to a circle, the pill keeps its tap.
+                    .then(if (isCompact && onLongClick == null) Modifier.clickable(onClick = onOpenSearch) else Modifier),
         ) {
             PillLoadingFill(
                 isLoading = isLoading,

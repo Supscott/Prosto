@@ -153,7 +153,7 @@ internal fun BoxScope.DockHost(
                         .chromeSlide(slide, towardsTop = dockAtTop, workspaceSwitcher)
                         .zIndex(1f),
             )
-            // After the dock: the strip is laid out first, so the cards never lag a frame behind a scroll; drawn under it.
+            // After the dock: the strip is laid out first, so the cards never lag a frame behind a scroll; drawn over it.
             val dockOptions = uiState.settings.dockOptions
             if (dockOptions.showPreviews) {
                 TabPreviewRow(
@@ -164,6 +164,7 @@ internal fun BoxScope.DockHost(
                     stripState,
                     previewAnchor,
                     atTop = dockAtTop,
+                    modifier = Modifier.zIndex(2f),
                     onEvent = onEvent,
                     onTurnOff = {
                         onEvent(SetDockOptions(dockOptions.copy(showPreviews = false)))

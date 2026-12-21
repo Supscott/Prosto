@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -20,6 +22,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import com.jestk.browser.ui.components.DockTabSize
 import com.jestk.browser.ui.festive.festiveGarland
 import com.jestk.browser.ui.festive.festiveOrnament
 import com.jestk.browser.ui.festive.festivePillLift
@@ -41,6 +45,7 @@ internal fun LazyItemScope.TabStripDockItem(
     isDark: Boolean,
     tabSpacingPx: Float,
     tabSwitch: TabSwitchAnimationState,
+    collapse: () -> Float,
     contextMenuTabIdState: MutableState<String?>,
     contextMenuFolderIdState: MutableState<String?>,
     folderToRevealIdState: MutableState<String?>,
@@ -168,6 +173,8 @@ internal fun LazyItemScope.TabStripDockItem(
                 contentAlignment = Alignment.Center,
             ) {
                 if (isPill) {
+                    // The content switches half way; the width follows the finger.
+                    val isCollapsed by remember(collapse) { derivedStateOf { collapse() > 0.5f } }
                     TabPill(
                         tab = tab,
                         uiState = uiState,
@@ -176,7 +183,7 @@ internal fun LazyItemScope.TabStripDockItem(
                         modifier =
                             Modifier
                                 .festivePillLift()
-                                .layoutWidth { tabSwitch.pillWidth }
+                                .layoutWidth { lerp(tabSwitch.pillWidth, DockTabSize, collapse()) }
                                 .testTag("tab_${tab.id}")
                                 .graphicsLayer {
                                     alpha = if (isElevated) 0f else 1f
@@ -184,7 +191,7 @@ internal fun LazyItemScope.TabStripDockItem(
                                 .festiveGarland(),
                         menuExpanded = contextMenuTabId == tab.id,
                         onMenuDismiss = { contextMenuTabId = null },
-                        isCompact = tabSwitch.isCompact,
+                        isCompact = tabSwitch.isCompact || isCollapsed,
                     )
                 } else {
                     // With an address bar the active tab is a circle too, and carries the pill's tap.

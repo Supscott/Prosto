@@ -132,6 +132,18 @@ class TabPreviewCardsPreviewTest {
     }
 
     @Test
+    fun theRaisedCapsuleHoldsTheCardsAndTheActiveTabIsACircle() {
+        show(state())
+
+        val room = composeRule.onNodeWithTag("dock_preview_room").getUnclippedBoundsInRoot()
+        val card = composeRule.onNodeWithTag("tab_preview_wiki").getUnclippedBoundsInRoot()
+        val active = composeRule.onNodeWithTag("tab_wiki").getUnclippedBoundsInRoot()
+
+        assertThat((card.top - room.top).value).isWithin(0.7f).of(12f)
+        assertThat((active.right - active.left).value).isWithin(0.7f).of(40f)
+    }
+
+    @Test
     fun atRestWithTheOffButton() {
         show(state())
         capture("tab_previews_rest.png")
@@ -146,7 +158,7 @@ class TabPreviewCardsPreviewTest {
         val button = composeRule.onNodeWithTag("tab_previews_off").getUnclippedBoundsInRoot()
 
         assertThat((button.left - card.right).value).isWithin(0.7f).of(8f)
-        assertThat((button.bottom - card.bottom).value).isWithin(0.7f).of(0f)
+        assertThat((button.top - card.top).value).isWithin(0.7f).of(0f)
         composeRule.onNodeWithTag("tab_previews_off").assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
     }
 
@@ -189,12 +201,12 @@ class TabPreviewCardsPreviewTest {
     }
 
     @Test
-    fun underATopDockTheButtonIsLevelWithTheCardsNearEnd() {
+    fun underATopDockTheButtonIsLevelWithTheCardsFarEnd() {
         show(state(DockLayout.DOCK_TOP))
 
         val card = composeRule.onNodeWithTag("tab_preview_wiki").getUnclippedBoundsInRoot()
         val button = composeRule.onNodeWithTag("tab_previews_off").getUnclippedBoundsInRoot()
-        assertThat((button.top - card.top).value).isWithin(0.7f).of(0f)
+        assertThat((button.bottom - card.bottom).value).isWithin(0.7f).of(0f)
     }
 
     private fun fullState(options: DockOptions = DockOptions()) =

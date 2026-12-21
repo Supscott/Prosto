@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
@@ -70,14 +71,17 @@ internal fun Modifier.dockSheetPanel(
     state: DockSheetState,
     color: Color,
     atTop: Boolean,
+    /** The capsule's extra height towards the page; the panel stays where it was without it. */
+    previewRoom: Density.() -> Float = { 0f },
 ): Modifier = drawBehind {
     val alpha = (state.travelPx / PanelFadeTravel.toPx()).coerceIn(0f, 1f)
     if (alpha <= 0f) return@drawBehind
     val corner = PanelCorner.toPx()
     val lip = PanelLip.toPx()
     // The corners on the screen's edge are drawn past it, so only the inner ones show.
-    val start = if (atTop) -corner else -lip
-    val end = if (atTop) size.height + lip else size.height + corner
+    val room = previewRoom()
+    val start = if (atTop) -corner else room - lip
+    val end = if (atTop) size.height + lip - room else size.height + corner
     drawRoundRect(
         color = color,
         topLeft = Offset(0f, start),

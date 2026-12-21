@@ -17,10 +17,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
@@ -29,6 +31,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -45,10 +48,18 @@ private val CardGap = 2.dp
 /** Every card is as wide as a circle tab and its spacing less a 2dp gap, so their top edges stand level; the wide active pill gets no wider one. */
 internal val PreviewWidth = DockTabSize + TabSpacing - CardGap
 
-/** Between the capsule and the cards: past the panel's lip. */
-private val PreviewGap = 24.dp
+/** How far the cards' foot reaches below the strip's top edge, and the capsule's room over (under) the cards. */
+private val CardFoot = 4.dp
+private val CardHeadroom = 12.dp
 private val EdgeFade = 28.dp
 internal const val ASPECT = 16f / 9f
+
+/** How much the capsule grows to take the cards in. */
+private val PreviewRoom = PreviewWidth * ASPECT - CardFoot + CardHeadroom
+
+/** The capsule's extra height right now; nothing with the previews off. */
+internal fun Density.previewRoomPx(sheet: DockSheetState, showPreviews: Boolean): Float =
+    if (showPreviews) PreviewRoom.toPx() * sheet.previewReveal else 0f
 
 private val CloseDragDistance = 48.dp
 
@@ -77,10 +88,10 @@ internal fun Modifier.reportStripBounds(anchor: TabPreviewAnchor?): Modifier =
 internal fun previewTuck(menuFraction: Float): Float = 1f - menuFraction.coerceIn(0f, 1f)
 
 /**
- * 9:16 cards over the dock's tabs while the dock is raised (PRO-574). Each stands over its own tab;
+ * 9:16 cards over the dock's tabs, inside the grown capsule, while the dock is raised (APP-596). Each stands over its own tab;
  * a collapsed folder shows the count of its open tabs. A tap opens the tab; a finger resting on a card
  * magnifies it and, less, its neighbours, and the magnifying follows the finger. Placed after the dock in composition, so the strip's layout is current when the
- * cards read it; drawn behind it, so they come out from behind it. The card under the finger carries its
+ * cards read it; drawn over it, and clipped at the tab row so they rise out of it. The card under the finger carries its
  * name past its outer edge; lifting the finger only shrinks it again, so looking never switches the tab.
  */
 @Composable
@@ -110,7 +121,7 @@ internal fun TabPreviewRow(
     val density = LocalDensity.current
     val cardWidthPx = with(density) { PreviewWidth.toPx() }
     val cardHeightPx = cardWidthPx * ASPECT
-    val gapPx = with(density) { PreviewGap.toPx() }
+    val gapPx = with(density) { -CardFoot.toPx() }
     val closePx = with(density) { CloseDragDistance.toPx() }
     val cardGapPx = with(density) { CardGap.toPx() }
     val fadePx = with(density) { EdgeFade.toPx() }
@@ -163,8 +174,13 @@ internal fun TabPreviewRow(
                     val button = measurable.measure(Constraints())
                     layout(button.width, button.height) {
                         val strip = anchor.stripBounds ?: return@layout
-                        // At the cards' foot, the end by the dock.
-                        val y = if (atTop) strip.bottom + gapPx else strip.top - gapPx - button.height
+                        // Level with the cards' far end from the tab row.
+                        val y =
+                            if (atTop) {
+                                strip.bottom + gapPx + cardHeightPx - button.height
+                            } else {
+                                strip.top - gapPx - cardHeightPx
+                            }
                         val isStripFull = stripState.canScrollForward || stripState.canScrollBackward
                         val x =
                             if (isStripFull) {
@@ -183,8 +199,6 @@ internal fun TabPreviewRow(
                 }
                 .graphicsLayer {
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                    val tuck = previewTuck(sheet.menuFraction) * (cardHeightPx + gapPx + (anchor.stripBounds?.height ?: 0f) / 2f)
-                    translationY = if (atTop) -tuck else tuck
                     alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - sheet.pull) * (1f - magnify.value)
                 }
                 .testTag("tab_previews_off"),
@@ -203,6 +217,18 @@ internal fun TabPreviewRow(
                     val h = strip?.let { viewportHeight(it).roundToInt() } ?: 0
                     val placeable = measurable.measure(Constraints.fixed(w, h))
                     layout(w, h) { placeable.place(0, 0) }
+                }
+                // The tab row's side of the cards' foot is not drawn; the other side stays open for a magnified card.
+                .drawWithContent {
+                    val strip = anchor.stripBounds ?: return@drawWithContent
+                    val foot = strip.height / 2f + gapPx
+                    val open = size.height * PREVIEW_MAGNIFY
+                    clipRect(
+                        left = -open,
+                        top = if (atTop) foot else -open,
+                        right = size.width + open,
+                        bottom = if (atTop) open else size.height - foot,
+                    ) { this@drawWithContent.drawContent() }
                 }
         ) {
             for (rawKey in visibleKeys) {
@@ -258,8 +284,8 @@ internal fun TabPreviewRow(
                                 scaleX = s
                                 scaleY = s
                                 transformOrigin = TransformOrigin(0.5f, if (atTop) 0f else 1f)
-                                // Tucked: the card sits behind the capsule and comes out with the menu.
-                                val tuck = previewTuck(sheet.menuFraction) * (cardHeightPx + gapPx + strip.height / 2f)
+                                // Tucked: the card sits in the tab row, clipped away, and rises with the menu.
+                                val tuck = previewTuck(sheet.menuFraction) * cardHeightPx
                                 translationY = if (atTop) -tuck else tuck
                                 translationX = shiftOf(itemKey)
                                 alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - sheet.pull)

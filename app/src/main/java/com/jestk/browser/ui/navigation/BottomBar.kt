@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.shape.CircleShape
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.ui.app.shouldShowDomainGroupChip
 import com.jestk.browser.ui.components.DockBottomMargin
@@ -14,7 +13,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +24,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -51,7 +48,6 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.festive.FestiveDockSnow
-import com.jestk.browser.ui.festive.festiveDockFrost
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.util.LocalVibrationFeedback
@@ -59,10 +55,6 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.DockSwipeOpened
 import kotlinx.coroutines.launch
-
-/** How much the capsule narrows and grows at the end of the pull. */
-private const val DOCK_PULL_SQUEEZE = 0.03f
-private const val DOCK_PULL_STRETCH = 0.1f
 
 /** The swipe hint stands clear of the dock (PRO-492); its other side stays close to what is there. */
 private val SwipeHintDockGap = 8.dp
@@ -206,6 +198,7 @@ fun UnifiedBottomBar(
             }
         }
     }
+    val showPreviews = uiState.settings.dockOptions.showPreviews
     val menuLabel = stringResource(R.string.dock_menu)
     val panelColor = MaterialTheme.colorScheme.surfaceContainer
     val dock: @Composable () -> Unit = {
@@ -213,7 +206,7 @@ fun UnifiedBottomBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .dockSheetPanel(sheet, panelColor, dockAtTop)
+                .dockSheetPanel(sheet, panelColor, dockAtTop) { previewRoomPx(sheet, showPreviews) }
                 .then(
                     if (dockAtTop) {
                         Modifier.statusBarsPadding().padding(top = DockBottomMargin)
@@ -231,73 +224,66 @@ fun UnifiedBottomBar(
             }
             Column {
                 if (dockAtTop) menu()
-                // Not clipped: a dragged tab and the folder menus leave the capsule.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .height(DockCapsuleHeight)
-                        // Outside the stretch, so the finger is measured in unscaled pixels.
-                        .then(swipe)
-                        .graphicsLayer {
-                            scaleX = 1f - DOCK_PULL_SQUEEZE * sheet.pull
-                            scaleY = 1f + DOCK_PULL_STRETCH * sheet.pull
-                        }
-                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-                        .festiveDockFrost()
-                        .systemGestureExclusion()
-                        // Test tags show up as resource ids in uiautomator dumps (tools/device.sh dock).
-                        .semantics {
-                            testTagsAsResourceId = true
-                            // The menu without a swipe, for TalkBack.
-                            contentDescription = menuLabel
-                            role = Role.Button
-                            onClick(label = menuLabel) {
-                                currentOnEvent(BrowserUiEvent.ToggleMenu())
-                                true
-                            }
-                        }
-                        .testTag("dock_bar")
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Tab strip
-                    Box(
+                DockCapsule(sheet, showPreviews, dockAtTop, swipe) {
+                    // Not clipped: a dragged tab and the folder menus leave the capsule.
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .testTag("dock_capsule")
-                            .reportStripBounds(previewAnchor)
+                            .fillMaxWidth()
+                            .height(DockCapsuleHeight)
+                            // Test tags show up as resource ids in uiautomator dumps (tools/device.sh dock).
+                            .semantics {
+                                testTagsAsResourceId = true
+                                // The menu without a swipe, for TalkBack.
+                                contentDescription = menuLabel
+                                role = Role.Button
+                                onClick(label = menuLabel) {
+                                    currentOnEvent(BrowserUiEvent.ToggleMenu())
+                                    true
+                                }
+                            }
+                            .testTag("dock_bar")
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TabStripRow(
-                            uiState = uiState,
-                            onEvent = onEvent,
-                            isDark = isDark,
-                            pagePressCount = pagePressCount,
-                            lazyListState = stripState,
-                        )
-                    }
+                        // Tab strip
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .testTag("dock_capsule")
+                                .reportStripBounds(previewAnchor)
+                        ) {
+                            TabStripRow(
+                                uiState = uiState,
+                                onEvent = onEvent,
+                                isDark = isDark,
+                                pagePressCount = pagePressCount,
+                                lazyListState = stripState,
+                                collapse = { if (showPreviews) sheet.previewReveal else 0f },
+                            )
+                        }
 
-                    if (uiState.settings.dockOptions.showTabsButton) {
-                        DockSideButton(
-                            icon = Icons.Default.GridView,
-                            contentDescription = stringResource(R.string.dock_tabs_button),
-                            isActive = false,
-                            onClick = { onEvent(BrowserUiEvent.OpenTabGrid) },
-                            modifier = Modifier.testTag("dock_tabs_button"),
-                        )
-                    }
+                        if (uiState.settings.dockOptions.showTabsButton) {
+                            DockSideButton(
+                                icon = Icons.Default.GridView,
+                                contentDescription = stringResource(R.string.dock_tabs_button),
+                                isActive = false,
+                                onClick = { onEvent(BrowserUiEvent.OpenTabGrid) },
+                                modifier = Modifier.testTag("dock_tabs_button"),
+                            )
+                        }
 
-                    if (uiState.settings.dockOptions.showSearchButton) {
-                        DockSideButton(
-                            icon = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.dock_search),
-                            isActive = false,
-                            onClick = {
-                                onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = true))
-                            },
-                            modifier = Modifier.testTag("dock_search_button"),
-                        )
+                        if (uiState.settings.dockOptions.showSearchButton) {
+                            DockSideButton(
+                                icon = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.dock_search),
+                                isActive = false,
+                                onClick = {
+                                    onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = true))
+                                },
+                                modifier = Modifier.testTag("dock_search_button"),
+                            )
+                        }
                     }
                 }
                 if (!dockAtTop) menu()

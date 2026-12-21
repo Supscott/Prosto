@@ -64,6 +64,8 @@ fun TabStripRow(
     isDark: Boolean = LocalIsDarkTheme.current,
     lazyListState: LazyListState = rememberLazyListState(),
     pagePressCount: () -> Int = { 0 },
+    /** How far the active pill has closed to a circle, `0..1`: the raised dock's row is even under the previews. */
+    collapse: () -> Float = { 0f },
 ) {
     val density = LocalDensity.current
     val vibration = LocalVibrationFeedback.current
@@ -358,6 +360,7 @@ fun TabStripRow(
                     isDark = isDark,
                     tabSpacingPx = tabSpacingPx,
                     tabSwitch = tabSwitch,
+                    collapse = collapse,
                     contextMenuTabIdState = contextMenuTabIdState,
                     contextMenuFolderIdState = contextMenuFolderIdState,
                     folderToRevealIdState = folderToRevealIdState,

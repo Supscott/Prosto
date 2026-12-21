@@ -57,7 +57,7 @@ internal fun TabPreviewCard(tab: Tab, isActive: Boolean) {
 @Composable
 private fun TabPreviewPlaceholder(tab: Tab) {
     val colors = MaterialTheme.colorScheme
-    val background = tab.themeColor?.takeUnless { tab.isHomeTab }?.let { Color(it).copy(alpha = 1f) } ?: colors.primaryContainer
+    val background = tab.themeColor?.takeUnless { tab.isHomeTab }?.let { Color(it).copy(alpha = 1f) } ?: colors.surfaceContainerHigh
     Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
         // The disc keeps the icon readable over any site colour.
         Box(Modifier.size(30.dp).background(colors.surfaceContainerLowest, CircleShape), contentAlignment = Alignment.Center) {
