@@ -8,6 +8,9 @@ import java.security.MessageDigest
 internal class FilterAssets(private val assets: AssetManager, private val preset: String) {
     private fun dir(engine: String) = "filters/$preset/$engine"
 
+    /** See [FilterListCatalog.trustedIds]; empty when the catalog cannot be read. */
+    val trustedIds: Set<String> by lazy { runCatching { FilterListCatalog.load(assets).trustedIds }.getOrDefault(emptySet()) }
+
     fun names(engine: String): List<String> =
         (assets.list(dir(engine)) ?: emptyArray()).filter { it.endsWith(".txt") }.sorted()
 

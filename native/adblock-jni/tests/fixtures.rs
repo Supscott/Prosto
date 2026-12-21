@@ -29,7 +29,7 @@ fn fixture_engine() -> Engine {
     names.sort();
     let mut lists: Vec<String> = names.iter().map(|p| std::fs::read_to_string(p).unwrap()).collect();
     lists.push(FIXTURE_FILTERS.replace("{{HOST}}", HOST));
-    let mut engine = from_lists(lists).expect("engine");
+    let mut engine = from_lists(lists, &[]).expect("engine");
     assert!(load_resources(&mut engine, RESOURCES));
     engine
 }
@@ -92,7 +92,7 @@ fn fixture_pages_match_the_engine() {
 fn easylist_turns_generic_hiding_off_on_local_hosts_without_the_fixture_badfilter() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../app/src/main/assets/filters/standard/ads");
     let easylist = std::fs::read_to_string(format!("{dir}/easylist.txt")).unwrap();
-    let e = from_lists(vec![easylist]).expect("engine");
+    let e = from_lists(vec![easylist], &[]).expect("engine");
     assert_eq!(cosmetic(&e, &page("cosmetic-generic.html"))["generichide"], true);
 }
 
@@ -109,7 +109,7 @@ fn rewritten_popup_rules_block_the_fixture_popup_targets() {
         .collect::<Vec<_>>()
         .join("\n");
     assert_eq!(rules.lines().count(), 2, "fixture popup rules: {rules}");
-    let e = from_lists(vec![rules]).expect("engine");
+    let e = from_lists(vec![rules], &[]).expect("engine");
     let opener = page("popup.html");
     assert_eq!(check(&e, &page("popup-blocked.html?gesture"), &opener, DOC) & BLOCK, BLOCK);
     assert_eq!(check(&e, "http://fixture-popup.test/", &opener, DOC) & BLOCK, BLOCK);

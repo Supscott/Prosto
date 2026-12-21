@@ -42,6 +42,38 @@ class EngineStoreSelectionTest {
     }
 
     @Test
+    fun onlyUblockListsAndTheSiteFixesAreTrusted_downloadedOrBundled() {
+        val factory = FakeEngineFactory()
+        val extras = mapOf(
+            "ads" to listOf(
+                extra("ubo-filters", "||downloaded-ubo.example^\n"),
+                extra("easylist", "||downloaded-easylist.example^\n"),
+                extra(FilterListController.DEBUG_LIST_ID, "||debug.example^\n"),
+            ),
+        )
+
+        store(factory).load(context, ListSelection("standard", extras))!!
+
+        val bundled = FilterAssets(context.assets, "standard").readById("ads")
+        val (ads, privacy, popup) = factory.trustedLists
+        val trusted = bundled.filterKeys { it == "prosto" || (it.startsWith("ubo-") && it != "ubo-filters") }.values
+        assertThat(trusted).isNotEmpty()
+        assertThat(ads).containsExactlyElementsIn(trusted + "||downloaded-ubo.example^\n")
+        assertThat(privacy).hasSize(FilterAssets(context.assets, "standard").names("privacy").count { it.startsWith("ubo-") })
+        assertThat(popup).isEmpty()
+    }
+
+    @Test
+    fun catalogAsset_trustsOnlyUblockListsAndTheSiteFixes() {
+        val catalog = FilterListCatalog.load(context.assets)
+
+        assertThat(catalog.trustedIds).containsAtLeast("ubo-filters", "prosto")
+        assertThat(catalog.trustedIds.filterNot { it.startsWith("ubo-") }).containsExactly("prosto")
+        val urls = catalog.entries.filter { it.id in catalog.trustedIds }.map { it.url }
+        assertThat(urls.filterNot { it.startsWith("https://ublockorigin.github.io/uAssets/") }).isEmpty()
+    }
+
+    @Test
     fun strictAddsDownloadedListsOnTopOfTheBundledStandardLists() {
         val extras = mapOf("ads" to listOf(extra("ubo-annoyances", "||annoying.example^\n")))
 

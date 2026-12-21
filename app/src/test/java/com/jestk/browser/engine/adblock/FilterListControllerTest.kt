@@ -379,7 +379,7 @@ class FilterListControllerTest {
     @Test
     fun compileRunningOutOfMemory_isNamedInTheErrorAndTheLogAndTheListsAreRolledBack() = runBlocking {
         val failing = object : EngineFactory {
-            override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? = throw OutOfMemoryError("compile")
+            override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine? = throw OutOfMemoryError("compile")
 
             override fun restore(blob: File, resourcesJson: String?): ContentMatcher? = null
         }
@@ -431,8 +431,8 @@ class FilterListControllerTest {
         private val inner = ListTextEngineFactory()
         val strictAttempts = java.util.concurrent.atomic.AtomicInteger()
 
-        override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? {
-            if (lists.any { "||strict-" in it }) {
+        override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine? {
+            if (lists.any { "||strict-" in it.text }) {
                 strictAttempts.incrementAndGet()
                 if (failing) throw OutOfMemoryError("compile")
             }

@@ -220,7 +220,7 @@ Prosto follows Clean Architecture principles with Jetpack Compose.
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | UI               | Jetpack Compose with Material 3 (BOM `2025.12.00`)                                                                                           |
 | Engine           | Android WebView (AndroidX WebKit) with a warm WebView pool, separate profiles per workspace and for incognito, and nested scroll integration |
-| Content blocking | [adblock-rust](https://crates.io/crates/adblock) `0.13.5` through a JNI bridge (`native/adblock-jni`)                                        |
+| Content blocking | [adblock-rust](https://crates.io/crates/adblock) `0.13.9` through a JNI bridge (`native/adblock-jni`)                                        |
 | Database         | AndroidX Room 2.6                                                                                                                            |
 | Networking       | OkHttp 4.12 and Coil 2.7                                                                                                                     |
 | Concurrency      | Kotlin Coroutines and `StateFlow`                                                                                                            |
@@ -246,4 +246,4 @@ Bug reports, ideas and pull requests are welcome. No GitHub account? [Send a mes
 
 Prosto Browser is licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
 
-The native content-blocking library (`native/adblock-jni`) statically links [adblock-rust](https://crates.io/crates/adblock/0.13.5) (Brave Software), licensed under the [Mozilla Public License 2.0](LICENSES/MPL-2.0.txt). Its exact source is the crates.io release `adblock 0.13.5`. The bundled filter lists and their licences are listed in [`LICENSES/filter-lists.md`](LICENSES/filter-lists.md).
+The native content-blocking library (`native/adblock-jni`) statically links [adblock-rust](https://crates.io/crates/adblock/0.13.9) (Brave Software), licensed under the [Mozilla Public License 2.0](LICENSES/MPL-2.0.txt). Its exact source is the crates.io release `adblock 0.13.9`. The bundled filter lists and their licences are listed in [`LICENSES/filter-lists.md`](LICENSES/filter-lists.md).

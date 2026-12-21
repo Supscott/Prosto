@@ -15,9 +15,15 @@ internal class FakeEngineFactory(
     val matchers = mutableListOf<FakeContentMatcher>()
     val compiledLists = mutableListOf<List<String>>()
 
-    override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? {
+    /** The trusted ones among [compiledLists]. */
+    val trustedLists = mutableListOf<List<String>>()
+
+    override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine? {
         threads += Thread.currentThread()
-        if (compiledLists.size < MAX_RECORDED) compiledLists += lists
+        if (compiledLists.size < MAX_RECORDED) {
+            compiledLists += lists.map { it.text }
+            trustedLists += lists.filter { it.trusted }.map { it.text }
+        }
         if (++attempts == failAttempt) return null
         compiles++
         val matcher = FakeContentMatcher().also { matchers += it }

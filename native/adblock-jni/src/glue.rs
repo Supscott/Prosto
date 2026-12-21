@@ -3,7 +3,7 @@
 
 use crate::core::{self, Guarded};
 use adblock::Engine;
-use jni::objects::{JClass, JObject, JObjectArray, JString};
+use jni::objects::{JBooleanArray, JClass, JObject, JObjectArray, JString};
 use jni::sys::{jboolean, jint, jlong, jobjectArray, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 use std::ptr::null_mut;
@@ -20,6 +20,16 @@ fn strings(env: &mut JNIEnv, arr: &JObjectArray) -> Option<Vec<String>> {
             string(env, &JString::from(o))
         })
         .collect()
+}
+
+/// Empty on a null array or a JNI error, which [`core::from_lists`] reads as "nothing is trusted".
+fn booleans(env: &mut JNIEnv, arr: &JBooleanArray) -> Vec<bool> {
+    let n = env.get_array_length(arr).unwrap_or(0);
+    let mut buf = vec![JNI_FALSE; n as usize];
+    match env.get_boolean_array_region(arr, 0, &mut buf) {
+        Ok(()) => buf.into_iter().map(|b| b != JNI_FALSE).collect(),
+        Err(_) => Vec::new(),
+    }
 }
 
 fn to_handle(engine: Option<Engine>) -> jlong {
@@ -49,8 +59,10 @@ pub extern "system" fn Java_com_jestk_browser_engine_adblock_AdblockNative_creat
     mut env: JNIEnv,
     _: JClass,
     lists: JObjectArray,
+    trusted: JBooleanArray,
 ) -> jlong {
-    strings(&mut env, &lists).map_or(0, |l| to_handle(core::from_lists(l)))
+    let trusted = booleans(&mut env, &trusted);
+    strings(&mut env, &lists).map_or(0, |l| to_handle(core::from_lists(l, &trusted)))
 }
 
 #[no_mangle]

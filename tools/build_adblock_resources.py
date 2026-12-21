@@ -6,11 +6,11 @@ Source: the pinned uBlock Origin release tarball (UBO_TAG, checked against UBO_S
 resource names, aliases and parameter lists come from `src/js/redirect-resources.js`; the file
 contents come from `src/web_accessible_resources/`.
 
-adblock-rust 0.13.5 serde shape (`src/resources/mod.rs`): a JSON array of
+adblock-rust 0.13.9 serde shape (`src/resources/mod.rs`): a JSON array of
     {"name": str, "aliases": [str], "kind": <ResourceType>, "content": str}
 where `kind` is `{"mime": "<mime>"}` for a static resource or the string `"template"` for a
-scriptlet template, and `content` is standard base64 of the file bytes. `dependencies` and
-`permission` are optional and omitted here. Known mimes: text/css, image/gif, text/html,
+scriptlet template, and `content` is standard base64 of the file bytes. `dependencies` is optional
+and omitted here; `permission: 1` marks a scriptlet stub only a trusted list may use. Known mimes: text/css, image/gif, text/html,
 application/javascript, application/json, audio/mp3, video/mp4, image/png, text/plain, text/xml.
 
 Skipped: entries that take parameters (`params`, e.g. click2load.html) and entries that need a
@@ -20,6 +20,11 @@ Scriptlet templates: `tools/filterlists/scriptlet_stubs.json` (`.resources`, gen
 tools/build_scriptlets.mjs) is always merged into the output, replacing entries with the same
 name, so one `useResources` call carries both redirects and scriptlets. `--scriptlet-stubs path`
 overrides the file. `--check` fails when the stubs are missing from the committed file.
+
+Redirect scripts that lists also run as scriptlets (`.redirect_scriptlets` of the stubs file, e.g.
+`##+js(noeval)`): the engine answers such a rule with the script's text, of which the native wrapper
+reads only lines holding a JSON array. The text therefore ends with `["noeval"]`, the name of the
+bundled copy; as JavaScript that line does nothing, so the resource still works as a redirect.
 
 Usage:
     python3 tools/build_adblock_resources.py [--scriptlet-stubs stubs.json]   # download and write
@@ -86,7 +91,14 @@ def download_tarball() -> bytes:
     return data
 
 
-def build(stubs: list) -> list:
+def with_marker(name: str, content: bytes) -> bytes:
+    """[content] with the line that names its bundled scriptlet copy (see the module docstring)."""
+    if not content.rstrip().endswith(b";"):
+        raise SystemExit(f"{name}: does not end with a semicolon, the marker line would join its last statement")
+    return content.rstrip() + b"\n" + json.dumps([name.removesuffix(".js")]).encode("ascii") + b"\n"
+
+
+def build(stubs: list, redirect_scriptlets: set) -> list:
     resources = {}
     with tarfile.open(fileobj=io.BytesIO(download_tarball()), mode="r:gz") as tar:
         members = {m.name.split("/", 1)[1]: m for m in tar.getmembers() if m.isfile() and "/" in m.name}
@@ -97,13 +109,17 @@ def build(stubs: list) -> list:
             member = members.get(f"src/web_accessible_resources/{entry['name']}")
             if member is None:
                 raise SystemExit(f"resource file missing in tarball: {entry['name']}")
-            content = base64.b64encode(tar.extractfile(member).read()).decode("ascii")
+            content = tar.extractfile(member).read()
+            if entry["name"] in redirect_scriptlets:
+                content = with_marker(entry["name"], content)
             resources[entry["name"]] = {
                 "name": entry["name"],
                 "aliases": entry["aliases"],
                 "kind": {"mime": mime_for(entry["name"])},
-                "content": content,
+                "content": base64.b64encode(content).decode("ascii"),
             }
+    for name in sorted(redirect_scriptlets - resources.keys()):
+        raise SystemExit(f"redirect resource used as a scriptlet is missing: {name}")
     for stub in stubs:
         resources[stub["name"]] = stub
     return list(resources.values())
@@ -135,9 +151,10 @@ def validate(resources) -> list:
     return errors
 
 
-def load_stubs(path: Path) -> list:
+def load_stubs(path: Path) -> tuple:
+    """The scriptlet stubs and the names of the redirect scripts that are scriptlets too."""
     data = json.loads(path.read_text(encoding="utf-8"))
-    return data["resources"] if isinstance(data, dict) else data
+    return data["resources"], {item["name"] for item in data["redirect_scriptlets"]}
 
 
 def main() -> int:
@@ -152,8 +169,7 @@ def main() -> int:
     stubs_path = STUBS_PATH
     if "--scriptlet-stubs" in sys.argv:
         stubs_path = Path(sys.argv[sys.argv.index("--scriptlet-stubs") + 1])
-    stubs = load_stubs(stubs_path)
-    resources = build(stubs)
+    resources = build(*load_stubs(stubs_path))
     errors = validate(resources)
     if errors:
         print("\n".join(errors))

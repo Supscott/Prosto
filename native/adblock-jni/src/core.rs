@@ -2,11 +2,13 @@
 
 use adblock::lists::{FilterSet, ParseOptions};
 use adblock::request::Request;
-use adblock::resources::Resource;
+use adblock::resources::{PermissionMask, Resource};
 use adblock::Engine;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::panic::{catch_unwind, AssertUnwindSafe};
+
+use crate::rewrite;
 
 pub const BLOCK: i32 = 1;
 pub const IMPORTANT: i32 = 2;
@@ -14,7 +16,15 @@ pub const EXCEPTION: i32 = 4;
 pub const REDIRECT: i32 = 8;
 pub const MATCHED: i32 = 16;
 
-pub const VERSION: &str = concat!("2-adblock-", "0.13.5");
+/// A bit of the `type` argument of [`check`] next to the type code: report a matching exception
+/// ([`EXCEPTION`]) even when no blocking rule matched.
+pub const REPORT_EXCEPTIONS: i32 = 0x100;
+
+/// The permission of trusted lists; `trusted-*` stubs carry it in `resources.json`, so the crate
+/// ignores such a scriptlet in any other list.
+const TRUSTED: u8 = 1;
+
+pub const VERSION: &str = concat!("3-adblock-", "0.13.9");
 
 const _: fn() = || {
     fn assert_send_sync<T: Send + Sync>() {}
@@ -87,11 +97,16 @@ pub fn request_type(code: i32) -> Option<&'static str> {
     })
 }
 
-pub fn from_lists(lists: Vec<String>) -> Option<Engine> {
+/// Compiles `lists`; `trusted` says for each one whether it may use `trusted-*` scriptlets. When the
+/// lengths differ, no list is trusted.
+pub fn from_lists(lists: Vec<String>, trusted: &[bool]) -> Option<Engine> {
     guard(|| {
+        let trusted = if trusted.len() == lists.len() { trusted } else { &[] };
         let mut set = FilterSet::new(false);
-        for list in lists {
-            set.add_filter_list(list, ParseOptions::default());
+        for (i, list) in lists.into_iter().enumerate() {
+            let bits = if trusted.get(i) == Some(&true) { TRUSTED } else { 0 };
+            let options = ParseOptions { permissions: PermissionMask::from_bits(bits), ..ParseOptions::default() };
+            set.add_filter_list(rewrite::list(list), options);
         }
         Some(tuned(Engine::new_with_filter_set(set)))
     })
@@ -142,10 +157,15 @@ pub fn load_resources(engine: &mut Engine, json: &str) -> bool {
     .unwrap_or(false)
 }
 
+fn request(url: &str, source: &str, type_code: i32) -> Option<Request> {
+    Request::new(url, source, request_type(type_code & !REPORT_EXCEPTIONS)?, "GET").ok()
+}
+
+/// `type_code` is a [`request_type`] code, optionally with [`REPORT_EXCEPTIONS`].
 pub fn check(engine: &Engine, url: &str, source: &str, type_code: i32) -> i32 {
     guard(|| {
-        let req = Request::new(url, source, request_type(type_code)?, "GET").ok()?;
-        let r = engine.check_network_request(&req);
+        let force_exceptions = type_code & REPORT_EXCEPTIONS != 0;
+        let r = engine.check_network_request_subset(&request(url, source, type_code)?, false, force_exceptions);
         let mut flags = 0;
         if r.should_block() {
             flags |= BLOCK;
@@ -169,8 +189,7 @@ pub fn check(engine: &Engine, url: &str, source: &str, type_code: i32) -> i32 {
 
 pub fn redirect(engine: &Engine, url: &str, source: &str, type_code: i32) -> Option<String> {
     guard(|| {
-        let req = Request::new(url, source, request_type(type_code)?, "GET").ok()?;
-        engine.check_network_request(&req).redirect
+        engine.check_network_request(&request(url, source, type_code)?).redirect
     })
 }
 

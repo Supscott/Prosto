@@ -180,7 +180,7 @@ if assets_changed; then
     if command -v node >/dev/null 2>&1; then
         echo "==> Checking the uBO scriptlet bundle and the injected scripts..."
         node tools/build_scriptlets.mjs --check
-        node_out=$(node --test --test-reporter=tap tools/build_scriptlets.test.mjs tools/procedural_runner.test.mjs tools/content_bootstrap_blob.test.mjs tools/content_bootstrap_orientation.test.mjs 2>&1) || { echo "$node_out"; exit 1; }
+        node_out=$(node --test --test-reporter=tap tools/build_scriptlets.test.mjs tools/js_minify.test.mjs tools/procedural_runner.test.mjs tools/content_bootstrap_blob.test.mjs tools/content_bootstrap_orientation.test.mjs 2>&1) || { echo "$node_out"; exit 1; }
         echo "$node_out" | grep -E "^# (tests|pass|fail)"
     else
         echo "==> node not found: skipping the scriptlet bundle check"

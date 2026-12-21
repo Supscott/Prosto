@@ -77,7 +77,7 @@ internal class EngineStore(
         // once even when a list edit keeps the asset size (and so the lists hash) unchanged.
         val version = cacheVersion(context)
         // Lists read for one engine are reused by an engine derived from them (popup from ads).
-        val readLists = HashMap<String, List<String>>()
+        val readLists = HashMap<String, List<ListText>>()
         val ads = loadEngine(dir, assets, resources, version, ENGINE_ADS, selection, readLists = readLists) ?: return null
         val privacy = loadEngine(dir, assets, resources, version, ENGINE_PRIVACY, selection)
         if (privacy == null) {
@@ -99,8 +99,8 @@ internal class EngineStore(
         engine: String,
         selection: ListSelection,
         source: String = engine,
-        transform: (List<String>) -> List<String> = { it },
-        readLists: MutableMap<String, List<String>> = HashMap(),
+        transform: ((List<String>) -> List<String>)? = null,
+        readLists: MutableMap<String, List<ListText>> = HashMap(),
     ): Loaded? {
         val extras = selection.extras[source].orEmpty()
         val base = cacheBase(engine, source, selection.preset, version, assets, extras)
@@ -118,12 +118,14 @@ internal class EngineStore(
         }
         val sourceLists = readLists.getOrPut(source) {
             val merged = assets.readById(source, skip = extras.map { it.id }.toSet()) + extras.associate { it.id to it.text }
-            merged.toSortedMap().values.toList()
+            // Trust goes by list id: the ids are the catalog's own, so no downloaded text can claim it.
+            merged.toSortedMap().map { (id, text) -> ListText(text, trusted = id in assets.trustedIds) }
         }
-        val lists = transform(sourceLists)
+        // Rules derived from several lists have no scriptlets and no single source: not trusted.
+        val lists = transform?.invoke(sourceLists.map { it.text })?.map { ListText(it, trusted = false) } ?: sourceLists
         if (lists.isEmpty()) return null
         val compiled = runCatching { backend.factory.compile(lists, resources) }.onFailure { lastLoadFailure = it }.getOrNull() ?: return null
-        val rules = FilterAssets.countRules(lists)
+        val rules = FilterAssets.countRules(lists.map { it.text })
         compiled.save?.let { writeAtomically(bin, rulesFile, it, rules) }
         deleteStale(dir, engine, selection.preset, version, base)
         log("$engine compiled")

@@ -34,6 +34,7 @@
       "url": "https://ublockorigin.github.io/uAssets/filters/filters.txt",
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "trusted": true,
       "sha256": "d4685d8119dc006d8439487ff5cfe22e5ee88deed806b420b4e3c47f54b1ca4c"
     },
     {
@@ -46,6 +47,7 @@
       "url": "https://ublockorigin.github.io/uAssets/filters/badware.txt",
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "trusted": true,
       "sha256": "f094a4e1520479b9ee77745d3794d295967e405bdf66efe8044bf7569e6a8472"
     },
     {
@@ -59,6 +61,7 @@
       "url": "https://ublockorigin.github.io/uAssets/filters/unbreak.txt",
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "trusted": true,
       "sha256": "ee90c5221d969ebf5e25535a9720f68d10c5975f671c9c54d856614dfc2d5a19"
     },
     {
@@ -83,6 +86,7 @@
       "url": "https://ublockorigin.github.io/uAssets/filters/privacy.txt",
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "trusted": true,
       "sha256": "e25a9cff70af6c0a12045399135de24b74cddf0cdc6ca286635f97044adfe947"
     },
     {
@@ -95,6 +99,7 @@
       "url": "https://ublockorigin.github.io/uAssets/filters/annoyances.txt",
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "trusted": true,
       "sha256": "4c9ac874d18e0f1b521ad995c79fca5f7f4673a55b339d6a071127ecd796247b"
     },
     {
@@ -143,6 +148,7 @@
       "local": true,
       "licence": "Same as the app",
       "homepage": "tools/filterlists/prosto.txt",
+      "trusted": true,
       "sha256": "34812d00215aaef0579b454ac6095535cf072497d1e91625f71e5d38c816473a"
     }
   ]

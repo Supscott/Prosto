@@ -26,7 +26,14 @@ internal data class ListEntry(
  * The list metadata shipped as `assets/adblock/lists.json`, generated from
  * `tools/filterlists/lists.json` by `tools/update_filterlists.py`.
  */
-internal class FilterListCatalog(val entries: List<ListEntry>) {
+internal class FilterListCatalog(
+    val entries: List<ListEntry>,
+    /**
+     * Ids of the lists that may use `trusted-*` scriptlets: uBlock's own and Prosto's site fixes (which
+     * is not among [entries], being bundled only). Any other list, the debug one too, is untrusted.
+     */
+    val trustedIds: Set<String> = emptySet(),
+) {
     /** Lists active at [preset]: Strict includes every Standard list. */
     fun forPreset(preset: ProtectionPreset): List<ListEntry> =
         entries.filter { it.preset == ProtectionPreset.STANDARD || it.preset == preset }
@@ -42,7 +49,9 @@ internal class FilterListCatalog(val entries: List<ListEntry>) {
             parse(assets.open(ASSET).use { String(it.readBytes(), Charsets.UTF_8) })
 
         fun parse(json: String): FilterListCatalog {
-            val array = JSONObject(json).getJSONArray("lists")
+            val root = JSONObject(json)
+            val array = root.getJSONArray("lists")
+            val trusted = root.getJSONArray("trusted")
             val entries = (0 until array.length()).map { index ->
                 val item = array.getJSONObject(index)
                 val engines = item.getJSONArray("engine")
@@ -55,7 +64,7 @@ internal class FilterListCatalog(val entries: List<ListEntry>) {
                     url = item.getString("url"),
                 )
             }
-            return FilterListCatalog(entries)
+            return FilterListCatalog(entries, (0 until trusted.length()).map { trusted.getString(it) }.toSet())
         }
     }
 }

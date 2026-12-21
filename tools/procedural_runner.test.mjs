@@ -371,7 +371,7 @@ test('a frame whose filters are all unusable never observes the DOM', () => {
     assert.equal(p.timers.length, 0);
 });
 
-test('accepts the exact JSON adblock-rust 0.13.5 emits', () => {
+test('accepts the exact JSON adblock-rust 0.13.9 emits', () => {
     // Captured from native/adblock-jni tests/engine.rs (procedural_operators_are_split_out_of_the_hide_list).
     const emitted = [
         '{"selector":[{"type":"css-selector","arg":".a"}],"action":{"type":"remove"}}',

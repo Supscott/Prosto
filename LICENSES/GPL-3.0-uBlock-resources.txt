@@ -3,7 +3,12 @@ uBlock Origin redirect resources
 `app/src/main/assets/adblock/resources.json` contains the contents of the files in
 `src/web_accessible_resources/` of uBlock Origin 1.76.2 (see UBO_TAG in
 tools/build_adblock_resources.py), base64-encoded, with the resource names and aliases from
-`src/js/redirect-resources.js`.
+`src/js/redirect-resources.js`. The scripts that filter lists also run as scriptlets (REDIRECT_SCRIPTLETS
+in tools/build_scriptlets.mjs) end with one added line, their name in brackets.
+
+`app/src/main/assets/scripts/scriptlets.js` contains the scriptlets of the same release and copies of
+those scripts, changed for size only: comments and indentation are removed and local variables have
+short names (tools/build_scriptlets.mjs, tools/js_minify.mjs).
 
 uBlock Origin is Copyright (C) 2014-present Raymond Hill and is licensed under the GNU General
 Public License, version 3 or (at your option) any later version.

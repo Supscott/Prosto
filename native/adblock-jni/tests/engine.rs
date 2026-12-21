@@ -10,7 +10,7 @@ const GTM: &str = r#"[{"name":"googletagmanager_gtm.js","aliases":["google-analy
  "kind":{"mime":"application/javascript"},"content":"Ly8gc3R1Yg=="}]"#;
 
 fn engine(lists: &[&str]) -> Engine {
-    from_lists(lists.iter().map(|s| s.to_string()).collect()).expect("engine")
+    from_lists(lists.iter().map(|s| s.to_string()).collect(), &[]).expect("engine")
 }
 
 fn scriptlet_engine(rules: &str) -> Engine {
@@ -27,6 +27,51 @@ fn block_allow_and_exception() {
     let f = check(&e, "https://cdn.example.com/x.js", "https://site.org/", SCRIPT);
     assert_eq!(f & BLOCK, 0);
     assert_eq!(f & (EXCEPTION | MATCHED), EXCEPTION | MATCHED);
+}
+
+#[test]
+fn an_exception_without_a_block_is_reported_only_on_request() {
+    let e = engine(&["@@||cdn.example.com^$script", "||t.example.com^$important", "@@||t.example.com^"]);
+    let cdn = |ty| check(&e, "https://cdn.example.com/x.js", "https://site.org/", ty);
+    assert_eq!(cdn(SCRIPT), 0);
+    assert_eq!(cdn(SCRIPT | REPORT_EXCEPTIONS), EXCEPTION);
+    assert_eq!(cdn(IMAGE | REPORT_EXCEPTIONS), 0, "the low bits stay the type code");
+    let important = check(&e, "https://t.example.com/p", "https://site.org/", XHR | REPORT_EXCEPTIONS);
+    assert_eq!(important & (BLOCK | IMPORTANT | EXCEPTION), BLOCK | IMPORTANT);
+    assert_eq!(check(&e, "https://cdn.example.com/x.js", "https://site.org/", 99 | REPORT_EXCEPTIONS), 0);
+}
+
+#[test]
+fn trusted_scriptlets_run_only_from_trusted_lists() {
+    let rules = "example.org##+js(trusted-set-constant, a.b, 1)\nexample.org##+js(rpnt, script, x, y)\n\
+                 example.org##+js(set-constant, a.c, true)\n";
+    let names = |trusted: &[bool]| {
+        let mut e = from_lists(vec![rules.to_string()], trusted).expect("engine");
+        assert!(load_resources(&mut e, STUBS));
+        let copy = from_serialized(&e.serialize()).map(|mut c| (load_resources(&mut c, STUBS), c)).unwrap().1;
+        let of = |e: &Engine| -> Vec<String> {
+            let v: serde_json::Value = serde_json::from_str(&cosmetic_json(e, "https://example.org/")).unwrap();
+            let mut names: Vec<String> =
+                v["scriptlets"].as_array().unwrap().iter().map(|s| s[0].as_str().unwrap().to_string()).collect();
+            names.sort();
+            names
+        };
+        assert_eq!(of(&e), of(&copy), "the permission is part of the serialized engine");
+        of(&e)
+    };
+    assert_eq!(names(&[true]), ["set-constant", "trusted-replace-node-text", "trusted-set-constant"]);
+    assert_eq!(names(&[false]), ["set-constant"]);
+    assert_eq!(names(&[]), ["set-constant"], "a missing array trusts nothing");
+    assert_eq!(names(&[true, true]), ["set-constant"], "a wrong length trusts nothing");
+}
+
+#[test]
+fn trust_is_per_list() {
+    let lists = ["example.org##+js(trusted-set-constant, a, 1)", "example.org##+js(trusted-set-constant, b, 2)"];
+    let mut e = from_lists(lists.iter().map(|s| s.to_string()).collect(), &[false, true]).expect("engine");
+    assert!(load_resources(&mut e, STUBS));
+    let v: serde_json::Value = serde_json::from_str(&cosmetic_json(&e, "https://example.org/")).unwrap();
+    assert_eq!(v["scriptlets"], serde_json::json!([["trusted-set-constant", "b", "2"]]));
 }
 
 #[test]

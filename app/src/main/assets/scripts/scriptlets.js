@@ -6,4510 +6,1310 @@
  * Copyright (C) 2014-present Raymond Hill
  * Licensed under the GNU General Public License v3.0 or later.
  *
+ * Changed for size only, as every frame compiles it: comments and indentation are removed and local
+ * variables have short names (tools/js_minify.mjs). The readable source is the uBlock release above.
+ *
  * This file is one function expression and runs nothing by itself. Use it as
  *     const scriptlets = (<contents of this file>)();
- * It returns a frozen map: scriptlet name or alias (with and without ".js") -> function(...args).
+ * It returns a frozen map without a prototype: canonical scriptlet name (no ".js") -> function(...args).
  * The engine supplies only names and string arguments; no code is ever evaluated from a string.
  * Everything lives in the closure, no global is defined or read except ones the scriptlets
  * themselves touch when they run (as in uBO).
  */
-(function prostoScriptlets() {
-const scriptletGlobals = {};
+(function prostoScriptlets(){const a={};function abortCurrentScriptFn(b='',c='',d=''){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const e=safeSelf();const f=e.makeLogPrefix('abort-current-script',b,c,d);const g=e.patternToRegex(c);const h=e.patternToRegex(d);const i=document.currentScript;const j=getExceptionTokenFn();const k=new WeakMap();const l=Object.getOwnPropertyDescriptor(Node.prototype,'textContent').get;const getScriptText=n=>{let o=l.call(n);if(o.trim()!==''){return o;}
+if(k.has(n)){return k.get(n);}
+const[,p,q]=/^data:([^,]*),(.+)$/.exec(n.src.trim())||
+['','',''];try{switch(true){case p.endsWith(';base64'):
+o=self.atob(q);break;default:
+o=self.decodeURIComponent(q);break;}}catch{}
+k.set(n,o);return o;};const validate=()=>{const n=document.currentScript;if(n instanceof HTMLScriptElement===false){return;}
+if(n===i){return;}
+if(d!==''&&h.test(n.src)===false){return;}
+if(e.logLevel>1&&d!==''){e.uboLog(f,`Matched src\n${n.src}`);}
+const o=getScriptText(n);if(g.test(o)===false){return;}
+if(e.logLevel>1){e.uboLog(f,`Matched text\n${o}`);}
+e.uboLog(f,'Aborted');throw new ReferenceError(j);};let m=trapPropertyFn(b,{get:function(){validate();return m;},set:function(n){validate();m=n;}},{canThrow:true});}
+function abortCurrentScript(...b){runAtHtmlElementFn(()=>{abortCurrentScriptFn(...b);});}
+function abortOnPropertyRead(b=''){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const c=safeSelf();const d=c.makeLogPrefix('abort-on-property-read',b);const e=getExceptionTokenFn();const abort=function(){c.uboLog(d,'Aborted');throw new ReferenceError(e);};const makeProxy=function(g,h){const i=h.indexOf('.');if(i===-1){const m=Object.getOwnPropertyDescriptor(g,h);if(!m||m.get!==abort){Object.defineProperty(g,h,{get:abort,set:function(){}});}
+return;}
+const j=h.slice(0,i);let k=g[j];h=h.slice(i+1);if(k){makeProxy(k,h);return;}
+const l=Object.getOwnPropertyDescriptor(g,j);if(l&&l.set!==undefined){return;}
+Object.defineProperty(g,j,{get:function(){return k;},set:function(m){k=m;if(m instanceof Object){makeProxy(m,h);}}});};const f=window;makeProxy(f,b);}
+function abortOnPropertyWrite(b=''){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const c=safeSelf();const d=c.makeLogPrefix('abort-on-property-write',b);const e=getExceptionTokenFn();let f=window;for(;;){const g=b.indexOf('.');if(g===-1){break;}
+f=f[b.slice(0,g)];if(f instanceof Object===false){return;}
+b=b.slice(g+1);}
+delete f[b];Object.defineProperty(f,b,{set:function(){c.uboLog(d,'Aborted');throw new ReferenceError(e);}});}
+function abortOnStackTrace(b='',c='',...d){if(typeof b!=='string'){return;}
+const e=safeSelf();const f=e.initPattern(c,{canNegate:true});const g=e.parseVarargs(d);if(c===''){g.log='all';}
+const makeProxy=function(i,j){const k=j.indexOf('.');if(k===-1){let o=i[j];Object.defineProperty(i,j,{get:function(){const p=e.logLevel>1?'all':'match';if(matchesStackTraceFn(f,p)){throw new ReferenceError(getExceptionTokenFn());}
+return o;},set:function(p){const q=e.logLevel>1?'all':'match';if(matchesStackTraceFn(f,q)){throw new ReferenceError(getExceptionTokenFn());}
+o=p;},});return;}
+const l=j.slice(0,k);let m=i[l];j=j.slice(k+1);if(m){makeProxy(m,j);return;}
+const n=Object.getOwnPropertyDescriptor(i,l);if(n&&n.set!==undefined){return;}
+Object.defineProperty(i,l,{get:function(){return m;},set:function(o){m=o;if(o instanceof Object){makeProxy(o,j);}}});};const h=window;makeProxy(h,b);}
+function adjustSetInterval(b='',c='',d=''){if(typeof b!=='string'){return;}
+const e=safeSelf();const f=e.patternToRegex(b);let g=c!=='*'?parseInt(c,10):-1;if(isNaN(g)||isFinite(g)===false){g=1000;}
+let h=parseFloat(d);h=isNaN(h)===false&&isFinite(h)
+?Math.min(Math.max(h,0.001),50)
+:0.05;self.setInterval=new Proxy(self.setInterval,{apply:function(i,j,k){const[l,m]=k;if((g===-1||m===g)&&
+f.test(l.toString())){k[1]=m*h;}
+return i.apply(j,k);}});}
+function adjustSetTimeout(b='',c='',d=''){if(typeof b!=='string'){return;}
+const e=safeSelf();const f=e.patternToRegex(b);let g=c!=='*'?parseInt(c,10):-1;if(isNaN(g)||isFinite(g)===false){g=1000;}
+let h=parseFloat(d);h=isNaN(h)===false&&isFinite(h)
+?Math.min(Math.max(h,0.001),50)
+:0.05;self.setTimeout=new Proxy(self.setTimeout,{apply:function(i,j,k){const[l,m]=k;if((g===-1||m===g)&&
+f.test(l.toString())){k[1]=m*h;}
+return i.apply(j,k);}});}
+function alertBuster(){window.alert=new Proxy(window.alert,{apply:function(b){console.info(b);},get(b,c){if(c==='toString'){return b.toString.bind(b);}
+return Reflect.get(b,c);},});}
+class ArglistParser{constructor(b=',',c=false){this.separatorChar=this.actualSeparatorChar=b;this.separatorCode=this.actualSeparatorCode=b.charCodeAt(0);this.mustQuote=c;this.quoteBeg=0;this.quoteEnd=0;this.argBeg=0;this.argEnd=0;this.separatorBeg=0;this.separatorEnd=0;this.transform=false;this.failed=false;this.reWhitespaceStart=/^\s+/;this.reWhitespaceEnd=/(?:^|\S)(\s+)$/;this.reOddTrailingEscape=/(?:^|[^\\])(?:\\\\)*\\$/;this.reTrailingEscapeChars=/\\+$/;}
+nextArg(b,c=0){const d=b.length;this.quoteBeg=c+this.leftWhitespaceCount(b.slice(c));this.failed=false;const e=b.charCodeAt(this.quoteBeg);if(e===0x22||e===0x27||e===0x60){this.indexOfNextArgSeparator(b,e);if(this.argEnd!==d){this.quoteEnd=this.argEnd+1;this.separatorBeg=this.separatorEnd=this.quoteEnd;this.separatorEnd+=this.leftWhitespaceCount(b.slice(this.quoteEnd));if(this.separatorEnd===d){return this;}
+if(b.charCodeAt(this.separatorEnd)===this.separatorCode){this.separatorEnd+=1;return this;}}}
+this.indexOfNextArgSeparator(b,this.separatorCode);this.separatorBeg=this.separatorEnd=this.argEnd;if(this.separatorBeg<d){this.separatorEnd+=1;}
+this.argEnd-=this.rightWhitespaceCount(b.slice(0,this.separatorBeg));this.quoteEnd=this.argEnd;if(this.mustQuote){this.failed=true;}
+return this;}
+normalizeArg(b,c=''){if(c===''){c=this.actualSeparatorChar;}
+let d='';let e=0;while((e=b.lastIndexOf(c))!==-1){d=b.slice(e)+d;b=b.slice(0,e);const f=this.reTrailingEscapeChars.exec(b);if(f===null){continue;}
+const g=(f[0].length&1)!==0
+?f[0].slice(0,-1)
+:f[0];d=g+d;b=b.slice(0,-f[0].length);}
+if(d===''){return b;}
+return b+d;}
+leftWhitespaceCount(b){const c=this.reWhitespaceStart.exec(b);return c===null?0:c[0].length;}
+rightWhitespaceCount(b){const c=this.reWhitespaceEnd.exec(b);return c===null?0:c[1].length;}
+indexOfNextArgSeparator(b,c){this.argBeg=this.argEnd=c!==this.separatorCode
+?this.quoteBeg+1
+:this.quoteBeg;this.transform=false;if(c!==this.actualSeparatorCode){this.actualSeparatorCode=c;this.actualSeparatorChar=String.fromCharCode(c);}
+while(this.argEnd<b.length){const d=b.indexOf(this.actualSeparatorChar,this.argEnd);if(d===-1){return(this.argEnd=b.length);}
+if(this.reOddTrailingEscape.test(b.slice(0,d))===false){return(this.argEnd=d);}
+this.transform=true;this.argEnd=d+1;}}}
+function breakOnCall(b){proxyApplyFn(b,function(c){debugger;return c.reflect();});}
+function callNothrow(b=''){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const c=safeSelf();const d=c.String_split.call(b,'.');let e=window,f;for(;;){f=d.shift();if(d.length===0){break;}
+e=e[f];if(e instanceof Object===false){return;}}
+if(f===''){return;}
+const g=e[f];if(typeof g!=='function'){return;}
+e[f]=new Proxy(g,{apply:function(...h){let i;try{i=Reflect.apply(...h);}catch{}
+return i;},});}
+function closeWindow(b=''){if(typeof b!=='string'){return;}
+const c=safeSelf();let d='';if(/^\/.*\/$/.test(b)){d=window.location.href;}else if(b!==''){d=`${window.location.pathname}${window.location.search}`;}
+try{const e=c.patternToRegex(b);if(e.test(d)){window.close();}}catch(e){console.log(e);}}
+function collateFetchArgumentsFn(b,c){const d=safeSelf();const e=['body','cache','credentials','duplex','headers','integrity','keepalive','method','mode','priority','redirect','referrer','referrerPolicy','url'];const f={};if(collateFetchArgumentsFn.collateKnownProps===undefined){collateFetchArgumentsFn.collateKnownProps=(g,h)=>{for(const i of e){if(g[i]===undefined){continue;}
+h[i]=g[i];}};}
+if(typeof b!=='object'||
+d.Object_toString.call(b)!=='[object Request]'){f.url=`${b}`;}else{let g;try{g=d.Request_clone.call(b);}catch{}
+collateFetchArgumentsFn.collateKnownProps(g||b,f);}
+if(typeof c==='object'&&c!==null){collateFetchArgumentsFn.collateKnownProps(c,f);}
+return f;}
+function disableNewtabLinks(){document.addEventListener('click',b=>{let c=b.target;while(c!==null){if(c.localName==='a'&&c.hasAttribute('target')){b.stopPropagation();b.preventDefault();break;}
+c=c.parentNode;}},{capture:true});}
+async function editElementObjectFn(b=false,c='',d='',e=''){if(c===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix(`${b?'trusted-':''}edit-element-object`,c,d,e);const h=JSONPath.create(d);if(h.valid===false||h.value!==undefined&&b!==true){return f.uboLog(g,'Bad JSONPath query');}
+const process=j=>{for(const k of j){const l=h.apply(k);if(l===undefined){continue;}
+f.uboLog(g,'Edited');}};const i=e!==''?Date.now()+parseInt(e,10):0;do{const j=lookupElementsFn(c,i);if(Array.isArray(j)){process(j);}else if(j instanceof Promise){const k=await j;process(k);}
+await sleepFn();}while(Date.now()<i);}
+function editElementObject(...b){editElementObjectFn(false,...b);}
+async function editInboundElementFn(b=false,c='',d='',e='',f=''){if(c===''){return;}
+if(e===''){return;}
+const g=safeSelf();const h=g.makeLogPrefix(`${b?'trusted-':''}edit-inbound-element`,c,d,e,f);const i=JSONPath.create(f);if(i.valid===false||i.value!==undefined&&b!==true){return g.uboLog(h,'Bad JSONPath query');}
+const j=parseInt(d,10);const getElem=k=>{if(d==='this'){return k.thisArg;}
+const{callArgs:l}=k;if(Array.isArray(l)===false){return;}
+if(isNaN(j)){return;}
+if(j>=0){if(l.length<=j){return;}
+return l[j];}
+if(l.length<-j){return;}
+return l[l.length+j];};const editElem=k=>{if(k instanceof Element===false){return;}
+if(k.matches(e)===false){return;}
+k=i.apply(k);if(k===undefined){return;}
+g.uboLog(h,'Edited');};proxyApplyFn(c,function(k){const l=getElem(k);if(l!==undefined){editElem(l);}
+return k.reflect();});}
+function editInboundObjectFn(b=false,c='',d='',e='',){if(c===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix(`${b?'trusted-':''}edit-inbound-object`,c,e);const h=JSONPath.create(e);if(h.valid===false||h.value!==undefined&&b!==true){return f.uboLog(g,'Bad JSONPath query');}
+const i=parseInt(d,10);if(isNaN(i)){return;}
+const getArgPos=j=>{if(Array.isArray(j)===false){return;}
+if(i>=0){if(j.length<=i){return;}
+return i;}
+if(j.length<-i){return;}
+return j.length+i;};const editObj=j=>{let k;try{k=f.structuredClone(j);}catch{}
+if(typeof k!=='object'||k===null){return;}
+const l=h.apply(k);if(l===undefined){return;}
+f.uboLog(g,'Edited');if(f.logLevel>1){f.uboLog(g,`After edit:\n${f.JSON_stringify(l,null,2)}`);}
+return l;};proxyApplyFn(c,function(j){const k=getArgPos(j.callArgs);if(k!==undefined){const l=j.callArgs[k];if(typeof l==='object'){const m=editObj(l);if(m){j.callArgs[k]=m;}}}
+return j.reflect();});}
+function editInboundObject(b='',c='',d=''){editInboundObjectFn(false,b,c,d);}
+function editObjectOnGetterFn(b=false,c='',d='',){if(c===''){return;}
+const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}edit-object-on-getter`,c,d);const g=JSONPath.create(d);if(g.valid===false||g.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+const editObj=i=>{const j=g.apply(i);if(j===undefined){return;}
+e.uboLog(f,'Edited');if(e.logLevel<=1){return;}
+e.uboLog(f,`After edit:\n${e.JSON_stringify(j,null,2)}`);};let h=trapPropertyFn(c,{get:function(){if(h instanceof Object){editObj(h);}
+return h;},set:function(i){h=i;}});}
+function editObjectOnGetter(...b){editObjectOnGetterFn(false,...b);}
+function editObjectOnSetterFn(b=false,c='',d='',){if(c===''){return;}
+const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}edit-object-on-setter`,c,d);const g=JSONPath.create(d);if(g.valid===false||g.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+const editObj=i=>{const j=g.apply(i);if(j===undefined){return;}
+e.uboLog(f,'Edited');if(e.logLevel<=1){return;}
+e.uboLog(f,`After edit:\n${e.JSON_stringify(j,null,2)}`);};let h=trapPropertyFn(c,{get:function(){return h;},set:function(i){h=i;if(h instanceof Object){editObj(h);}}});if(h instanceof Object){editObj(h);}}
+function editObjectOnSetter(...b){editObjectOnSetterFn(false,...b);}
+function editOutboundObjectFn(b=false,c='',d=''){if(c===''){return;}
+const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}edit-outbound-object`,c,d);const g=JSONPath.create(d);if(g.valid===false||g.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+proxyApplyFn(c,function(h){const i=h.reflect();const j=g.apply(i);if(j===undefined){return i;}
+e.uboLog(f,'Edited');if(e.logLevel>1){e.uboLog(f,`After edit:\n${e.JSON_stringify(j,null,2)}`);}
+return j;});}
+function editOutboundObject(b='',c=''){editOutboundObjectFn(false,b,c);}
+function editThisObjectFn(b=false,c='',d='',e=''){if(c===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix(`${b?'trusted-':''}edit-this-object`,c,d);const h=JSONPath.create(d);if(h.valid===false||h.value!==undefined&&b!==true){return f.uboLog(g,'Bad JSONPath query');}
+const editObj=i=>{const j=h.apply(i);if(j===undefined){return;}
+f.uboLog(g,'Edited');if(f.logLevel<=1){return;}
+f.uboLog(g,`After edit:\n${f.JSON_stringify(j,null,2)}`);};proxyApplyFn(c,function(i){const{thisArg:j}=i;let k;if(e==='after'){k=i.reflect();}
+editObj(j);if(e!=='after'){k=i.reflect();}
+return k;});}
+function editThisObject(...b){editThisObjectFn(false,...b);}
+function evaldataPrune(b='',c=''){proxyApplyFn('eval',function(d){const e=d.reflect();if(typeof e!=='object'){return e;}
+if(e===null){return null;}
+const f=objectPruneFn(e,b,c);return f||e;});}
+function freezeElementProperty(b='',c='',d=''){const e=safeSelf();const f=e.makeLogPrefix('freeze-element-property',b,c,d);const g=e.initPattern(d,{canNegate:true});const h=(()=>{if(Object.hasOwn(HTMLScriptElement.prototype,b)){return HTMLScriptElement.prototype;}
+if(Object.hasOwn(HTMLElement.prototype,b)){return HTMLElement.prototype;}
+if(Object.hasOwn(Element.prototype,b)){return Element.prototype;}
+if(Object.hasOwn(Node.prototype,b)){return Node.prototype;}
+return null;})();if(h===null){return;}
+const i=e.Object_getOwnPropertyDescriptor(h,b);if(i===undefined){return;}
+const shouldPreventSet=(j,k)=>{if(c!==''){if(typeof j.matches!=='function'){return false;}
+if(j.matches(c)===false){return false;}}
+return e.testPattern(g,`${k}`);};Object.defineProperty(h,b,{get:function(){return i.get
+?i.get.call(this)
+:i.value;},set:function(j){if(shouldPreventSet(this,j)){e.uboLog(f,'Assignment prevented');}else if(i.set){i.set.call(this,j);}
+if(e.logLevel>1){e.uboLog(f,`Assigned:\n${j}`);}
+i.value=j;},});}
+function generateContentFn(b,c){const d=safeSelf();const randomize=e=>{const f=[];let g=0;do{const h=d.Math_random().toString(36).slice(2);f.push(h);g+=h.length;}
+while(g<e);return f.join(' ').slice(0,e);};if(c==='true'){return randomize(10);}
+if(c==='emptyObj'){return'{}';}
+if(c==='emptyArr'){return'[]';}
+if(c==='emptyStr'){return'';}
+if(c.startsWith('length:')){const e=/^length:(\d+)(?:-(\d+))?$/.exec(c);if(e===null){return'';}
+const f=parseInt(e[1],10);const g=d.Math_max(parseInt(e[2],10)||0,f)-f;const h=d.Math_min(f+g*d.Math_random(),500000);return randomize(h|0);}
+if(c.startsWith('war:')){return'';}
+if(c.startsWith('join:')){const e=c.slice(7)
+.split(c.slice(5,7))
+.map(f=>generateContentFn(b,f));return e.some(f=>f instanceof Promise)
+?Promise.all(e).then(f=>f.join(''))
+:e.join('');}
+if(b){return c;}
+return'';}
+function getAllCookiesFn(){const b=safeSelf();return b.String_split.call(document.cookie,/\s*;\s*/).map(c=>{const d=c.indexOf('=');if(d===0){return;}
+if(d===-1){return`${c.trim()}=`;}
+const e=c.slice(0,d).trim();const f=c.slice(d+1).trim();return{key:e,value:f};}).filter(c=>c!==undefined);}
+function getAllLocalStorageFn(b='localStorage'){const c=self[b];const d=[];for(let e=0;e<c.length;e++){const f=c.key(e);const g=c.getItem(f);return{key:f,value:g};}
+return d;}
+function getCookieFn(b=''){const c=safeSelf();for(const d of c.String_split.call(document.cookie,/\s*;\s*/)){const e=d.indexOf('=');if(e===-1){continue;}
+if(d.slice(0,e)!==b){continue;}
+return d.slice(e+1).trim();}}
+function getExceptionTokenFn(){const b=getRandomTokenFn();const c=self.onerror;self.onerror=function(d,...e){if(typeof d==='string'&&d.includes(b)){return true;}
+if(c instanceof Function){return c.call(this,d,...e);}}.bind();return b;}
+function getRandomTokenFn(){const b=safeSelf();return b.String_fromCharCode(Date.now()%26+97)+
+b.Math_floor(b.Math_random()*982451653+982451653).toString(36);}
+function getSafeCookieValuesFn(){return['accept','reject','accepted','rejected','notaccepted','allow','disallow','deny','allowed','denied','approved','disapproved','checked','unchecked','dismiss','dismissed','enable','disable','enabled','disabled','essential','nonessential','forbidden','forever','hide','hidden','necessary','required','ok','on','off','true','t','false','f','yes','y','no','n','all','none','functional','granted','done','decline','declined','closed','next','mandatory','disagree','agree','set','unset','given',];}
+function hrefSanitizer(b='',c=''){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const d=safeSelf();const e=d.makeLogPrefix('href-sanitizer',b,c);if(c===''){c='text';}
+const sanitizeCopycats=(h,i)=>{let j=[];try{j=document.querySelectorAll(`a[href="${h}"`);}
+catch{}
+for(const k of j){k.setAttribute('href',i);}
+return j.length;};const validateURL=h=>{if(typeof h!=='string'){return'';}
+if(h===''){return'';}
+if(/[\x00-\x20\x7f]/.test(h)){return'';}
+try{const i=new URL(h,document.location);return i.href;}catch{}
+return'';};const extractURL=(h,i)=>{if(/^\[.*\]$/.test(i)){return h.getAttribute(i.slice(1,-1).trim())||'';}
+if(i==='text'){return h.textContent
+.replace(/^[^\x21-\x7e]+/,'')
+.replace(/[^\x21-\x7e]+$/,'');}
+const j=i.replace(/(\S)\?/g,'\\1 ?').split(/\s+/);const k=urlSkip(h.href,false,j);if(k===undefined){return;}
+return k.replace(/ /g,'%20');};const sanitize=()=>{let h=[];try{h=document.querySelectorAll(b);}
+catch{return false;}
+for(const i of h){if(i.localName!=='a'){continue;}
+if(i.hasAttribute('href')===false){continue;}
+const j=i.getAttribute('href');const k=extractURL(i,c);const l=validateURL(k);if(l===''){continue;}
+if(l===j){continue;}
+i.setAttribute('href',l);const m=sanitizeCopycats(j,l);d.uboLog(e,`Sanitized ${m+1} links to\n${l}`);}
+return true;};let f,g;const onDomChanged=h=>{if(g!==undefined){return;}
+let i=false;for(const j of h){if(j.addedNodes.length===0){continue;}
+for(const k of j.addedNodes){if(k.nodeType!==1){continue;}
+i=true;break;}
+if(i){break;}}
+if(i===false){return;}
+g=onIdleFn(()=>{g=undefined;sanitize();});};const start=()=>{if(sanitize()===false){return;}
+f=new MutationObserver(onDomChanged);f.observe(document.body,{subtree:true,childList:true,});};runAt(()=>{start();},'interactive');}
+function jsonEditFetchRequestFn(b,c='',...d){const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}json-edit-fetch-request`,c);const g=JSONPath.create(c);if(g.valid===false||g.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+const h=e.parseVarargs(d);const i=parsePropertiesToMatchFn(h.propsToMatch,'url');const filterBody=j=>{if(typeof j!=='string'){return;}
+let k;try{k=e.JSON_parse(j);}
+catch{}
+if(k instanceof Object===false){return;}
+const l=g.apply(k);if(l===undefined){return;}
+return e.JSON_stringify(l);}
+const proxyHandler=j=>{const k=j.callArgs;const[l,m]=k;const n=m?.body;if(Boolean(n)===false){return j.reflect();}
+const o=filterBody(n);if(o===undefined||o===n){return j.reflect();}
+if(i.size!==0){const p=collateFetchArgumentsFn(l,m);const q=matchObjectPropertiesFn(i,p);if(q===undefined){return j.reflect();}
+if(e.logLevel>1){e.uboLog(f,`Matched "propsToMatch":\n\t${q.join('\n\t')}`);}}
+e.uboLog(f,'Edited');if(e.logLevel>1){e.uboLog(f,`After edit:\n${o}`);}
+m.body=o;return j.reflect();};proxyApplyFn('fetch',proxyHandler);proxyApplyFn('Request',proxyHandler);}
+function jsonEditFetchRequest(b='',...c){jsonEditFetchRequestFn(false,b,...c);}
+function jsonEditFetchResponseFn(b,c='',...d){const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}json-edit-fetch-response`,c);const g=JSONPath.create(c);if(g.valid===false||g.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+const h=e.parseVarargs(d);const i=parsePropertiesToMatchFn(h.propsToMatch,'url');proxyApplyFn('fetch',function(j){const k=j.callArgs;const l=j.reflect();if(i.size!==0){const m=collateFetchArgumentsFn(...k);const n=matchObjectPropertiesFn(i,m);if(n===undefined){return l;}
+if(e.logLevel>1){e.uboLog(f,`Matched "propsToMatch":\n\t${n.join('\n\t')}`);}}
+return l.then(m=>{const n=m.clone();return n.json().then(o=>{if(typeof o!=='object'){return m;}
+const p=g.apply(o);if(p===undefined){return m;}
+e.uboLog(f,'Edited');const q=Response.json(p,{status:m.status,statusText:m.statusText,headers:m.headers,});Object.defineProperties(q,{ok:{value:m.ok},redirected:{value:m.redirected},type:{value:m.type},url:{value:m.url},});return q;}).catch(o=>{e.uboErr(f,'Error:',o);return m;});}).catch(m=>{e.uboErr(f,'Error:',m);return l;});});}
+function jsonEditFetchResponse(b='',...c){jsonEditFetchResponseFn(false,b,...c);}
+function jsonEditXhrRequestFn(b,c='',...d){const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}json-edit-xhr-request`,c);const g=new WeakMap();const h=JSONPath.create(c);if(h.valid===false||h.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+const i=e.parseVarargs(d);const j=parsePropertiesToMatchFn(i.propsToMatch,'url');self.XMLHttpRequest=class extends self.XMLHttpRequest{open(k,l,...m){const n={method:k,url:l};const o=j.size===0||
+matchObjectPropertiesFn(j,n);if(o){if(e.logLevel>1&&Array.isArray(o)){e.uboLog(f,`Matched "propsToMatch":\n\t${o.join('\n\t')}`);}
+g.set(this,n);}
+return super.open(k,l,...m);}
+send(k){const l=g.get(this);if(l){k=this.#filterBody(k)||k;}
+super.send(k);}
+#filterBody(k){if(typeof k!=='string'){return;}
+let l;try{l=e.JSON_parse(k);}
+catch{}
+if(l instanceof Object===false){return;}
+const m=h.apply(l);if(m===undefined){return;}
+k=e.JSON_stringify(m);e.uboLog(f,'Edited');if(e.logLevel>1){e.uboLog(f,`After edit:\n${k}`);}
+return k;}};}
+function jsonEditXhrRequest(b='',...c){jsonEditXhrRequestFn(false,b,...c);}
+function jsonEditXhrResponseFn(b,c='',...d){const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}json-edit-xhr-response`,c);const g=new WeakMap();const h=JSONPath.create(c);if(h.valid===false||h.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+const i=e.parseVarargs(d);const j=parsePropertiesToMatchFn(i.propsToMatch,'url');self.XMLHttpRequest=class extends self.XMLHttpRequest{open(k,l,...m){const n={method:k,url:l};const o=j.size===0||
+matchObjectPropertiesFn(j,n);if(o){if(e.logLevel>1&&Array.isArray(o)){e.uboLog(f,`Matched "propsToMatch":\n\t${o.join('\n\t')}`);}
+g.set(this,n);}
+return super.open(k,l,...m);}
+get response(){const k=super.response;const l=g.get(this);if(l===undefined){return k;}
+const m=typeof k==='string'
+?k.length
+:undefined;if(l.lastResponseLength!==m){l.response=undefined;l.lastResponseLength=m;}
+if(l.response!==undefined){return l.response;}
+let n;if(typeof k==='object'){n=k;}else if(typeof k==='string'){try{n=e.JSON_parse(k);}catch{}}
+if(typeof n!=='object'||n===null){return(l.response=k);}
+const o=h.apply(n);if(o===undefined){return(l.response=k);}
+e.uboLog(f,'Edited');const p=typeof k==='string'
+?JSONPath.toJSON(o,e.JSON_stringify)
+:o;return(l.response=p);}
+get responseText(){const k=this.response;return typeof k!=='string'
+?super.responseText
+:k;}};}
+function jsonEditXhrResponse(b='',...c){jsonEditXhrResponseFn(false,b,...c);}
+function jsonEditFn(b=false,c='',...d){const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}json-edit`,c,...d);const g=JSONPath.create(c);if(g.valid===false||g.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+const h=e.parseVarargs(d);const i=h.matches&&e.initPattern(h.matches);proxyApplyFn('JSON.parse',function(j){const k=j.callArgs[0];const l=j.reflect();if(i&&typeof k==='string'){if(e.testPattern(i,k)===false){return l;}}
+const m=g.apply(l);if(m===undefined){return l;}
+e.uboLog(f,'Edited');if(e.logLevel>1){e.uboLog(f,`After edit:\n${e.JSON_stringify(m,null,2)}`);}
+return m;});}
+function jsonEdit(b='',...c){jsonEditFn(false,b,...c);}
+function jsonPruneFetchResponse(b='',c='',...d){const e=safeSelf();const f=e.makeLogPrefix('json-prune-fetch-response',b,c);const g=e.parseVarargs(d);const h=parsePropertiesToMatchFn(g.propsToMatch,'url');const i=e.initPattern(g.stackToMatch||'',{canNegate:true});const j=b==='';const applyHandler=function(k,l,m){const n=Reflect.apply(k,l,m);if(h.size!==0){const o=collateFetchArgumentsFn(...m);const p=matchObjectPropertiesFn(h,o);if(p===undefined){return n;}
+if(e.logLevel>1){e.uboLog(f,`Matched "propsToMatch":\n\t${p.join('\n\t')}`);}}
+return n.then(o=>{const p=o.clone();return p.json().then(q=>{if(typeof q!=='object'){return o;}
+if(j){e.uboLog(f,e.JSON_stringify(q,null,2));return o;}
+const r=objectPruneFn(q,b,c,i,g);if(typeof r!=='object'){return o;}
+e.uboLog(f,'Pruned');const s=Response.json(r,{status:o.status,statusText:o.statusText,headers:o.headers,});Object.defineProperties(s,{ok:{value:o.ok},redirected:{value:o.redirected},type:{value:o.type},url:{value:o.url},});return s;}).catch(q=>{e.uboErr(f,'Error:',q);return o;});}).catch(o=>{e.uboErr(f,'Error:',o);return n;});};self.fetch=new Proxy(self.fetch,{apply:applyHandler});}
+function jsonPruneXhrResponse(b='',c='',...d){const e=safeSelf();const f=e.makeLogPrefix('json-prune-xhr-response',b,c);const g=new WeakMap();const h=e.parseVarargs(d);const i=parsePropertiesToMatchFn(h.propsToMatch,'url');const j=e.initPattern(h.stackToMatch||'',{canNegate:true});self.XMLHttpRequest=class extends self.XMLHttpRequest{open(k,l,...m){const n={method:k,url:l};let o='match';if(i.size!==0){if(matchObjectPropertiesFn(i,n)===undefined){o='nomatch';}}
+if(o==='match'){if(e.logLevel>1){e.uboLog(f,`Matched optional "propsToMatch", "${h.propsToMatch}"`);}
+g.set(this,n);}
+return super.open(k,l,...m);}
+get response(){const k=super.response;const l=g.get(this);if(l===undefined){return k;}
+const m=typeof k==='string'
+?k.length
+:undefined;if(l.lastResponseLength!==m){l.response=undefined;l.lastResponseLength=m;}
+if(l.response!==undefined){return l.response;}
+let n;if(typeof k==='object'){n=k;}else if(typeof k==='string'){try{n=e.JSON_parse(k);}catch{}}
+if(typeof n!=='object'){return(l.response=k);}
+const o=objectPruneFn(n,b,c,j,h);let p;if(typeof o==='object'){p=typeof k==='string'
+?e.JSON_stringify(o)
+:o;e.uboLog(f,'Pruned');}else{p=k;}
+return(l.response=p);}
+get responseText(){const k=this.response;return typeof k!=='string'
+?super.responseText
+:k;}};}
+function jsonPrune(b='',c='',d='',...e){const f=safeSelf();const g=f.makeLogPrefix('json-prune',b,c,d);const h=f.initPattern(d,{canNegate:true});const i=f.parseVarargs(e);proxyApplyFn('JSON.parse',function(j){const k=j.reflect();if(b===''){f.uboLog(g,f.JSON_stringify(k,null,2));}
+const l=objectPruneFn(k,b,c,h,i);if(l===undefined){return k;}
+f.uboLog(g,'Pruned');if(f.logLevel>1){f.uboLog(g,`After pruning:\n${f.JSON_stringify(l,null,2)}`);}
+return l;});}
+function jsonlEditFetchResponseFn(b,c='',...d){const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}jsonl-edit-fetch-response`,c);const g=JSONPath.create(c);if(g.valid===false||g.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+const h=e.parseVarargs(d);const i=parsePropertiesToMatchFn(h.propsToMatch,'url');const j=h.jsonExtract
+?new RegExp(h.jsonExtract)
+:/^(.*)$/;const k=c==='';proxyApplyFn('fetch',function(l){const m=l.callArgs;const n=l.reflect();if(i.size!==0){const o=collateFetchArgumentsFn(...m);const p=matchObjectPropertiesFn(i,o);if(p===undefined){return n;}
+if(e.logLevel>1){e.uboLog(f,`Matched "propsToMatch":\n\t${p.join('\n\t')}`);}}
+return n.then(o=>{const p=o.clone();return p.text().then(q=>{if(typeof q!=='string'){return q;}
+if(k){e.uboLog(f,q);return o;}
+const r=jsonlEditFn(g,q,j);if(r===q){return o;}
+e.uboLog(f,'Pruned');const s=new Response(r,{status:o.status,statusText:o.statusText,headers:o.headers,});Object.defineProperties(s,{ok:{value:o.ok},redirected:{value:o.redirected},type:{value:o.type},url:{value:o.url},});return s;}).catch(q=>{e.uboErr(f,'Error:',q);return o;});}).catch(o=>{e.uboErr(f,'Error:',o);return n;});});}
+function jsonlEditFetchResponse(b='',...c){jsonlEditFetchResponseFn(false,b,...c);}
+function jsonlEditXhrResponseFn(b,c='',...d){const e=safeSelf();const f=e.makeLogPrefix(`${b?'trusted-':''}jsonl-edit-xhr-response`,c);const g=new WeakMap();const h=JSONPath.create(c);if(h.valid===false||h.value!==undefined&&b!==true){return e.uboLog(f,'Bad JSONPath query');}
+const i=e.parseVarargs(d);const j=parsePropertiesToMatchFn(i.propsToMatch,'url');const k=i.jsonExtract
+?new RegExp(i.jsonExtract)
+:/^(.*)$/;self.XMLHttpRequest=class extends self.XMLHttpRequest{open(l,m,...n){const o={method:l,url:m};const p=j.size===0||
+matchObjectPropertiesFn(j,o);if(p){if(e.logLevel>1&&Array.isArray(p)){e.uboLog(f,`Matched "propsToMatch":\n\t${p.join('\n\t')}`);}
+g.set(this,o);}
+return super.open(l,m,...n);}
+get response(){const l=super.response;const m=g.get(this);if(m===undefined){return l;}
+const n=typeof l==='string'
+?l.length
+:undefined;if(m.lastResponseLength!==n){m.response=undefined;m.lastResponseLength=n;}
+if(m.response!==undefined){return m.response;}
+if(typeof l!=='string'){return(m.response=l);}
+const o=jsonlEditFn(h,l,k);if(o!==l){e.uboLog(f,'Pruned');}
+return(m.response=o);}
+get responseText(){const l=this.response;return typeof l!=='string'
+?super.responseText
+:l;}};}
+function jsonlEditXhrResponse(b='',...c){jsonlEditXhrResponseFn(false,b,...c);}
+function jsonlEditFn(b,c='',d){const e=safeSelf();const f=/\r?\n/.exec(c)?.[0]||'\n';const g=c.split('\n');const h=[];for(const i of g){const j=d.exec(i);if(j===null){h.push(i);continue;}
+const k=j[1];let l;try{l=e.JSON_parse(k);}catch{}
+if(typeof l!=='object'||l===null){h.push(i);continue;}
+const m=b.apply(l);if(m===undefined){h.push(i);continue;}
+const n=e.JSON_stringify(m);const o=[i.slice(0,j.index),n,i.slice(j.index+k.length),].join('');h.push(o);}
+return h.join(f);}
+class JSONPath{static create(b){const c=new JSONPath();c.compile(b);return c;}
+static toJSON(b,c,...d){return(c||JSON.stringify)(b,...d)
+.replace(/\//g,'\\/');}
+static keys=Object.keys;static entries=Object.entries;static hasOwn=Object.hasOwn;static Regex=RegExp;get value(){return this.#compiled&&this.#compiled.rval;}
+set value(b){if(this.#compiled===undefined){return;}
+this.#compiled.rval=b;}
+get valid(){return this.#compiled!==undefined;}
+compile(b){this.#compiled=undefined;this.v2=b.startsWith('v2:');if(this.v2){b=b.slice(3);}
+const c=this.#compile(b,0);if(c===undefined){return;}
+if(c.i!==b.length){let d;if(b.startsWith('=',c.i)){const e=this.#reRval.exec(b.slice(c.i));if(e){c.modify=e[1];d=e[2];}else{d=b.slice(c.i+1);}}else if(b.startsWith('+=',c.i)){c.modify='+';d=b.slice(c.i+2);}
+try{c.rval=JSON.parse(d);}
+catch{return;}}
+c.v2=this.v2;this.#compiled=c;}
+evaluate(b){if(this.valid===false){return[];}
+this.#root={'$':b};const c=this.#evaluate(this.#compiled.steps,[]);this.#root=null;return c;}
+apply(b){if(this.valid===false){return;}
+const{rval:c}=this.#compiled;this.#root={'$':b};const d=this.#evaluate(this.#compiled.steps,[]);let e=d.length
+if(e===0){this.#root=null;return;}
+while(e--){const{obj:g,key:h}=this.#resolvePath(d[e]);if(g===undefined){continue;}
+if(c!==undefined){this.#modifyVal(g,h);}else if(Array.isArray(g)&&typeof h==='number'){g.splice(h,1);}else{delete g[h];}}
+const f=this.#root['$']??null;this.#root=null;return f;}
+dump(){return JSON.stringify(this.#compiled);}
+toJSON(b,...c){return JSONPath.toJSON(b,null,...c)}
+get[Symbol.toStringTag](){return'JSONPath';}
+#UNDEFINED=0;#ROOT=1;#CURRENT=2;#CHILDREN=3;#DESCENDANTS=4;#QUANTIFIER=5;#reUnquotedIdentifier=/^[A-Za-z_][\w]*|^\*/;#reExpr=/^\s*([!=^$*]=|[<>]=?)\s*(.+?)\]/;#reIndice=/^-?\d+/;#reRval=/^=([a-z]+)\((.+)\)$/;#reQuantifier=/^\{(\d+|\d+,\d+|\d+,|,\d+)\};\$/;#root;#compiled;#compile(b,c){if(b.length===0){return;}
+const d=[];let e=b.charCodeAt(c);if(e===0x24){d.push({mv:this.#ROOT});c+=1;}else if(e===0x40){d.push({mv:this.#CURRENT});c+=1;}else{d.push({mv:c===0?this.#ROOT:this.#CURRENT});}
+let f=this.#UNDEFINED;for(;;){if(c===b.length){break;}
+e=b.charCodeAt(c);if(e===0x20){c+=1;continue;}
+if(e===0x2E){if(f!==this.#UNDEFINED){return;}
+if(b.startsWith('..',c)){f=this.#DESCENDANTS;c+=2;}else{f=this.#CHILDREN;c+=1;}
+continue;}
+if(e===0x3B){if(b.startsWith(';$',c)===false){return;}
+d.push({mv:this.#QUANTIFIER,min:1,max:1e6},{mv:this.#ROOT});c+=2;f=this.#UNDEFINED;continue;}
+if(e===0x7B){const h=this.#reQuantifier.exec(b.slice(c));if(h===null){return;}
+const i=h[1].indexOf(',');let j,k;if(i===-1){j=k=parseInt(h[1]);}else{j=parseInt(h[1].slice(0,i))||0;k=parseInt(h[1].slice(i+1))||1e6;}
+d.push({mv:this.#QUANTIFIER,min:j,max:k},{mv:this.#ROOT});c+=h[0].length;f=this.#UNDEFINED;continue;}
+if(e!==0x5B){if(f===this.#UNDEFINED){const i=d.at(-1);if(i===undefined){return;}
+const j=this.#compileExpr(b,i,c);if(j){c=j;}
+break;}
+const h=this.#consumeUnquotedIdentifier(b,c);if(h===undefined){return;}
+d.push({mv:f,k:h.s});c=h.i;f=this.#UNDEFINED;continue;}
+if(f===this.#CHILDREN){return;}
+if(b.startsWith('[?',c)){const h=b.charCodeAt(c+2)===0x21?1:0;const i=c+2+h;const j=this.#compile(b,i);if(j===undefined){return;}
+if(b.startsWith(']',j.i)===false){return;}
+if(h){j.steps.at(-1).not=true;}
+d.push({mv:f||this.#CHILDREN,steps:j.steps});c=j.i+1;f=this.#UNDEFINED;continue;}
+if(b.startsWith('[*]',c)){f||=this.#CHILDREN;d.push({mv:f,k:'*'});c+=3;f=this.#UNDEFINED;continue;}
+const g=this.#consumeIdentifier(b,c+1);if(g===undefined){return;}
+f||=this.#CHILDREN;d.push({mv:f,k:g.s});c=g.i+1;f=this.#UNDEFINED;}
+if(d.length===0){return;}
+if(f!==this.#UNDEFINED){return;}
+return{steps:d,i:c};}
+#evaluate(b,c){let d=[];if(Array.isArray(b)===false){return d;}
+for(const e of b){switch(e.mv){case this.#ROOT:
+d=[['$']];break;case this.#CURRENT:
+if(e.op){const{obj:f,key:g}=this.#resolvePath(c);if(f===undefined){return[];}
+const h=this.#evaluateExpr(e,f,g);if(h!==true){break;}}
+d=[c];break;case this.#CHILDREN:
+case this.#DESCENDANTS:{if(d.length===0){break;}
+d=this.#getMatches(d,e);break;}
+case this.#QUANTIFIER:{const{length:f}=d;if(f<e.min||f>e.max){return[];}
+d=[];break;}
+default:
+break;}}
+return d;}
+#getMatches(b,c){const d=[];for(const e of b){const{value:f}=this.#resolvePath(e);if(f===undefined){continue;}
+if(c.steps){this.#getMatchesFromExpr(e,c,f,d);continue;}
+const g=this.#expandKey(f,c.k);if(g){for(const h of g){const i=this.#evaluateExpr(c,f,h);if(i!==true){continue;}
+d.push([...e,h]);}}
+if(c.mv!==this.#DESCENDANTS){continue;}
+for(const{obj:h,key:i,path:j}of this.#getDescendants(f,true)){const k=this.#expandKey(h[i],c.k);if(k===undefined){continue;}
+for(const l of k){const m=this.#evaluateExpr(c,h[i],l);if(m!==true){continue;}
+d.push([...e,...j,l]);}}}
+return d;}
+#expandKey(b,c){if(typeof b!=='object'||b===null){return;}
+if(Array.isArray(c)){const d=[];for(const e of c){const f=this.#expandKey(b,e);if(f===undefined){continue;}
+d.push(...f);}
+return d;}
+if(typeof c==='number'){if(Array.isArray(b)===false){return;}
+return[c>=0?c:b.length+c];}
+if(c==='*'){if(Array.isArray(b)){return b.keys();}
+return JSONPath.keys(b);}
+if(c instanceof JSONPath.Regex){const d=[];for(const e of JSONPath.keys(b)){if(c.test(e)===false){continue;}
+d.push(e);}
+return d;}
+return[c];}
+#getMatchesFromExpr(b,c,d,e){const f=c.mv===this.#DESCENDANTS;const g=this.#compiled.v2||f||Array.isArray(d);for(const{path:h}of this.#getDescendants(d,f)){const i=g?[...b,...h]:b;const j=this.#evaluate(c.steps,i);if(Boolean(j?.length)===false){continue;}
+e.push(i);if(g===false){break;}}}
+#getDescendants(b,c){const d={next(){const e=this.stack.length;if(e===0){this.value=undefined;this.done=true;return this;}
+const f=this.stack[e-1];const g=f.keys.next();if(g.done){this.stack.pop();this.path.pop();return this.next();}
+this.path[e-1]=g.value;this.value={obj:f.obj,key:g.value,path:this.path.slice(),};const h=this.value.obj[this.value.key];if(c&&typeof h==='object'&&h!==null&&this.seen.has(h)===false){if(Array.isArray(h)){this.stack.push({obj:h,keys:h.keys()});}else{this.stack.push({obj:h,keys:JSONPath.keys(h).values()});}
+this.seen.add(h);}
+return this;},path:[],value:undefined,done:false,stack:[],seen:new WeakSet(),[Symbol.iterator](){return this;},};if(Array.isArray(b)){d.stack.push({obj:b,keys:b.keys()});}else if(typeof b==='object'&&b!==null){d.stack.push({obj:b,keys:JSONPath.keys(b).values()});}
+return d;}
+#consumeIdentifier(b,c){const d=[];let e=true;while(c<b.length){const f=b.charCodeAt(c);if(f===0x5D){break;}
+if(f===0x20){c+=1;continue;}
+if(f===0x2C){if(e){return;}
+c+=1;e=true;continue;}
+if(f===0x22||f===0x27){const h=this.#untilChar(b,f,c+1);if(h===undefined){return;}
+d.push(h.s);c=h.i;e=false;continue;}
+if(f===0x2D||f>=0x30&&f<=0x39){const h=this.#reIndice.exec(b.slice(c));if(h===null){return;}
+const i=parseInt(b.slice(c),10);d.push(i);c+=h[0].length;e=false;continue;}
+if(this.v2){return;}
+const g=this.#consumeUnquotedIdentifier(b,c);if(g===undefined){return;}
+d.push(g.s);c=g.i;}
+if(e){return;}
+return{s:d.length===1?d[0]:d,i:c};}
+#consumeUnquotedIdentifier(b,c){if(b.charCodeAt(c)===0x2F){const e=this.#untilChar(b,0x2F,c+1);if(e===undefined){return;}
+let f;try{f=new JSONPath.Regex(e.s);}catch{return;}
+return{s:f,i:e.i};}
+const d=this.#reUnquotedIdentifier.exec(b.slice(c));if(d===null){return;}
+return{s:d[0],i:c+d[0].length};}
+#untilChar(b,c,d){const e=b.length;const f=[];let g=d,h=d;for(;;){if(h===e){return;}
+const i=b.charCodeAt(h);if(i===c){f.push(b.slice(g,h));h+=1;break;}
+if(i===0x5C&&(h+1)<e){const j=b.charCodeAt(h+1);if(j===c){f.push(b.slice(g,h));h+=1;g=h;}}
+h+=1;}
+return{s:f.join(''),i:h};}
+#compileExpr(b,c,d){if(b.startsWith('=/',d)){const h=this.#untilChar(b,0x2F,d+2);if(h===undefined){return d;}
+const i=/^[i]/.exec(b.slice(h.i));try{c.rval=new JSONPath.Regex(h.s,i&&i[0]||undefined);}catch{return;}
+c.op='re';if(i){h.i+=i[0].length;}
+return h.i;}
+const e=this.#reExpr.exec(b.slice(d));if(e===null){return;}
+const f=e[1],g=e[2];if(g.charCodeAt(0)===0x27){const h=this.#untilChar(g,0x27,1);if(h===undefined){return;}
+c.rval=h.s;c.op=f;}else{try{c.rval=JSON.parse(g);c.op=f;}catch{return;}}
+return d+e[0].length-1;}
+#resolvePath(b){if(b.length===0){return{value:this.#root};}
+const c=b.at(-1);let d=this.#root
+for(let e=0,f=b.length-1;e<f;e++){d=d[b[e]];if(d instanceof Object===false){return{};}}
+return{obj:d,key:c,value:d[c]};}
+#evaluateExpr(b,c,d){if(c===undefined||c===null){return;}
+const e=c[d]!==undefined||JSONPath.hasOwn(c,d);if(b.op!==undefined&&e===false){return;}
+const f=b.not!==true;const g=c[d];switch(b.op){case'==':return(g===b.rval)===f;case'!=':return(g!==b.rval)===f;case'<':return(g<b.rval)===f;case'<=':return(g<=b.rval)===f;case'>':return(g>b.rval)===f;case'>=':return(g>=b.rval)===f;case'^=':return`${g}`.startsWith(b.rval)===f;case'$=':return`${g}`.endsWith(b.rval)===f;case'*=':return`${g}`.includes(b.rval)===f;case're':return b.rval.test(`${g}`);default:break;}
+return e===f;}
+#modifyVal(b,c){let{modify:d,rval:e}=this.#compiled;if(typeof e==='string'){e=e.replace('${now}',`${Date.now()}`);}
+switch(d){case undefined:
+b[c]=e;break;case'+':{if(e instanceof Object===false){return;}
+const f=b[c];if(f instanceof Object===false){return;}
+if(Array.isArray(f)){if(Array.isArray(e)){f.push(...e);break;}
+f.push(e);break;}
+for(const[g,h]of JSONPath.entries(e)){f[g]=h;}
+break;}
+case'call':{const f=e.slice();if(f.length<2){break;}
+f.forEach((h,i,j)=>{if(h==='${obj}'){j[i]=b;}
+else if(h==='${key}'){j[i]=c;}
+else if(h==='${val}'){j[i]=b[c];}});const g=f[0]??self;g[f[1]](...f.slice(2));break;}
+case'repl':{const f=b[c];if(typeof f!=='string'){return;}
+if(this.#compiled.re===undefined){this.#compiled.re=null;try{this.#compiled.re=e.regex!==undefined
+?new JSONPath.Regex(e.regex,e.flags)
+:new JSONPath.Regex(e.pattern.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));}catch{}}
+if(this.#compiled.re===null){return;}
+b[c]=f.replace(this.#compiled.re,e.replacement);break;}
+default:
+break;}}}
+function lookupElementsFn(b,c=0){if(lookupElementsFn.querySelectorEx===undefined){lookupElementsFn.getShadowRoot=d=>{if(d.openOrClosedShadowRoot){return d.openOrClosedShadowRoot;}
+if(self.chrome?.dom?.openOrClosedShadowRoot){return self.chrome.dom.openOrClosedShadowRoot(d);}
+return d.shadowRoot;};lookupElementsFn.queryOrEvaluateSelector=(d,e)=>{if(d.startsWith('xpath:')===false){return Array.from(e.querySelectorAll(d));}
+const f=document.evaluate(d.slice(6),e,null,7,null);const g=[];if(f.resultType===7){for(let h=0;h<f.snapshotLength;h++){g[h]=f.snapshotItem(h);}}
+return g;}
+lookupElementsFn.querySelectorEx=(d,e=document)=>{const f=d.indexOf(' >>> ');if(f===-1){return lookupElementsFn.queryOrEvaluateSelector(d,e);}
+const g=d.slice(0,f).trim();const h=d.slice(f+5).trim();const i=lookupElementsFn.queryOrEvaluateSelector(g,e);const j=[];for(let k=0;k<i.length;k++){const l=lookupElementsFn.getShadowRoot(i[k]);if(Boolean(l)===false){continue;}
+lookupElementsFn.querySelectorEx(h,l).forEach(m=>j.push(m));}
+return j;};lookupElementsFn.lookup=d=>{const e=d.startsWith('when-visible:');const f=e?d.slice(13):d;const g=lookupElementsFn.querySelectorEx(f);if(e!==true){return g;}
+return g.filter(h=>h.checkVisibility({opacityProperty:true,visibilityProperty:true,}));};lookupElementsFn.lookupAsync=d=>{const e=lookupElementsFn.lookup(d.directive);if(e.length||Date.now()>=d.until){if(d.observer){d.observer.disconnect();d.observer=undefined;}
+if(d.timer){offIdleFn(d.timer);d.timer=undefined;}
+return d.resolve(e);}
+if(d.observer===undefined){d.observer=new MutationObserver(()=>{lookupElementsFn.lookupAsync(d);});d.observer.observe(document,{attributes:true,childList:true,subtree:true,});}
+if(d.timer===undefined){d.timer=onIdleFn(()=>{d.timer=undefined;lookupElementsFn.lookupAsync(d);},{timeout:151});}};}
+if(c===0){return lookupElementsFn.lookup(b);}
+return new Promise(d=>{lookupElementsFn.lookupAsync({directive:b,until:c,resolve:d});});}
+function m3uPrune(b='',c=''){if(typeof b!=='string'){return;}
+const d=safeSelf();const e=d.makeLogPrefix('m3u-prune',b,c);const f=[];const regexFromArg=i=>{if(i===''){return/^/;}
+const j=/^\/(.+)\/([gms]*)$/.exec(i);if(j!==null){let k=j[2]||'';if(k.includes('m')){k+='s';}
+return new RegExp(j[1],k);}
+return new RegExp(i.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*+/g,'.*?'));};const g=regexFromArg(b);const h=regexFromArg(c);const pruneSpliceoutBlock=(i,j)=>{if(i[j].startsWith('#EXT-X-CUE:TYPE="SpliceOut"')===false){return false;}
+f.push(`\t${i[j]}`);i[j]=undefined;j+=1;if(i[j].startsWith('#EXT-X-ASSET:CAID')){f.push(`\t${i[j]}`);i[j]=undefined;j+=1;}
+if(i[j].startsWith('#EXT-X-SCTE35:')){f.push(`\t${i[j]}`);i[j]=undefined;j+=1;}
+if(i[j].startsWith('#EXT-X-CUE-IN')){f.push(`\t${i[j]}`);i[j]=undefined;j+=1;}
+if(i[j].startsWith('#EXT-X-SCTE35:')){f.push(`\t${i[j]}`);i[j]=undefined;j+=1;}
+return true;};const pruneInfBlock=(i,j)=>{if(i[j].startsWith('#EXTINF')===false){return false;}
+if(g.test(i[j+1])===false){return false;}
+f.push('Discarding',`\t${i[j]}, \t${i[j+1]}`);i[j]=i[j+1]=undefined;j+=2;if(i[j].startsWith('#EXT-X-DISCONTINUITY')){f.push(`\t${i[j]}`);i[j]=undefined;j+=1;}
+return true;};const pruner=i=>{if((/^\s*#EXTM3U/.test(i))===false){return i;}
+if(b===''){d.uboLog(` Content:\n${i}`);return i;}
+if(g.multiline){g.lastIndex=0;for(;;){const k=g.exec(i);if(k===null){break;}
+let l=k[0];let m=i.slice(0,k.index);if(/^[\n\r]+/.test(l)===false&&
+/[\n\r]+$/.test(m)===false){const o=/[^\n\r]+$/.exec(m);if(o!==null){m=m.slice(0,o.index);l=o[0]+l;}}
+let n=i.slice(k.index+k[0].length);if(/[\n\r]+$/.test(l)===false&&
+/^[\n\r]+/.test(n)===false){const o=/^[^\n\r]+/.exec(n);if(o!==null){n=n.slice(o.index);l+=l+o[0];}}
+i=m.trim()+'\n'+n.trim();g.lastIndex=m.length+1;f.push('Discarding',...d.String_split.call(l,/\n+/).map(o=>`\t${o}`));if(g.global===false){break;}}
+return i;}
+const j=d.String_split.call(i,/\n\r|\n|\r/);for(let k=0;k<j.length;k++){if(j[k]===undefined){continue;}
+if(pruneSpliceoutBlock(j,k)){continue;}
+if(pruneInfBlock(j,k)){continue;}}
+return j.filter(k=>k!==undefined).join('\n');};const urlFromArg=i=>{if(typeof i==='string'){return i;}
+if(i instanceof Request){return i.url;}
+return String(i);};proxyApplyFn('fetch',async function fetch(i){const j=i.callArgs;const k=i.reflect();if(h.test(urlFromArg(j[0]))===false){return k;}
+const l=await k;const m=l.clone();const n=await m.text();const o=pruner(n);if(o===n){return l;}
+const p=new Response(o,{status:l.status,statusText:l.statusText,headers:l.headers,});Object.defineProperties(p,{url:{value:l.url},type:{value:l.type},});if(f.length!==0){f.unshift(e);d.uboLog(f.join('\n'));}
+return p;})
+self.XMLHttpRequest.prototype.open=new Proxy(self.XMLHttpRequest.prototype.open,{apply:async(i,j,k)=>{if(h.test(urlFromArg(k[1]))===false){return Reflect.apply(i,j,k);}
+j.addEventListener('readystatechange',function(){if(j.readyState!==4){return;}
+const l=j.responseType;if(l!==''&&l!=='text'){return;}
+const m=j.responseText;const n=pruner(m);if(n===m){return;}
+Object.defineProperty(j,'response',{value:n});Object.defineProperty(j,'responseText',{value:n});if(f.length!==0){f.unshift(e);d.uboLog(f.join('\n'));}});return Reflect.apply(i,j,k);}});}
+function matchObjectPropertiesFn(b,...c){const d=safeSelf();const e=[];for(const f of c){if(f instanceof Object===false){continue;}
+for(const[g,h]of b){let i=f[g];if(i===undefined){continue;}
+if(typeof i!=='string'){try{i=d.JSON_stringify(i);}
+catch{}
+if(typeof i!=='string'){continue;}}
+if(d.testPattern(h,i)===false){return;}
+e.push(`${g}: ${i}`);}}
+return e;}
+function matchesStackTraceFn(b,c=''){const d=safeSelf();const e=getExceptionTokenFn();const f=new d.Error(e);const g=new URL(self.location.href);g.hash='';const h=/(.*?@)?(\S+)(:\d+):\d+\)?$/;const i=[];for(let l of d.String_split.call(f.stack,/[\n\r]+/)){if(l.includes(e)){continue;}
+l=l.trim();const m=d.RegExp_exec.call(h,l);if(m===null){continue;}
+let n=m[2];if(n.startsWith('(')){n=n.slice(1);}
+if(n===g.href){n='inlineScript';}else if(n.startsWith('<anonymous>')){n='injectedScript';}
+let o=m[1]!==undefined
+?m[1].slice(0,-1)
+:l.slice(0,m.index).trim();if(o.startsWith('at')){o=o.slice(2).trim();}
+let p=m[3];i.push(' '+`${o} ${n}${p}:1`.trim());}
+i[0]=`stackDepth:${i.length-1}`;const j=i.join('\t');const k=b.matchAll!==true&&
+d.testPattern(b,j);if(c==='all'||
+c==='match'&&k||
+c==='nomatch'&&!k){d.uboLog(j.replace(/\t/g,'\n'));}
+return k;}
+function modifyXhrResponseFn(b='',c=''){if(typeof b!=='string'){return;}
+const d=safeSelf();if(modifyXhrResponseFn.xhrInstances===undefined){modifyXhrResponseFn.xhrInstances=new WeakMap();}
+const e=parsePropertiesToMatchFn(b,'url');const f=self.XMLHttpRequest;const g=class XMLHttpRequest extends f{open(h,i,...j){const k={method:h,url:i};if(b===''){d.uboLog(`modifyXhrResponseFn() / Called: ${d.JSON_stringify(k,null,2)}`);}else if(matchObjectPropertiesFn(e,k)){modifyXhrResponseFn.xhrInstances.set(this,c);}
+return super.open(h,i,...j);}
+get response(){const h=modifyXhrResponseFn.xhrInstances.get(this);return h
+?h(this,super.response)
+:super.response;}
+get responseText(){const h=modifyXhrResponseFn.xhrInstances.get(this);return h
+?h(this,super.responseText)
+:super.responseText;}
+get responseXML(){const h=modifyXhrResponseFn.xhrInstances.get(this);return h
+?h(this,super.responseXML)
+:super.responseXML;}};proxyToStringFn(g.prototype.open,f.prototype.open);proxyToStringFn(g,f);self.XMLHttpRequest=g;}
+function mpegdashPrune(b='',c=''){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const d=safeSelf();const e=d.makeLogPrefix('mpegdash-prune',b,c);const queryAll=(j,k)=>{if(k.startsWith('xpath:')===false){return Array.from(j.querySelectorAll(k));}
+const l=j.evaluate(k.slice(6),j,null,XPathResult.UNORDERED_NODE_SNAPSHOT_TYPE,null);const m=[];for(let n=0;n<l.snapshotLength;n++){const o=l.snapshotItem(n);m.push(o);}
+return m;};const f=/^PT(\d+D)?(\d+H)?(\d+M)?([\d.]+S)?$/;const g=24*60*60;const h=60*60;const i=60;const secondsFromPT=j=>{const k=f.exec(j);if(k===null){return;}
+let l=0;if(k[1]){const m=parseFloat(k[1].slice(0,-1));if(isNaN(m)){return;}
+l+=m*g;}
+if(k[2]){const m=parseFloat(k[2].slice(0,-1));if(isNaN(m)){return;}
+l+=m*h;}
+if(k[3]){const m=parseFloat(k[3].slice(0,-1));if(isNaN(m)){return;}
+l+=m*i;}
+if(k[4]){const m=parseFloat(k[4].slice(0,-1));if(isNaN(m)){return;}
+l+=m;}
+return l;};const ptFromSeconds=j=>{const k=['PT'];const l=Math.floor(j/ g);if(l){k.push(`${l}D`);j-=l*g;}
+const m=Math.floor(j/ h);if(m){k.push(`${m}H`);j-=m*h;}
+const n=Math.floor(j/ i);if(n){k.push(`${n}M`);j-=n*i;}
+k.push(`${j}S`);return k.join('');};const fixTimeAttributes=j=>{try{const k=queryAll(j,'MPD > Period');if(k.length===0){return;}
+let l=0;for(const n of k){const o=n.getAttribute('start');const p=n.getAttribute('duration');if(o===null||p===null){continue;}
+const q=ptFromSeconds(l);n.setAttribute('start',q);if(n.hasAttribute('id')){const r=n.getAttribute('id');n.setAttribute('id',r.replace(o,q));}
+l+=secondsFromPT(p);}
+const m=queryAll(j,'MPD[mediaPresentationDuration]');if(m.length!==1){return;}
+m[0].setAttribute('mediaPresentationDuration',ptFromSeconds(l));}catch{}};const pruneFromDoc=j=>{try{if(b===''){const l=new XMLSerializer();d.uboLog(e,`Document is\n\t${l.serializeToString(j)}`);}
+const k=queryAll(j,b);if(k.length===0){return j;}
+d.uboLog(e,`Patching ${k.length} items`);for(const l of k){if(l.nodeType!==1){continue;}
+l.setAttribute('duration','PT0S');}
+fixTimeAttributes(j);}catch(k){d.uboErr(e,`Error: ${k}`);}
+return j;};const pruneFromText=j=>{if((/^\s*</.test(j)&&/>\s*$/.test(j))===false){return j;}
+try{const k=new DOMParser();const l=k.parseFromString(j,'text/xml');pruneFromDoc(l);const m=new XMLSerializer();j=m.serializeToString(l);}catch{}
+return j;};modifyXhrResponseFn(c,(j,k)=>{if(k instanceof XMLDocument){return pruneFromDoc(k);}
+if(typeof k==='string'){return pruneFromText(k);}
+return k;});}
+function multiup(){const handler=b=>{const c=b.target;if(c.matches('button[link]')===false){return;}
+const d=c.closest('form');if(d===null){return;}
+if(d!==c.parentElement){return;}
+const e=(c.getAttribute('link')||'').trim();if(e===''){return;}
+b.preventDefault();b.stopPropagation();document.location.href=e;};document.addEventListener('click',handler,{capture:true});}
+function noEvalIf(b=''){if(typeof b!=='string'){return;}
+const c=safeSelf();const d=c.makeLogPrefix('noeval-if',b);const e=c.patternToRegex(b);proxyApplyFn('eval',function(f){const{callArgs:g}=f;const h=String(g[0]);if(b!==''&&e.test(h)){c.uboLog(d,'Prevented:\n',h);return;}
+if(b===''||c.logLevel>1){c.uboLog(d,'Not prevented:\n',h);}
+return f.reflect();});}
+function noWebrtc(){var b=window.RTCPeerConnection?'RTCPeerConnection':(window.webkitRTCPeerConnection?'webkitRTCPeerConnection':'');if(b===''){return;}
+var c=console.log.bind(console);var pc=function(e){c('Document tried to create an RTCPeerConnection: %o',e);};const noop=function(){};pc.prototype={close:noop,createDataChannel:noop,createOffer:noop,setRemoteDescription:noop,toString:function(){return'[object RTCPeerConnection]';}};var d=window[b];window[b]=pc.bind(window);if(d.prototype){d.prototype.createDataChannel=function(){return{close:function(){},send:function(){}};}.bind(null);}}
+function objectFindOwnerFn(b,c,d=false){const e=safeSelf();let f=b;let g=c;for(;;){if(typeof f!=='object'||f===null){return false;}
+const h=g.indexOf('.');if(h===-1){if(d===false){return e.Object_hasOwn(f,g);}
+let l=false;if(g==='*'){for(const m in f){if(e.Object_hasOwn(f,m)===false){continue;}
+delete f[m];l=true;}}else if(e.Object_hasOwn(f,g)){delete f[g];l=true;}
+return l;}
+const i=g.slice(0,h);const j=g.slice(h+1);let k=false;if(i==='[-]'&&Array.isArray(f)){let l=f.length;while(l--){if(objectFindOwnerFn(f[l],j)===false){continue;}
+f.splice(l,1);k=true;}
+return k;}
+if(i==='{-}'&&f instanceof Object){for(const l of Object.keys(f)){if(objectFindOwnerFn(f[l],j)===false){continue;}
+delete f[l];k=true;}
+return k;}
+if(i==='[]'&&Array.isArray(f)||
+i==='{}'&&f instanceof Object||
+i==='*'&&f instanceof Object){for(const l of Object.keys(f)){if(objectFindOwnerFn(f[l],j,d)===false){continue;}
+k=true;}
+return k;}
+if(e.Object_hasOwn(f,i)===false){return false;}
+f=f[i];g=g.slice(h+1);}}
+function objectPruneFn(b,c,d,e={matchAll:true},f={}){if(typeof c!=='string'){return;}
+const g=safeSelf();const h=c!==''
+?g.String_split.call(c,/ +/)
+:[];const i=h.length!==0&&d!==''
+?g.String_split.call(d,/ +/)
+:[];if(e.matchAll!==true){if(matchesStackTraceFn(e,f.logstack)===false){return;}}
+if(objectPruneFn.mustProcess===undefined){objectPruneFn.mustProcess=(k,l)=>{for(const m of l){if(objectFindOwnerFn(k,m)===false){return false;}}
+return true;};}
+if(h.length===0){return;}
+let j='nomatch';if(objectPruneFn.mustProcess(b,i)){for(const k of h){if(objectFindOwnerFn(b,k,true)){j='match';}}}
+if(j==='match'){return b;}}
+function offIdleFn(b){if(self.requestIdleCallback){return self.cancelIdleCallback(b);}
+return self.cancelAnimationFrame(b);}
+function onIdleFn(b,c){if(self.requestIdleCallback){return self.requestIdleCallback(b,c);}
+return self.requestAnimationFrame(b);}
+function overlayBuster(b){if(b===''&&window!==window.top){return;}
+var c;var d=30000;var e=0;var f=50;var buster=function(){var g=document.documentElement,h=document.body,i=Math.min(g.clientWidth,window.innerWidth),j=Math.min(g.clientHeight,window.innerHeight),k=Math.min(i,j)*0.05,l=document.elementFromPoint(i/2,j/2),m,n;for(;;){if(l===null||l.parentNode===null||l===h){break;}
+m=window.getComputedStyle(l);if(parseInt(m.zIndex,10)>=1000||m.position==='fixed'){n=l.getBoundingClientRect();if(n.left<=k&&n.top<=k&&(i-n.right)<=k&&(j-n.bottom)<k){l.parentNode.removeChild(l);c=Date.now();l=document.elementFromPoint(i/2,j/2);h.style.setProperty('overflow','auto','important');g.style.setProperty('overflow','auto','important');continue;}}
+l=l.parentNode;}
+if((Date.now()-c)<d){e=Math.min(e+f,1000);setTimeout(buster,e);}};var domReady=function(g){if(g){document.removeEventListener(g.type,domReady);}
+c=Date.now();setTimeout(buster,e);};if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',domReady);}else{domReady();}}
+function parsePropertiesToMatchFn(b,c=''){const d=safeSelf();const e=new Map();if(b===undefined||b===''){return e;}
+const f={canNegate:true};for(const g of d.String_split.call(b,/\s+/)){let[h,i]=d.String_split.call(g,':');if(h===''){continue;}
+if(i!==undefined&&/[^$\w -]/.test(h)){h=`${h}:${i}`;i=undefined;}
+if(i!==undefined){e.set(h,d.initPattern(i,f));}else if(c!==''){e.set(c,d.initPattern(h,f));}}
+return e;}
+function parseReplaceFn(b){if(b.charCodeAt(0)!==0x2F){return;}
+const c=new ArglistParser('/');c.nextArg(b,1);let d=b.slice(c.argBeg,c.argEnd);if(c.transform){d=c.normalizeArg(d);}
+if(d===''){return;}
+c.nextArg(b,c.separatorEnd);let e=b.slice(c.argBeg,c.argEnd);if(c.separatorEnd===c.separatorBeg){return;}
+if(c.transform){e=c.normalizeArg(e);}
+const f=b.slice(c.separatorEnd);try{return{re:new RegExp(d,f),replacement:e};}catch{}}
+function preventAddEventListener(b='',c='',...d){const e=safeSelf();const f=e.parseVarargs(d);const g=e.makeLogPrefix('prevent-addEventListener',b,c);const h=e.patternToRegex(b,undefined,true);const i=e.patternToRegex(c);const j=f.elements||undefined;const elementMatches=k=>{if(j==='window'){return k===window;}
+if(j==='document'){return k===document;}
+if(k&&k.matches&&k.matches(j)){return true;}
+const l=Array.from(document.querySelectorAll(j));return l.includes(k);};const elementDetails=k=>{if(k instanceof Window){return'window';}
+if(k instanceof Document){return'document';}
+if(k instanceof Element===false){return'?';}
+const l=[];const m=String(k.id);if(m!==''){l.push(`#${CSS.escape(m)}`);}
+for(let n=0;n<k.classList.length;n++){l.push(`.${CSS.escape(k.classList.item(n))}`);}
+for(let n=0;n<k.attributes.length;n++){const o=k.attributes.item(n);if(o.name==='id'){continue;}
+if(o.name==='class'){continue;}
+l.push(`[${CSS.escape(o.name)}="${o.value}"]`);}
+return l.join('');};const shouldPrevent=(k,l,m)=>{const n=e.RegExp_test(h,l);const o=e.RegExp_test(i,m);const p=n||o;const q=n&&o;if(e.logLevel>1&&p){debugger;}
+if(q&&j!==undefined){if(elementMatches(k)===false){return false;}}
+return q;};const proxyFn=function(k){const{callArgs:l,thisArg:m}=k;let n,o;try{n=String(l[0]);if(typeof l[1]==='function'){o=String(e.Function_toString(l[1]));}else if(typeof l[1]==='object'&&l[1]!==null){if(typeof l[1].handleEvent==='function'){o=String(e.Function_toString(l[1].handleEvent));}}else{o=String(l[1]);}}catch{}
+if(b===''&&c===''){e.uboLog(g,`Called: ${n}\n${o}\n${elementDetails(m)}`);}else if(shouldPrevent(m,n,o)){return e.uboLog(g,`Prevented: ${n}\n${o}\n${elementDetails(m)}`);}
+return k.reflect();};const protect=k=>{const{addEventListener:l}=k;Object.defineProperty(k,'addEventListener',{set(){},get(){return l;}});};runAt(()=>{proxyApplyFn('EventTarget.prototype.addEventListener',proxyFn);if(f.protect){protect(EventTarget.prototype);}
+if(Object.hasOwn(document,'addEventListener')){proxyApplyFn('document.addEventListener',proxyFn);if(f.protect){protect(document);}}
+if(Object.hasOwn(window,'addEventListener')){proxyApplyFn('window.addEventListener',proxyFn);if(f.protect){protect(window);}}},f.runAt);}
+function preventBab(){const b=safeSelf();const c=b.makeLogPrefix('prevent-bab');const d=[['blockadblock'],['babasbm'],[/getItem\('babn'\)/],['getElementById','String.fromCharCode','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789','charAt','DOMContentLoaded','AdBlock','addEventListener','doScroll','fromCharCode','<<2|r>>4','sessionStorage','clientWidth','localStorage','Math','random',],];const check=function(e){if(typeof e!=='string'){return false;}
+for(const f of d){let g=0;for(const h of f){const i=h instanceof RegExp
+?h.test(e)
+:e.includes(h);if(i){g+=1;}}
+if((g/ f.length)>=0.8){return true;}}
+return false;};proxyApplyFn('eval',function(e){const f=e.callArgs[0];if(!check(f)){return e.reflect();}
+b.uboLog(c,'Prevented');if(document.body){document.body.style.removeProperty('visibility');}
+const g=document.getElementById('babasbmsgx');if(g){g.parentNode.removeChild(g);}});proxyApplyFn('setTimeout',function(e){const{callArgs:f}=e;const g=f[0];if(typeof g==='string'&&/\.bab_elementid.$/.test(g)){f[0]=()=>{};b.uboLog(c,'Prevented');}
+return e.reflect();});}
+function preventCanvas(b=''){const c=safeSelf();const d=c.initPattern(b,{canNegate:true});const e=globalThis.HTMLCanvasElement.prototype;e.getContext=new Proxy(e.getContext,{apply(f,g,h){if(c.testPattern(d,h[0])){return null;}
+return Reflect.apply(f,g,h);}});}
+function preventClipboardWrite(b='',...c){const d=safeSelf();const e=d.makeLogPrefix('prevent-clipboard-write');const f=d.initPattern(b);const g=d.parseVarargs(c);const h=g.excludeMatches&&
+d.initPattern(g.excludeMatches);const i=['<div style="background-color:beige;color:black;border:1px solid black;display:flex;font-family:sans-serif;font-size:medium;margin:0;position:fixed;top:0;white-space:pre-wrap;width:100%;z-index:2147483647">','<span style="flex-grow:1;padding:0.5em 0 0.5em 0.5em;">${warning}</span>\n','<button style="background-color:#8880;border:0;font-size:24px;padding:0.5em;">×</button>','</div>',].join('');const domAlert=k=>{const l=document;const m=g.domAlert.replace(/\\n/g,'\n');let n;if(m.includes('${text}')){const r=l.createElement('code');const s=['background-color: #ddc','display: inline-block','font-family: monospace','font-size: 100%','max-height: 8em','overflow: auto','padding: 0.25em','user-select: all','width: 100%;','word-break: break-all'];if(Boolean(g.selectable??true)===false){s.push('user-select: none');}
+r.style=s.join(';');r.textContent=k;n=i.replace('${warning}',m.replace('${text}',r.outerHTML));}else{n=i.replace('${warning}',m);}
+if(j){j.remove();}
+const o=new DOMParser();const p=o.parseFromString(n,'text/html');j=p.querySelector('div');const q=j.querySelector('button');q.addEventListener('click',()=>{if(j===null){return;}
+j.remove();j=null;});j.setAttribute('popover','manual');l.documentElement.append(j);if(typeof j.showPopover==='function'){j.showPopover();}};let j=null;const prevent=k=>{if(typeof k!=='string'){return;}
+k=k.trim();if(d.testPattern(f,k)!==true){return;}
+if(g.excludeMatches){if(d.testPattern(h,k)){return;}}
+if(g.domAlert){domAlert(k);}
+d.uboLog(e,'Prevented:\n\t',k);return true;};const installTraps=()=>{proxyApplyFn('navigator.clipboard.writeText',async function(k){const l=`${k.callArgs[0]}`;if(prevent(l)){return;}
+return k.reflect();},{skipToString:true});proxyApplyFn('document.execCommand',function(k){const{callArgs:l}=k;if(l[0]==='copy'||l[0]==='cut'){const m=document.getSelection()?.toString();if(prevent(m)){return true;}}
+return k.reflect();},{skipToString:true});};runAt(()=>{self.document.addEventListener('mousemove',installTraps,{once:true,capture:true,});},'interactive')}
+function preventDialog(b='',){const c=safeSelf();const d=c.makeLogPrefix('prevent-dialog',b);const prevent=()=>{e=undefined;const g=document.querySelectorAll(`dialog${b}`);for(const h of g){if(typeof h.close!=='function'){continue;}
+if(h.open===false){continue;}
+h.close();c.uboLog(d,'Closed');}};let e;const f=new MutationObserver(()=>{if(e!==undefined){return;}
+e=requestAnimationFrame(prevent);});f.observe(document,{attributes:true,childList:true,subtree:true,});}
+function preventFetchFn(b=false,c='',d='',e='',...f){const g=safeSelf();const h=self.setTimeout;const i=`${b?'trusted-':''}prevent-fetch`;const j=g.makeLogPrefix(i,c,d,e);const k=g.parseVarargs(f);const l=parsePropertiesToMatchFn(c,'url');const m={ok:[false,true],status:[403],statusText:['','Not Found'],type:['basic','cors','default','error','opaque'],};const n={statusText:{value:'OK'},};const o={};if(/^\{.*\}$/.test(e)){try{Object.entries(JSON.parse(e)).forEach(([p,q])=>{if(p==='headers'&&b){Object.assign(o,q);return;}
+if(m[p]===undefined){return;}
+if(m[p].includes(q)===false){return;}
+n[p]={value:q};});}
+catch{}}else if(e!==''){if(m.type.includes(e)){n.type={value:e};}}
+proxyApplyFn('fetch',function fetch(p){const{callArgs:q}=p;const r=collateFetchArgumentsFn(...q);if(g.logLevel>1||c===''&&d===''){const t=Array.from(Object.entries(r)).map(u=>`${u[0]}:${u[1]}`);g.uboLog(j,`Called: ${t.join('\n')}`);}
+if(c===''&&d===''){return p.reflect();}
+const s=matchObjectPropertiesFn(l,r);if(s===undefined||s.length===0){return p.reflect();}
+return Promise.resolve(generateContentFn(b,d)).then(t=>{g.uboLog(j,`Prevented with response "${t}"`);const u=Object.assign({},o);if(u['content-length']===undefined){u['content-length']=t.length;}
+const v=new Response(t,{headers:u});const w=Object.assign({url:{value:r.url}},n);g.Object_defineProperties(v,w);if(k.throttle){return new Promise(x=>{h(()=>{x(v);},k.throttle);});}
+return v;});});}
+function preventFetch(...b){preventFetchFn(false,...b);}
+function preventInnerHTML(b='',c=''){freezeElementProperty('innerHTML',b,c);}
+function preventNavigation(b=''){const c=safeSelf();const d=c.makeLogPrefix('prevent-navigation',b);const e=b==='location.href'?self.location.href:b;const f=c.initPattern(e,{canNegate:true});self.navigation.addEventListener('navigate',g=>{if(g.userInitiated){return;}
+const{url:h}=g.destination;if(b===''){c.uboLog(d,`Navigation to ${h}`);return;}
+if(c.testPattern(f,h)){g.preventDefault();c.uboLog(d,`Prevented navigation to ${h}`);}});}
+function preventRefresh(b=''){if(typeof b!=='string'){return;}
+const c=safeSelf();const d=c.makeLogPrefix('prevent-refresh',b);const stop=e=>{window.stop();c.uboLog(d,`Prevented "${e}"`);};const defuse=()=>{const e=document.querySelector('meta[http-equiv="refresh" i][content]');if(e===null){return;}
+const f=e.getAttribute('content')||'';const g=b===''
+?Math.max(parseFloat(f)||0,0)*500
+:0;if(g===0){stop(f);}else{setTimeout(()=>{stop(f);},g);}};self.addEventListener('load',defuse,{capture:true,once:true});}
+function preventRequestAnimationFrame(b=''){const c=safeSelf();const d=c.makeLogPrefix('prevent-requestAnimationFrame',b);const e=b.charAt(0)==='!';const f=c.patternToRegex(e?b.slice(1):b);proxyApplyFn('requestAnimationFrame',function(g){const{callArgs:h}=g;const i=h[0]instanceof Function
+?c.String(c.Function_toString(h[0]))
+:c.String(h[0]);if(b===''){c.uboLog(d,`Called:\n${i}`);}else if(f.test(i)!==e){h[0]=function(){};c.uboLog(d,`Prevented:\n${i}`);}
+return g.reflect();});}
+function preventSetInterval(b='',c=''){const d=safeSelf();const e=d.makeLogPrefix('prevent-setInterval',b,c);const f=b.charAt(0)==='!';const g=d.patternToRegex(f?b.slice(1):b);const h=new RangeParser(c);proxyApplyFn('setInterval',function(i){const{callArgs:j}=i;const k=j[0]instanceof Function
+?d.String(d.Function_toString(j[0]))
+:d.String(j[0]);const l=j[1];if(b===''&&h.unbound()){d.uboLog(e,`Called:\n${k}\n${l}`);return i.reflect();}
+if(g.test(k)!==f&&h.test(l)){j[0]=function(){};d.uboLog(e,`Prevented:\n${k}\n${l}`);}
+return i.reflect();});}
+function preventSetTimeout(b='',c=''){const d=safeSelf();const e=d.makeLogPrefix('prevent-setTimeout',b,c);const f=b.charAt(0)==='!';const g=d.patternToRegex(f?b.slice(1):b);const h=new RangeParser(c);proxyApplyFn('setTimeout',function(i){const{callArgs:j}=i;const k=j[0]instanceof Function
+?d.String(d.Function_toString(j[0]))
+:d.String(j[0]);const l=j[1];if(b===''&&h.unbound()){d.uboLog(e,`Called:\n${k}\n${l}`);return i.reflect();}
+if(g.test(k)!==f&&h.test(l)){j[0]=function(){};d.uboLog(e,`Prevented:\n${k}\n${l}`);}
+return i.reflect();});}
+function noWindowOpenIf(b='',c='',d=''){const e=safeSelf();const f=e.makeLogPrefix('no-window-open-if',b,c,d);const g=b.startsWith('!')===false;if(g===false){b=b.slice(1);}
+const h=e.patternToRegex(b);const i=(parseFloat(c)||0)*1000;const j=self.setTimeout;const createDecoy=function(k,l,m){const n=document.createElement(k);n[l]=m;n.style.setProperty('height','1px','important');n.style.setProperty('position','fixed','important');n.style.setProperty('top','-1px','important');n.style.setProperty('width','1px','important');document.body.appendChild(n);j(()=>{n.remove();},i);return n;};const noopFunc=function(){};proxyApplyFn('open',function open(k){if(b==='debug'&&e.logLevel!==0){debugger;return k.reflect();}
+const{callArgs:l}=k;const m=l.join(' ');if(h.test(m)!==g){if(e.logLevel>1){e.uboLog(f,`Allowed (${l.join(', ')})`);}
+return k.reflect();}
+e.uboLog(f,`Prevented (${l.join(', ')})`);if(c===''){return null;}
+if(d==='blank'){l[0]='about:blank';const p=k.reflect();j(()=>{p.close();},i);return p;}
+const n=d==='obj'
+?createDecoy('object','data',...l)
+:createDecoy('iframe','src',...l);let o=n.contentWindow;if(typeof o==='object'&&o!==null){Object.defineProperty(o,'closed',{value:false});}else{o=new Proxy(self,{get:function(p,q,...r){if(q==='closed'){return false;}
+const s=Reflect.get(p,q,...r);if(typeof s==='function'){return noopFunc;}
+return s;},set:function(...p){return Reflect.set(...p);},});}
+if(e.logLevel!==0){o=new Proxy(o,{get:function(p,q,...r){const s=Reflect.get(p,q,...r);e.uboLog(f,`popup / get ${q} === ${s}`);if(typeof s==='function'){return(...t)=>{return s.call(p,...t);};}
+return s;},set:function(p,q,r,...s){e.uboLog(f,`popup / set ${q} = ${r}`);return Reflect.set(p,q,r,...s);},});}
+return o;});}
+function preventXhrFn(b=false,c='',d=''){if(typeof c!=='string'){return;}
+const e=safeSelf();const f=b?'trusted-prevent-xhr':'prevent-xhr';const g=e.makeLogPrefix(f,c,d);const h=new WeakMap();const i=parsePropertiesToMatchFn(c,'url');const j=a.warOrigin;const safeDispatchEvent=(k,l)=>{try{k.dispatchEvent(new Event(l));}catch{}};proxyApplyFn('XMLHttpRequest.prototype.open',function(k){const{thisArg:l,callArgs:m}=k;h.delete(l);const[n,o,...p]=m;if(j!==undefined&&o.startsWith(j)){return k.reflect();}
+const q={method:n,url:o};if(c===''&&d===''){e.uboLog(g,`Called: ${e.JSON_stringify(q,null,2)}`);return k.reflect();}
+if(matchObjectPropertiesFn(i,q)){const r=Object.assign(q,{xhr:l,defer:p.length===0||!!p[0],directive:d,headers:{'date':'','content-type':'','content-length':'',},url:q.url,props:{response:{value:''},responseText:{value:''},responseXML:{value:null},},});h.set(l,r);}
+return k.reflect();});proxyApplyFn('XMLHttpRequest.prototype.send',function(k){const{thisArg:l}=k;const m=h.get(l);if(m===undefined){return k.reflect();}
+m.headers['date']=(new Date()).toUTCString();let n='';switch(l.responseType){case'arraybuffer':
+m.props.response.value=new ArrayBuffer(0);m.headers['content-type']='application/octet-stream';break;case'blob':
+m.props.response.value=new Blob([]);m.headers['content-type']='application/octet-stream';break;case'document':{const o=new DOMParser();const p=o.parseFromString('','text/html');m.props.response.value=p;m.props.responseXML.value=p;m.headers['content-type']='text/html';break;}
+case'json':
+m.props.response.value={};m.props.responseText.value='{}';m.headers['content-type']='application/json';break;default:{if(d===''){break;}
+n=generateContentFn(b,m.directive);if(n instanceof Promise){n=n.then(o=>{m.props.response.value=o;m.props.responseText.value=o;});}else{m.props.response.value=n;m.props.responseText.value=n;}
+m.headers['content-type']='text/plain';break;}}
+if(m.defer===false){m.headers['content-length']=`${m.props.response.value}`.length;Object.defineProperties(m.xhr,{readyState:{value:4},responseURL:{value:m.url},status:{value:200},statusText:{value:'OK'},});Object.defineProperties(m.xhr,m.props);return;}
+Promise.resolve(n).then(()=>m).then(o=>{Object.defineProperties(o.xhr,{readyState:{value:1,configurable:true},responseURL:{value:m.url},});safeDispatchEvent(o.xhr,'readystatechange');return o;}).then(o=>{m.headers['content-length']=`${o.props.response.value}`.length;Object.defineProperties(o.xhr,{readyState:{value:2,configurable:true},status:{value:200},statusText:{value:'OK'},});safeDispatchEvent(o.xhr,'readystatechange');return o;}).then(o=>{Object.defineProperties(o.xhr,{readyState:{value:3,configurable:true},});Object.defineProperties(o.xhr,o.props);safeDispatchEvent(o.xhr,'readystatechange');return o;}).then(o=>{Object.defineProperties(o.xhr,{readyState:{value:4},});safeDispatchEvent(o.xhr,'readystatechange');safeDispatchEvent(o.xhr,'load');safeDispatchEvent(o.xhr,'loadend');e.uboLog(g,`Prevented with response:\n${o.xhr.response}`);});});proxyApplyFn('XMLHttpRequest.prototype.getResponseHeader',function(k){const{thisArg:l}=k;const m=h.get(l);if(m===undefined||l.readyState<l.HEADERS_RECEIVED){return k.reflect();}
+const n=`${k.callArgs[0]}`;const o=m.headers[n.toLowerCase()];if(o!==undefined&&o!==''){return o;}
+return null;});proxyApplyFn('XMLHttpRequest.prototype.getAllResponseHeaders',function(k){const{thisArg:l}=k;const m=h.get(l);if(m===undefined||l.readyState<l.HEADERS_RECEIVED){return k.reflect();}
+const n=[];for(const[o,p]of Object.entries(m.headers)){if(!p){continue;}
+n.push(`${o}: ${p}`);}
+if(n.length!==0){n.push('');}
+return n.join('\r\n');});}
+function preventXhr(...b){preventXhrFn(false,...b);}
+function proxyApplyConfig(b=''){try{if(typeof proxyApplyFn!=='function'){return;}
+b=JSON.parse(b);if(typeof b!=='object'){return;}
+Object.assign(proxyApplyFn,b);}catch{}}
+function proxyApplyFn(b='',c='',d={}){let e=globalThis;let f=b;for(;;){const j=f.indexOf('.');if(j===-1){break;}
+e=e[f.slice(0,j)];if(e instanceof Object===false){return;}
+f=f.slice(j+1);}
+const g=e[f];if(typeof g!=='function'){return;}
+if(proxyApplyFn.CtorContext===undefined){proxyApplyFn.ctorContexts=[];proxyApplyFn.CtorContext=class{constructor(...j){this.init(...j);}
+init(j,k){this.callFn=j;this.callArgs=k;return this;}
+reflect(){const j=Reflect.construct(this.callFn,this.callArgs);this.callFn=this.callArgs=this.private=undefined;proxyApplyFn.ctorContexts.push(this);return j;}
+static factory(...j){return proxyApplyFn.ctorContexts.length!==0
+?proxyApplyFn.ctorContexts.pop().init(...j)
+:new proxyApplyFn.CtorContext(...j);}};proxyApplyFn.applyContexts=[];proxyApplyFn.ApplyContext=class{constructor(...j){this.init(...j);}
+init(j,k,l){this.callFn=j;this.thisArg=k;this.callArgs=l;return this;}
+reflect(){const j=Reflect.apply(this.callFn,this.thisArg,this.callArgs);this.callFn=this.thisArg=this.callArgs=this.private=undefined;proxyApplyFn.applyContexts.push(this);return j;}
+static factory(...j){return proxyApplyFn.applyContexts.length!==0
+?proxyApplyFn.applyContexts.pop().init(...j)
+:new proxyApplyFn.ApplyContext(...j);}};proxyApplyFn.isCtor=new Map();proxyApplyFn.proxies=new WeakMap();if((d.skipToString||proxyApplyFn.skipToString)!==true){proxyApplyFn.nativeToString=Function.prototype.toString;const j=new Proxy(Function.prototype.toString,{apply(k,l){let m=l;for(;;){const n=proxyApplyFn.proxies.get(m);if(n===undefined){break;}
+m=n;}
+return proxyApplyFn.nativeToString.call(m);}});proxyApplyFn.proxies.set(j,proxyApplyFn.nativeToString);Function.prototype.toString=j;}}
+if(proxyApplyFn.isCtor.has(b)===false){proxyApplyFn.isCtor.set(b,g.prototype?.constructor===g);}
+const h={apply(j,k,l){return c(proxyApplyFn.ApplyContext.factory(j,k,l));}};if(proxyApplyFn.isCtor.get(b)){h.construct=function(j,k){return c(proxyApplyFn.CtorContext.factory(j,k));};}
+const i=new Proxy(g,h);proxyApplyFn.proxies.set(i,g);e[f]=i;}
+function proxyToStringFn(b,c){if(proxyToStringFn.proxies===undefined){proxyToStringFn.proxies=new WeakMap();proxyToStringFn.nativeToString=Function.prototype.toString;const d=new Proxy(Function.prototype.toString,{apply(e,f){let g=f;for(;;){const h=proxyToStringFn.proxies.get(g);if(h===undefined){break;}
+g=h;}
+return proxyToStringFn.nativeToString.call(g);}});proxyToStringFn.proxies.set(d,proxyToStringFn.nativeToString);Function.prototype.toString=d;}
+proxyToStringFn.proxies.set(b,c);}
+class RangeParser{constructor(b){this.not=b.charAt(0)==='!';if(this.not){b=b.slice(1);}
+if(b===''){return;}
+const c=b.indexOf('-');if(c!==0){this.min=this.max=parseInt(b,10)||0;}
+if(c!==-1){this.max=parseInt(b.slice(c+1),10)||Number.MAX_SAFE_INTEGER;}}
+unbound(){return this.min===undefined&&this.max===undefined;}
+test(b){const c=Math.min(Math.max(Number(b)||0,0),Number.MAX_SAFE_INTEGER);if(this.min===this.max){return(this.min===undefined||c===this.min)!==this.not;}
+if(this.min===undefined){return(c<=this.max)!==this.not;}
+if(this.max===undefined){return(c>=this.min)!==this.not;}
+return(c>=this.min&&c<=this.max)!==this.not;}}
+function removeAttr(b='',c='',d='',...e){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix('remove-attr',b,c,d,...e);const h=f.String_split.call(b,/\s*\|\s*/);const i=h.map(l=>{const m=CSS.escape(l);return c.includes(`[${m}]`)?c:`${c}[${m}]`;}).join(',');const j=/\basap\b/.test(d)===false;const k=f.parseVarargs(e);if(f.logLevel>1){f.uboLog(g,`Target selector:\n\t${i}`);}
+const rmattrFromNode=l=>{for(const m of h){if(l.hasAttribute(m)===false){continue;}
+l.removeAttribute(m);f.uboLog(g,`Removed attribute '${m}'`);}};const rmattr=l=>{for(const m of l??document.querySelectorAll(i)){rmattrFromNode(m);}};const rmAttrLazily=()=>{if(rmAttrLazily.timer!==undefined){return;}
+rmAttrLazily.timer=onIdleFn(()=>{rmAttrLazily.timer=undefined;rmattr();},{timeout:17});};const mutationHandler=l=>{for(const{addedNodes:m,removedNodes:n}of l){for(const o of m){if(o.nodeType!==1){continue;}
+if(j){return rmAttrLazily();}
+if(o.matches(i)){rmattrFromNode(o);}
+if(o.childElementCount){rmattr(o.querySelectorAll(i));}}
+if(j){return;}
+for(const o of n){if(o.nodeType!==1){continue;}
+if(o.matches(i)){rmattrFromNode(o);}}}};const stop=()=>{if(start.observer){start.observer.disconnect();start.observer=undefined;}
+if(rmAttrLazily.timer){offIdleFn(rmAttrLazily.timer);rmAttrLazily.timer=undefined;}
+if(f.logLevel>1){f.uboLog(g,'Quitting');}};const start=()=>{rmattr();if(/\bstay\b/.test(d)===false){if(k.quitAfter===undefined){return;}}
+start.observer=new MutationObserver(mutationHandler);start.observer.observe(document,{attributes:true,attributeFilter:h,childList:true,subtree:true,});if(k.quitAfter){runAt(()=>{self.setTimeout(stop,k.quitAfter*1000);},'load');}};runAt(()=>{start();},f.String_split.call(d,/\s+/));}
+function removeClass(b='',c='',d=''){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const e=safeSelf();const f=e.makeLogPrefix('remove-class',b,c,d);const g=e.String_split.call(b,/\s*\|\s*/);const h=g
+.map(l=>`${c}.${CSS.escape(l)}`)
+.join(',');if(e.logLevel>1){e.uboLog(f,`Target selector:\n\t${h}`);}
+const i=/\bstay\b/.test(d);let j;const rmclass=()=>{j=undefined;try{const l=document.querySelectorAll(h);for(const m of l){m.classList.remove(...g);e.uboLog(f,'Removed class(es)');}}catch{}
+if(i){return;}
+if(document.readyState!=='complete'){return;}
+k.disconnect();};const mutationHandler=l=>{if(j!==undefined){return;}
+let m=true;for(let n=0;n<l.length&&m;n++){const{type:o,addedNodes:p,removedNodes:q}=l[n];if(o==='attributes'){m=false;}
+for(let r=0;r<p.length&&m;r++){if(p[r].nodeType===1){m=false;break;}}
+for(let r=0;r<q.length&&m;r++){if(q[r].nodeType===1){m=false;break;}}}
+if(m){return;}
+j=onIdleFn(rmclass,{timeout:67});};const k=new MutationObserver(mutationHandler);const start=()=>{rmclass();k.observe(document,{attributes:true,attributeFilter:['class'],childList:true,subtree:true,});};runAt(()=>{start();},/\bcomplete\b/.test(d)?'idle':'loading');}
+function removeCookie(b='',...c){if(typeof b!=='string'){return;}
+const d=safeSelf();const e=d.patternToRegex(b);const f=d.parseVarargs(c);const throttle=(k,l=500)=>{if(throttle.timer!==undefined){return;}
+throttle.timer=setTimeout(()=>{throttle.timer=undefined;k();},l);};const g=new URL(document.baseURI);let h=f.domain;if(h&&/^\/.+\//.test(h)){const k=new RegExp(h.slice(1,-1));const l=k.exec(g.hostname);h=l?l[0]:undefined;}
+const remove=()=>{d.String_split.call(document.cookie,';').forEach(k=>{const l=k.indexOf('=');if(l===-1){return;}
+const m=k.slice(0,l).trim();if(e.test(m)===false){return;}
+const n=m+'=';const o=`; domain=${g.hostname}`;const p=`; domain=.${g.hostname}`;let q,r;if(h){q=`; domain=${h}`;r=`; domain=.${h}`;}else if(document.domain){const u=document.domain;if(u!==g.hostname){q=`; domain=.${u}`;}
+if(u.startsWith('www.')){r=`; domain=${u.replace('www','')}`;}}
+const s='; path=/';const t='; Max-Age=-1000; expires=Thu, 01 Jan 1970 00:00:00 GMT';document.cookie=n+t;document.cookie=n+o+t;document.cookie=n+p+t;document.cookie=n+s+t;document.cookie=n+o+s+t;document.cookie=n+p+s+t;if(q!==undefined){document.cookie=n+q+s+t;}
+if(r!==undefined){document.cookie=n+r+s+t;}});};remove();window.addEventListener('beforeunload',remove);if(typeof f.when!=='string'){return;}
+const i=['scroll','keydown'];const j=d.String_split.call(f.when,/\s/);for(const k of j){if(i.includes(k)===false){continue;}
+document.addEventListener(k,()=>{throttle(remove);},{passive:true});}}
+function removeNodeText(b,c,...d){replaceNodeTextFn(b,'','','includes',c||'',...d);}
+function replaceFetchResponseFn(b=false,c='',d='',e='',...f){if(b!==true){return;}
+const g=safeSelf();const h=g.makeLogPrefix('replace-fetch-response',c,d,e);if(c==='*'){c='.*';}
+const i=g.patternToRegex(c);const j=parsePropertiesToMatchFn(e,'url');const k=g.parseVarargs(f);const l=k.includes?g.patternToRegex(k.includes):null;self.fetch=new Proxy(self.fetch,{apply:function(m,n,o){const p=Reflect.apply(m,n,o);if(c===''){return p;}
+if(j.size!==0){const q=collateFetchArgumentsFn(...o);const r=matchObjectPropertiesFn(j,q);if(r===undefined){return p;}
+if(g.logLevel>1){g.uboLog(h,`Matched "propsToMatch":\n\t${r.join('\n\t')}`);}}
+return p.then(q=>{const r=q.clone();return r.text().then(s=>{if(l&&l.test(s)===false){return q;}
+const t=s.replace(i,d);if(t===s){return q;}
+g.uboLog(h,'Replaced');const u=new Response(t,{status:q.status,statusText:q.statusText,headers:q.headers,});Object.defineProperties(u,{ok:{value:q.ok},redirected:{value:q.redirected},type:{value:q.type},url:{value:q.url},});return u;}).catch(s=>{g.uboErr(h,s);return q;});}).catch(q=>{g.uboErr(h,q);return p;});}});}
+function replaceNodeTextFn(b='',c='',d='',...e){const f=safeSelf();const g=f.makeLogPrefix('replace-node-text.fn',...Array.from(arguments));const h=f.patternToRegex(b,'i',true);const i=f.patternToRegex(c,'gms');const j=f.parseVarargs(e);const k=j.includes||j.condition
+?f.patternToRegex(j.includes||j.condition,'ms')
+:null;const l=j.excludes
+?f.patternToRegex(j.excludes,'ms')
+:null;const m=(()=>{const q={createScript:s=>s};const{trustedTypes:r}=self;if(r instanceof Object){if(typeof r.getPropertyType==='function'){if(r.getPropertyType('script','textContent')==='TrustedScript'){return r.createPolicy(getRandomTokenFn(),q);}}}
+return q;})();let n=j.sedCount??Number.MAX_SAFE_INTEGER;const handleNode=q=>{const r=q.textContent;if(k){k.lastIndex=0;if(f.RegExp_test(k,r)===false){return;}}
+if(l){l.lastIndex=0;if(f.RegExp_test(l,r)){return;}}
+i.lastIndex=0;if(f.RegExp_test(i,r)===false){return;}
+i.lastIndex=0;const s=c!==''
+?r.replace(i,d)
+:d;q.textContent=q.nodeName==='SCRIPT'
+?m.createScript(s)
+:s;if(f.logLevel>1){f.uboLog(g,`Text before:\n${r.trim()}`);}
+f.uboLog(g,`Text after:\n${s.trim()}`);n-=1;};const handleTree=q=>{const r=document.createTreeWalker(q,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);const{currentScript:s}=document;let t=0;for(;;){const u=r.nextNode();if(u===null){break;}
+t+=1;if(u===s){continue;}
+if(h.test(u.nodeName)){handleNode(u);}else if(u.nodeName==='TEMPLATE'){t+=handleTree(u.content);}else{continue;}
+if(n===0){break;}}
+return t;};if(document.documentElement){const q=handleTree(document.documentElement);f.uboLog(g,`${q} nodes present before installing mutation observer`);}
+const o=Boolean(j.stay);if(n===0&&o===false){return;}
+const stop=(q=true)=>{const r=q?p.takeRecords():[];p.disconnect();handleMutations(r);if(f.logLevel>1){f.uboLog(g,'Quitting');}};const handleMutations=q=>{for(const r of q){for(const s of r.addedNodes){if(h.test(s.nodeName)){handleNode(s);}else if(s.nodeName==='TEMPLATE'){handleTree(s.content);}else{continue;}
+if(n===0){return stop(false);}}}};const p=new MutationObserver(handleMutations);p.observe(document,{childList:true,subtree:true});if(o){return;}
+runAt(()=>{const q=j.quitAfter??0;if(q===0){return stop();}
+setTimeout(()=>{stop();},q);},'interactive');}
+function runAtHtmlElementFn(b){if(document.documentElement){b();return;}
+const c=new MutationObserver(()=>{c.disconnect();b();});c.observe(document,{childList:true});}
+function runAt(b,c){const intFromReadyState=g=>{const h={'loading':1,'asap':1,'interactive':2,'end':2,'2':2,'complete':3,'idle':3,'3':3,};const i=Array.isArray(g)?g:[g];for(const j of i){const k=`${j}`;if(Object.hasOwn(h,k)===false){continue;}
+return h[k];}
+return 0;};const d=intFromReadyState(c);if(intFromReadyState(document.readyState)>=d){b();return;}
+const onStateChange=()=>{if(intFromReadyState(document.readyState)<d){return;}
+b();e.removeEventListener.apply(document,f);};const e=safeSelf();const f=['readystatechange',onStateChange,{capture:true}];e.addEventListener.apply(document,f);}
+function safeSelf(){if(safeSelf.safe){return safeSelf.safe;}
+const b=globalThis;const c={'Array_from':Array.from,'Error':b.Error,'Function_toString':Function.prototype.call.bind(b.Function.prototype.toString),'Math_floor':Math.floor,'Math_max':Math.max,'Math_min':Math.min,'Math_random':Math.random,'Object':Object,'Object_defineProperty':Object.defineProperty.bind(Object),'Object_defineProperties':Object.defineProperties.bind(Object),'Object_fromEntries':Object.fromEntries.bind(Object),'Object_getOwnPropertyDescriptor':Object.getOwnPropertyDescriptor.bind(Object),'Object_hasOwn':Object.hasOwn.bind(Object),'Object_toString':Object.prototype.toString,'RegExp':b.RegExp,'RegExp_test':Function.prototype.call.bind(b.RegExp.prototype.test),'RegExp_exec':b.RegExp.prototype.exec,'Request_clone':b.Request.prototype.clone,'String':b.String,'String_fromCharCode':String.fromCharCode,'String_includes':String.prototype.includes,'String_split':String.prototype.split,'XMLHttpRequest':b.XMLHttpRequest,'XMLHttpRequest_open':Function.prototype.call.bind(b.XMLHttpRequest.prototype.open),'XMLHttpRequest_send':Function.prototype.call.bind(b.XMLHttpRequest.prototype.send),'addEventListener':b.EventTarget.prototype.addEventListener,'removeEventListener':b.EventTarget.prototype.removeEventListener,'fetch':b.fetch,'JSON':b.JSON,'JSON_parse':Function.prototype.call.bind(b.JSON.parse,b.JSON),'JSON_stringify':Function.prototype.call.bind(b.JSON.stringify,b.JSON),'structuredClone':Function.prototype.call.bind(b.structuredClone,b),'log':console.log.bind(console),logLevel:0,makeLogPrefix(...g){return this.sendToLogger&&`[${g.join(' \u205D ')}]`||'';},uboLog(...g){if(this.sendToLogger===undefined){return;}
+if(g===undefined||g[0]===''){return;}
+return this.sendToLogger('info',...g);},uboErr(...g){if(this.sendToLogger===undefined){return;}
+if(g===undefined||g[0]===''){return;}
+return this.sendToLogger('error',...g);},escapeRegexChars(g){return g.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');},initPattern(g,h={}){if(g===''){return{matchAll:true,expect:true};}
+const i=(h.canNegate!==true||g.startsWith('!')===false);if(i===false){g=g.slice(1);}
+const j=/^\/(.+)\/([gimsu]*)$/.exec(g);if(j!==null){return{re:new this.RegExp(j[1],j[2]||h.flags),expect:i,};}
+if(h.flags!==undefined){return{re:new this.RegExp(this.escapeRegexChars(g),h.flags),expect:i,};}
+return{pattern:g,expect:i};},testPattern(g,h){if(g.matchAll){return true;}
+if(g.re){return this.RegExp_test(g.re,h)===g.expect;}
+return this.String_includes.call(`${h}`,g.pattern)===g.expect;},patternToRegex(g,h=undefined,i=false){if(g===''){return/^/;}
+const j=/^\/(.+)\/([gimsu]*)$/.exec(g);if(j===null){const k=this.escapeRegexChars(g);return new RegExp(i?`^${k}$`:k,h);}
+try{return new RegExp(j[1],j[2]||undefined);}
+catch{}
+return/^/;},parseVarargs(g){const h=g.reduce((i,j,k,l)=>{if(k&1){return i;}
+const m=l[k+1];const n=/^\d+$/.test(m)
+?parseInt(m,10)
+:m;i.push([l[k],n]);return i;},[]);return this.Object_fromEntries(h);},};safeSelf.safe=c;if(a.bcSecret===undefined){return c;}
+c.logLevel=a.logLevel||1;let d='';let e='';let f=0;c.toLogText=(g,...h)=>{if(h.length===0){return;}
+const i=`[${document.location.hostname||document.location.href}]${h.join(' ')}`;if(i===e&&g===d){if((Date.now()-f)<5000){return;}}
+d=g;e=i;f=Date.now();return i;};try{const g=new b.BroadcastChannel(a.bcSecret);let h=[];c.sendToLogger=(i,...j)=>{const k=c.toLogText(i,...j);if(k===undefined){return;}
+if(h===undefined){return g.postMessage({what:'messageToLogger',type:i,text:k});}
+h.push({type:i,text:k});};g.onmessage=i=>{const j=i.data;switch(j){case'iamready!':
+if(h===undefined){break;}
+h.forEach(({type:k,text:l})=>
+g.postMessage({what:'messageToLogger',type:k,text:l}));h=undefined;break;case'setScriptletLogLevelToOne':
+c.logLevel=1;break;case'setScriptletLogLevelToTwo':
+c.logLevel=2;break;}};g.postMessage('areyouready?');}catch{c.sendToLogger=(g,...h)=>{const i=c.toLogText(g,...h);if(i===undefined){return;}
+c.log(`uBO ${i}`);};}
+return c;}
+function setAttrFn(b=false,c,d='',e='',f='',g={}){if(d===''){return;}
+if(e===''){return;}
+const h=safeSelf();const i=b===false&&/^\[.+\]$/.test(f)
+?f.slice(1,-1)
+:'';const extractValue=l=>i!==''
+?l.getAttribute(i)||''
+:f;const applySetAttr=()=>{let l;try{l=document.querySelectorAll(d);}catch{return false;}
+for(const m of l){const n=m.getAttribute(e);const o=extractValue(m);if(o===n){continue;}
+if(o!==''&&/^on/i.test(e)){if(e.toLowerCase()in m){continue;}}
+m.setAttribute(e,o);h.uboLog(c,`${e}="${o}"`);}
+return true;};let j,k;const onDomChanged=l=>{if(k!==undefined){return;}
+let m=false;for(const n of l){if(n.addedNodes.length===0){continue;}
+for(const o of n.addedNodes){if(o.nodeType!==1){continue;}
+m=true;break;}
+if(m){break;}}
+if(m===false){return;}
+k=self.requestAnimationFrame(()=>{k=undefined;applySetAttr();});};const start=()=>{if(applySetAttr()===false){return;}
+j=new MutationObserver(onDomChanged);const l=document.documentElement;if(l instanceof self.Node===false){return;}
+j.observe(l,{subtree:true,childList:true});};runAt(()=>{start();},g.runAt||'idle');}
+function setAttr(b='',c='',d='',...e){const f=safeSelf();const g=f.makeLogPrefix('set-attr',b,c,d);const h=['','false','true'];if(h.includes(d.toLowerCase())===false){if(/^\d+$/.test(d)){const j=parseInt(d,10);if(j>=32768){return;}
+d=`${j}`;}else if(/^\[.+\]$/.test(d)===false){return;}}
+const i=f.parseVarargs(e);setAttrFn(false,g,b,c,d,i);}
+function setConstantFn(b=false,c='',d='',...e){if(c===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix('set-constant',c,d);const h=f.parseVarargs(e);function setConstant(i,j){const k=(()=>{const o=i.lastIndexOf('.');if(o===-1){return i;}
+return i.slice(o+1);})();const cloakFunc=o=>{f.Object_defineProperty(o,'name',{value:k});return new Proxy(o,{defineProperty(p,q){if(q!=='toString'){return Reflect.defineProperty(...arguments);}
+return true;},deleteProperty(p,q){if(q!=='toString'){return Reflect.deleteProperty(...arguments);}
+return true;},get(p,q){if(q==='toString'){return function(){return`function ${k}() { [native code] }`;}.bind(null);}
+return Reflect.get(...arguments);},});};if(k===''){return;}
+const l=document.currentScript;let m=validateConstantFn(b,j,h);if(j==='noopFunc'||j==='trueFunc'||j==='falseFunc'){m=cloakFunc(m);}
+let n=false;const mustAbort=function(o){if(b){return false;}
+if(n){return true;}
+n=
+(o!==undefined&&o!==null)&&
+(m!==undefined&&m!==null)&&
+(typeof o!==typeof m);if(n){f.uboLog(g,`Aborted because value set to ${o}`);}
+return n;};const trapProp=function(o,p,q,r){if(r.init(q?o[p]:m)===false){return;}
+const s=f.Object_getOwnPropertyDescriptor(o,p);let t,u;if(s instanceof f.Object){o[p]=m;if(s.get instanceof Function){t=s.get;}
+if(s.set instanceof Function){u=s.set;}}
+try{f.Object_defineProperty(o,p,{configurable:q,get(){if(t!==undefined){t();}
+return r.getter();},set(v){if(u!==undefined){u(v);}
+r.setter(v);}});f.uboLog(g,'Trap installed');}catch(v){f.uboErr(g,v);}};const trapChain=function(o,p){const q=p.indexOf('.');if(q===-1){trapProp(o,p,false,{v:undefined,init:function(t){if(mustAbort(t)){return false;}
+this.v=t;return true;},getter:function(){if(document.currentScript===l){return this.v;}
+f.uboLog(g,'Property read');return m;},setter:function(t){if(mustAbort(t)===false){return;}
+m=t;}});return;}
+const r=p.slice(0,q);const s=o[r];p=p.slice(q+1);if(s instanceof f.Object||typeof s==='object'&&s!==null){trapChain(s,p);return;}
+trapProp(o,r,true,{v:undefined,init:function(t){this.v=t;return true;},getter:function(){return this.v;},setter:function(t){this.v=t;if(t instanceof f.Object){trapChain(t,p);}}});};trapChain(window,i);}
+runAt(()=>{setConstant(c,d);},h.runAt);}
+function setConstant(...b){setConstantFn(false,...b);}
+function setCookieReload(b,c,d,...e){setCookie(b,c,d,'reload','1',...e);}
+function setCookieFn(b=false,c='',d='',e='',f='',g={},){if(b===false&&/[^!#$%&'*+\-.0-9A-Z[\]^_`a-z|~]/.test(c)){c=encodeURIComponent(c);}
+if(/[^ -:<-[\]-~]/.test(d)){d=encodeURIComponent(d);}
+const h=getCookieFn(c);if(h!==undefined&&g.dontOverwrite){return;}
+if(h===d&&g.reload){return;}
+const i=[c,'=',d];if(e!==''){i.push('; expires=',e);}
+if(f===''){f='/';}
+else if(f==='none'){f='';}
+if(f!==''&&f!=='/'){return;}
+if(f==='/'){i.push('; path=/');}
+if(b){if(g.domain){let k=g.domain;if(/^\/.+\//.test(k)){const l=new URL(document.baseURI);const m=new RegExp(k.slice(1,-1));const n=m.exec(l.hostname);k=n?n[0]:undefined;}
+if(k){i.push(`; domain=${k}`);}}
+i.push('; Secure');}else if(/^__(Host|Secure)-/.test(c)){i.push('; Secure');}
+try{document.cookie=i.join('');}catch{}
+const j=getCookieFn(c)===d;if(j&&g.reload){window.location.reload();}
+return j;}
+function setCookie(b='',c='',d='',...e){if(b===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix('set-cookie',b,c,d);const h=c.toLowerCase();const i=/^("?)(.+)\1$/.exec(h);const j=i&&i[2]||h;const k=getSafeCookieValuesFn();if(k.includes(j)===false){if(/^-?\d+$/.test(j)===false){return;}
+const m=parseInt(c,10)||0;if(m<-32767||m>32767){return;}}
+const l=setCookieFn(false,b,c,'',d,f.parseVarargs(e));if(l){f.uboLog(g,'Done');}}
+function setLocalStorageItemFn(b='local',c=false,d='',e='',f={}){if(d===''){return;}
+if(e==='emptyArr'){e='[]';}else if(e==='emptyObj'){e='{}';}
+const g=['','undefined','null','{}','[]','""','$remove$',...getSafeCookieValuesFn(),];if(c){if(e.includes('$now$')){e=e.replaceAll('$now$',Date.now());}
+if(e.includes('$currentDate$')){e=e.replaceAll('$currentDate$',`${Date()}`);}
+if(e.includes('$currentISODate$')){e=e.replaceAll('$currentISODate$',(new Date()).toISOString());}}else{const i=e.toLowerCase();const j=/^("?)(.+)\1$/.exec(i);const k=j&&j[2]||i;if(g.includes(k)===false){if(/^-?\d+$/.test(k)===false){return;}
+const l=parseInt(k,10)||0;if(l<-32767||l>32767){return;}}}
+let h=false;try{const i=self[`${b}Storage`];if(e==='$remove$'){const j=safeSelf();const k=j.patternToRegex(d,undefined,true);const l=[];for(let m=0,n=i.length;m<n;m++){const o=i.key(m);if(k.test(o)){l.push(o);}}
+h=l.length!==0;for(const m of l){i.removeItem(m);}}else{const j=i.getItem(d);const k=`${e}`;h=k!==j;if(h){i.setItem(d,k);}}}catch{}
+if(h&&typeof f.reload==='number'){setTimeout(()=>{window.location.reload();},f.reload);}}
+function setLocalStorageItem(b='',c='',...d){const e=safeSelf();const f=e.parseVarargs(d)
+setLocalStorageItemFn('local',false,b,c,f);}
+function setSessionStorageItem(b='',c='',...d){const e=safeSelf();const f=e.parseVarargs(d)
+setLocalStorageItemFn('session',false,b,c,f);}
+function sleepFn(b=0){const nap=()=>{return new Promise(d=>{self.requestAnimationFrame(d);});}
+const c=Date.now()+b;const sleep=async d=>{do{await nap();}while(Date.now()<c);d();};return new Promise(d=>{sleep(d);});}
+function spoofCSS(b,...c){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const toCamelCase=i=>i.replace(/-[a-z]/g,j=>j.charAt(1).toUpperCase());const d=new Map();const e=new Map();for(let i=0;i<c.length;i+=2){const j=toCamelCase(c[i+0]);if(j===''){break;}
+const k=c[i+1];if(typeof k!=='string'){break;}
+if(j.charCodeAt(0)===0x5F){e.set(j,k);}else{d.set(j,k);}}
+const f=safeSelf();const g=f.makeLogPrefix('spoof-css',b,...c);const h=['cssText','length','parentRule'];const spoofStyle=(i,j)=>{const k=toCamelCase(i);const l=d.has(k);const m=l?d.get(k):j;if(l){f.uboLog(g,`Spoofing ${i} to ${m}`);}
+return m;};const cloackFunc=(i,j,k)=>{const l=i.bind(j);Object.defineProperty(l,'name',{value:k});Object.defineProperty(l,'toString',{value:()=>`function ${k}() { [native code] }`});return l;};self.getComputedStyle=new Proxy(self.getComputedStyle,{apply:function(i,j,k){if(e.has('_debug')){debugger;}
+const l=Reflect.apply(i,j,k);const m=new WeakSet(document.querySelectorAll(b));if(m.has(k[0])===false){return l;}
+const n=new Proxy(l,{get(o,p){if(typeof o[p]==='function'){if(p==='getPropertyValue'){return cloackFunc(function getPropertyValue(q){return spoofStyle(q,o[q]);},o,'getPropertyValue');}
+return cloackFunc(o[p],o,p);}
+if(h.includes(p)){return Reflect.get(o,p);}
+return spoofStyle(p,Reflect.get(o,p));},getOwnPropertyDescriptor(o,p){if(d.has(p)){return{configurable:true,enumerable:true,value:d.get(p),writable:true,};}
+return Reflect.getOwnPropertyDescriptor(o,p);},});return n;},get(i,j){if(j==='toString'){return i.toString.bind(i);}
+return Reflect.get(i,j);},});Element.prototype.getBoundingClientRect=new Proxy(Element.prototype.getBoundingClientRect,{apply:function(i,j,k){if(e.has('_debug')){debugger;}
+const l=Reflect.apply(i,j,k);const m=new WeakSet(document.querySelectorAll(b));if(m.has(j)===false){return l;}
+let{x:n,y:o,height:p,width:q}=l;if(e.has('_rectx')){n=parseFloat(e.get('_rectx'));}
+if(e.has('_recty')){o=parseFloat(e.get('_recty'));}
+if(e.has('_rectw')){q=parseFloat(e.get('_rectw'));}else if(d.has('width')){q=parseFloat(d.get('width'));}
+if(e.has('_recth')){p=parseFloat(e.get('_recth'));}else if(d.has('height')){p=parseFloat(d.get('height'));}
+return new self.DOMRect(n,o,q,p);},get(i,j){if(j==='toString'){return i.toString.bind(i);}
+return Reflect.get(i,j);},});}
+function trapPropertyFn(b,c,d={}){if(b===''){return;}
+let e=self;let f=b;for(;;){const l=f.indexOf('.');if(l===-1){break;}
+e=e[f.slice(0,l)];if(e instanceof Object===false){return;}
+f=f.slice(l+1);}
+const g=safeSelf();if(trapPropertyFn.db===undefined){trapPropertyFn.db=new WeakMap();trapPropertyFn.entryFromContext=(l,m)=>{const n=trapPropertyFn.db.get(l);return n?.get(m);};trapPropertyFn.getter=(l,m)=>{const n=trapPropertyFn.entryFromContext(l,m);if(n===undefined){return;}
+let o=n.value;for(const p of n.stack){try{o=p.get();}catch(q){if(n.canThrow){throw q;}}}
+return o;};trapPropertyFn.setter=(l,m,n)=>{const o=trapPropertyFn.entryFromContext(l,m);if(o===undefined){return;}
+o.value=n;for(const p of o.stack){try{p.set(n);}catch(q){if(o.canThrow){throw q;}}}};}
+const{db:h}=trapPropertyFn;const i=h.get(e)||new Map();if(i.size===0){h.set(e,i);}
+const j=i.get(f)||{value:e[f],stack:[],};j.stack.push(c);if(j.stack.length>1){return j.value;}
+Object.assign(j,d);i.set(f,j);const k=g.Object_getOwnPropertyDescriptor(e,f);if(k instanceof g.Object){if(k.get||k.set){j.stack.push(k);}}
+try{g.Object_defineProperty(e,f,{get(){return trapPropertyFn.getter(e,f);},set(l){trapPropertyFn.setter(e,f,l);}});}catch{}
+return j.value;}
+function trustedClickElement(b='',c='',d=''){const e=safeSelf();const f=e.makeLogPrefix('trusted-click-element',b,c,d);if(c!==''){const j=e.String_split.call(c,',').map(m=>{const n=m.indexOf(':');const o=n!==-1?m.slice(0,n):m;const p=o.startsWith('!');const q=p?o.slice(1):o;const r=n!==-1?m.slice(n+1).trim():'';if(r===''){return;}
+const s={not:p,type:q};const t=/^\/(.+)\/(i?)$/.exec(r);if(t!==null){s.re=new RegExp(t[1],t[2]||undefined);return s;}
+const u=r.indexOf('=');const v=u!==-1?r.slice(0,u).trim():r;const w=u!==-1?r.slice(u+1).trim():'';s.re=new RegExp(`^${e.escapeRegexChars(v)}=${e.escapeRegexChars(w)}`);return s;}).filter(m=>m!==undefined);const k=j.some(m=>m.type==='cookie')
+?getAllCookiesFn()
+:[];const l=j.some(m=>m.type==='localStorage')
+?getAllLocalStorageFn()
+:[];const hasNeedle=(m,n)=>{for(const{key:o,value:p}of m){if(n.test(`${o}=${p}`)){return true;}}
+return false;};for(const{not:m,type:n,re:o}of j){switch(n){case'cookie':
+if(hasNeedle(k,o)===m){return;}
+break;case'localStorage':
+if(hasNeedle(l,o)===m){return;}
+break;}}}
+const g=(()=>{const j=/^[;|]/.test(b)
+?e.String_split.call(b.slice(1),b.charAt(0))
+:e.String_split.call(b,',');return j.map(k=>{k=k.trim();if(/^\d+$/.test(k)){return parseInt(k,10);}
+return k;});})();if(g.length===0){return;}
+const h=parseInt(d,10)||1;for(let j=g.length-1;j>0;j--){if(typeof g[j]!=='string'){continue;}
+if(typeof g[j-1]!=='string'){continue;}
+g.splice(j,0,h);}
+if(g.length===1&&d!==''){g.unshift(h);}
+if(typeof g.at(-1)!=='number'){g.push(11000);}
+const i=g.pop();const waitForTime=j=>{return new Promise(k=>{e.uboLog(f,`Waiting for ${j} ms`);waitForTime.timer=setTimeout(()=>{waitForTime.timer=undefined;k();},j);});};const waitForElement=j=>{e.uboLog(f,`Waiting for ${j}`);return lookupElementsFn(j,Date.now()+i).then(k=>{if(k.length===0){return false;}
+k[0].click();e.uboLog(f,`Clicked ${j}`);return true;});};const process=async()=>{while(g.length!==0){const j=g.shift();if(j===undefined){break;}
+if(typeof j==='number'){await waitForTime(j);if(j===1){continue;}
+continue;}
+if(j.startsWith('!')){continue;}
+const k=await waitForElement(j);if(k){continue;}
+e.uboLog(f,`Timed out waiting on ${j}`);break;}};runAtHtmlElementFn(process);}
+function trustedEditElementObject(...b){editElementObjectFn(true,...b);}
+function trustedEditInboundElement(...b){editInboundElementFn(true,...b);}
+function trustedEditInboundObject(b='',c='',d=''){editInboundObjectFn(true,b,c,d);}
+function trustedEditObjectOnGetter(...b){editObjectOnGetterFn(true,...b);}
+function trustedEditObjectOnSetter(...b){editObjectOnSetterFn(true,...b);}
+function trustedEditOutboundObject(b='',c=''){editOutboundObjectFn(true,b,c);}
+function trustedEditThisObject(...b){editThisObjectFn(true,...b);}
+function trustedJsonEditFetchRequest(b='',...c){jsonEditFetchRequestFn(true,b,...c);}
+function trustedJsonEditFetchResponse(b='',...c){jsonEditFetchResponseFn(true,b,...c);}
+function trustedJsonEditXhrRequest(b='',...c){jsonEditXhrRequestFn(true,b,...c);}
+function trustedJsonEditXhrResponse(b='',...c){jsonEditXhrResponseFn(true,b,...c);}
+function trustedJsonEdit(b='',...c){jsonEditFn(true,b,...c);}
+function trustedJsonlEditFetchResponse(b='',...c){jsonlEditFetchResponseFn(true,b,...c);}
+function trustedJsonlEditXhrResponse(b='',...c){jsonlEditXhrResponseFn(true,b,...c);}
+function trustedOverrideElementMethod(b='',c='',d='',...e){if(b===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix('trusted-override-element-method',b,c,d);const h=f.parseVarargs(e);proxyApplyFn(b,function(i){let j=c==='';if(j===false){const{thisArg:k}=i;try{j=k.closest(c)===k;}catch{}}
+if(j===false){return i.reflect();}
+f.uboLog(g,'Overridden');if(d===''){return;}
+if(d==='debug'&&f.logLevel!==0){debugger;}
+if(d==='throw'){throw new ReferenceError();}
+return validateConstantFn(true,d,h);});}
+function trustedPreventDomBypass(b='',c=''){if(b===''){return;}
+const d=safeSelf();const e=d.makeLogPrefix('trusted-prevent-dom-bypass',b,c);proxyApplyFn(b,function(f){const g=new Set(f.callArgs.filter(i=>i instanceof HTMLElement));const h=f.reflect();if(g.length===0){return h;}
+for(const i of g){try{if(`${i.contentWindow}`!=='[object Window]'){continue;}
+if(i.contentWindow.location.href!=='about:blank'){if(i.contentWindow.location.href!==self.location.href){continue;}}
+if(c!==''){const j=c.split(/\s+/);let k=self,l=i.contentWindow;for(let m of j){for(;;){const n=m.indexOf('.');if(n===-1){break;}
+const o=m.slice(0,n);k=k[o];l=l[o];m=m.slice(n+1);}
+l[m]=k[m];}}else{Object.defineProperty(i,'contentWindow',{value:self});}
+d.uboLog(e,'Bypass prevented');}catch{}}
+return h;});}
+function trustedPreventFetch(...b){preventFetchFn(true,...b);}
+function trustedPreventXhr(...b){preventXhrFn(true,...b);}
+function trustedPruneInboundObject(b='',c='',d='',e='',...f){if(b===''){return;}
+let g=globalThis;let h=b;for(;;){const n=h.indexOf('.');if(n===-1){break;}
+g=g[h.slice(0,n)];if(g instanceof Object===false){return;}
+h=h.slice(n+1);}
+if(typeof g[h]!=='function'){return;}
+const i=parseInt(c);if(isNaN(i)){return;}
+if(i<1){return;}
+const j=safeSelf();const k=j.parseVarargs(f);const l=[];if(d!==''){l.push(...j.String_split.call(d,/ +/));}
+if(e!==''){l.push(...j.String_split.call(e,/ +/));}
+const m=j.initPattern(k.stackToMatch||'',{canNegate:true});const mustProcess=n=>{for(const o of l){if(objectFindOwnerFn(n,o)===false){return false;}}
+return true;};g[h]=new Proxy(g[h],{apply:function(n,o,p){const q=i<=p.length
+?p[i-1]
+:undefined;if(q instanceof Object&&mustProcess(q)){let r=q;if(k.dontOverwrite){try{r=j.JSON_parse(j.JSON_stringify(q));}catch{r=undefined;}}
+if(r!==undefined){const s=objectPruneFn(r,d,e,m,k);p[i-1]=s||r;}}
+return Reflect.apply(n,o,p);},});}
+function trustedPruneOutboundObject(b='',c='',d='',...e){if(b===''){return;}
+const f=safeSelf();const g=f.parseVarargs(e);proxyApplyFn(b,function(h){const i=h.reflect();if(i instanceof Object===false){return i;}
+const j=objectPruneFn(i,c,d,{matchAll:true},g);return j||i;});}
+function trustedReplaceArgument(b='',c='',d='',...e){if(b===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix('trusted-replace-argument',b,c,d);const h=parseInt(c,10)||0;const i=f.parseVarargs(e);let replacer;if(d.startsWith('repl:/')){const k=parseReplaceFn(d.slice(5));if(k===undefined){return;}
+replacer=l=>`${l}`.replace(replacer.re,replacer.replacement);Object.assign(replacer,k);}else if(d.startsWith('add:')){const k=parseFloat(d.slice(4));if(isNaN(k)){return;}
+replacer=l=>Number(l)+k;}else{const k=validateConstantFn(true,d,i);replacer=()=>k;}
+const j=i.condition
+?f.patternToRegex(`${i.condition}`)
+:/^/;const getArg=k=>{if(c==='this'){return k.thisArg;}
+const{callArgs:l}=k;const m=h>=0?h:l.length-h;if(m<0||m>=l.length){return;}
+k.private={argpos:m};return l[m];};const setArg=(k,l)=>{if(c==='this'){if(l!==k.thisArg){k.thisArg=l;}}else if(k.private){k.callArgs[k.private.argpos]=l;}};proxyApplyFn(b,function(k){if(c===''){f.uboLog(g,`Arguments:\n${k.callArgs.join('\n')}`);return k.reflect();}
+const l=getArg(k);if(i.condition!==undefined){if(f.RegExp_test(j,l)===false){return k.reflect();}}
+const m=replacer(l);if(m!==l){setArg(k,m);f.uboLog(g,`Replaced argument:\nBefore: ${JSON.stringify(l)}\nAfter: ${m}`);}
+return k.reflect();});}
+function trustedReplaceFetchResponse(...b){replaceFetchResponseFn(true,...b);}
+function replaceNodeText(b,c,d,...e){replaceNodeTextFn(b,c,d,...e);}
+function trustedReplaceOutboundText(b='',c='',d='',...e){if(b===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix('trusted-replace-outbound-text',b,c,d,...e);const h=f.patternToRegex(c);const i=d.startsWith('json:')
+?f.JSON_parse(d.slice(5))
+:d;const j=f.parseVarargs(e);const k=f.patternToRegex(j.condition||'');proxyApplyFn(b,function(l){const m=l.reflect();let n=m;if(j.encoding==='base64'){try{n=self.atob(m);}
+catch{return m;}}
+if(c===''){f.uboLog(g,'Decoded outbound text:\n',n);return m;}
+k.lastIndex=0;if(k.test(n)===false){return m;}
+const o=n.replace(h,i);if(o===n){return m;}
+f.uboLog(g,'Matched and replaced');if(f.logLevel>1){f.uboLog(g,'Modified decoded outbound text:\n',o);}
+let p=o;if(j.encoding==='base64'){p=self.btoa(o);}
+return p;});}
+function trustedReplaceXhrResponse(b='',c='',d='',...e){const f=safeSelf();const g=f.makeLogPrefix('trusted-replace-xhr-response',b,c,d);const h=new WeakMap();if(b==='*'){b='.*';}
+const i=f.patternToRegex(b);const j=parsePropertiesToMatchFn(d,'url');const k=f.parseVarargs(e);const l=k.includes?f.patternToRegex(k.includes):null;self.XMLHttpRequest=class extends self.XMLHttpRequest{open(m,n,...o){const p=this;const q={method:m,url:n};let r='match';if(j.size!==0){if(matchObjectPropertiesFn(j,q)===undefined){r='nomatch';}}
+if(r==='match'){if(f.logLevel>1){f.uboLog(g,`Matched "propsToMatch"`);}
+h.set(p,q);}
+return super.open(m,n,...o);}
+get response(){const m=super.response;const n=h.get(this);if(n===undefined){return m;}
+const o=typeof m==='string'
+?m.length
+:undefined;if(n.lastResponseLength!==o){n.response=undefined;n.lastResponseLength=o;}
+if(n.response!==undefined){return n.response;}
+if(typeof m!=='string'){return(n.response=m);}
+if(l&&l.test(m)===false){return(n.response=m);}
+const p=m;const q=p.replace(i,c);if(q!==p){f.uboLog(g,'Match');}
+return(n.response=q);}
+get responseText(){const m=this.response;if(typeof m!=='string'){return super.responseText;}
+return m;}};}
+function trustedSetAttr(b='',c='',d='',...e){const f=safeSelf();const g=f.makeLogPrefix('trusted-set-attr',b,c,d);const h=f.parseVarargs(e);setAttrFn(true,g,b,c,d,h);}
+function trustedSetConstant(...b){setConstantFn(true,...b);}
+function trustedSetCookieReload(b,c,d,e,...f){trustedSetCookie(b,c,d,e,'reload','1',...f);}
+function trustedSetCookie(b='',c='',d='',e='',...f){if(b===''){return;}
+const g=safeSelf();const h=g.makeLogPrefix('set-cookie',b,c,e);const i=new Date();if(c.includes('$now$')){c=c.replaceAll('$now$',i.getTime());}
+if(c.includes('$currentDate$')){c=c.replaceAll('$currentDate$',i.toUTCString());}
+if(c.includes('$currentISODate$')){c=c.replaceAll('$currentISODate$',i.toISOString());}
+let j='';if(d!==''){if(d==='1day'){i.setDate(i.getDate()+1);}else if(d==='1year'){i.setFullYear(i.getFullYear()+1);}else{if(/^\d+$/.test(d)===false){return;}
+i.setSeconds(i.getSeconds()+parseInt(d,10));}
+j=i.toUTCString();}
+const k=setCookieFn(true,b,c,j,e,g.parseVarargs(f));if(k){g.uboLog(h,'Done');}}
+function trustedSetLocalStorageItem(b='',c='',...d){const e=safeSelf();const f=e.parseVarargs(d)
+setLocalStorageItemFn('local',true,b,c,f);}
+function trustedSetSessionStorageItem(b='',c='',...d){const e=safeSelf();const f=e.parseVarargs(d)
+setLocalStorageItemFn('session',true,b,c,f);}
+function trustedSuppressNativeMethod(b='',c='',d='',e=''){if(b===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix('trusted-suppress-native-method',b,c,d,e);const h=f.String_split.call(c,/\s*\|\s*/).map(j=>{if(/^".*"$/.test(j)){return{type:'pattern',re:f.patternToRegex(j.slice(1,-1))};}
+if(/^\/.+\/$/.test(j)){return{type:'pattern',re:f.patternToRegex(j)};}
+if(j==='false'){return{type:'exact',value:false};}
+if(j==='true'){return{type:'exact',value:true};}
+if(j==='null'){return{type:'exact',value:null};}
+if(j==='undefined'){return{type:'exact',value:undefined};}});const i=f.initPattern(e,{canNegate:true});proxyApplyFn(b,function(j){const{callArgs:k}=j;if(c===''){f.uboLog(g,`Arguments:\n${k.join('\n')}`);return j.reflect();}
+for(let l=0;l<h.length;l++){const m=h[l];if(m===undefined){continue;}
+const n=l<k.length?k[l]:undefined;if(m.type==='exact'){if(n!==m.value){return j.reflect();}}
+if(m.type==='pattern'){if(f.RegExp_test(m.re,n)===false){return j.reflect();}}}
+if(i.matchAll!==true){const l=f.logLevel>1?'all':'';if(matchesStackTraceFn(i,l)===false){return j.reflect();}}
+if(d==='debug'){debugger;return j.reflect();}
+f.uboLog(g,`Suppressed:\n${k.join('\n')}`);if(d==='abort'){throw new ReferenceError();}});}
+function urlSkip(b,c,d){try{let e=false;let f=b;for(const h of d){const i=f;const j=h.charCodeAt(0);if(j===0x23&&h==='#'){const k=i.indexOf('#');f=k!==-1?i.slice(k+1):'';continue;}
+if(j===0x26){const k=(parseInt(h.slice(1))||0)-1;if(k<0){return;}
+const l=new URL(i);if(k>=l.searchParams.size){return;}
+const m=Array.from(l.searchParams.keys());f=decodeURIComponent(m[k]);continue;}
+if(j===0x2B&&h==='+https'){const k=i.replace(/^https?:\/\//,'');if(/^[\w-]:\/\//.test(k)){return;}
+f=`https://${k}`;continue;}
+if(j===0x2D){if(h==='-base64'){f=self.atob(i);continue;}
+if(h==='-safebase64'){if(urlSkip.safeBase64Replacer===undefined){urlSkip.safeBase64Map={'-':'+','_':'/'};urlSkip.safeBase64Replacer=k=>urlSkip.safeBase64Map[k];}
+f=i.replace(/[-_]/g,urlSkip.safeBase64Replacer);f=self.atob(f);continue;}
+if(h==='-uricomponent'){f=decodeURIComponent(i);continue;}
+if(h==='-blocked'){e=true;continue;}}
+if(j===0x2F){const k=new RegExp(h.slice(1,-1));const l=k.exec(i);if(l===null){return;}
+if(l.length<=1){return;}
+f=l[1];continue;}
+if(j===0x3F){f=(new URL(i)).searchParams.get(h.slice(1));if(f===null){return;}
+if(f.includes(' ')){f=f.replace(/ /g,'%20');}
+continue;}
+return;}
+const g=new URL(f);if(g.protocol!=='https:'){if(g.protocol!=='http:'){return;}}
+if(c&&e!==true){return;}
+return f;}catch{}}
+function validateConstantFn(b,c,d={}){const e=safeSelf();let value;if(c==='undefined'){value=undefined;}else if(c==='false'){value=false;}else if(c==='true'){value=true;}else if(c==='null'){value=null;}else if(c==="''"||c===''){value='';}else if(c==='[]'||c==='emptyArr'){value=[];}else if(c==='{}'||c==='emptyObj'){value={};}else if(c==='noopFunc'){value=function(){};}else if(c==='trueFunc'){value=function(){return true;};}else if(c==='falseFunc'){value=function(){return false;};}else if(c==='throwFunc'){value=function(){throw'';};}else if(/^-?\d+$/.test(c)){value=parseInt(c);if(isNaN(c)){return;}
+if(Math.abs(c)>0x7FFF){return;}}else if(b){if(c.startsWith('json:')){try{value=e.JSON_parse(c.slice(5));}catch{return;}}else if(c.startsWith('{')&&c.endsWith('}')){try{value=e.JSON_parse(c).value;}catch{return;}}}else{return;}
+if(d.as!==undefined){if(d.as==='function'){return()=>value;}else if(d.as==='callback'){return()=>(()=>value);}else if(d.as==='resolved'){return Promise.resolve(value);}else if(d.as==='rejected'){return Promise.reject(value);}}
+return value;}
+function webrtcIf(b=''){if(typeof b!=='string'){return;}
+const c=safeSelf();const d=c.patternToRegex(b);const e=window.RTCPeerConnection
+?'RTCPeerConnection'
+:(window.webkitRTCPeerConnection?'webkitRTCPeerConnection':'');if(e===''){return;}
+const f=console.log.bind(console);const g=new WeakSet();const isGoodConfig=function(j,k){if(g.has(j)){return false;}
+if(k instanceof Object===false){return true;}
+if(Array.isArray(k.iceServers)===false){return true;}
+for(const l of k.iceServers){const m=typeof l.urls==='string'
+?[l.urls]
+:l.urls;if(Array.isArray(m)){for(const n of m){if(d.test(n)){return true;}}}
+if(typeof l.username==='string'){if(d.test(l.username)){return true;}}
+if(typeof l.credential==='string'){if(d.test(l.credential)){return true;}}}
+g.add(j);return false;};const h=window[e];const i=h.prototype;i.createDataChannel=
+new Proxy(i.createDataChannel,{apply:function(j,k,l){if(isGoodConfig(j,l[1])===false){f('uBO:',l[1]);return Reflect.apply(j,k,l.slice(0,1));}
+return Reflect.apply(j,k,l);},});window[e]=
+new Proxy(h,{construct:function(j,k){if(isGoodConfig(j,k[0])===false){f('uBO:',k[0]);return Reflect.construct(j);}
+return Reflect.construct(j,k);}});}
+function windowNameDefuser(){if(window===window.top){window.name='';}}
+function xmlPrune(b='',c='',d='',...e){if(typeof b!=='string'){return;}
+if(b===''){return;}
+const f=safeSelf();const g=f.makeLogPrefix('xml-prune',b,c,d);const h=f.patternToRegex(d);const i=f.parseVarargs(e);const queryAll=(j,k)=>{const l=/^xpath\(.+\)$/.test(k);if(l===false){return Array.from(j.querySelectorAll(k));}
+const m=j.evaluate(k.slice(6,-1),j,null,XPathResult.UNORDERED_NODE_SNAPSHOT_TYPE,null);const n=[];for(let o=0;o<m.snapshotLength;o++){const p=m.snapshotItem(o);n.push(p);}
+return n;};const pruneFromDoc=j=>{try{if(c!==''&&j.querySelector(c)===null){return j;}
+if(i.logdoc){const l=new XMLSerializer();f.uboLog(g,`Document is\n\t${l.serializeToString(j)}`);}
+const k=queryAll(j,b);if(k.length===0){return j;}
+f.uboLog(g,`Removing ${k.length} items`);for(const l of k){if(l.nodeType===1){l.remove();}else if(l.nodeType===2){l.ownerElement.removeAttribute(l.nodeName);}
+f.uboLog(g,`${l.constructor.name}.${l.nodeName} removed`);}}catch(k){f.uboErr(g,`Error: ${k}`);}
+return j;};const pruneFromText=j=>{if((/^\s*</.test(j)&&/>\s*$/.test(j))===false){return j;}
+try{const k=new DOMParser();const l=k.parseFromString(j,'text/xml');pruneFromDoc(l);const m=new XMLSerializer();j=m.serializeToString(l);}catch{}
+return j;};const urlFromArg=j=>{if(typeof j==='string'){return j;}
+if(j instanceof Request){return j.url;}
+return String(j);};self.fetch=new Proxy(self.fetch,{apply:function(j,k,l){const m=Reflect.apply(j,k,l);if(h.test(urlFromArg(l[0]))===false){return m;}
+return m.then(n=>{const o=n.clone();return o.text().then(p=>{const q=new Response(pruneFromText(p),{status:n.status,statusText:n.statusText,headers:n.headers,});Object.defineProperties(q,{ok:{value:n.ok},redirected:{value:n.redirected},type:{value:n.type},url:{value:n.url},});return q;}).catch(()=>
+n);});}});modifyXhrResponseFn(d,(j,k)=>{if(k instanceof XMLDocument){return pruneFromDoc(k);}
+if(typeof k==='string'){return pruneFromText(k);}
+return k;});}
+function redirect_fingerprint2(){(function(){'use strict';const hex32=c=>{return Math.floor(Math.random()*Number.MAX_SAFE_INTEGER)
+.toString(16)
+.slice(-c)
+.padStart(c,'0');};const b=`${hex32(8)}${hex32(8)}${hex32(8)}${hex32(8)}`;const fp2=function(){};fp2.get=function(c,d){if(!d){d=c;}
+setTimeout(()=>{d([]);},1);};fp2.getPromise=function(){return Promise.resolve([]);};fp2.getV18=function(){return b;};fp2.x64hash128=function(){return b;};fp2.prototype={get:function(c,d){if(!d){d=c;}
+setTimeout(()=>{d(b,[]);},1);},};self.Fingerprint2=self.Fingerprint=fp2;})();}
+function redirect_noeval(){(function(){'use strict';const b=console.log.bind(console);window.eval=new Proxy(window.eval,{apply:function(c,d,e){b(`Document tried to eval... ${e[0]}\n`);}});})();}
+function redirect_nofab(){(function(){'use strict';const noopfn=function(){};const Fab=function(){};Fab.prototype.check=noopfn;Fab.prototype.clearEvent=noopfn;Fab.prototype.emitEvent=noopfn;Fab.prototype.on=function(e,f){if(!e){f();}
+return this;};Fab.prototype.onDetected=function(){return this;};Fab.prototype.onNotDetected=function(e){e();return this;};Fab.prototype.setOption=noopfn;Fab.prototype.options={set:noopfn,get:noopfn,};const b=new Fab();const c={get:function(){return Fab;},set:function(){}};const d={get:function(){return b;},set:function(){}};if(window.hasOwnProperty('FuckAdBlock')){window.FuckAdBlock=Fab;}
+else{Object.defineProperty(window,'FuckAdBlock',c);}
+if(window.hasOwnProperty('BlockAdBlock')){window.BlockAdBlock=Fab;}
+else{Object.defineProperty(window,'BlockAdBlock',c);}
+if(window.hasOwnProperty('SniffAdBlock')){window.SniffAdBlock=Fab;}
+else{Object.defineProperty(window,'SniffAdBlock',c);}
+if(window.hasOwnProperty('fuckAdBlock')){window.fuckAdBlock=b;}
+else{Object.defineProperty(window,'fuckAdBlock',d);}
+if(window.hasOwnProperty('blockAdBlock')){window.blockAdBlock=b;}
+else{Object.defineProperty(window,'blockAdBlock',d);}
+if(window.hasOwnProperty('sniffAdBlock')){window.sniffAdBlock=b;}
+else{Object.defineProperty(window,'sniffAdBlock',d);}})();}
+function redirect_popads_dummy(){(function(){'use strict';delete window.PopAds;delete window.popns;Object.defineProperties(window,{PopAds:{value:{}},popns:{value:{}}});})();}
+function redirect_popads(){(function(){'use strict';const b=String.fromCharCode(Date.now()%26+97)+
+Math.floor(Math.random()*982451653+982451653).toString(36);const c=window.onerror;window.onerror=function(d,e,f,g,h){if(typeof d==='string'&&d.indexOf(b)!==-1){return true;}
+if(c instanceof Function){return c(d,e,f,g,h);}}.bind();const throwMagic=function(){throw new ReferenceError(b);};delete window.PopAds;delete window.popns;Object.defineProperties(window,{PopAds:{set:throwMagic},popns:{set:throwMagic}});})();}
+return Object.freeze({__proto__:null,"fingerprint2":redirect_fingerprint2,"noeval":redirect_noeval,"nofab":redirect_nofab,"popads-dummy":redirect_popads_dummy,"popads":redirect_popads,"abort-current-script":abortCurrentScript,"abort-on-property-read":abortOnPropertyRead,"abort-on-property-write":abortOnPropertyWrite,"abort-on-stack-trace":abortOnStackTrace,"adjust-setInterval":adjustSetInterval,"adjust-setTimeout":adjustSetTimeout,"alert-buster":alertBuster,"break-on-call":breakOnCall,"call-nothrow":callNothrow,"close-window":closeWindow,"disable-newtab-links":disableNewtabLinks,"edit-element-object":editElementObject,"edit-inbound-object":editInboundObject,"edit-object-on-getter":editObjectOnGetter,"edit-object-on-setter":editObjectOnSetter,"edit-outbound-object":editOutboundObject,"edit-this-object":editThisObject,"evaldata-prune":evaldataPrune,"freeze-element-property":freezeElementProperty,"href-sanitizer":hrefSanitizer,"json-edit-fetch-request":jsonEditFetchRequest,"json-edit-fetch-response":jsonEditFetchResponse,"json-edit-xhr-request":jsonEditXhrRequest,"json-edit-xhr-response":jsonEditXhrResponse,"json-edit":jsonEdit,"json-prune-fetch-response":jsonPruneFetchResponse,"json-prune-xhr-response":jsonPruneXhrResponse,"json-prune":jsonPrune,"jsonl-edit-fetch-response":jsonlEditFetchResponse,"jsonl-edit-xhr-response":jsonlEditXhrResponse,"m3u-prune":m3uPrune,"mpegdash-prune":mpegdashPrune,"multiup":multiup,"noeval-if":noEvalIf,"nowebrtc":noWebrtc,"overlay-buster":overlayBuster,"prevent-addEventListener":preventAddEventListener,"prevent-bab":preventBab,"prevent-canvas":preventCanvas,"prevent-clipboard-write":preventClipboardWrite,"prevent-dialog":preventDialog,"prevent-fetch":preventFetch,"prevent-innerHTML":preventInnerHTML,"prevent-navigation":preventNavigation,"prevent-refresh":preventRefresh,"prevent-requestAnimationFrame":preventRequestAnimationFrame,"prevent-setInterval":preventSetInterval,"prevent-setTimeout":preventSetTimeout,"prevent-window-open":noWindowOpenIf,"prevent-xhr":preventXhr,"proxy-apply-config":proxyApplyConfig,"remove-attr":removeAttr,"remove-class":removeClass,"remove-cookie":removeCookie,"remove-node-text":removeNodeText,"set-attr":setAttr,"set-constant":setConstant,"set-cookie-reload":setCookieReload,"set-cookie":setCookie,"set-local-storage-item":setLocalStorageItem,"set-session-storage-item":setSessionStorageItem,"spoof-css":spoofCSS,"trusted-click-element":trustedClickElement,"trusted-edit-element-object":trustedEditElementObject,"trusted-edit-inbound-element":trustedEditInboundElement,"trusted-edit-inbound-object":trustedEditInboundObject,"trusted-edit-object-on-getter":trustedEditObjectOnGetter,"trusted-edit-object-on-setter":trustedEditObjectOnSetter,"trusted-edit-outbound-object":trustedEditOutboundObject,"trusted-edit-this-object":trustedEditThisObject,"trusted-json-edit-fetch-request":trustedJsonEditFetchRequest,"trusted-json-edit-fetch-response":trustedJsonEditFetchResponse,"trusted-json-edit-xhr-request":trustedJsonEditXhrRequest,"trusted-json-edit-xhr-response":trustedJsonEditXhrResponse,"trusted-json-edit":trustedJsonEdit,"trusted-jsonl-edit-fetch-response":trustedJsonlEditFetchResponse,"trusted-jsonl-edit-xhr-response":trustedJsonlEditXhrResponse,"trusted-override-element-method":trustedOverrideElementMethod,"trusted-prevent-dom-bypass":trustedPreventDomBypass,"trusted-prevent-fetch":trustedPreventFetch,"trusted-prevent-xhr":trustedPreventXhr,"trusted-prune-inbound-object":trustedPruneInboundObject,"trusted-prune-outbound-object":trustedPruneOutboundObject,"trusted-replace-argument":trustedReplaceArgument,"trusted-replace-fetch-response":trustedReplaceFetchResponse,"trusted-replace-node-text":replaceNodeText,"trusted-replace-outbound-text":trustedReplaceOutboundText,"trusted-replace-xhr-response":trustedReplaceXhrResponse,"trusted-set-attr":trustedSetAttr,"trusted-set-constant":trustedSetConstant,"trusted-set-cookie-reload":trustedSetCookieReload,"trusted-set-cookie":trustedSetCookie,"trusted-set-local-storage-item":trustedSetLocalStorageItem,"trusted-set-session-storage-item":trustedSetSessionStorageItem,"trusted-suppress-native-method":trustedSuppressNativeMethod,"webrtc-if":webrtcIf,"window.name-defuser":windowNameDefuser,"xml-prune":xmlPrune,});})
 
-function abortCurrentScriptFn(
-    target = '',
-    needle = '',
-    context = ''
-) {
-    if ( typeof target !== 'string' ) { return; }
-    if ( target === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('abort-current-script', target, needle, context);
-    const reNeedle = safe.patternToRegex(needle);
-    const reContext = safe.patternToRegex(context);
-    const thisScript = document.currentScript;
-    const exceptionToken = getExceptionTokenFn();
-    const scriptTexts = new WeakMap();
-    const textContentGetter = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent').get;
-    const getScriptText = elem => {
-        let text = textContentGetter.call(elem);
-        if ( text.trim() !== '' ) { return text; }
-        if ( scriptTexts.has(elem) ) { return scriptTexts.get(elem); }
-        const [ , mime, content ] = /^data:([^,]*),(.+)$/.exec(elem.src.trim()) ||
-            [ '', '', '' ];
-        try {
-            switch ( true ) {
-            case mime.endsWith(';base64'):
-                text = self.atob(content);
-                break;
-            default:
-                text = self.decodeURIComponent(content);
-                break;
-            }
-        } catch {
-        }
-        scriptTexts.set(elem, text);
-        return text;
-    };
-    const validate = ( ) => {
-        const e = document.currentScript;
-        if ( e instanceof HTMLScriptElement === false ) { return; }
-        if ( e === thisScript ) { return; }
-        if ( context !== '' && reContext.test(e.src) === false ) { return; }
-        if ( safe.logLevel > 1 && context !== '' ) {
-            safe.uboLog(logPrefix, `Matched src\n${e.src}`);
-        }
-        const scriptText = getScriptText(e);
-        if ( reNeedle.test(scriptText) === false ) { return; }
-        if ( safe.logLevel > 1 ) {
-            safe.uboLog(logPrefix, `Matched text\n${scriptText}`);
-        }
-        safe.uboLog(logPrefix, 'Aborted');
-        throw new ReferenceError(exceptionToken);
-    };
-    let currentValue = trapPropertyFn(target, {
-        get: function() {
-            validate();
-            return currentValue;
-        },
-        set: function(a) {
-            validate();
-            currentValue = a;
-        }
-    }, { canThrow: true });
-}
-
-function abortCurrentScript(...args) {
-    runAtHtmlElementFn(( ) => {
-        abortCurrentScriptFn(...args);
-    });
-}
-
-function abortOnPropertyRead(
-    chain = ''
-) {
-    if ( typeof chain !== 'string' ) { return; }
-    if ( chain === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('abort-on-property-read', chain);
-    const exceptionToken = getExceptionTokenFn();
-    const abort = function() {
-        safe.uboLog(logPrefix, 'Aborted');
-        throw new ReferenceError(exceptionToken);
-    };
-    const makeProxy = function(owner, chain) {
-        const pos = chain.indexOf('.');
-        if ( pos === -1 ) {
-            const desc = Object.getOwnPropertyDescriptor(owner, chain);
-            if ( !desc || desc.get !== abort ) {
-                Object.defineProperty(owner, chain, {
-                    get: abort,
-                    set: function(){}
-                });
-            }
-            return;
-        }
-        const prop = chain.slice(0, pos);
-        let v = owner[prop];
-        chain = chain.slice(pos + 1);
-        if ( v ) {
-            makeProxy(v, chain);
-            return;
-        }
-        const desc = Object.getOwnPropertyDescriptor(owner, prop);
-        if ( desc && desc.set !== undefined ) { return; }
-        Object.defineProperty(owner, prop, {
-            get: function() { return v; },
-            set: function(a) {
-                v = a;
-                if ( a instanceof Object ) {
-                    makeProxy(a, chain);
-                }
-            }
-        });
-    };
-    const owner = window;
-    makeProxy(owner, chain);
-}
-
-function abortOnPropertyWrite(
-    prop = ''
-) {
-    if ( typeof prop !== 'string' ) { return; }
-    if ( prop === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('abort-on-property-write', prop);
-    const exceptionToken = getExceptionTokenFn();
-    let owner = window;
-    for (;;) {
-        const pos = prop.indexOf('.');
-        if ( pos === -1 ) { break; }
-        owner = owner[prop.slice(0, pos)];
-        if ( owner instanceof Object === false ) { return; }
-        prop = prop.slice(pos + 1);
-    }
-    delete owner[prop];
-    Object.defineProperty(owner, prop, {
-        set: function() {
-            safe.uboLog(logPrefix, 'Aborted');
-            throw new ReferenceError(exceptionToken);
-        }
-    });
-}
-
-function abortOnStackTrace(
-    chain = '',
-    needle = '',
-    ...varargs
-) {
-    if ( typeof chain !== 'string' ) { return; }
-    const safe = safeSelf();
-    const needleDetails = safe.initPattern(needle, { canNegate: true });
-    const extraArgs = safe.parseVarargs(varargs);
-    if ( needle === '' ) { extraArgs.log = 'all'; }
-    const makeProxy = function(owner, chain) {
-        const pos = chain.indexOf('.');
-        if ( pos === -1 ) {
-            let v = owner[chain];
-            Object.defineProperty(owner, chain, {
-                get: function() {
-                    const log = safe.logLevel > 1 ? 'all' : 'match';
-                    if ( matchesStackTraceFn(needleDetails, log) ) {
-                        throw new ReferenceError(getExceptionTokenFn());
-                    }
-                    return v;
-                },
-                set: function(a) {
-                    const log = safe.logLevel > 1 ? 'all' : 'match';
-                    if ( matchesStackTraceFn(needleDetails, log) ) {
-                        throw new ReferenceError(getExceptionTokenFn());
-                    }
-                    v = a;
-                },
-            });
-            return;
-        }
-        const prop = chain.slice(0, pos);
-        let v = owner[prop];
-        chain = chain.slice(pos + 1);
-        if ( v ) {
-            makeProxy(v, chain);
-            return;
-        }
-        const desc = Object.getOwnPropertyDescriptor(owner, prop);
-        if ( desc && desc.set !== undefined ) { return; }
-        Object.defineProperty(owner, prop, {
-            get: function() { return v; },
-            set: function(a) {
-                v = a;
-                if ( a instanceof Object ) {
-                    makeProxy(a, chain);
-                }
-            }
-        });
-    };
-    const owner = window;
-    makeProxy(owner, chain);
-}
-
-function adjustSetInterval(
-    needleArg = '',
-    delayArg = '',
-    boostArg = ''
-) {
-    if ( typeof needleArg !== 'string' ) { return; }
-    const safe = safeSelf();
-    const reNeedle = safe.patternToRegex(needleArg);
-    let delay = delayArg !== '*' ? parseInt(delayArg, 10) : -1;
-    if ( isNaN(delay) || isFinite(delay) === false ) { delay = 1000; }
-    let boost = parseFloat(boostArg);
-    boost = isNaN(boost) === false && isFinite(boost)
-        ? Math.min(Math.max(boost, 0.001), 50)
-        : 0.05;
-    self.setInterval = new Proxy(self.setInterval, {
-        apply: function(target, thisArg, args) {
-            const [ a, b ] = args;
-            if (
-                (delay === -1 || b === delay) &&
-                reNeedle.test(a.toString())
-            ) {
-                args[1] = b * boost;
-            }
-            return target.apply(thisArg, args);
-        }
-    });
-}
-
-function adjustSetTimeout(
-    needleArg = '',
-    delayArg = '',
-    boostArg = ''
-) {
-    if ( typeof needleArg !== 'string' ) { return; }
-    const safe = safeSelf();
-    const reNeedle = safe.patternToRegex(needleArg);
-    let delay = delayArg !== '*' ? parseInt(delayArg, 10) : -1;
-    if ( isNaN(delay) || isFinite(delay) === false ) { delay = 1000; }
-    let boost = parseFloat(boostArg);
-    boost = isNaN(boost) === false && isFinite(boost)
-        ? Math.min(Math.max(boost, 0.001), 50)
-        : 0.05;
-    self.setTimeout = new Proxy(self.setTimeout, {
-        apply: function(target, thisArg, args) {
-            const [ a, b ] = args;
-            if (
-                (delay === -1 || b === delay) &&
-                reNeedle.test(a.toString())
-            ) {
-                args[1] = b * boost;
-            }
-            return target.apply(thisArg, args);
-        }
-    });
-}
-
-function alertBuster() {
-    window.alert = new Proxy(window.alert, {
-        apply: function(a) {
-            console.info(a);
-        },
-        get(target, prop) {
-            if ( prop === 'toString' ) {
-                return target.toString.bind(target);
-            }
-            return Reflect.get(target, prop);
-        },
-    });
-}
-
-function breakOnCall(target) {
-    proxyApplyFn(target, function(context) {
-        debugger;  // eslint-disable-line no-debugger
-        return context.reflect();
-    });
-}
-
-function callNothrow(
-    chain = ''
-) {
-    if ( typeof chain !== 'string' ) { return; }
-    if ( chain === '' ) { return; }
-    const safe = safeSelf();
-    const parts = safe.String_split.call(chain, '.');
-    let owner = window, prop;
-    for (;;) {
-        prop = parts.shift();
-        if ( parts.length === 0 ) { break; }
-        owner = owner[prop];
-        if ( owner instanceof Object === false ) { return; }
-    }
-    if ( prop === '' ) { return; }
-    const fn = owner[prop];
-    if ( typeof fn !== 'function' ) { return; }
-    owner[prop] = new Proxy(fn, {
-        apply: function(...args) {
-            let r;
-            try {
-                r = Reflect.apply(...args);
-            } catch {
-            }
-            return r;
-        },
-    });
-}
-
-function collateFetchArgumentsFn(resource, options) {
-    const safe = safeSelf();
-    const props = [
-        'body', 'cache', 'credentials', 'duplex', 'headers',
-        'integrity', 'keepalive', 'method', 'mode', 'priority',
-        'redirect', 'referrer', 'referrerPolicy', 'url'
-    ];
-    const out = {};
-    if ( collateFetchArgumentsFn.collateKnownProps === undefined ) {
-        collateFetchArgumentsFn.collateKnownProps = (src, out) => {
-            for ( const prop of props ) {
-                if ( src[prop] === undefined ) { continue; }
-                out[prop] = src[prop];
-            }
-        };
-    }
-    if (
-        typeof resource !== 'object' ||
-        safe.Object_toString.call(resource) !== '[object Request]'
-    ) {
-        out.url = `${resource}`;
-    } else {
-        let clone;
-        try {
-            clone = safe.Request_clone.call(resource);
-        } catch {
-        }
-        collateFetchArgumentsFn.collateKnownProps(clone || resource, out);
-    }
-    if ( typeof options === 'object' && options !== null ) {
-        collateFetchArgumentsFn.collateKnownProps(options, out);
-    }
-    return out;
-}
-
-function disableNewtabLinks() {
-    document.addEventListener('click', ev => {
-        let target = ev.target;
-        while ( target !== null ) {
-            if ( target.localName === 'a' && target.hasAttribute('target') ) {
-                ev.stopPropagation();
-                ev.preventDefault();
-                break;
-            }
-            target = target.parentNode;
-        }
-    }, { capture: true });
-}
-
-async function editElementObjectFn(
-    trusted = false,
-    selector = '',
-    jsonq = '',
-    timeout = ''
-) {
-    if ( selector === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}edit-element-object`,
-        selector, jsonq, timeout
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const process = elems => {
-        for ( const elem of elems ) {
-            const r = jsonp.apply(elem);
-            if ( r === undefined ) { continue; }
-            safe.uboLog(logPrefix, 'Edited');
-        }
-    };
-    const until = timeout !== '' ? Date.now() + parseInt(timeout, 10) : 0;
-    do {
-        const r = lookupElementsFn(selector, until);
-        if ( Array.isArray(r) ) {
-            process(r);
-        } else if ( r instanceof Promise ) {
-            const elems = await r;
-            process(elems);
-        }
-        await sleepFn();
-    } while ( Date.now() < until );
-}
-
-function editElementObject(...args) {
-    editElementObjectFn(false, ...args);
-}
-
-function editInboundObjectFn(
-    trusted = false,
-    propChain = '',
-    argPosRaw = '',
-    jsonq = '',
-) {
-    if ( propChain === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}edit-inbound-object`,
-        propChain,
-        jsonq
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const argPos = parseInt(argPosRaw, 10);
-    if ( isNaN(argPos) ) { return; }
-    const getArgPos = args => {
-        if ( Array.isArray(args) === false ) { return; }
-        if ( argPos >= 0 ) {
-            if ( args.length <= argPos ) { return; }
-            return argPos;
-        }
-        if ( args.length < -argPos ) { return; }
-        return args.length + argPos;
-    };
-    const editObj = obj => {
-        let clone;
-        try {
-            clone = safe.structuredClone(obj);
-        } catch {
-        }
-        if ( typeof clone !== 'object' || clone === null ) { return; }
-        const objAfter = jsonp.apply(clone);
-        if ( objAfter === undefined ) { return; }
-        safe.uboLog(logPrefix, 'Edited');
-        if ( safe.logLevel > 1 ) {
-            safe.uboLog(logPrefix, `After edit:\n${safe.JSON_stringify(objAfter, null, 2)}`);
-        }
-        return objAfter;
-    };
-    proxyApplyFn(propChain, function(context) {
-        const i = getArgPos(context.callArgs);
-        if ( i !== undefined ) {
-            const objBefore = context.callArgs[i];
-            if ( typeof objBefore === 'object' ) {
-                const objAfter = editObj(objBefore);
-                if ( objAfter ) {
-                    context.callArgs[i] = objAfter;
-                }
-            }
-        }
-        return context.reflect();
-    });
-}
-
-function editInboundObject(propChain = '', argPos = '', jsonq = '') {
-    editInboundObjectFn(false, propChain, argPos, jsonq);
-}
-
-function editObjectOnGetterFn(
-    trusted = false,
-    propChain = '',
-    jsonq = '',
-) {
-    if ( propChain === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}edit-object-on-getter`,
-        propChain,
-        jsonq
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const editObj = objBefore => {
-        const objAfter = jsonp.apply(objBefore);
-        if ( objAfter === undefined ) { return; }
-        safe.uboLog(logPrefix, 'Edited');
-        if ( safe.logLevel <= 1 ) { return; }
-        safe.uboLog(logPrefix, `After edit:\n${safe.JSON_stringify(objAfter, null, 2)}`);
-    };
-    let currentValue = trapPropertyFn(propChain, {
-        get: function() {
-            if ( currentValue instanceof Object ) {
-                editObj(currentValue);
-            }
-            return currentValue;
-        },
-        set: function(a) {
-            currentValue = a;
-        }
-    });
-}
-
-function editObjectOnGetter(...args) {
-    editObjectOnGetterFn(false, ...args);
-}
-
-function editObjectOnSetterFn(
-    trusted = false,
-    propChain = '',
-    jsonq = '',
-) {
-    if ( propChain === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}edit-object-on-setter`,
-        propChain,
-        jsonq
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const editObj = objBefore => {
-        const objAfter = jsonp.apply(objBefore);
-        if ( objAfter === undefined ) { return; }
-        safe.uboLog(logPrefix, 'Edited');
-        if ( safe.logLevel <= 1 ) { return; }
-        safe.uboLog(logPrefix, `After edit:\n${safe.JSON_stringify(objAfter, null, 2)}`);
-    };
-    let currentValue = trapPropertyFn(propChain, {
-        get: function() {
-            return currentValue;
-        },
-        set: function(a) {
-            currentValue = a;
-            if ( currentValue instanceof Object ) {
-                editObj(currentValue);
-            }
-        }
-    });
-    if ( currentValue instanceof Object ) {
-        editObj(currentValue);
-    }
-}
-
-function editObjectOnSetter(...args) {
-    editObjectOnSetterFn(false, ...args);
-}
-
-function editOutboundObjectFn(
-    trusted = false,
-    propChain = '',
-    jsonq = ''
-) {
-    if ( propChain === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}edit-outbound-object`,
-        propChain,
-        jsonq
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    proxyApplyFn(propChain, function(context) {
-        const obj = context.reflect();
-        const objAfter = jsonp.apply(obj);
-        if ( objAfter === undefined ) { return obj; }
-        safe.uboLog(logPrefix, 'Edited');
-        if ( safe.logLevel > 1 ) {
-            safe.uboLog(logPrefix, `After edit:\n${safe.JSON_stringify(objAfter, null, 2)}`);
-        }
-        return objAfter;
-    });
-}
-
-function editOutboundObject(propChain = '', jsonq = '') {
-    editOutboundObjectFn(false, propChain, jsonq);
-}
-
-function editThisObjectFn(
-    trusted = false,
-    propChain = '',
-    jsonq = '',
-    order = ''
-) {
-    if ( propChain === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}edit-this-object`,
-        propChain,
-        jsonq
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const editObj = objBefore => {
-        const objAfter = jsonp.apply(objBefore);
-        if ( objAfter === undefined ) { return; }
-        safe.uboLog(logPrefix, 'Edited');
-        if ( safe.logLevel <= 1 ) { return; }
-        safe.uboLog(logPrefix, `After edit:\n${safe.JSON_stringify(objAfter, null, 2)}`);
-    };
-    proxyApplyFn(propChain, function(context) {
-        const { thisArg } = context;
-        let r;
-        if ( order === 'after' ) {
-            r = context.reflect();
-        }
-        editObj(thisArg);
-        if ( order !== 'after' ) {
-            r = context.reflect();
-        }
-        return r;
-    });
-}
-
-function editThisObject(...args) {
-    editThisObjectFn(false, ...args);
-}
-
-function evaldataPrune(
-    rawPrunePaths = '',
-    rawNeedlePaths = ''
-) {
-    proxyApplyFn('eval', function(context) {
-        const before = context.reflect();
-        if ( typeof before !== 'object' ) { return before; }
-        if ( before === null ) { return null; }
-        const after = objectPruneFn(before, rawPrunePaths, rawNeedlePaths);
-        return after || before;
-    });
-}
-
-function freezeElementProperty(
-    property = '',
-    selector = '',
-    pattern = ''
-) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('freeze-element-property', property, selector, pattern);
-    const matcher = safe.initPattern(pattern, { canNegate: true });
-    const owner = (( ) => {
-        if ( Object.hasOwn(HTMLScriptElement.prototype, property) ) {
-            return HTMLScriptElement.prototype;
-        }
-        if ( Object.hasOwn(HTMLElement.prototype, property) ) {
-            return HTMLElement.prototype;
-        }
-        if ( Object.hasOwn(Element.prototype, property) ) {
-            return Element.prototype;
-        }
-        if ( Object.hasOwn(Node.prototype, property) ) {
-            return Node.prototype;
-        }
-        return null;
-    })();
-    if ( owner === null ) { return; }
-    const current = safe.Object_getOwnPropertyDescriptor(owner, property);
-    if ( current === undefined ) { return; }
-    const shouldPreventSet = (elem, a) => {
-        if ( selector !== '' ) {
-            if ( typeof elem.matches !== 'function' ) { return false; }
-            if ( elem.matches(selector) === false ) { return false; }
-        }
-        return safe.testPattern(matcher, `${a}`);
-    };
-    Object.defineProperty(owner, property, {
-        get: function() {
-            return current.get
-                ? current.get.call(this)
-                : current.value;
-        },
-        set: function(a) {
-            if ( shouldPreventSet(this, a) ) {
-                safe.uboLog(logPrefix, 'Assignment prevented');
-            } else if ( current.set ) {
-                current.set.call(this, a);
-            }
-            if ( safe.logLevel > 1 ) {
-                safe.uboLog(logPrefix, `Assigned:\n${a}`);
-            }
-            current.value = a;
-        },
-    });
-}
-
-function generateContentFn(trusted, directive) {
-    const safe = safeSelf();
-    const randomize = len => {
-        const chunks = [];
-        let textSize = 0;
-        do {
-            const s = safe.Math_random().toString(36).slice(2);
-            chunks.push(s);
-            textSize += s.length;
-        }
-        while ( textSize < len );
-        return chunks.join(' ').slice(0, len);
-    };
-    if ( directive === 'true' ) {
-        return randomize(10);
-    }
-    if ( directive === 'emptyObj' ) {
-        return '{}';
-    }
-    if ( directive === 'emptyArr' ) {
-        return '[]';
-    }
-    if ( directive === 'emptyStr' ) {
-        return '';
-    }
-    if ( directive.startsWith('length:') ) {
-        const match = /^length:(\d+)(?:-(\d+))?$/.exec(directive);
-        if ( match === null ) { return ''; }
-        const min = parseInt(match[1], 10);
-        const extent = safe.Math_max(parseInt(match[2], 10) || 0, min) - min;
-        const len = safe.Math_min(min + extent * safe.Math_random(), 500000);
-        return randomize(len | 0);
-    }
-    if ( directive.startsWith('war:') ) {
-        // TODO: resources should be fetched by messaging ISOLATED world
-        return '';
-    }
-    if ( directive.startsWith('join:') ) {
-        const parts = directive.slice(7)
-                .split(directive.slice(5, 7))
-                .map(a => generateContentFn(trusted, a));
-        return parts.some(a => a instanceof Promise)
-            ? Promise.all(parts).then(parts => parts.join(''))
-            : parts.join('');
-    }
-    if ( trusted ) {
-        return directive;
-    }
-    return '';
-}
-
-function getExceptionTokenFn() {
-    const token = getRandomTokenFn();
-    const oe = self.onerror;
-    self.onerror = function(msg, ...args) {
-        if ( typeof msg === 'string' && msg.includes(token) ) { return true; }
-        if ( oe instanceof Function ) {
-            return oe.call(this, msg, ...args);
-        }
-    }.bind();
-    return token;
-}
-
-function getRandomTokenFn() {
-    const safe = safeSelf();
-    return safe.String_fromCharCode(Date.now() % 26 + 97) +
-        safe.Math_floor(safe.Math_random() * 982451653 + 982451653).toString(36);
-}
-
-function jsonEditFetchRequestFn(trusted, jsonq = '', ...varargs) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}json-edit-fetch-request`,
-        jsonq
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const extraArgs = safe.parseVarargs(varargs);
-    const propNeedles = parsePropertiesToMatchFn(extraArgs.propsToMatch, 'url');
-    const filterBody = body => {
-        if ( typeof body !== 'string' ) { return; }
-        let data;
-        try { data = safe.JSON_parse(body); }
-        catch { }
-        if ( data instanceof Object === false ) { return; }
-        const objAfter = jsonp.apply(data);
-        if ( objAfter === undefined ) { return; }
-        return safe.JSON_stringify(objAfter);
-    }
-    const proxyHandler = context => {
-        const args = context.callArgs;
-        const [ resource, options ] = args;
-        const bodyBefore = options?.body;
-        if ( Boolean(bodyBefore) === false ) { return context.reflect(); }
-        const bodyAfter = filterBody(bodyBefore);
-        if ( bodyAfter === undefined || bodyAfter === bodyBefore ) {
-            return context.reflect();
-        }
-        if ( propNeedles.size !== 0 ) {
-            const props = collateFetchArgumentsFn(resource, options);
-            const matched = matchObjectPropertiesFn(propNeedles, props);
-            if ( matched === undefined ) { return context.reflect(); }
-            if ( safe.logLevel > 1 ) {
-                safe.uboLog(logPrefix, `Matched "propsToMatch":\n\t${matched.join('\n\t')}`);
-            }
-        }
-        safe.uboLog(logPrefix, 'Edited');
-        if ( safe.logLevel > 1 ) {
-            safe.uboLog(logPrefix, `After edit:\n${bodyAfter}`);
-        }
-        options.body = bodyAfter;
-        return context.reflect();
-    };
-    proxyApplyFn('fetch', proxyHandler);
-    proxyApplyFn('Request', proxyHandler);
-}
-
-function jsonEditFetchRequest(jsonq = '', ...args) {
-    jsonEditFetchRequestFn(false, jsonq, ...args);
-}
-
-function jsonEditFetchResponseFn(trusted, jsonq = '', ...varargs) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}json-edit-fetch-response`,
-        jsonq
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const extraArgs = safe.parseVarargs(varargs);
-    const propNeedles = parsePropertiesToMatchFn(extraArgs.propsToMatch, 'url');
-    proxyApplyFn('fetch', function(context) {
-        const args = context.callArgs;
-        const fetchPromise = context.reflect();
-        if ( propNeedles.size !== 0 ) {
-            const props = collateFetchArgumentsFn(...args);
-            const matched = matchObjectPropertiesFn(propNeedles, props);
-            if ( matched === undefined ) { return fetchPromise; }
-            if ( safe.logLevel > 1 ) {
-                safe.uboLog(logPrefix, `Matched "propsToMatch":\n\t${matched.join('\n\t')}`);
-            }
-        }
-        return fetchPromise.then(responseBefore => {
-            const response = responseBefore.clone();
-            return response.json().then(obj => {
-                if ( typeof obj !== 'object' ) { return responseBefore; }
-                const objAfter = jsonp.apply(obj);
-                if ( objAfter === undefined ) { return responseBefore; }
-                safe.uboLog(logPrefix, 'Edited');
-                const responseAfter = Response.json(objAfter, {
-                    status: responseBefore.status,
-                    statusText: responseBefore.statusText,
-                    headers: responseBefore.headers,
-                });
-                Object.defineProperties(responseAfter, {
-                    ok: { value: responseBefore.ok },
-                    redirected: { value: responseBefore.redirected },
-                    type: { value: responseBefore.type },
-                    url: { value: responseBefore.url },
-                });
-                return responseAfter;
-            }).catch(reason => {
-                safe.uboErr(logPrefix, 'Error:', reason);
-                return responseBefore;
-            });
-        }).catch(reason => {
-            safe.uboErr(logPrefix, 'Error:', reason);
-            return fetchPromise;
-        });
-    });
-}
-
-function jsonEditFetchResponse(jsonq = '', ...args) {
-    jsonEditFetchResponseFn(false, jsonq, ...args);
-}
-
-function jsonEditXhrRequestFn(trusted, jsonq = '', ...varargs) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}json-edit-xhr-request`,
-        jsonq
-    );
-    const xhrInstances = new WeakMap();
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const extraArgs = safe.parseVarargs(varargs);
-    const propNeedles = parsePropertiesToMatchFn(extraArgs.propsToMatch, 'url');
-    self.XMLHttpRequest = class extends self.XMLHttpRequest {
-        open(method, url, ...args) {
-            const xhrDetails = { method, url };
-            const matched = propNeedles.size === 0 ||
-                matchObjectPropertiesFn(propNeedles, xhrDetails);
-            if ( matched ) {
-                if ( safe.logLevel > 1 && Array.isArray(matched) ) {
-                    safe.uboLog(logPrefix, `Matched "propsToMatch":\n\t${matched.join('\n\t')}`);
-                }
-                xhrInstances.set(this, xhrDetails);
-            }
-            return super.open(method, url, ...args);
-        }
-        send(body) {
-            const xhrDetails = xhrInstances.get(this);
-            if ( xhrDetails ) {
-                body = this.#filterBody(body) || body;
-            }
-            super.send(body);
-        }
-        #filterBody(body) {
-            if ( typeof body !== 'string' ) { return; }
-            let data;
-            try { data = safe.JSON_parse(body); }
-            catch { }
-            if ( data instanceof Object === false ) { return; }
-            const objAfter = jsonp.apply(data);
-            if ( objAfter === undefined ) { return; }
-            body = safe.JSON_stringify(objAfter);
-            safe.uboLog(logPrefix, 'Edited');
-            if ( safe.logLevel > 1 ) {
-                safe.uboLog(logPrefix, `After edit:\n${body}`);
-            }
-            return body;
-        }
-    };
-}
-
-function jsonEditXhrRequest(jsonq = '', ...args) {
-    jsonEditXhrRequestFn(false, jsonq, ...args);
-}
-
-function jsonEditXhrResponseFn(trusted, jsonq = '', ...varargs) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}json-edit-xhr-response`,
-        jsonq
-    );
-    const xhrInstances = new WeakMap();
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const extraArgs = safe.parseVarargs(varargs);
-    const propNeedles = parsePropertiesToMatchFn(extraArgs.propsToMatch, 'url');
-    self.XMLHttpRequest = class extends self.XMLHttpRequest {
-        open(method, url, ...args) {
-            const xhrDetails = { method, url };
-            const matched = propNeedles.size === 0 ||
-                matchObjectPropertiesFn(propNeedles, xhrDetails);
-            if ( matched ) {
-                if ( safe.logLevel > 1 && Array.isArray(matched) ) {
-                    safe.uboLog(logPrefix, `Matched "propsToMatch":\n\t${matched.join('\n\t')}`);
-                }
-                xhrInstances.set(this, xhrDetails);
-            }
-            return super.open(method, url, ...args);
-        }
-        get response() {
-            const innerResponse = super.response;
-            const xhrDetails = xhrInstances.get(this);
-            if ( xhrDetails === undefined ) { return innerResponse; }
-            const responseLength = typeof innerResponse === 'string'
-                ? innerResponse.length
-                : undefined;
-            if ( xhrDetails.lastResponseLength !== responseLength ) {
-                xhrDetails.response = undefined;
-                xhrDetails.lastResponseLength = responseLength;
-            }
-            if ( xhrDetails.response !== undefined ) {
-                return xhrDetails.response;
-            }
-            let obj;
-            if ( typeof innerResponse === 'object' ) {
-                obj = innerResponse;
-            } else if ( typeof innerResponse === 'string' ) {
-                try { obj = safe.JSON_parse(innerResponse); } catch { }
-            }
-            if ( typeof obj !== 'object' || obj === null ) {
-                return (xhrDetails.response = innerResponse);
-            }
-            const objAfter = jsonp.apply(obj);
-            if ( objAfter === undefined ) {
-                return (xhrDetails.response = innerResponse);
-            }
-            safe.uboLog(logPrefix, 'Edited');
-            const outerResponse = typeof innerResponse === 'string'
-                ? JSONPath.toJSON(objAfter, safe.JSON_stringify)
-                : objAfter;
-            return (xhrDetails.response = outerResponse);
-        }
-        get responseText() {
-            const response = this.response;
-            return typeof response !== 'string'
-                ? super.responseText
-                : response;
-        }
-    };
-}
-
-function jsonEditXhrResponse(jsonq = '', ...args) {
-    jsonEditXhrResponseFn(false, jsonq, ...args);
-}
-
-function jsonEditFn(trusted = false, jsonq = '', ...varargs) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}json-edit`,
-        jsonq,
-        ...varargs
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const extraArgs = safe.parseVarargs(varargs);
-    const pattern = extraArgs.matches && safe.initPattern(extraArgs.matches);
-    proxyApplyFn('JSON.parse', function(context) {
-        const json = context.callArgs[0];
-        const obj = context.reflect();
-        if ( pattern && typeof json === 'string' ) {
-            if ( safe.testPattern(pattern, json) === false ) { return obj; }
-        }
-        const objAfter = jsonp.apply(obj);
-        if ( objAfter === undefined ) { return obj; }
-        safe.uboLog(logPrefix, 'Edited');
-        if ( safe.logLevel > 1 ) {
-            safe.uboLog(logPrefix, `After edit:\n${safe.JSON_stringify(objAfter, null, 2)}`);
-        }
-        return objAfter;
-    });
-}
-
-function jsonEdit(jsonq = '', ...varargs) {
-    jsonEditFn(false, jsonq, ...varargs);
-}
-
-function jsonPruneFetchResponse(
-    rawPrunePaths = '',
-    rawNeedlePaths = '',
-    ...varargs
-) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('json-prune-fetch-response', rawPrunePaths, rawNeedlePaths);
-    const extraArgs = safe.parseVarargs(varargs);
-    const propNeedles = parsePropertiesToMatchFn(extraArgs.propsToMatch, 'url');
-    const stackNeedle = safe.initPattern(extraArgs.stackToMatch || '', { canNegate: true });
-    const logall = rawPrunePaths === '';
-    const applyHandler = function(target, thisArg, args) {
-        const fetchPromise = Reflect.apply(target, thisArg, args);
-        if ( propNeedles.size !== 0 ) {
-            const props = collateFetchArgumentsFn(...args);
-            const matched = matchObjectPropertiesFn(propNeedles, props);
-            if ( matched === undefined ) { return fetchPromise; }
-            if ( safe.logLevel > 1 ) {
-                safe.uboLog(logPrefix, `Matched "propsToMatch":\n\t${matched.join('\n\t')}`);
-            }
-        }
-        return fetchPromise.then(responseBefore => {
-            const response = responseBefore.clone();
-            return response.json().then(objBefore => {
-                if ( typeof objBefore !== 'object' ) { return responseBefore; }
-                if ( logall ) {
-                    safe.uboLog(logPrefix, safe.JSON_stringify(objBefore, null, 2));
-                    return responseBefore;
-                }
-                const objAfter = objectPruneFn(
-                    objBefore,
-                    rawPrunePaths,
-                    rawNeedlePaths,
-                    stackNeedle,
-                    extraArgs
-                );
-                if ( typeof objAfter !== 'object' ) { return responseBefore; }
-                safe.uboLog(logPrefix, 'Pruned');
-                const responseAfter = Response.json(objAfter, {
-                    status: responseBefore.status,
-                    statusText: responseBefore.statusText,
-                    headers: responseBefore.headers,
-                });
-                Object.defineProperties(responseAfter, {
-                    ok: { value: responseBefore.ok },
-                    redirected: { value: responseBefore.redirected },
-                    type: { value: responseBefore.type },
-                    url: { value: responseBefore.url },
-                });
-                return responseAfter;
-            }).catch(reason => {
-                safe.uboErr(logPrefix, 'Error:', reason);
-                return responseBefore;
-            });
-        }).catch(reason => {
-            safe.uboErr(logPrefix, 'Error:', reason);
-            return fetchPromise;
-        });
-    };
-    self.fetch = new Proxy(self.fetch, {
-        apply: applyHandler
-    });
-}
-
-function jsonPruneXhrResponse(
-    rawPrunePaths = '',
-    rawNeedlePaths = '',
-    ...varargs
-) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('json-prune-xhr-response', rawPrunePaths, rawNeedlePaths);
-    const xhrInstances = new WeakMap();
-    const extraArgs = safe.parseVarargs(varargs);
-    const propNeedles = parsePropertiesToMatchFn(extraArgs.propsToMatch, 'url');
-    const stackNeedle = safe.initPattern(extraArgs.stackToMatch || '', { canNegate: true });
-    self.XMLHttpRequest = class extends self.XMLHttpRequest {
-        open(method, url, ...args) {
-            const xhrDetails = { method, url };
-            let outcome = 'match';
-            if ( propNeedles.size !== 0 ) {
-                if ( matchObjectPropertiesFn(propNeedles, xhrDetails) === undefined ) {
-                    outcome = 'nomatch';
-                }
-            }
-            if ( outcome === 'match' ) {
-                if ( safe.logLevel > 1 ) {
-                    safe.uboLog(logPrefix, `Matched optional "propsToMatch", "${extraArgs.propsToMatch}"`);
-                }
-                xhrInstances.set(this, xhrDetails);
-            }
-            return super.open(method, url, ...args);
-        }
-        get response() {
-            const innerResponse = super.response;
-            const xhrDetails = xhrInstances.get(this);
-            if ( xhrDetails === undefined ) {
-                return innerResponse;
-            }
-            const responseLength = typeof innerResponse === 'string'
-                ? innerResponse.length
-                : undefined;
-            if ( xhrDetails.lastResponseLength !== responseLength ) {
-                xhrDetails.response = undefined;
-                xhrDetails.lastResponseLength = responseLength;
-            }
-            if ( xhrDetails.response !== undefined ) {
-                return xhrDetails.response;
-            }
-            let objBefore;
-            if ( typeof innerResponse === 'object' ) {
-                objBefore = innerResponse;
-            } else if ( typeof innerResponse === 'string' ) {
-                try {
-                    objBefore = safe.JSON_parse(innerResponse);
-                } catch {
-                }
-            }
-            if ( typeof objBefore !== 'object' ) {
-                return (xhrDetails.response = innerResponse);
-            }
-            const objAfter = objectPruneFn(
-                objBefore,
-                rawPrunePaths,
-                rawNeedlePaths,
-                stackNeedle,
-                extraArgs
-            );
-            let outerResponse;
-            if ( typeof objAfter === 'object' ) {
-                outerResponse = typeof innerResponse === 'string'
-                    ? safe.JSON_stringify(objAfter)
-                    : objAfter;
-                safe.uboLog(logPrefix, 'Pruned');
-            } else {
-                outerResponse = innerResponse;
-            }
-            return (xhrDetails.response = outerResponse);
-        }
-        get responseText() {
-            const response = this.response;
-            return typeof response !== 'string'
-                ? super.responseText
-                : response;
-        }
-    };
-}
-
-function jsonPrune(
-    rawPrunePaths = '',
-    rawNeedlePaths = '',
-    stackNeedle = '',
-    ...varargs
-) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('json-prune', rawPrunePaths, rawNeedlePaths, stackNeedle);
-    const stackNeedleDetails = safe.initPattern(stackNeedle, { canNegate: true });
-    const extraArgs = safe.parseVarargs(varargs);
-    proxyApplyFn('JSON.parse', function(context) {
-        const objBefore = context.reflect();
-        if ( rawPrunePaths === '' ) {
-            safe.uboLog(logPrefix, safe.JSON_stringify(objBefore, null, 2));
-        }
-        const objAfter = objectPruneFn(
-            objBefore,
-            rawPrunePaths,
-            rawNeedlePaths,
-            stackNeedleDetails,
-            extraArgs
-        );
-        if ( objAfter === undefined ) { return objBefore; }
-        safe.uboLog(logPrefix, 'Pruned');
-        if ( safe.logLevel > 1 ) {
-            safe.uboLog(logPrefix, `After pruning:\n${safe.JSON_stringify(objAfter, null, 2)}`);
-        }
-        return objAfter;
-    });
-}
-
-function jsonlEditFetchResponseFn(trusted, jsonq = '', ...varargs) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}jsonl-edit-fetch-response`,
-        jsonq
-    );
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const extraArgs = safe.parseVarargs(varargs);
-    const propNeedles = parsePropertiesToMatchFn(extraArgs.propsToMatch, 'url');
-    const jsonExtract = extraArgs.jsonExtract
-        ? new RegExp(extraArgs.jsonExtract)
-        : /^(.*)$/;
-    const logall = jsonq === '';
-    proxyApplyFn('fetch', function(context) {
-        const args = context.callArgs;
-        const fetchPromise = context.reflect();
-        if ( propNeedles.size !== 0 ) {
-            const props = collateFetchArgumentsFn(...args);
-            const matched = matchObjectPropertiesFn(propNeedles, props);
-            if ( matched === undefined ) { return fetchPromise; }
-            if ( safe.logLevel > 1 ) {
-                safe.uboLog(logPrefix, `Matched "propsToMatch":\n\t${matched.join('\n\t')}`);
-            }
-        }
-        return fetchPromise.then(responseBefore => {
-            const response = responseBefore.clone();
-            return response.text().then(textBefore => {
-                if ( typeof textBefore !== 'string' ) { return textBefore; }
-                if ( logall ) {
-                    safe.uboLog(logPrefix, textBefore);
-                    return responseBefore;
-                }
-                const textAfter = jsonlEditFn(jsonp, textBefore, jsonExtract);
-                if ( textAfter === textBefore ) { return responseBefore; }
-                safe.uboLog(logPrefix, 'Pruned');
-                const responseAfter = new Response(textAfter, {
-                    status: responseBefore.status,
-                    statusText: responseBefore.statusText,
-                    headers: responseBefore.headers,
-                });
-                Object.defineProperties(responseAfter, {
-                    ok: { value: responseBefore.ok },
-                    redirected: { value: responseBefore.redirected },
-                    type: { value: responseBefore.type },
-                    url: { value: responseBefore.url },
-                });
-                return responseAfter;
-            }).catch(reason => {
-                safe.uboErr(logPrefix, 'Error:', reason);
-                return responseBefore;
-            });
-        }).catch(reason => {
-            safe.uboErr(logPrefix, 'Error:', reason);
-            return fetchPromise;
-        });
-    });
-}
-
-function jsonlEditFetchResponse(jsonq = '', ...args) {
-    jsonlEditFetchResponseFn(false, jsonq, ...args);
-}
-
-function jsonlEditXhrResponseFn(trusted, jsonq = '', ...varargs) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix(
-        `${trusted ? 'trusted-' : ''}jsonl-edit-xhr-response`,
-        jsonq
-    );
-    const xhrInstances = new WeakMap();
-    const jsonp = JSONPath.create(jsonq);
-    if ( jsonp.valid === false || jsonp.value !== undefined && trusted !== true ) {
-        return safe.uboLog(logPrefix, 'Bad JSONPath query');
-    }
-    const extraArgs = safe.parseVarargs(varargs);
-    const propNeedles = parsePropertiesToMatchFn(extraArgs.propsToMatch, 'url');
-    const jsonExtract = extraArgs.jsonExtract
-        ? new RegExp(extraArgs.jsonExtract)
-        : /^(.*)$/;
-    self.XMLHttpRequest = class extends self.XMLHttpRequest {
-        open(method, url, ...args) {
-            const xhrDetails = { method, url };
-            const matched = propNeedles.size === 0 ||
-                matchObjectPropertiesFn(propNeedles, xhrDetails);
-            if ( matched ) {
-                if ( safe.logLevel > 1 && Array.isArray(matched) ) {
-                    safe.uboLog(logPrefix, `Matched "propsToMatch":\n\t${matched.join('\n\t')}`);
-                }
-                xhrInstances.set(this, xhrDetails);
-            }
-            return super.open(method, url, ...args);
-        }
-        get response() {
-            const innerResponse = super.response;
-            const xhrDetails = xhrInstances.get(this);
-            if ( xhrDetails === undefined ) {
-                return innerResponse;
-            }
-            const responseLength = typeof innerResponse === 'string'
-                ? innerResponse.length
-                : undefined;
-            if ( xhrDetails.lastResponseLength !== responseLength ) {
-                xhrDetails.response = undefined;
-                xhrDetails.lastResponseLength = responseLength;
-            }
-            if ( xhrDetails.response !== undefined ) {
-                return xhrDetails.response;
-            }
-            if ( typeof innerResponse !== 'string' ) {
-                return (xhrDetails.response = innerResponse);
-            }
-            const outerResponse = jsonlEditFn(jsonp, innerResponse, jsonExtract);
-            if ( outerResponse !== innerResponse ) {
-                safe.uboLog(logPrefix, 'Pruned');
-            }
-            return (xhrDetails.response = outerResponse);
-        }
-        get responseText() {
-            const response = this.response;
-            return typeof response !== 'string'
-                ? super.responseText
-                : response;
-        }
-    };
-}
-
-function jsonlEditXhrResponse(jsonq = '', ...args) {
-    jsonlEditXhrResponseFn(false, jsonq, ...args);
-}
-
-function jsonlEditFn(jsonp, text = '', jsonExtract) {
-    const safe = safeSelf();
-    const lineSeparator = /\r?\n/.exec(text)?.[0] || '\n';
-    const linesBefore = text.split('\n');
-    const linesAfter = [];
-    for ( const lineBefore of linesBefore ) {
-        const match = jsonExtract.exec(lineBefore);
-        if ( match === null ) {
-            linesAfter.push(lineBefore);
-            continue;
-        }
-        const jsonBefore = match[1];
-        let obj;
-        try { obj = safe.JSON_parse(jsonBefore); } catch { }
-        if ( typeof obj !== 'object' || obj === null ) {
-            linesAfter.push(lineBefore);
-            continue;
-        }
-        const objAfter = jsonp.apply(obj);
-        if ( objAfter === undefined ) {
-            linesAfter.push(lineBefore);
-            continue;
-        }
-        const jsonAfter = safe.JSON_stringify(objAfter);
-        const lineAfter = [
-            lineBefore.slice(0, match.index),
-            jsonAfter,
-            lineBefore.slice(match.index + jsonBefore.length),
-        ].join('');
-        linesAfter.push(lineAfter);
-    }
-    return linesAfter.join(lineSeparator);
-}
-
-class JSONPath {
-    static create(query) {
-        const jsonp = new JSONPath();
-        jsonp.compile(query);
-        return jsonp;
-    }
-    static toJSON(obj, stringifier, ...args) {
-        return (stringifier || JSON.stringify)(obj, ...args)
-            .replace(/\//g, '\\/');
-    }
-    static keys = Object.keys;
-    static entries = Object.entries;
-    static hasOwn = Object.hasOwn;
-    static Regex = RegExp;
-    get value() {
-        return this.#compiled && this.#compiled.rval;
-    }
-    set value(v) {
-        if ( this.#compiled === undefined ) { return; }
-        this.#compiled.rval = v;
-    }
-    get valid() {
-        return this.#compiled !== undefined;
-    }
-    compile(query) {
-        this.#compiled = undefined;
-        this.v2 = query.startsWith('v2:');
-        if ( this.v2 ) { query = query.slice(3); }
-        const r = this.#compile(query, 0);
-        if ( r === undefined ) { return; }
-        if ( r.i !== query.length ) {
-            let val;
-            if ( query.startsWith('=', r.i) ) {
-                const match = this.#reRval.exec(query.slice(r.i));
-                if ( match ) {
-                    r.modify = match[1];
-                    val = match[2];
-                } else {
-                    val = query.slice(r.i+1);
-                }
-            } else if ( query.startsWith('+=', r.i) ) {
-                r.modify = '+';
-                val = query.slice(r.i+2);
-            }
-            try { r.rval = JSON.parse(val); }
-            catch { return; }
-        }
-        r.v2 = this.v2;
-        this.#compiled = r;
-    }
-    evaluate(root) {
-        if ( this.valid === false ) { return []; }
-        this.#root = { '$': root };
-        const paths = this.#evaluate(this.#compiled.steps, []);
-        this.#root = null;
-        return paths;
-    }
-    apply(root) {
-        if ( this.valid === false ) { return; }
-        const { rval } = this.#compiled;
-        this.#root = { '$': root };
-        const paths = this.#evaluate(this.#compiled.steps, []);
-        let i = paths.length
-        if ( i === 0 ) { this.#root = null; return; }
-        while ( i-- ) {
-            const { obj, key } = this.#resolvePath(paths[i]);
-            if ( obj === undefined ) { continue; }
-            if ( rval !== undefined ) {
-                this.#modifyVal(obj, key);
-            } else if ( Array.isArray(obj) && typeof key === 'number' ) {
-                obj.splice(key, 1);
-            } else {
-                delete obj[key];
-            }
-        }
-        const result = this.#root['$'] ?? null;
-        this.#root = null;
-        return result;
-    }
-    dump() {
-        return JSON.stringify(this.#compiled);
-    }
-    toJSON(obj, ...args) {
-        return JSONPath.toJSON(obj, null, ...args)
-    }
-    get [Symbol.toStringTag]() {
-        return 'JSONPath';
-    }
-    #UNDEFINED = 0;
-    #ROOT = 1;
-    #CURRENT = 2;
-    #CHILDREN = 3;
-    #DESCENDANTS = 4;
-    #QUANTIFIER = 5;
-    #reUnquotedIdentifier = /^[A-Za-z_][\w]*|^\*/;
-    #reExpr = /^\s*([!=^$*]=|[<>]=?)\s*(.+?)\]/;
-    #reIndice = /^-?\d+/;
-    #reRval = /^=([a-z]+)\((.+)\)$/;
-    #reQuantifier = /^\{(\d+|\d+,\d+|\d+,|,\d+)\};\$/;
-    #root;
-    #compiled;
-    #compile(query, i) {
-        if ( query.length === 0 ) { return; }
-        const steps = [];
-        let c = query.charCodeAt(i);
-        if ( c === 0x24 /* $ */ ) {
-            steps.push({ mv: this.#ROOT });
-            i += 1;
-        } else if ( c === 0x40 /* @ */ ) {
-            steps.push({ mv: this.#CURRENT });
-            i += 1;
-        } else {
-            steps.push({ mv: i === 0 ? this.#ROOT : this.#CURRENT });
-        }
-        let mv = this.#UNDEFINED;
-        for (;;) {
-            if ( i === query.length ) { break; }
-            c = query.charCodeAt(i);
-            if ( c === 0x20 /* whitespace */ ) {
-                i += 1;
-                continue;
-            }
-            // Dot accessor syntax
-            if ( c === 0x2E /* . */ ) {
-                if ( mv !== this.#UNDEFINED ) { return; }
-                if ( query.startsWith('..', i) ) {
-                    mv = this.#DESCENDANTS;
-                    i += 2;
-                } else {
-                    mv = this.#CHILDREN;
-                    i += 1;
-                }
-                continue;
-            }
-            if ( c === 0x3B /* ; */ ) {
-                if ( query.startsWith(';$', i) === false ) { return; }
-                steps.push(
-                    { mv: this.#QUANTIFIER, min: 1, max: 1e6 },
-                    { mv: this.#ROOT }
-                );
-                i += 2;
-                mv = this.#UNDEFINED;
-                continue;
-            }
-            if ( c === 0x7B /* { */ ) {
-                const match = this.#reQuantifier.exec(query.slice(i));
-                if ( match === null ) { return; }
-                const comma = match[1].indexOf(',');
-                let min, max;
-                if ( comma === -1 ) {
-                    min = max = parseInt(match[1]);
-                } else {
-                    min = parseInt(match[1].slice(0, comma)) || 0;
-                    max = parseInt(match[1].slice(comma+1)) || 1e6;
-                }
-                steps.push(
-                    { mv: this.#QUANTIFIER, min, max },
-                    { mv: this.#ROOT }
-                );
-                i += match[0].length;
-                mv = this.#UNDEFINED;
-                continue;
-            }
-            if ( c !== 0x5B /* [ */ ) {
-                if ( mv === this.#UNDEFINED ) {
-                    const step = steps.at(-1);
-                    if ( step === undefined ) { return; }
-                    const j = this.#compileExpr(query, step, i);
-                    if ( j ) { i = j; }
-                    break;
-                }
-                const r = this.#consumeUnquotedIdentifier(query, i);
-                if  ( r === undefined ) { return; }
-                steps.push({ mv, k: r.s });
-                i = r.i;
-                mv = this.#UNDEFINED;
-                continue;
-            }
-            // Bracket accessor syntax
-            if ( mv === this.#CHILDREN ) { return; }
-            if ( query.startsWith('[?', i) ) {
-                const not = query.charCodeAt(i+2) === 0x21 /* ! */ ? 1 : 0;
-                const j = i + 2 + not;
-                const r = this.#compile(query, j);
-                if ( r === undefined ) { return; }
-                if ( query.startsWith(']', r.i) === false ) { return; }
-                if ( not ) { r.steps.at(-1).not = true; }
-                steps.push({ mv: mv || this.#CHILDREN, steps: r.steps });
-                i = r.i + 1;
-                mv = this.#UNDEFINED;
-                continue;
-            }
-            if ( query.startsWith('[*]', i) ) {
-                mv ||= this.#CHILDREN;
-                steps.push({ mv, k: '*' });
-                i += 3;
-                mv = this.#UNDEFINED;
-                continue;
-            }
-            const r = this.#consumeIdentifier(query, i+1);
-            if ( r === undefined ) { return; }
-            mv ||= this.#CHILDREN;
-            steps.push({ mv, k: r.s });
-            i = r.i + 1;
-            mv = this.#UNDEFINED;
-        }
-        if ( steps.length === 0 ) { return; }
-        if ( mv !== this.#UNDEFINED ) { return; }
-        return { steps, i };
-    }
-    #evaluate(steps, pathin) {
-        let resultset = [];
-        if ( Array.isArray(steps) === false ) { return resultset; }
-        for ( const step of steps ) {
-            switch ( step.mv ) {
-            case this.#ROOT:
-                resultset = [ [ '$' ] ];
-                break;
-            case this.#CURRENT:
-                if ( step.op ) {
-                    const { obj, key } = this.#resolvePath(pathin);
-                    if ( obj === undefined ) { return []; }
-                    const outcome = this.#evaluateExpr(step, obj, key);
-                    if ( outcome !== true ) { break; }
-                }
-                resultset = [ pathin ];
-                break;
-            case this.#CHILDREN:
-            case this.#DESCENDANTS: {
-                if ( resultset.length === 0 ) { break; }
-                resultset = this.#getMatches(resultset, step);
-                break;
-            }
-            case this.#QUANTIFIER: {
-                const { length } = resultset;
-                if ( length < step.min || length > step.max ) { return []; }
-                resultset = [];
-                break;
-            }
-            default:
-                break;
-            }
-        }
-        return resultset;
-    }
-    #getMatches(listin, step) {
-        const listout = [];
-        for ( const pathin of listin ) {
-            const { value: owner } = this.#resolvePath(pathin);
-            if ( owner === undefined ) { continue; }
-            if ( step.steps ) {
-                this.#getMatchesFromExpr(pathin, step, owner, listout);
-                continue;
-            }
-            const iter = this.#expandKey(owner, step.k);
-            if ( iter ) {
-                for ( const k of iter ) {
-                    const outcome = this.#evaluateExpr(step, owner, k);
-                    if ( outcome !== true ) { continue; }
-                    listout.push([ ...pathin, k ]);
-                }
-            }
-            if ( step.mv !== this.#DESCENDANTS ) { continue; }
-            for ( const { obj, key, path } of this.#getDescendants(owner, true) ) {
-                const iter = this.#expandKey(obj[key], step.k);
-                if ( iter === undefined ) { continue; }
-                for ( const k of iter ) {
-                    const outcome = this.#evaluateExpr(step, obj[key], k);
-                    if ( outcome !== true ) { continue; }
-                    listout.push([ ...pathin, ...path, k ]);
-                }
-            }
-        }
-        return listout;
-    }
-    #expandKey(owner, k) {
-        if ( typeof owner !== 'object' || owner === null ) { return; }
-        if ( Array.isArray(k) ) {
-            const out = [];
-            for ( const a of k ) {
-                const iter = this.#expandKey(owner, a);
-                if ( iter === undefined ) { continue; }
-                out.push(...iter);
-            }
-            return out;
-        }
-        if ( typeof k === 'number' ) {
-            if ( Array.isArray(owner) === false ) { return; }
-            return [ k >= 0 ? k : owner.length + k ];
-        }
-        if ( k === '*' ) {
-            if ( Array.isArray(owner) ) { return owner.keys(); }
-            return JSONPath.keys(owner);
-        }
-        if ( k instanceof JSONPath.Regex ) {
-            const out = [];
-            for ( const key of JSONPath.keys(owner) ) {
-                if ( k.test(key) === false ) { continue; }
-                out.push(key);
-            }
-            return out;
-        }
-        return [ k ];
-    }
-    #getMatchesFromExpr(pathin, step, owner, out) {
-        const recursive = step.mv === this.#DESCENDANTS;
-        const v2 = this.#compiled.v2 || recursive || Array.isArray(owner);
-        for ( const { path } of this.#getDescendants(owner, recursive) ) {
-            const q = v2 ? [ ...pathin, ...path ] : pathin;
-            const r = this.#evaluate(step.steps, q);
-            if ( Boolean(r?.length) === false ) { continue; }
-            out.push(q);
-            if ( v2 === false ) { break; }
-        }
-    }
-    #getDescendants(v, recursive) {
-        const iterator = {
-            next() {
-                const n = this.stack.length;
-                if ( n === 0 ) {
-                    this.value = undefined;
-                    this.done = true;
-                    return this;
-                }
-                const details = this.stack[n-1];
-                const entry = details.keys.next();
-                if ( entry.done ) {
-                    this.stack.pop();
-                    this.path.pop();
-                    return this.next();
-                }
-                this.path[n-1] = entry.value;
-                this.value = {
-                    obj: details.obj,
-                    key: entry.value,
-                    path: this.path.slice(),
-                };
-                const v = this.value.obj[this.value.key];
-                if ( recursive && typeof v === 'object' && v !== null && this.seen.has(v) === false ) {
-                    if ( Array.isArray(v) ) {
-                        this.stack.push({ obj: v, keys: v.keys() });
-                    } else {
-                        this.stack.push({ obj: v, keys: JSONPath.keys(v).values() });
-                    }
-                    this.seen.add(v);
-                }
-                return this;
-            },
-            path: [],
-            value: undefined,
-            done: false,
-            stack: [],
-            seen: new WeakSet(),
-            [Symbol.iterator]() { return this; },
-        };
-        if ( Array.isArray(v) ) {
-            iterator.stack.push({ obj: v, keys: v.keys() });
-        } else if ( typeof v === 'object' && v !== null ) {
-            iterator.stack.push({ obj: v, keys: JSONPath.keys(v).values() });
-        }
-        return iterator;
-    }
-    #consumeIdentifier(query, i) {
-        const keys = [];
-        let needIdentifier = true;
-        while ( i < query.length ) {
-            const c0 = query.charCodeAt(i);
-            if ( c0 === 0x5D /* ] */ ) { break; }
-            if ( c0 === 0x20 /* SPACE */ ) {
-                i += 1;
-                continue;
-            }
-            if ( c0 === 0x2C /* , */ ) {
-                if ( needIdentifier ) { return; }
-                i += 1;
-                needIdentifier = true;
-                continue;
-            }
-            if ( c0 === 0x22 /* " */ || c0 === 0x27 /* ' */ ) {
-                const r = this.#untilChar(query, c0, i+1);
-                if ( r === undefined ) { return; }
-                keys.push(r.s);
-                i = r.i;
-                needIdentifier = false;
-                continue;
-            }
-            if ( c0 === 0x2D /* - */ || c0 >= 0x30 && c0 <= 0x39 ) {
-                const match = this.#reIndice.exec(query.slice(i));
-                if ( match === null ) { return; }
-                const indice = parseInt(query.slice(i), 10);
-                keys.push(indice);
-                i += match[0].length;
-                needIdentifier = false;
-                continue;
-            }
-            if ( this.v2 ) { return; }
-            const r = this.#consumeUnquotedIdentifier(query, i);
-            if ( r === undefined ) { return; }
-            keys.push(r.s);
-            i = r.i;
-        }
-        if ( needIdentifier ) { return; }
-        return { s: keys.length === 1 ? keys[0] : keys, i };
-    }
-    #consumeUnquotedIdentifier(query, i) {
-        if ( query.charCodeAt(i) === 0x2F /* / */ ) {
-            const r = this.#untilChar(query, 0x2F, i+1);
-            if ( r === undefined ) { return; }
-            let re;
-            try { re = new JSONPath.Regex(r.s); } catch { return; }
-            return { s: re, i: r.i };
-        }
-        const match = this.#reUnquotedIdentifier.exec(query.slice(i));
-        if ( match === null ) { return; }
-        return { s: match[0], i: i + match[0].length };
-    }
-    #untilChar(query, targetCharCode, i) {
-        const len = query.length;
-        const parts = [];
-        let beg = i, end = i;
-        for (;;) {
-            if ( end === len ) { return; }
-            const c = query.charCodeAt(end);
-            if ( c === targetCharCode ) {
-                parts.push(query.slice(beg, end));
-                end += 1;
-                break;
-            }
-            if ( c === 0x5C /* \ */ && (end+1) < len ) {
-                const d = query.charCodeAt(end+1);
-                if ( d === targetCharCode ) {
-                    parts.push(query.slice(beg, end));
-                    end += 1;
-                    beg = end;
-                }
-            }
-            end += 1;
-        }
-        return { s: parts.join(''), i: end };
-    }
-    #compileExpr(query, step, i) {
-        if ( query.startsWith('=/', i) ) {
-            const r = this.#untilChar(query, 0x2F /* / */, i+2);
-            if ( r === undefined ) { return i; }
-            const match = /^[i]/.exec(query.slice(r.i));
-            try {
-                step.rval = new JSONPath.Regex(r.s, match && match[0] || undefined);
-            } catch { return; }
-            step.op = 're';
-            if ( match ) { r.i += match[0].length; }
-            return r.i;
-        }
-        const match = this.#reExpr.exec(query.slice(i));
-        if ( match === null ) { return; }
-        const op = match[1], rval = match[2];
-        if ( rval.charCodeAt(0) === 0x27 /* ' */ ) {
-            const r = this.#untilChar(rval, 0x27, 1);
-            if ( r === undefined ) { return; }
-            step.rval = r.s;
-            step.op = op;
-        } else {
-            try {
-                step.rval = JSON.parse(rval);
-                step.op = op;
-            } catch { return; }
-        }
-        return i + match[0].length - 1;
-    }
-    #resolvePath(path) {
-        if ( path.length === 0 ) { return { value: this.#root }; }
-        const key = path.at(-1);
-        let obj = this.#root
-        for ( let i = 0, n = path.length-1; i < n; i++ ) {
-            obj = obj[path[i]];
-            if ( obj instanceof Object === false ) { return {}; }
-        }
-        return { obj, key, value: obj[key] };
-    }
-    #evaluateExpr(step, owner, k) {
-        if ( owner === undefined || owner === null ) { return; }
-        const hasOwn = owner[k] !== undefined || JSONPath.hasOwn(owner, k);
-        if ( step.op !== undefined && hasOwn === false ) { return; }
-        const target = step.not !== true;
-        const v = owner[k];
-        switch ( step.op ) {
-        case '==': return (v === step.rval) === target;
-        case '!=': return (v !== step.rval) === target;
-        case  '<': return (v < step.rval) === target;
-        case '<=': return (v <= step.rval) === target;
-        case  '>': return (v > step.rval) === target;
-        case '>=': return (v >= step.rval) === target;
-        case '^=': return `${v}`.startsWith(step.rval) === target;
-        case '$=': return `${v}`.endsWith(step.rval) === target;
-        case '*=': return `${v}`.includes(step.rval) === target;
-        case 're': return step.rval.test(`${v}`);
-        default: break;
-        }
-        return hasOwn === target;
-    }
-    #modifyVal(obj, key) {
-        let { modify, rval } = this.#compiled;
-        if ( typeof rval === 'string' ) {
-            rval = rval.replace('${now}', `${Date.now()}`);
-        }
-        switch ( modify ) {
-        case undefined:
-            obj[key] = rval;
-            break;
-        case '+': {
-            if ( rval instanceof Object === false ) { return; }
-            const lval = obj[key];
-            if ( lval instanceof Object === false ) { return; }
-            if ( Array.isArray(lval) ) {
-                if ( Array.isArray(rval) ) {
-                    lval.push(...rval); break;
-                }
-                lval.push(rval); break;
-            }
-            for ( const [ k, v ] of JSONPath.entries(rval) ) {
-                lval[k] = v;
-            }
-            break;
-        }
-        case 'call': {
-            const entries = rval.slice();
-            if ( entries.length < 2 ) { break; }
-            entries.forEach((a, i, aa) => {
-                if ( a === '${obj}' ) { aa[i] = obj; }
-                else if ( a === '${key}' ) { aa[i] = key; }
-                else if ( a === '${val}' ) { aa[i] = obj[key]; }
-            });
-            const instance = entries[0] ?? self;
-            instance[entries[1]](...entries.slice(2));
-            break;
-        }
-        case 'repl': {
-            const lval = obj[key];
-            if ( typeof lval !== 'string' ) { return; }
-            if ( this.#compiled.re === undefined ) {
-                this.#compiled.re = null;
-                try {
-                    this.#compiled.re = rval.regex !== undefined
-                        ? new JSONPath.Regex(rval.regex, rval.flags)
-                        : new JSONPath.Regex(rval.pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-                } catch { }
-            }
-            if ( this.#compiled.re === null ) { return; }
-            obj[key] = lval.replace(this.#compiled.re, rval.replacement);
-            break;
-        }
-        default:
-            break;
-        }
-    }
-}
-
-function lookupElementsFn(directive, until = 0) {
-    if ( lookupElementsFn.querySelectorEx === undefined ) {
-        lookupElementsFn.getShadowRoot = elem => {
-            if ( elem.openOrClosedShadowRoot ) { // Firefox
-                return elem.openOrClosedShadowRoot;
-            }
-            if ( self.chrome?.dom?.openOrClosedShadowRoot ) { // Chromium
-                return self.chrome.dom.openOrClosedShadowRoot(elem);
-            }
-            return elem.shadowRoot;
-        };
-        lookupElementsFn.queryOrEvaluateSelector = (selector, context) => {
-            if ( selector.startsWith('xpath:') === false ) {
-                return Array.from(context.querySelectorAll(selector));
-            }
-            const result = document.evaluate(selector.slice(6), context, null, 7, null);
-            const out = [];
-            if ( result.resultType === 7 ) {
-                for ( let i = 0; i < result.snapshotLength; i++ ) {
-                    out[i] = result.snapshotItem(i);
-                }
-            }
-            return out;
-        }
-        lookupElementsFn.querySelectorEx = (selector, context = document) => {
-            const pos = selector.indexOf(' >>> ');
-            if ( pos === -1 ) {
-                return lookupElementsFn.queryOrEvaluateSelector(selector, context);
-            }
-            const outside = selector.slice(0, pos).trim();
-            const inside = selector.slice(pos + 5).trim();
-            const elems = lookupElementsFn.queryOrEvaluateSelector(outside, context);
-            const out = [];
-            for ( let i = 0; i < elems.length; i++ ) {
-                const shadowRoot = lookupElementsFn.getShadowRoot(elems[i]);
-                if ( Boolean(shadowRoot) === false ) { continue; }
-                lookupElementsFn.querySelectorEx(inside, shadowRoot).forEach(a => out.push(a));
-            }
-            return out;
-        };
-        lookupElementsFn.lookup = directive => {
-            const beVisible = directive.startsWith('when-visible:');
-            const selector = beVisible ? directive.slice(13) : directive;
-            const elems = lookupElementsFn.querySelectorEx(selector);
-            if ( beVisible !== true ) { return elems; }
-            return elems.filter(a => a.checkVisibility({
-                opacityProperty: true,
-                visibilityProperty: true,
-            }));
-        };
-        lookupElementsFn.lookupAsync = details => {
-            const elems = lookupElementsFn.lookup(details.directive);
-            if ( elems.length || Date.now() >= details.until ) {
-                if ( details.observer ) {
-                    details.observer.disconnect();
-                    details.observer = undefined;
-                }
-                if ( details.timer ) {
-                    offIdleFn(details.timer);
-                    details.timer = undefined;
-                }
-                return details.resolve(elems);
-            }
-            if ( details.observer === undefined ) {
-                details.observer = new MutationObserver(( ) => {
-                    lookupElementsFn.lookupAsync(details);
-                });
-                details.observer.observe(document, {
-                    attributes: true,
-                    childList: true,
-                    subtree: true,
-                });
-            }
-            if ( details.timer === undefined ) {
-                details.timer = onIdleFn(( ) => {
-                    details.timer = undefined;
-                    lookupElementsFn.lookupAsync(details);
-                }, { timeout: 151 });
-            }
-        };
-    }
-    if ( until === 0 ) {
-        return lookupElementsFn.lookup(directive);
-    }
-    return new Promise(resolve => {
-        lookupElementsFn.lookupAsync({ directive, until, resolve });
-    });
-}
-
-function m3uPrune(
-    m3uPattern = '',
-    urlPattern = ''
-) {
-    if ( typeof m3uPattern !== 'string' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('m3u-prune', m3uPattern, urlPattern);
-    const toLog = [];
-    const regexFromArg = arg => {
-        if ( arg === '' ) { return /^/; }
-        const match = /^\/(.+)\/([gms]*)$/.exec(arg);
-        if ( match !== null ) {
-            let flags = match[2] || '';
-            if ( flags.includes('m') ) { flags += 's'; }
-            return new RegExp(match[1], flags);
-        }
-        return new RegExp(
-            arg.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '.*?')
-        );
-    };
-    const reM3u = regexFromArg(m3uPattern);
-    const reUrl = regexFromArg(urlPattern);
-    const pruneSpliceoutBlock = (lines, i) => {
-        if ( lines[i].startsWith('#EXT-X-CUE:TYPE="SpliceOut"') === false ) {
-            return false;
-        }
-        toLog.push(`\t${lines[i]}`);
-        lines[i] = undefined; i += 1;
-        if ( lines[i].startsWith('#EXT-X-ASSET:CAID') ) {
-            toLog.push(`\t${lines[i]}`);
-            lines[i] = undefined; i += 1;
-        }
-        if ( lines[i].startsWith('#EXT-X-SCTE35:') ) {
-            toLog.push(`\t${lines[i]}`);
-            lines[i] = undefined; i += 1;
-        }
-        if ( lines[i].startsWith('#EXT-X-CUE-IN') ) {
-            toLog.push(`\t${lines[i]}`);
-            lines[i] = undefined; i += 1;
-        }
-        if ( lines[i].startsWith('#EXT-X-SCTE35:') ) {
-            toLog.push(`\t${lines[i]}`);
-            lines[i] = undefined; i += 1;
-        }
-        return true;
-    };
-    const pruneInfBlock = (lines, i) => {
-        if ( lines[i].startsWith('#EXTINF') === false ) { return false; }
-        if ( reM3u.test(lines[i+1]) === false ) { return false; }
-        toLog.push('Discarding', `\t${lines[i]}, \t${lines[i+1]}`);
-        lines[i] = lines[i+1] = undefined; i += 2;
-        if ( lines[i].startsWith('#EXT-X-DISCONTINUITY') ) {
-            toLog.push(`\t${lines[i]}`);
-            lines[i] = undefined; i += 1;
-        }
-        return true;
-    };
-    const pruner = text => {
-        if ( (/^\s*#EXTM3U/.test(text)) === false ) { return text; }
-        if ( m3uPattern === '' ) {
-            safe.uboLog(` Content:\n${text}`);
-            return text;
-        }
-        if ( reM3u.multiline ) {
-            reM3u.lastIndex = 0;
-            for (;;) {
-                const match = reM3u.exec(text);
-                if ( match === null ) { break; }
-                let discard = match[0];
-                let before = text.slice(0, match.index);
-                if (
-                    /^[\n\r]+/.test(discard) === false &&
-                    /[\n\r]+$/.test(before) === false
-                ) {
-                    const startOfLine = /[^\n\r]+$/.exec(before);
-                    if ( startOfLine !== null ) {
-                        before = before.slice(0, startOfLine.index);
-                        discard = startOfLine[0] + discard;
-                    }
-                }
-                let after = text.slice(match.index + match[0].length);
-                if (
-                    /[\n\r]+$/.test(discard) === false &&
-                    /^[\n\r]+/.test(after) === false
-                ) {
-                    const endOfLine = /^[^\n\r]+/.exec(after);
-                    if ( endOfLine !== null ) {
-                        after = after.slice(endOfLine.index);
-                        discard += discard + endOfLine[0];
-                    }
-                }
-                text = before.trim() + '\n' + after.trim();
-                reM3u.lastIndex = before.length + 1;
-                toLog.push('Discarding', ...safe.String_split.call(discard, /\n+/).map(s => `\t${s}`));
-                if ( reM3u.global === false ) { break; }
-            }
-            return text;
-        }
-        const lines = safe.String_split.call(text, /\n\r|\n|\r/);
-        for ( let i = 0; i < lines.length; i++ ) {
-            if ( lines[i] === undefined ) { continue; }
-            if ( pruneSpliceoutBlock(lines, i) ) { continue; }
-            if ( pruneInfBlock(lines, i) ) { continue; }
-        }
-        return lines.filter(l => l !== undefined).join('\n');
-    };
-    const urlFromArg = arg => {
-        if ( typeof arg === 'string' ) { return arg; }
-        if ( arg instanceof Request ) { return arg.url; }
-        return String(arg);
-    };
-    proxyApplyFn('fetch', async function fetch(context) {
-        const args = context.callArgs;
-        const fetchPromise = context.reflect();
-        if ( reUrl.test(urlFromArg(args[0])) === false ) { return fetchPromise; }
-        const responseBefore = await fetchPromise;
-        const responseClone = responseBefore.clone();
-        const textBefore = await responseClone.text();
-        const textAfter = pruner(textBefore);
-        if ( textAfter === textBefore ) { return responseBefore; }
-        const responseAfter = new Response(textAfter, {
-            status: responseBefore.status,
-            statusText: responseBefore.statusText,
-            headers: responseBefore.headers,
-        });
-        Object.defineProperties(responseAfter, {
-            url: { value: responseBefore.url },
-            type: { value: responseBefore.type },
-        });
-        if ( toLog.length !== 0 ) {
-            toLog.unshift(logPrefix);
-            safe.uboLog(toLog.join('\n'));
-        }
-        return responseAfter;
-    })
-    self.XMLHttpRequest.prototype.open = new Proxy(self.XMLHttpRequest.prototype.open, {
-        apply: async (target, thisArg, args) => {
-            if ( reUrl.test(urlFromArg(args[1])) === false ) {
-                return Reflect.apply(target, thisArg, args);
-            }
-            thisArg.addEventListener('readystatechange', function() {
-                if ( thisArg.readyState !== 4 ) { return; }
-                const type = thisArg.responseType;
-                if ( type !== '' && type !== 'text' ) { return; }
-                const textin = thisArg.responseText;
-                const textout = pruner(textin);
-                if ( textout === textin ) { return; }
-                Object.defineProperty(thisArg, 'response', { value: textout });
-                Object.defineProperty(thisArg, 'responseText', { value: textout });
-                if ( toLog.length !== 0 ) {
-                    toLog.unshift(logPrefix);
-                    safe.uboLog(toLog.join('\n'));
-                }
-            });
-            return Reflect.apply(target, thisArg, args);
-        }
-    });
-}
-
-function matchObjectPropertiesFn(propNeedles, ...objs) {
-    const safe = safeSelf();
-    const matched = [];
-    for ( const obj of objs ) {
-        if ( obj instanceof Object === false ) { continue; }
-        for ( const [ prop, details ] of propNeedles ) {
-            let value = obj[prop];
-            if ( value === undefined ) { continue; }
-            if ( typeof value !== 'string' ) {
-                try { value = safe.JSON_stringify(value); }
-                catch { }
-                if ( typeof value !== 'string' ) { continue; }
-            }
-            if ( safe.testPattern(details, value) === false ) { return; }
-            matched.push(`${prop}: ${value}`);
-        }
-    }
-    return matched;
-}
-
-function matchesStackTraceFn(
-    needleDetails,
-    logLevel = ''
-) {
-    const safe = safeSelf();
-    const exceptionToken = getExceptionTokenFn();
-    const error = new safe.Error(exceptionToken);
-    const docURL = new URL(self.location.href);
-    docURL.hash = '';
-    // Normalize stack trace
-    const reLine = /(.*?@)?(\S+)(:\d+):\d+\)?$/;
-    const lines = [];
-    for ( let line of safe.String_split.call(error.stack, /[\n\r]+/) ) {
-        if ( line.includes(exceptionToken) ) { continue; }
-        line = line.trim();
-        const match = safe.RegExp_exec.call(reLine, line);
-        if ( match === null ) { continue; }
-        let url = match[2];
-        if ( url.startsWith('(') ) { url = url.slice(1); }
-        if ( url === docURL.href ) {
-            url = 'inlineScript';
-        } else if ( url.startsWith('<anonymous>') ) {
-            url = 'injectedScript';
-        }
-        let fn = match[1] !== undefined
-            ? match[1].slice(0, -1)
-            : line.slice(0, match.index).trim();
-        if ( fn.startsWith('at') ) { fn = fn.slice(2).trim(); }
-        let rowcol = match[3];
-        lines.push(' ' + `${fn} ${url}${rowcol}:1`.trim());
-    }
-    lines[0] = `stackDepth:${lines.length-1}`;
-    const stack = lines.join('\t');
-    const r = needleDetails.matchAll !== true &&
-        safe.testPattern(needleDetails, stack);
-    if (
-        logLevel === 'all' ||
-        logLevel === 'match' && r ||
-        logLevel === 'nomatch' && !r
-    ) {
-        safe.uboLog(stack.replace(/\t/g, '\n'));
-    }
-    return r;
-}
-
-function modifyXhrResponseFn(
-    propsToMatch = '',
-    modifierFn = ''
-) {
-    if ( typeof propsToMatch !== 'string' ) { return; }
-    const safe = safeSelf();
-    if ( modifyXhrResponseFn.xhrInstances === undefined ) {
-        modifyXhrResponseFn.xhrInstances = new WeakMap();
-    }
-    const propNeedles = parsePropertiesToMatchFn(propsToMatch, 'url');
-    const NativeXMLHttpRequest = self.XMLHttpRequest;
-    const TrappedXMLHttpRequest = class XMLHttpRequest extends NativeXMLHttpRequest {
-        open(method, url, ...args) {
-            const haystack = { method, url };
-            if ( propsToMatch === '' ) {
-                safe.uboLog(`modifyXhrResponseFn() / Called: ${safe.JSON_stringify(haystack, null, 2)}`);
-            } else if ( matchObjectPropertiesFn(propNeedles, haystack) ) {
-                modifyXhrResponseFn.xhrInstances.set(this, modifierFn);
-            }
-            return super.open(method, url, ...args);
-        }
-        get response() {
-            const modifierFn = modifyXhrResponseFn.xhrInstances.get(this);
-            return modifierFn
-                ? modifierFn(this, super.response)
-                : super.response;
-        }
-        get responseText() {
-            const modifierFn = modifyXhrResponseFn.xhrInstances.get(this);
-            return modifierFn
-                ? modifierFn(this, super.responseText)
-                : super.responseText;
-        }
-        get responseXML() {
-            const modifierFn = modifyXhrResponseFn.xhrInstances.get(this);
-            return modifierFn
-                ? modifierFn(this, super.responseXML)
-                : super.responseXML;
-        }
-    };
-    proxyToStringFn(TrappedXMLHttpRequest.prototype.open, NativeXMLHttpRequest.prototype.open);
-    proxyToStringFn(TrappedXMLHttpRequest, NativeXMLHttpRequest);
-    self.XMLHttpRequest = TrappedXMLHttpRequest;
-}
-
-function mpegdashPrune(
-    selector = '',
-    propsToMatch = ''
-) {
-    if ( typeof selector !== 'string' ) { return; }
-    if ( selector === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('mpegdash-prune', selector, propsToMatch);
-    const queryAll = (xmlDoc, selector) => {
-        if ( selector.startsWith('xpath:') === false ) {
-            return Array.from(xmlDoc.querySelectorAll(selector));
-        }
-        const xpr = xmlDoc.evaluate(
-            selector.slice(6),
-            xmlDoc,
-            null,
-            XPathResult.UNORDERED_NODE_SNAPSHOT_TYPE,
-            null
-        );
-        const out = [];
-        for ( let i = 0; i < xpr.snapshotLength; i++ ) {
-            const node = xpr.snapshotItem(i);
-            out.push(node);
-        }
-        return out;
-    };
-    const rePTparse = /^PT(\d+D)?(\d+H)?(\d+M)?([\d.]+S)?$/;
-    const secondsPerDay = 24 * 60 * 60;
-    const secondsPerHour = 60 * 60;
-    const secondsPerMinute = 60;
-    const secondsFromPT = pt => {
-        const match = rePTparse.exec(pt);
-        if ( match === null ) { return; }
-        let seconds = 0;
-        if ( match[1] ) {
-            const d = parseFloat(match[1].slice(0, -1));
-            if ( isNaN(d) ) { return; }
-            seconds += d * secondsPerDay;
-        }
-        if ( match[2] ) {
-            const h = parseFloat(match[2].slice(0, -1));
-            if ( isNaN(h) ) { return; }
-            seconds += h * secondsPerHour;
-        }
-        if ( match[3] ) {
-            const m = parseFloat(match[3].slice(0, -1));
-            if ( isNaN(m) ) { return; }
-            seconds += m * secondsPerMinute;
-        }
-        if ( match[4] ) {
-            const s = parseFloat(match[4].slice(0, -1));
-            if ( isNaN(s) ) { return; }
-            seconds += s;
-        }
-        return seconds;
-    };
-    const ptFromSeconds = seconds => {
-        const parts = [ 'PT' ];
-        const d = Math.floor(seconds / secondsPerDay);
-        if ( d ) {
-            parts.push(`${d}D`);
-            seconds -= d * secondsPerDay;
-        }
-        const h = Math.floor(seconds / secondsPerHour);
-        if ( h ) {
-            parts.push(`${h}H`);
-            seconds -= h * secondsPerHour;
-        }
-        const m = Math.floor(seconds / secondsPerMinute);
-        if ( m ) {
-            parts.push(`${m}M`);
-            seconds -= m * secondsPerMinute;
-        }
-        parts.push(`${seconds}S`);
-        return parts.join('');
-    };
-    const fixTimeAttributes = xmlDoc => {
-        try {
-            const periods = queryAll(xmlDoc, 'MPD > Period');
-            if ( periods.length === 0 ) { return; }
-            let seconds = 0;
-            for ( const period of periods ) {
-                const startAttrBefore = period.getAttribute('start');
-                const durAttr = period.getAttribute('duration');
-                if ( startAttrBefore === null || durAttr === null ) { continue; }
-                const startAttrAfter = ptFromSeconds(seconds);
-                period.setAttribute('start', startAttrAfter);
-                if ( period.hasAttribute('id') ) {
-                    const idAttr = period.getAttribute('id');
-                    period.setAttribute('id', idAttr.replace(startAttrBefore, startAttrAfter));
-                }
-                seconds += secondsFromPT(durAttr);
-            }
-            const mpds = queryAll(xmlDoc, 'MPD[mediaPresentationDuration]');
-            if ( mpds.length !== 1 ) { return; }
-            mpds[0].setAttribute('mediaPresentationDuration', ptFromSeconds(seconds));
-        } catch {
-        }
-    };
-    const pruneFromDoc = xmlDoc => {
-        try {
-            if ( selector === '' ) {
-                const serializer = new XMLSerializer();
-                safe.uboLog(logPrefix, `Document is\n\t${serializer.serializeToString(xmlDoc)}`);
-            }
-            const items = queryAll(xmlDoc, selector);
-            if ( items.length === 0 ) { return xmlDoc; }
-            safe.uboLog(logPrefix, `Patching ${items.length} items`);
-            for ( const item of items ) {
-                if ( item.nodeType !== 1 ) { continue; }
-                item.setAttribute('duration', 'PT0S');
-            }
-            fixTimeAttributes(xmlDoc);
-        } catch(ex) {
-            safe.uboErr(logPrefix, `Error: ${ex}`);
-        }
-        return xmlDoc;
-    };
-    const pruneFromText = text => {
-        if ( (/^\s*</.test(text) && />\s*$/.test(text)) === false ) {
-            return text;
-        }
-        try {
-            const xmlParser = new DOMParser();
-            const xmlDoc = xmlParser.parseFromString(text, 'text/xml');
-            pruneFromDoc(xmlDoc);
-            const serializer = new XMLSerializer();
-            text = serializer.serializeToString(xmlDoc);
-        } catch {
-        }
-        return text;
-    };
-    modifyXhrResponseFn(propsToMatch, (xhr, before) => {
-        if ( before instanceof XMLDocument ) {
-            return pruneFromDoc(before);
-        }
-        if ( typeof before === 'string' ) {
-            return pruneFromText(before);
-        }
-        return before;
-    });
-}
-
-function noEvalIf(
-    needle = ''
-) {
-    if ( typeof needle !== 'string' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('noeval-if', needle);
-    const reNeedle = safe.patternToRegex(needle);
-    proxyApplyFn('eval', function(context) {
-        const { callArgs } = context;
-        const a = String(callArgs[0]);
-        if ( needle !== '' && reNeedle.test(a) ) {
-            safe.uboLog(logPrefix, 'Prevented:\n', a);
-            return;
-        }
-        if ( needle === '' || safe.logLevel > 1 ) {
-            safe.uboLog(logPrefix, 'Not prevented:\n', a);
-        }
-        return context.reflect();
-    });
-}
-
-function noWebrtc() {
-    var rtcName = window.RTCPeerConnection ? 'RTCPeerConnection' : (
-        window.webkitRTCPeerConnection ? 'webkitRTCPeerConnection' : ''
-    );
-    if ( rtcName === '' ) { return; }
-    var log = console.log.bind(console);
-    var pc = function(cfg) {
-        log('Document tried to create an RTCPeerConnection: %o', cfg);
-    };
-    const noop = function() {
-    };
-    pc.prototype = {
-        close: noop,
-        createDataChannel: noop,
-        createOffer: noop,
-        setRemoteDescription: noop,
-        toString: function() {
-            return '[object RTCPeerConnection]';
-        }
-    };
-    var z = window[rtcName];
-    window[rtcName] = pc.bind(window);
-    if ( z.prototype ) {
-        z.prototype.createDataChannel = function() {
-            return {
-                close: function() {},
-                send: function() {}
-            };
-        }.bind(null);
-    }
-}
-
-function objectFindOwnerFn(
-    root,
-    path,
-    prune = false
-) {
-    const safe = safeSelf();
-    let owner = root;
-    let chain = path;
-    for (;;) {
-        if ( typeof owner !== 'object' || owner === null  ) { return false; }
-        const pos = chain.indexOf('.');
-        if ( pos === -1 ) {
-            if ( prune === false ) {
-                return safe.Object_hasOwn(owner, chain);
-            }
-            let modified = false;
-            if ( chain === '*' ) {
-                for ( const key in owner ) {
-                    if ( safe.Object_hasOwn(owner, key) === false ) { continue; }
-                    delete owner[key];
-                    modified = true;
-                }
-            } else if ( safe.Object_hasOwn(owner, chain) ) {
-                delete owner[chain];
-                modified = true;
-            }
-            return modified;
-        }
-        const prop = chain.slice(0, pos);
-        const next = chain.slice(pos + 1);
-        let found = false;
-        if ( prop === '[-]' && Array.isArray(owner) ) {
-            let i = owner.length;
-            while ( i-- ) {
-                if ( objectFindOwnerFn(owner[i], next) === false ) { continue; }
-                owner.splice(i, 1);
-                found = true;
-            }
-            return found;
-        }
-        if ( prop === '{-}' && owner instanceof Object ) {
-            for ( const key of Object.keys(owner) ) {
-                if ( objectFindOwnerFn(owner[key], next) === false ) { continue; }
-                delete owner[key];
-                found = true;
-            }
-            return found;
-        }
-        if (
-            prop === '[]' && Array.isArray(owner) ||
-            prop === '{}' && owner instanceof Object ||
-            prop === '*' && owner instanceof Object
-        ) {
-            for ( const key of Object.keys(owner) ) {
-                if (objectFindOwnerFn(owner[key], next, prune) === false ) { continue; }
-                found = true;
-            }
-            return found;
-        }
-        if ( safe.Object_hasOwn(owner, prop) === false ) { return false; }
-        owner = owner[prop];
-        chain = chain.slice(pos + 1);
-    }
-}
-
-function objectPruneFn(
-    obj,
-    rawPrunePaths,
-    rawNeedlePaths,
-    stackNeedleDetails = { matchAll: true },
-    extraArgs = {}
-) {
-    if ( typeof rawPrunePaths !== 'string' ) { return; }
-    const safe = safeSelf();
-    const prunePaths = rawPrunePaths !== ''
-        ? safe.String_split.call(rawPrunePaths, / +/)
-        : [];
-    const needlePaths = prunePaths.length !== 0 && rawNeedlePaths !== ''
-        ? safe.String_split.call(rawNeedlePaths, / +/)
-        : [];
-    if ( stackNeedleDetails.matchAll !== true ) {
-        if ( matchesStackTraceFn(stackNeedleDetails, extraArgs.logstack) === false ) {
-            return;
-        }
-    }
-    if ( objectPruneFn.mustProcess === undefined ) {
-        objectPruneFn.mustProcess = (root, needlePaths) => {
-            for ( const needlePath of needlePaths ) {
-                if ( objectFindOwnerFn(root, needlePath) === false ) {
-                    return false;
-                }
-            }
-            return true;
-        };
-    }
-    if ( prunePaths.length === 0 ) { return; }
-    let outcome = 'nomatch';
-    if ( objectPruneFn.mustProcess(obj, needlePaths) ) {
-        for ( const path of prunePaths ) {
-            if ( objectFindOwnerFn(obj, path, true) ) {
-                outcome = 'match';
-            }
-        }
-    }
-    if ( outcome === 'match' ) { return obj; }
-}
-
-function offIdleFn(id) {
-    if ( self.requestIdleCallback ) {
-        return self.cancelIdleCallback(id);
-    }
-    return self.cancelAnimationFrame(id);
-}
-
-function onIdleFn(fn, options) {
-    if ( self.requestIdleCallback ) {
-        return self.requestIdleCallback(fn, options);
-    }
-    return self.requestAnimationFrame(fn);
-}
-
-function overlayBuster(allFrames) {
-    if ( allFrames === '' && window !== window.top ) { return; }
-    var tstart;
-    var ttl = 30000;
-    var delay = 0;
-    var delayStep = 50;
-    var buster = function() {
-        var docEl = document.documentElement,
-            bodyEl = document.body,
-            vw = Math.min(docEl.clientWidth, window.innerWidth),
-            vh = Math.min(docEl.clientHeight, window.innerHeight),
-            tol = Math.min(vw, vh) * 0.05,
-            el = document.elementFromPoint(vw/2, vh/2),
-            style, rect;
-        for (;;) {
-            if ( el === null || el.parentNode === null || el === bodyEl ) {
-                break;
-            }
-            style = window.getComputedStyle(el);
-            if ( parseInt(style.zIndex, 10) >= 1000 || style.position === 'fixed' ) {
-                rect = el.getBoundingClientRect();
-                if ( rect.left <= tol && rect.top <= tol && (vw - rect.right) <= tol && (vh - rect.bottom) < tol ) {
-                    el.parentNode.removeChild(el);
-                    tstart = Date.now();
-                    el = document.elementFromPoint(vw/2, vh/2);
-                    bodyEl.style.setProperty('overflow', 'auto', 'important');
-                    docEl.style.setProperty('overflow', 'auto', 'important');
-                    continue;
-                }
-            }
-            el = el.parentNode;
-        }
-        if ( (Date.now() - tstart) < ttl ) {
-            delay = Math.min(delay + delayStep, 1000);
-            setTimeout(buster, delay);
-        }
-    };
-    var domReady = function(ev) {
-        if ( ev ) {
-            document.removeEventListener(ev.type, domReady);
-        }
-        tstart = Date.now();
-        setTimeout(buster, delay);
-    };
-    if ( document.readyState === 'loading' ) {
-        document.addEventListener('DOMContentLoaded', domReady);
-    } else {
-        domReady();
-    }
-}
-
-function parsePropertiesToMatchFn(propsToMatch, implicit = '') {
-    const safe = safeSelf();
-    const needles = new Map();
-    if ( propsToMatch === undefined || propsToMatch === '' ) { return needles; }
-    const options = { canNegate: true };
-    for ( const needle of safe.String_split.call(propsToMatch, /\s+/) ) {
-        let [ prop, pattern ] = safe.String_split.call(needle, ':');
-        if ( prop === '' ) { continue; }
-        if ( pattern !== undefined && /[^$\w -]/.test(prop) ) {
-            prop = `${prop}:${pattern}`;
-            pattern = undefined;
-        }
-        if ( pattern !== undefined ) {
-            needles.set(prop, safe.initPattern(pattern, options));
-        } else if ( implicit !== '' ) {
-            needles.set(implicit, safe.initPattern(prop, options));
-        }
-    }
-    return needles;
-}
-
-function preventAddEventListener(
-    type = '',
-    pattern = '',
-    ...varargs
-) {
-    const safe = safeSelf();
-    const extraArgs = safe.parseVarargs(varargs);
-    const logPrefix = safe.makeLogPrefix('prevent-addEventListener', type, pattern);
-    const reType = safe.patternToRegex(type, undefined, true);
-    const rePattern = safe.patternToRegex(pattern);
-    const targetSelector = extraArgs.elements || undefined;
-    const elementMatches = elem => {
-        if ( targetSelector === 'window' ) { return elem === window; }
-        if ( targetSelector === 'document' ) { return elem === document; }
-        if ( elem && elem.matches && elem.matches(targetSelector) ) { return true; }
-        const elems = Array.from(document.querySelectorAll(targetSelector));
-        return elems.includes(elem);
-    };
-    const elementDetails = elem => {
-        if ( elem instanceof Window ) { return 'window'; }
-        if ( elem instanceof Document ) { return 'document'; }
-        if ( elem instanceof Element === false ) { return '?'; }
-        const parts = [];
-        // https://github.com/uBlockOrigin/uAssets/discussions/17907#discussioncomment-9871079
-        const id = String(elem.id);
-        if ( id !== '' ) { parts.push(`#${CSS.escape(id)}`); }
-        for ( let i = 0; i < elem.classList.length; i++ ) {
-            parts.push(`.${CSS.escape(elem.classList.item(i))}`);
-        }
-        for ( let i = 0; i < elem.attributes.length; i++ ) {
-            const attr = elem.attributes.item(i);
-            if ( attr.name === 'id' ) { continue; }
-            if ( attr.name === 'class' ) { continue; }
-            parts.push(`[${CSS.escape(attr.name)}="${attr.value}"]`);
-        }
-        return parts.join('');
-    };
-    const shouldPrevent = (thisArg, type, handler) => {
-        const matchesType = safe.RegExp_test(reType, type);
-        const matchesHandler = safe.RegExp_test(rePattern, handler);
-        const matchesEither = matchesType || matchesHandler;
-        const matchesBoth = matchesType && matchesHandler;
-        if ( safe.logLevel > 1 && matchesEither ) {
-            debugger; // eslint-disable-line no-debugger
-        }
-        if ( matchesBoth && targetSelector !== undefined ) {
-            if ( elementMatches(thisArg) === false ) { return false; }
-        }
-        return matchesBoth;
-    };
-    const proxyFn = function(context) {
-        const { callArgs, thisArg } = context;
-        let t, h;
-        try {
-            t = String(callArgs[0]);
-            if ( typeof callArgs[1] === 'function' ) {
-                h = String(safe.Function_toString(callArgs[1]));
-            } else if ( typeof callArgs[1] === 'object' && callArgs[1] !== null ) {
-                if ( typeof callArgs[1].handleEvent === 'function' ) {
-                    h = String(safe.Function_toString(callArgs[1].handleEvent));
-                }
-            } else {
-                h = String(callArgs[1]);
-            }
-        } catch {
-        }
-        if ( type === '' && pattern === '' ) {
-            safe.uboLog(logPrefix, `Called: ${t}\n${h}\n${elementDetails(thisArg)}`);
-        } else if ( shouldPrevent(thisArg, t, h) ) {
-            return safe.uboLog(logPrefix, `Prevented: ${t}\n${h}\n${elementDetails(thisArg)}`);
-        }
-        return context.reflect();
-    };
-    const protect = owner => {
-        const { addEventListener } = owner;
-        Object.defineProperty(owner, 'addEventListener', {
-            set() { },
-            get() { return addEventListener; }
-        });
-    };
-    runAt(( ) => {
-        proxyApplyFn('EventTarget.prototype.addEventListener', proxyFn);
-        if ( extraArgs.protect ) { protect(EventTarget.prototype); }
-        if ( Object.hasOwn(document, 'addEventListener') ) {
-            proxyApplyFn('document.addEventListener', proxyFn);
-            if ( extraArgs.protect ) { protect(document); }
-        }
-        if ( Object.hasOwn(window, 'addEventListener') ) {
-            proxyApplyFn('window.addEventListener', proxyFn);
-            if ( extraArgs.protect ) { protect(window); }
-        }
-    }, extraArgs.runAt);
-}
-
-function preventBab() {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('prevent-bab');
-    const signatures = [
-        [ 'blockadblock' ],
-        [ 'babasbm' ],
-        [ /getItem\('babn'\)/ ],
-        [
-            'getElementById',
-            'String.fromCharCode',
-            'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
-            'charAt',
-            'DOMContentLoaded',
-            'AdBlock',
-            'addEventListener',
-            'doScroll',
-            'fromCharCode',
-            '<<2|r>>4',
-            'sessionStorage',
-            'clientWidth',
-            'localStorage',
-            'Math',
-            'random',
-        ],
-    ];
-    const check = function(s) {
-        if ( typeof s !== 'string' ) { return false; }
-        for ( const tokens of signatures ) {
-            let match = 0;
-            for ( const token of tokens ) {
-                const hit = token instanceof RegExp
-                    ? token.test(s)
-                    : s.includes(token);
-                if ( hit ) { match += 1; }
-            }
-            if ( (match / tokens.length) >= 0.8 ) { return true; }
-        }
-        return false;
-    };
-    proxyApplyFn('eval', function(context) {
-        const a = context.callArgs[0];
-        if ( !check(a) ) {
-            return context.reflect();
-        }
-        safe.uboLog(logPrefix, 'Prevented');
-        if ( document.body ) {
-            document.body.style.removeProperty('visibility');
-        }
-        const el = document.getElementById('babasbmsgx');
-        if ( el ) {
-            el.parentNode.removeChild(el);
-        }
-    });
-    proxyApplyFn('setTimeout', function(context) {
-        const { callArgs } = context;
-        const a = callArgs[0];
-        if ( typeof a === 'string'  && /\.bab_elementid.$/.test(a) ) {
-            callArgs[0] = ( ) => { };
-            safe.uboLog(logPrefix, 'Prevented');
-        }
-        return context.reflect();
-    });
-}
-
-function preventCanvas(
-    contextType = ''
-) {
-    const safe = safeSelf();
-    const pattern = safe.initPattern(contextType, { canNegate: true });
-    const proto = globalThis.HTMLCanvasElement.prototype;
-    proto.getContext = new Proxy(proto.getContext, {
-        apply(target, thisArg, args) {
-            if ( safe.testPattern(pattern, args[0]) ) { return null; }
-            return Reflect.apply(target, thisArg, args);
-        }
-    });
-}
-
-function preventFetchFn(
-    trusted = false,
-    propsToMatch = '',
-    responseBody = '',
-    responseType = '',
-    ...varargs
-) {
-    const safe = safeSelf();
-    const setTimeout = self.setTimeout;
-    const scriptletName = `${trusted ? 'trusted-' : ''}prevent-fetch`;
-    const logPrefix = safe.makeLogPrefix(
-        scriptletName,
-        propsToMatch,
-        responseBody,
-        responseType
-    );
-    const extraArgs = safe.parseVarargs(varargs);
-    const propNeedles = parsePropertiesToMatchFn(propsToMatch, 'url');
-    const validResponseProps = {
-        ok: [ false, true ],
-        status: [ 403 ],
-        statusText: [ '', 'Not Found' ],
-        type: [ 'basic', 'cors', 'default', 'error', 'opaque' ],
-    };
-    const responseProps = {
-        statusText: { value: 'OK' },
-    };
-    const responseHeaders = {};
-    if ( /^\{.*\}$/.test(responseType) ) {
-        try {
-            Object.entries(JSON.parse(responseType)).forEach(([ p, v ]) => {
-                if ( p === 'headers' && trusted ) {
-                    Object.assign(responseHeaders, v);
-                    return;
-                }
-                if ( validResponseProps[p] === undefined ) { return; }
-                if ( validResponseProps[p].includes(v) === false ) { return; }
-                responseProps[p] = { value: v };
-            });
-        }
-        catch { }
-    } else if ( responseType !== '' ) {
-        if ( validResponseProps.type.includes(responseType) ) {
-            responseProps.type = { value: responseType };
-        }
-    }
-    proxyApplyFn('fetch', function fetch(context) {
-        const { callArgs } = context;
-        const details = collateFetchArgumentsFn(...callArgs);
-        if ( safe.logLevel > 1 || propsToMatch === '' && responseBody === '' ) {
-            const out = Array.from(Object.entries(details)).map(a => `${a[0]}:${a[1]}`);
-            safe.uboLog(logPrefix, `Called: ${out.join('\n')}`);
-        }
-        if ( propsToMatch === '' && responseBody === '' ) {
-            return context.reflect();
-        }
-        const matched = matchObjectPropertiesFn(propNeedles, details);
-        if ( matched === undefined || matched.length === 0 ) {
-            return context.reflect();
-        }
-        return Promise.resolve(generateContentFn(trusted, responseBody)).then(text => {
-            safe.uboLog(logPrefix, `Prevented with response "${text}"`);
-            const headers = Object.assign({}, responseHeaders);
-            if ( headers['content-length'] === undefined ) {
-                headers['content-length'] = text.length;
-            }
-            const response = new Response(text, { headers });
-            const props = Object.assign(
-                { url: { value: details.url } },
-                responseProps
-            );
-            safe.Object_defineProperties(response, props);
-            if ( extraArgs.throttle ) {
-                return new Promise(resolve => {
-                    setTimeout(( ) => { resolve(response); }, extraArgs.throttle);
-                });
-            }
-            return response;
-        });
-    });
-}
-
-function preventFetch(...args) {
-    preventFetchFn(false, ...args);
-}
-
-function preventInnerHTML(
-    selector = '',
-    pattern = ''
-) {
-    freezeElementProperty('innerHTML', selector, pattern);
-}
-
-function preventRequestAnimationFrame(
-    needleRaw = ''
-) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('prevent-requestAnimationFrame', needleRaw);
-    const needleNot = needleRaw.charAt(0) === '!';
-    const reNeedle = safe.patternToRegex(needleNot ? needleRaw.slice(1) : needleRaw);
-    proxyApplyFn('requestAnimationFrame', function(context) {
-        const { callArgs } = context;
-        const a = callArgs[0] instanceof Function
-            ? safe.String(safe.Function_toString(callArgs[0]))
-            : safe.String(callArgs[0]);
-        if ( needleRaw === '' ) {
-            safe.uboLog(logPrefix, `Called:\n${a}`);
-        } else if ( reNeedle.test(a) !== needleNot ) {
-            callArgs[0] = function(){};
-            safe.uboLog(logPrefix, `Prevented:\n${a}`);
-        }
-        return context.reflect();
-    });
-}
-
-function preventSetInterval(
-    needleRaw = '',
-    delayRaw = ''
-) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('prevent-setInterval', needleRaw, delayRaw);
-    const needleNot = needleRaw.charAt(0) === '!';
-    const reNeedle = safe.patternToRegex(needleNot ? needleRaw.slice(1) : needleRaw);
-    const range = new RangeParser(delayRaw);
-    proxyApplyFn('setInterval', function(context) {
-        const { callArgs } = context;
-        const a = callArgs[0] instanceof Function
-            ? safe.String(safe.Function_toString(callArgs[0]))
-            : safe.String(callArgs[0]);
-        const b = callArgs[1];
-        if ( needleRaw === '' && range.unbound() ) {
-            safe.uboLog(logPrefix, `Called:\n${a}\n${b}`);
-            return context.reflect();
-        }
-        if ( reNeedle.test(a) !== needleNot && range.test(b) ) {
-            callArgs[0] = function(){};
-            safe.uboLog(logPrefix, `Prevented:\n${a}\n${b}`);
-        }
-        return context.reflect();
-    });
-}
-
-function preventSetTimeout(
-    needleRaw = '',
-    delayRaw = ''
-) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('prevent-setTimeout', needleRaw, delayRaw);
-    const needleNot = needleRaw.charAt(0) === '!';
-    const reNeedle = safe.patternToRegex(needleNot ? needleRaw.slice(1) : needleRaw);
-    const range = new RangeParser(delayRaw);
-    proxyApplyFn('setTimeout', function(context) {
-        const { callArgs } = context;
-        const a = callArgs[0] instanceof Function
-            ? safe.String(safe.Function_toString(callArgs[0]))
-            : safe.String(callArgs[0]);
-        const b = callArgs[1];
-        if ( needleRaw === '' && range.unbound() ) {
-            safe.uboLog(logPrefix, `Called:\n${a}\n${b}`);
-            return context.reflect();
-        }
-        if ( reNeedle.test(a) !== needleNot && range.test(b) ) {
-            callArgs[0] = function(){};
-            safe.uboLog(logPrefix, `Prevented:\n${a}\n${b}`);
-        }
-        return context.reflect();
-    });
-}
-
-function noWindowOpenIf(
-    pattern = '',
-    delay = '',
-    decoy = ''
-) {
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('no-window-open-if', pattern, delay, decoy);
-    const targetMatchResult = pattern.startsWith('!') === false;
-    if ( targetMatchResult === false ) {
-        pattern = pattern.slice(1);
-    }
-    const rePattern = safe.patternToRegex(pattern);
-    const autoRemoveAfter = (parseFloat(delay) || 0) * 1000;
-    const setTimeout = self.setTimeout;
-    const createDecoy = function(tag, urlProp, url) {
-        const decoyElem = document.createElement(tag);
-        decoyElem[urlProp] = url;
-        decoyElem.style.setProperty('height','1px', 'important');
-        decoyElem.style.setProperty('position','fixed', 'important');
-        decoyElem.style.setProperty('top','-1px', 'important');
-        decoyElem.style.setProperty('width','1px', 'important');
-        document.body.appendChild(decoyElem);
-        setTimeout(( ) => { decoyElem.remove(); }, autoRemoveAfter);
-        return decoyElem;
-    };
-    const noopFunc = function(){};
-    proxyApplyFn('open', function open(context) {
-        if ( pattern === 'debug' && safe.logLevel !== 0 ) {
-            debugger; // eslint-disable-line no-debugger
-            return context.reflect();
-        }
-        const { callArgs } = context;
-        const haystack = callArgs.join(' ');
-        if ( rePattern.test(haystack) !== targetMatchResult ) {
-            if ( safe.logLevel > 1 ) {
-                safe.uboLog(logPrefix, `Allowed (${callArgs.join(', ')})`);
-            }
-            return context.reflect();
-        }
-        safe.uboLog(logPrefix, `Prevented (${callArgs.join(', ')})`);
-        if ( delay === '' ) { return null; }
-        if ( decoy === 'blank' ) {
-            callArgs[0] = 'about:blank';
-            const r = context.reflect();
-            setTimeout(( ) => { r.close(); }, autoRemoveAfter);
-            return r;
-        }
-        const decoyElem = decoy === 'obj'
-            ? createDecoy('object', 'data', ...callArgs)
-            : createDecoy('iframe', 'src', ...callArgs);
-        let popup = decoyElem.contentWindow;
-        if ( typeof popup === 'object' && popup !== null ) {
-            Object.defineProperty(popup, 'closed', { value: false });
-        } else {
-            popup = new Proxy(self, {
-                get: function(target, prop, ...args) {
-                    if ( prop === 'closed' ) { return false; }
-                    const r = Reflect.get(target, prop, ...args);
-                    if ( typeof r === 'function' ) { return noopFunc; }
-                    return r;
-                },
-                set: function(...args) {
-                    return Reflect.set(...args);
-                },
-            });
-        }
-        if ( safe.logLevel !== 0 ) {
-            popup = new Proxy(popup, {
-                get: function(target, prop, ...args) {
-                    const r = Reflect.get(target, prop, ...args);
-                    safe.uboLog(logPrefix, `popup / get ${prop} === ${r}`);
-                    if ( typeof r === 'function' ) {
-                        return (...args) => { return r.call(target, ...args); };
-                    }
-                    return r;
-                },
-                set: function(target, prop, value, ...args) {
-                    safe.uboLog(logPrefix, `popup / set ${prop} = ${value}`);
-                    return Reflect.set(target, prop, value, ...args);
-                },
-            });
-        }
-        return popup;
-    });
-}
-
-function preventXhrFn(
-    trusted = false,
-    propsToMatch = '',
-    directive = ''
-) {
-    if ( typeof propsToMatch !== 'string' ) { return; }
-    const safe = safeSelf();
-    const scriptletName = trusted ? 'trusted-prevent-xhr' : 'prevent-xhr';
-    const logPrefix = safe.makeLogPrefix(scriptletName, propsToMatch, directive);
-    const xhrInstances = new WeakMap();
-    const propNeedles = parsePropertiesToMatchFn(propsToMatch, 'url');
-    const warOrigin = scriptletGlobals.warOrigin;
-    const safeDispatchEvent = (xhr, type) => {
-        try {
-            xhr.dispatchEvent(new Event(type));
-        } catch {
-        }
-    };
-    proxyApplyFn('XMLHttpRequest.prototype.open', function(context) {
-        const { thisArg, callArgs } = context;
-        xhrInstances.delete(thisArg);
-        const [ method, url, ...args ] = callArgs;
-        if ( warOrigin !== undefined && url.startsWith(warOrigin) ) {
-            return context.reflect();
-        }
-        const haystack = { method, url };
-        if ( propsToMatch === '' && directive === '' ) {
-            safe.uboLog(logPrefix, `Called: ${safe.JSON_stringify(haystack, null, 2)}`);
-            return context.reflect();
-        }
-        if ( matchObjectPropertiesFn(propNeedles, haystack) ) {
-            const xhrDetails = Object.assign(haystack, {
-                xhr: thisArg,
-                defer: args.length === 0 || !!args[0],
-                directive,
-                headers: {
-                    'date': '',
-                    'content-type': '',
-                    'content-length': '',
-                },
-                url: haystack.url,
-                props: {
-                    response: { value: '' },
-                    responseText: { value: '' },
-                    responseXML: { value: null },
-                },
-            });
-            xhrInstances.set(thisArg, xhrDetails);
-        }
-        return context.reflect();
-    });
-    proxyApplyFn('XMLHttpRequest.prototype.send', function(context) {
-        const { thisArg } = context;
-        const xhrDetails = xhrInstances.get(thisArg);
-        if ( xhrDetails === undefined ) {
-            return context.reflect();
-        }
-        xhrDetails.headers['date'] = (new Date()).toUTCString();
-        let xhrText = '';
-        switch ( thisArg.responseType ) {
-        case 'arraybuffer':
-            xhrDetails.props.response.value = new ArrayBuffer(0);
-            xhrDetails.headers['content-type'] = 'application/octet-stream';
-            break;
-        case 'blob':
-            xhrDetails.props.response.value = new Blob([]);
-            xhrDetails.headers['content-type'] = 'application/octet-stream';
-            break;
-        case 'document': {
-            const parser = new DOMParser();
-            const doc = parser.parseFromString('', 'text/html');
-            xhrDetails.props.response.value = doc;
-            xhrDetails.props.responseXML.value = doc;
-            xhrDetails.headers['content-type'] = 'text/html';
-            break;
-        }
-        case 'json':
-            xhrDetails.props.response.value = {};
-            xhrDetails.props.responseText.value = '{}';
-            xhrDetails.headers['content-type'] = 'application/json';
-            break;
-        default: {
-            if ( directive === '' ) { break; }
-            xhrText = generateContentFn(trusted, xhrDetails.directive);
-            if ( xhrText instanceof Promise ) {
-                xhrText = xhrText.then(text => {
-                    xhrDetails.props.response.value = text;
-                    xhrDetails.props.responseText.value = text;
-                });
-            } else {
-                xhrDetails.props.response.value = xhrText;
-                xhrDetails.props.responseText.value = xhrText;
-            }
-            xhrDetails.headers['content-type'] = 'text/plain';
-            break;
-        }
-        }
-        if ( xhrDetails.defer === false ) {
-            xhrDetails.headers['content-length'] = `${xhrDetails.props.response.value}`.length;
-            Object.defineProperties(xhrDetails.xhr, {
-                readyState: { value: 4 },
-                responseURL: { value: xhrDetails.url },
-                status: { value: 200 },
-                statusText: { value: 'OK' },
-            });
-            Object.defineProperties(xhrDetails.xhr, xhrDetails.props);
-            return;
-        }
-        Promise.resolve(xhrText).then(( ) => xhrDetails).then(details => {
-            Object.defineProperties(details.xhr, {
-                readyState: { value: 1, configurable: true },
-                responseURL: { value: xhrDetails.url },
-            });
-            safeDispatchEvent(details.xhr, 'readystatechange');
-            return details;
-        }).then(details => {
-            xhrDetails.headers['content-length'] = `${details.props.response.value}`.length;
-            Object.defineProperties(details.xhr, {
-                readyState: { value: 2, configurable: true },
-                status: { value: 200 },
-                statusText: { value: 'OK' },
-            });
-            safeDispatchEvent(details.xhr, 'readystatechange');
-            return details;
-        }).then(details => {
-            Object.defineProperties(details.xhr, {
-                readyState: { value: 3, configurable: true },
-            });
-            Object.defineProperties(details.xhr, details.props);
-            safeDispatchEvent(details.xhr, 'readystatechange');
-            return details;
-        }).then(details => {
-            Object.defineProperties(details.xhr, {
-                readyState: { value: 4 },
-            });
-            safeDispatchEvent(details.xhr, 'readystatechange');
-            safeDispatchEvent(details.xhr, 'load');
-            safeDispatchEvent(details.xhr, 'loadend');
-            safe.uboLog(logPrefix, `Prevented with response:\n${details.xhr.response}`);
-        });
-    });
-    proxyApplyFn('XMLHttpRequest.prototype.getResponseHeader', function(context) {
-        const { thisArg } = context;
-        const xhrDetails = xhrInstances.get(thisArg);
-        if ( xhrDetails === undefined || thisArg.readyState < thisArg.HEADERS_RECEIVED ) {
-            return context.reflect();
-        }
-        const headerName = `${context.callArgs[0]}`;
-        const value = xhrDetails.headers[headerName.toLowerCase()];
-        if ( value !== undefined && value !== '' ) { return value; }
-        return null;
-    });
-    proxyApplyFn('XMLHttpRequest.prototype.getAllResponseHeaders', function(context) {
-        const { thisArg } = context;
-        const xhrDetails = xhrInstances.get(thisArg);
-        if ( xhrDetails === undefined || thisArg.readyState < thisArg.HEADERS_RECEIVED ) {
-            return context.reflect();
-        }
-        const out = [];
-        for ( const [ name, value ] of Object.entries(xhrDetails.headers) ) {
-            if ( !value ) { continue; }
-            out.push(`${name}: ${value}`);
-        }
-        if ( out.length !== 0 ) { out.push(''); }
-        return out.join('\r\n');
-    });
-}
-
-function preventXhr(...args) {
-    preventXhrFn(false, ...args);
-}
-
-function proxyApplyConfig(config = '') {
-    try {
-        if ( typeof proxyApplyFn !== 'function' ) { return; }
-        config = JSON.parse(config);
-        if ( typeof config !== 'object' ) { return; }
-        Object.assign(proxyApplyFn, config);
-    } catch {
-    }
-}
-
-function proxyApplyFn(
-    target = '',
-    handler = '',
-    options = {}
-) {
-    let context = globalThis;
-    let prop = target;
-    for (;;) {
-        const pos = prop.indexOf('.');
-        if ( pos === -1 ) { break; }
-        context = context[prop.slice(0, pos)];
-        if ( context instanceof Object === false ) { return; }
-        prop = prop.slice(pos+1);
-    }
-    const fn = context[prop];
-    if ( typeof fn !== 'function' ) { return; }
-    if ( proxyApplyFn.CtorContext === undefined ) {
-        proxyApplyFn.ctorContexts = [];
-        proxyApplyFn.CtorContext = class {
-            constructor(...args) {
-                this.init(...args);
-            }
-            init(callFn, callArgs) {
-                this.callFn = callFn;
-                this.callArgs = callArgs;
-                return this;
-            }
-            reflect() {
-                const r = Reflect.construct(this.callFn, this.callArgs);
-                this.callFn = this.callArgs = this.private = undefined;
-                proxyApplyFn.ctorContexts.push(this);
-                return r;
-            }
-            static factory(...args) {
-                return proxyApplyFn.ctorContexts.length !== 0
-                    ? proxyApplyFn.ctorContexts.pop().init(...args)
-                    : new proxyApplyFn.CtorContext(...args);
-            }
-        };
-        proxyApplyFn.applyContexts = [];
-        proxyApplyFn.ApplyContext = class {
-            constructor(...args) {
-                this.init(...args);
-            }
-            init(callFn, thisArg, callArgs) {
-                this.callFn = callFn;
-                this.thisArg = thisArg;
-                this.callArgs = callArgs;
-                return this;
-            }
-            reflect() {
-                const r = Reflect.apply(this.callFn, this.thisArg, this.callArgs);
-                this.callFn = this.thisArg = this.callArgs = this.private = undefined;
-                proxyApplyFn.applyContexts.push(this);
-                return r;
-            }
-            static factory(...args) {
-                return proxyApplyFn.applyContexts.length !== 0
-                    ? proxyApplyFn.applyContexts.pop().init(...args)
-                    : new proxyApplyFn.ApplyContext(...args);
-            }
-        };
-        proxyApplyFn.isCtor = new Map();
-        proxyApplyFn.proxies = new WeakMap();
-        if ( (options.skipToString || proxyApplyFn.skipToString) !== true ) {
-            proxyApplyFn.nativeToString = Function.prototype.toString;
-            const proxiedToString = new Proxy(Function.prototype.toString, {
-                apply(target, thisArg) {
-                    let proxied = thisArg;
-                    for(;;) {
-                        const fn = proxyApplyFn.proxies.get(proxied);
-                        if ( fn === undefined ) { break; }
-                        proxied = fn;
-                    }
-                    return proxyApplyFn.nativeToString.call(proxied);
-                }
-            });
-            proxyApplyFn.proxies.set(proxiedToString, proxyApplyFn.nativeToString);
-            Function.prototype.toString = proxiedToString;
-        }
-    }
-    if ( proxyApplyFn.isCtor.has(target) === false ) {
-        proxyApplyFn.isCtor.set(target, fn.prototype?.constructor === fn);
-    }
-    const proxyDetails = {
-        apply(target, thisArg, args) {
-            return handler(proxyApplyFn.ApplyContext.factory(target, thisArg, args));
-        }
-    };
-    if ( proxyApplyFn.isCtor.get(target) ) {
-        proxyDetails.construct = function(target, args) {
-            return handler(proxyApplyFn.CtorContext.factory(target, args));
-        };
-    }
-    const proxiedTarget = new Proxy(fn, proxyDetails);
-    proxyApplyFn.proxies.set(proxiedTarget, fn);
-    context[prop] = proxiedTarget;
-}
-
-function proxyToStringFn(proxiedFn, nativeFn) {
-    if ( proxyToStringFn.proxies === undefined ) {
-        proxyToStringFn.proxies = new WeakMap();
-        proxyToStringFn.nativeToString = Function.prototype.toString;
-        const proxiedToString = new Proxy(Function.prototype.toString, {
-            apply(target, thisArg) {
-                let proxied = thisArg;
-                for(;;) {
-                    const fn = proxyToStringFn.proxies.get(proxied);
-                    if ( fn === undefined ) { break; }
-                    proxied = fn;
-                }
-                return proxyToStringFn.nativeToString.call(proxied);
-            }
-        });
-        proxyToStringFn.proxies.set(proxiedToString, proxyToStringFn.nativeToString);
-        Function.prototype.toString = proxiedToString;
-    }
-    proxyToStringFn.proxies.set(proxiedFn, nativeFn);
-}
-
-class RangeParser {
-    constructor(s) {
-        this.not = s.charAt(0) === '!';
-        if ( this.not ) { s = s.slice(1); }
-        if ( s === '' ) { return; }
-        const pos = s.indexOf('-');
-        if ( pos !== 0 ) {
-            this.min = this.max = parseInt(s, 10) || 0;
-        }
-        if ( pos !== -1 ) {
-            this.max = parseInt(s.slice(pos + 1), 10) || Number.MAX_SAFE_INTEGER;
-        }
-    }
-    unbound() {
-        return this.min === undefined && this.max === undefined;
-    }
-    test(v) {
-        const n = Math.min(Math.max(Number(v) || 0, 0), Number.MAX_SAFE_INTEGER);
-        if ( this.min === this.max ) {
-            return (this.min === undefined || n === this.min) !== this.not;
-        }
-        if ( this.min === undefined ) {
-            return (n <= this.max) !== this.not;
-        }
-        if ( this.max === undefined ) {
-            return (n >= this.min) !== this.not;
-        }
-        return (n >= this.min && n <= this.max) !== this.not;
-    }
-}
-
-function removeAttr(
-    rawToken = '',
-    rawSelector = '',
-    behavior = '',
-    ...varargs
-) {
-    if ( typeof rawToken !== 'string' ) { return; }
-    if ( rawToken === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('remove-attr',
-        rawToken, rawSelector, behavior, ...varargs
-    );
-    const tokens = safe.String_split.call(rawToken, /\s*\|\s*/);
-    const selector = tokens.map(a => {
-        const b = CSS.escape(a);
-        return rawSelector.includes(`[${b}]`) ? rawSelector : `${rawSelector}[${b}]`;
-    }).join(',');
-    const lazily = /\basap\b/.test(behavior) === false;
-    const options = safe.parseVarargs(varargs);
-    if ( safe.logLevel > 1 ) {
-        safe.uboLog(logPrefix, `Target selector:\n\t${selector}`);
-    }
-    const rmattrFromNode = node => {
-        for ( const attr of tokens ) {
-            if ( node.hasAttribute(attr) === false ) { continue; }
-            node.removeAttribute(attr);
-            safe.uboLog(logPrefix, `Removed attribute '${attr}'`);
-        }
-    };
-    const rmattr = nodes => {
-        for ( const node of nodes ?? document.querySelectorAll(selector) ) {
-            rmattrFromNode(node);
-        }
-    };
-    const rmAttrLazily = ( ) => {
-        if ( rmAttrLazily.timer !== undefined ) { return; }
-        rmAttrLazily.timer = onIdleFn(( ) => {
-            rmAttrLazily.timer = undefined;
-            rmattr();
-        }, { timeout: 17 });
-    };
-    const mutationHandler = mutations => {
-        for ( const { addedNodes, removedNodes } of mutations ) {
-            for ( const node of addedNodes ) {
-                if ( node.nodeType !== 1 ) { continue; }
-                if ( lazily ) { return rmAttrLazily(); }
-                if ( node.matches(selector) ) {
-                    rmattrFromNode(node);
-                }
-                if ( node.childElementCount ) {
-                    rmattr(node.querySelectorAll(selector));
-                }
-            }
-            if ( lazily ) { return; }
-            for ( const node of removedNodes ) {
-                if ( node.nodeType !== 1 ) { continue; }
-                if ( node.matches(selector) ) {
-                    rmattrFromNode(node);
-                }
-            }
-        }
-    };
-    const stop = ( ) => {
-        if ( start.observer ) {
-            start.observer.disconnect();
-            start.observer = undefined;
-        }
-        if ( rmAttrLazily.timer ) {
-            offIdleFn(rmAttrLazily.timer);
-            rmAttrLazily.timer = undefined;
-        }
-        if ( safe.logLevel > 1 ) {
-            safe.uboLog(logPrefix, 'Quitting');
-        }
-    };
-    const start = ( ) => {
-        rmattr();
-        if ( /\bstay\b/.test(behavior) === false ) {
-            if ( options.quitAfter === undefined ) { return; }
-        }
-        start.observer = new MutationObserver(mutationHandler);
-        start.observer.observe(document, {
-            attributes: true,
-            attributeFilter: tokens,
-            childList: true,
-            subtree: true,
-        });
-        if ( options.quitAfter ) {
-            runAt(( ) => {
-                self.setTimeout(stop, options.quitAfter * 1000);
-            }, 'load');
-        }
-    };
-    runAt(( ) => { start(); }, safe.String_split.call(behavior, /\s+/));
-}
-
-function runAtHtmlElementFn(fn) {
-    if ( document.documentElement ) {
-        fn();
-        return;
-    }
-    const observer = new MutationObserver(( ) => {
-        observer.disconnect();
-        fn();
-    });
-    observer.observe(document, { childList: true });
-}
-
-function runAt(fn, when) {
-    const intFromReadyState = state => {
-        const targets = {
-            'loading': 1, 'asap': 1,
-            'interactive': 2, 'end': 2, '2': 2,
-            'complete': 3, 'idle': 3, '3': 3,
-        };
-        const tokens = Array.isArray(state) ? state : [ state ];
-        for ( const token of tokens ) {
-            const prop = `${token}`;
-            if ( Object.hasOwn(targets, prop) === false ) { continue; }
-            return targets[prop];
-        }
-        return 0;
-    };
-    const runAt = intFromReadyState(when);
-    if ( intFromReadyState(document.readyState) >= runAt ) {
-        fn(); return;
-    }
-    const onStateChange = ( ) => {
-        if ( intFromReadyState(document.readyState) < runAt ) { return; }
-        fn();
-        safe.removeEventListener.apply(document, args);
-    };
-    const safe = safeSelf();
-    const args = [ 'readystatechange', onStateChange, { capture: true } ];
-    safe.addEventListener.apply(document, args);
-}
-
-function safeSelf() {
-    if ( safeSelf.safe ) {
-        return safeSelf.safe;
-    }
-    const self = globalThis;
-    const safe = {
-        'Array_from': Array.from,
-        'Error': self.Error,
-        'Function_toString': Function.prototype.call.bind(self.Function.prototype.toString),
-        'Math_floor': Math.floor,
-        'Math_max': Math.max,
-        'Math_min': Math.min,
-        'Math_random': Math.random,
-        'Object': Object,
-        'Object_defineProperty': Object.defineProperty.bind(Object),
-        'Object_defineProperties': Object.defineProperties.bind(Object),
-        'Object_fromEntries': Object.fromEntries.bind(Object),
-        'Object_getOwnPropertyDescriptor': Object.getOwnPropertyDescriptor.bind(Object),
-        'Object_hasOwn': Object.hasOwn.bind(Object),
-        'Object_toString': Object.prototype.toString,
-        'RegExp': self.RegExp,
-        'RegExp_test': Function.prototype.call.bind(self.RegExp.prototype.test),
-        'RegExp_exec': self.RegExp.prototype.exec,
-        'Request_clone': self.Request.prototype.clone,
-        'String': self.String,
-        'String_fromCharCode': String.fromCharCode,
-        'String_includes': String.prototype.includes,
-        'String_split': String.prototype.split,
-        'XMLHttpRequest': self.XMLHttpRequest,
-        'XMLHttpRequest_open': Function.prototype.call.bind(self.XMLHttpRequest.prototype.open),
-        'XMLHttpRequest_send': Function.prototype.call.bind(self.XMLHttpRequest.prototype.send),
-        'addEventListener': self.EventTarget.prototype.addEventListener,
-        'removeEventListener': self.EventTarget.prototype.removeEventListener,
-        'fetch': self.fetch,
-        'JSON': self.JSON,
-        'JSON_parse': Function.prototype.call.bind(self.JSON.parse, self.JSON),
-        'JSON_stringify': Function.prototype.call.bind(self.JSON.stringify, self.JSON),
-        'structuredClone': Function.prototype.call.bind(self.structuredClone, self),
-        'log': console.log.bind(console),
-        // Properties
-        logLevel: 0,
-        // Methods
-        makeLogPrefix(...args) {
-            return this.sendToLogger && `[${args.join(' \u205D ')}]` || '';
-        },
-        uboLog(...args) {
-            if ( this.sendToLogger === undefined ) { return; }
-            if ( args === undefined || args[0] === '' ) { return; }
-            return this.sendToLogger('info', ...args);
-            
-        },
-        uboErr(...args) {
-            if ( this.sendToLogger === undefined ) { return; }
-            if ( args === undefined || args[0] === '' ) { return; }
-            return this.sendToLogger('error', ...args);
-        },
-        escapeRegexChars(s) {
-            return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        },
-        initPattern(pattern, options = {}) {
-            if ( pattern === '' ) {
-                return { matchAll: true, expect: true };
-            }
-            const expect = (options.canNegate !== true || pattern.startsWith('!') === false);
-            if ( expect === false ) {
-                pattern = pattern.slice(1);
-            }
-            const match = /^\/(.+)\/([gimsu]*)$/.exec(pattern);
-            if ( match !== null ) {
-                return {
-                    re: new this.RegExp(
-                        match[1],
-                        match[2] || options.flags
-                    ),
-                    expect,
-                };
-            }
-            if ( options.flags !== undefined ) {
-                return {
-                    re: new this.RegExp(this.escapeRegexChars(pattern),
-                        options.flags
-                    ),
-                    expect,
-                };
-            }
-            return { pattern, expect };
-        },
-        testPattern(details, haystack) {
-            if ( details.matchAll ) { return true; }
-            if ( details.re ) {
-                return this.RegExp_test(details.re, haystack) === details.expect;
-            }
-            return this.String_includes.call(`${haystack}`, details.pattern) === details.expect;
-        },
-        patternToRegex(pattern, flags = undefined, verbatim = false) {
-            if ( pattern === '' ) { return /^/; }
-            const match = /^\/(.+)\/([gimsu]*)$/.exec(pattern);
-            if ( match === null ) {
-                const reStr = this.escapeRegexChars(pattern);
-                return new RegExp(verbatim ? `^${reStr}$` : reStr, flags);
-            }
-            try {
-                return new RegExp(match[1], match[2] || undefined);
-            }
-            catch {
-            }
-            return /^/;
-        },
-        parseVarargs(varargs) {
-            const entries = varargs.reduce((out, v, i, a) => {
-                if ( i & 1 ) { return out; }
-                const rawValue = a[i+1];
-                const value = /^\d+$/.test(rawValue)
-                    ? parseInt(rawValue, 10)
-                    : rawValue;
-                out.push([ a[i], value ]);
-                return out;
-            }, []);
-            return this.Object_fromEntries(entries);
-        },
-    };
-    safeSelf.safe = safe;
-    if ( scriptletGlobals.bcSecret === undefined ) { return safe; }
-    // This is executed only when the logger is opened
-    safe.logLevel = scriptletGlobals.logLevel || 1;
-    let lastLogType = '';
-    let lastLogText = '';
-    let lastLogTime = 0;
-    safe.toLogText = (type, ...args) => {
-        if ( args.length === 0 ) { return; }
-        const text = `[${document.location.hostname || document.location.href}]${args.join(' ')}`;
-        if ( text === lastLogText && type === lastLogType ) {
-            if ( (Date.now() - lastLogTime) < 5000 ) { return; }
-        }
-        lastLogType = type;
-        lastLogText = text;
-        lastLogTime = Date.now();
-        return text;
-    };
-    try {
-        const bc = new self.BroadcastChannel(scriptletGlobals.bcSecret);
-        let bcBuffer = [];
-        safe.sendToLogger = (type, ...args) => {
-            const text = safe.toLogText(type, ...args);
-            if ( text === undefined ) { return; }
-            if ( bcBuffer === undefined ) {
-                return bc.postMessage({ what: 'messageToLogger', type, text });
-            }
-            bcBuffer.push({ type, text });
-        };
-        bc.onmessage = ev => {
-            const msg = ev.data;
-            switch ( msg ) {
-            case 'iamready!':
-                if ( bcBuffer === undefined ) { break; }
-                bcBuffer.forEach(({ type, text }) =>
-                    bc.postMessage({ what: 'messageToLogger', type, text })
-                );
-                bcBuffer = undefined;
-                break;
-            case 'setScriptletLogLevelToOne':
-                safe.logLevel = 1;
-                break;
-            case 'setScriptletLogLevelToTwo':
-                safe.logLevel = 2;
-                break;
-            }
-        };
-        bc.postMessage('areyouready?');
-    } catch {
-        safe.sendToLogger = (type, ...args) => {
-            const text = safe.toLogText(type, ...args);
-            if ( text === undefined ) { return; }
-            safe.log(`uBO ${text}`);
-        };
-    }
-    return safe;
-}
-
-function setConstantFn(
-    trusted = false,
-    chain = '',
-    rawValue = '',
-    ...varargs
-) {
-    if ( chain === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('set-constant', chain, rawValue);
-    const extraArgs = safe.parseVarargs(varargs);
-    function setConstant(chain, rawValue) {
-        const trappedProp = (( ) => {
-            const pos = chain.lastIndexOf('.');
-            if ( pos === -1 ) { return chain; }
-            return chain.slice(pos+1);
-        })();
-        const cloakFunc = fn => {
-            safe.Object_defineProperty(fn, 'name', { value: trappedProp });
-            return new Proxy(fn, {
-                defineProperty(target, prop) {
-                    if ( prop !== 'toString' ) {
-                        return Reflect.defineProperty(...arguments);
-                    }
-                    return true;
-                },
-                deleteProperty(target, prop) {
-                    if ( prop !== 'toString' ) {
-                        return Reflect.deleteProperty(...arguments);
-                    }
-                    return true;
-                },
-                get(target, prop) {
-                    if ( prop === 'toString' ) {
-                        return function() {
-                            return `function ${trappedProp}() { [native code] }`;
-                        }.bind(null);
-                    }
-                    return Reflect.get(...arguments);
-                },
-            });
-        };
-        if ( trappedProp === '' ) { return; }
-        const thisScript = document.currentScript;
-        let normalValue = validateConstantFn(trusted, rawValue, extraArgs);
-        if ( rawValue === 'noopFunc' || rawValue === 'trueFunc' || rawValue === 'falseFunc' ) {
-            normalValue = cloakFunc(normalValue);
-        }
-        let aborted = false;
-        const mustAbort = function(v) {
-            if ( trusted ) { return false; }
-            if ( aborted ) { return true; }
-            aborted =
-                (v !== undefined && v !== null) &&
-                (normalValue !== undefined && normalValue !== null) &&
-                (typeof v !== typeof normalValue);
-            if ( aborted ) {
-                safe.uboLog(logPrefix, `Aborted because value set to ${v}`);
-            }
-            return aborted;
-        };
-        // https://github.com/uBlockOrigin/uBlock-issues/issues/156
-        //   Support multiple trappers for the same property.
-        const trapProp = function(owner, prop, configurable, handler) {
-            if ( handler.init(configurable ? owner[prop] : normalValue) === false ) { return; }
-            const odesc = safe.Object_getOwnPropertyDescriptor(owner, prop);
-            let prevGetter, prevSetter;
-            if ( odesc instanceof safe.Object ) {
-                owner[prop] = normalValue;
-                if ( odesc.get instanceof Function ) {
-                    prevGetter = odesc.get;
-                }
-                if ( odesc.set instanceof Function ) {
-                    prevSetter = odesc.set;
-                }
-            }
-            try {
-                safe.Object_defineProperty(owner, prop, {
-                    configurable,
-                    get() {
-                        if ( prevGetter !== undefined ) {
-                            prevGetter();
-                        }
-                        return handler.getter();
-                    },
-                    set(a) {
-                        if ( prevSetter !== undefined ) {
-                            prevSetter(a);
-                        }
-                        handler.setter(a);
-                    }
-                });
-                safe.uboLog(logPrefix, 'Trap installed');
-            } catch(ex) {
-                safe.uboErr(logPrefix, ex);
-            }
-        };
-        const trapChain = function(owner, chain) {
-            const pos = chain.indexOf('.');
-            if ( pos === -1 ) {
-                trapProp(owner, chain, false, {
-                    v: undefined,
-                    init: function(v) {
-                        if ( mustAbort(v) ) { return false; }
-                        this.v = v;
-                        return true;
-                    },
-                    getter: function() {
-                        if ( document.currentScript === thisScript ) {
-                            return this.v;
-                        }
-                        safe.uboLog(logPrefix, 'Property read');
-                        return normalValue;
-                    },
-                    setter: function(a) {
-                        if ( mustAbort(a) === false ) { return; }
-                        normalValue = a;
-                    }
-                });
-                return;
-            }
-            const prop = chain.slice(0, pos);
-            const v = owner[prop];
-            chain = chain.slice(pos + 1);
-            if ( v instanceof safe.Object || typeof v === 'object' && v !== null ) {
-                trapChain(v, chain);
-                return;
-            }
-            trapProp(owner, prop, true, {
-                v: undefined,
-                init: function(v) {
-                    this.v = v;
-                    return true;
-                },
-                getter: function() {
-                    return this.v;
-                },
-                setter: function(a) {
-                    this.v = a;
-                    if ( a instanceof safe.Object ) {
-                        trapChain(a, chain);
-                    }
-                }
-            });
-        };
-        trapChain(window, chain);
-    }
-    runAt(( ) => {
-        setConstant(chain, rawValue);
-    }, extraArgs.runAt);
-}
-
-function setConstant(
-    ...args
-) {
-    setConstantFn(false, ...args);
-}
-
-function sleepFn(ms = 0) {
-    const nap = ( ) => {
-        return new Promise(resolve => {
-            self.requestAnimationFrame(resolve);
-        });
-    }
-    const until = Date.now() + ms;
-    const sleep = async resolve => {
-        do {
-            await nap();
-        } while ( Date.now() < until );
-        resolve();
-    };
-    return new Promise(resolve => { sleep(resolve); });
-}
-
-function spoofCSS(
-    selector,
-    ...args
-) {
-    if ( typeof selector !== 'string' ) { return; }
-    if ( selector === '' ) { return; }
-    const toCamelCase = s => s.replace(/-[a-z]/g, s => s.charAt(1).toUpperCase());
-    const propToValueMap = new Map();
-    const privatePropToValueMap = new Map();
-    for ( let i = 0; i < args.length; i += 2 ) {
-        const prop = toCamelCase(args[i+0]);
-        if ( prop === '' ) { break; }
-        const value = args[i+1];
-        if ( typeof value !== 'string' ) { break; }
-        if ( prop.charCodeAt(0) === 0x5F /* _ */ ) {
-            privatePropToValueMap.set(prop, value);
-        } else {
-            propToValueMap.set(prop, value);
-        }
-    }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('spoof-css', selector, ...args);
-    const instanceProperties = [ 'cssText', 'length', 'parentRule' ];
-    const spoofStyle = (prop, real) => {
-        const normalProp = toCamelCase(prop);
-        const shouldSpoof = propToValueMap.has(normalProp);
-        const value = shouldSpoof ? propToValueMap.get(normalProp) : real;
-        if ( shouldSpoof ) {
-            safe.uboLog(logPrefix, `Spoofing ${prop} to ${value}`);
-        }
-        return value;
-    };
-    const cloackFunc = (fn, thisArg, name) => {
-        const trap = fn.bind(thisArg);
-        Object.defineProperty(trap, 'name', { value: name });
-        Object.defineProperty(trap, 'toString', {
-            value: ( ) => `function ${name}() { [native code] }`
-        });
-        return trap;
-    };
-    self.getComputedStyle = new Proxy(self.getComputedStyle, {
-        apply: function(target, thisArg, args) {
-            // eslint-disable-next-line no-debugger
-            if ( privatePropToValueMap.has('_debug') ) { debugger; }
-            const style = Reflect.apply(target, thisArg, args);
-            const targetElements = new WeakSet(document.querySelectorAll(selector));
-            if ( targetElements.has(args[0]) === false ) { return style; }
-            const proxiedStyle = new Proxy(style, {
-                get(target, prop) {
-                    if ( typeof target[prop] === 'function' ) {
-                        if ( prop === 'getPropertyValue' ) {
-                            return cloackFunc(function getPropertyValue(prop) {
-                                return spoofStyle(prop, target[prop]);
-                            }, target, 'getPropertyValue');
-                        }
-                        return cloackFunc(target[prop], target, prop);
-                    }
-                    if ( instanceProperties.includes(prop) ) {
-                        return Reflect.get(target, prop);
-                    }
-                    return spoofStyle(prop, Reflect.get(target, prop));
-                },
-                getOwnPropertyDescriptor(target, prop) {
-                    if ( propToValueMap.has(prop) ) {
-                        return {
-                            configurable: true,
-                            enumerable: true,
-                            value: propToValueMap.get(prop),
-                            writable: true,
-                        };
-                    }
-                    return Reflect.getOwnPropertyDescriptor(target, prop);
-                },
-            });
-            return proxiedStyle;
-        },
-        get(target, prop) {
-            if ( prop === 'toString' ) {
-                return target.toString.bind(target);
-            }
-            return Reflect.get(target, prop);
-        },
-    });
-    Element.prototype.getBoundingClientRect = new Proxy(Element.prototype.getBoundingClientRect, {
-        apply: function(target, thisArg, args) {
-            // eslint-disable-next-line no-debugger
-            if ( privatePropToValueMap.has('_debug') ) { debugger; }
-            const rect = Reflect.apply(target, thisArg, args);
-            const targetElements = new WeakSet(document.querySelectorAll(selector));
-            if ( targetElements.has(thisArg) === false ) { return rect; }
-            let { x, y, height, width } = rect;
-            if ( privatePropToValueMap.has('_rectx') ) {
-                x = parseFloat(privatePropToValueMap.get('_rectx'));
-            }
-            if ( privatePropToValueMap.has('_recty') ) {
-                y = parseFloat(privatePropToValueMap.get('_recty'));
-            }
-            if ( privatePropToValueMap.has('_rectw') ) {
-                width = parseFloat(privatePropToValueMap.get('_rectw'));
-            } else if ( propToValueMap.has('width') ) {
-                width = parseFloat(propToValueMap.get('width'));
-            }
-            if ( privatePropToValueMap.has('_recth') ) {
-                height = parseFloat(privatePropToValueMap.get('_recth'));
-            } else if ( propToValueMap.has('height') ) {
-                height = parseFloat(propToValueMap.get('height'));
-            }
-            return new self.DOMRect(x, y, width, height);
-        },
-        get(target, prop) {
-            if ( prop === 'toString' ) {
-                return target.toString.bind(target);
-            }
-            return Reflect.get(target, prop);
-        },
-    });
-}
-
-function trapPropertyFn(propChain, handler, options = {}) {
-    if ( propChain === '' ) { return; }
-    let owner = self;
-    let prop = propChain;
-    for (;;) {
-        const pos = prop.indexOf('.');
-        if ( pos === -1 ) { break; }
-        owner = owner[prop.slice(0, pos)];
-        if ( owner instanceof Object === false ) { return; }
-        prop = prop.slice(pos + 1);
-    }
-    const safe = safeSelf();
-    if ( trapPropertyFn.db === undefined ) {
-        trapPropertyFn.db = new WeakMap();
-        trapPropertyFn.entryFromContext = (owner, prop) => {
-            const handlers = trapPropertyFn.db.get(owner);
-            return handlers?.get(prop);
-        };
-        trapPropertyFn.getter = (owner, prop) => {
-            const entry = trapPropertyFn.entryFromContext(owner, prop);
-            if ( entry === undefined ) { return; }
-            let r = entry.value;
-            for ( const desc of entry.stack ) {
-                try { r = desc.get(); } catch (e) {
-                    if ( entry.canThrow ) { throw e; }
-                }
-            }
-            return r;
-        };
-        trapPropertyFn.setter = (owner, prop, value) => {
-            const entry = trapPropertyFn.entryFromContext(owner, prop);
-            if ( entry === undefined ) { return; }
-            entry.value = value;
-            for ( const desc of entry.stack ) {
-                try { desc.set(value); } catch (e) {
-                    if ( entry.canThrow ) { throw e; }
-                }
-            }
-        };
-    }
-    const { db } = trapPropertyFn;
-    const handlers = db.get(owner) || new Map();
-    if ( handlers.size === 0 ) {
-        db.set(owner, handlers);
-    }
-    const entry = handlers.get(prop) || {
-        value: owner[prop],
-        stack: [],
-    };
-    entry.stack.push(handler);
-    if ( entry.stack.length > 1 ) { return entry.value; }
-    Object.assign(entry, options);
-    handlers.set(prop, entry);
-    const desc = safe.Object_getOwnPropertyDescriptor(owner, prop);
-    if ( desc instanceof safe.Object ) {
-        if ( desc.get || desc.set ) {
-            entry.stack.push(desc);
-        }
-    }
-    try {
-        safe.Object_defineProperty(owner, prop, {
-            get() {
-                return trapPropertyFn.getter(owner, prop);
-            },
-            set(value) {
-                trapPropertyFn.setter(owner, prop, value);
-            }
-        });
-    } catch {
-    }
-    return entry.value;
-}
-
-function validateConstantFn(trusted, raw, extraArgs = {}) {
-    const safe = safeSelf();
-    let value;
-    if ( raw === 'undefined' ) {
-        value = undefined;
-    } else if ( raw === 'false' ) {
-        value = false;
-    } else if ( raw === 'true' ) {
-        value = true;
-    } else if ( raw === 'null' ) {
-        value = null;
-    } else if ( raw === "''" || raw === '' ) {
-        value = '';
-    } else if ( raw === '[]' || raw === 'emptyArr' ) {
-        value = [];
-    } else if ( raw === '{}' || raw === 'emptyObj' ) {
-        value = {};
-    } else if ( raw === 'noopFunc' ) {
-        value = function(){};
-    } else if ( raw === 'trueFunc' ) {
-        value = function(){ return true; };
-    } else if ( raw === 'falseFunc' ) {
-        value = function(){ return false; };
-    } else if ( raw === 'throwFunc' ) {
-        value = function(){ throw ''; };
-    } else if ( /^-?\d+$/.test(raw) ) {
-        value = parseInt(raw);
-        if ( isNaN(raw) ) { return; }
-        if ( Math.abs(raw) > 0x7FFF ) { return; }
-    } else if ( trusted ) {
-        if ( raw.startsWith('json:') ) {
-            try { value = safe.JSON_parse(raw.slice(5)); } catch { return; }
-        } else if ( raw.startsWith('{') && raw.endsWith('}') ) {
-            try { value = safe.JSON_parse(raw).value; } catch { return; }
-        }
-    } else {
-        return;
-    }
-    if ( extraArgs.as !== undefined ) {
-        if ( extraArgs.as === 'function' ) {
-            return ( ) => value;
-        } else if ( extraArgs.as === 'callback' ) {
-            return ( ) => (( ) => value);
-        } else if ( extraArgs.as === 'resolved' ) {
-            return Promise.resolve(value);
-        } else if ( extraArgs.as === 'rejected' ) {
-            return Promise.reject(value);
-        }
-    }
-    return value;
-}
-
-function webrtcIf(
-    good = ''
-) {
-    if ( typeof good !== 'string' ) { return; }
-    const safe = safeSelf();
-    const reGood = safe.patternToRegex(good);
-    const rtcName = window.RTCPeerConnection
-        ? 'RTCPeerConnection'
-        : (window.webkitRTCPeerConnection ? 'webkitRTCPeerConnection' : '');
-    if ( rtcName === '' ) { return; }
-    const log = console.log.bind(console);
-    const neuteredPeerConnections = new WeakSet();
-    const isGoodConfig = function(instance, config) {
-        if ( neuteredPeerConnections.has(instance) ) { return false; }
-        if ( config instanceof Object === false ) { return true; }
-        if ( Array.isArray(config.iceServers) === false ) { return true; }
-        for ( const server of config.iceServers ) {
-            const urls = typeof server.urls === 'string'
-                ? [ server.urls ]
-                : server.urls;
-            if ( Array.isArray(urls) ) {
-                for ( const url of urls ) {
-                    if ( reGood.test(url) ) { return true; }
-                }
-            }
-            if ( typeof server.username === 'string' ) {
-                if ( reGood.test(server.username) ) { return true; }
-            }
-            if ( typeof server.credential === 'string' ) {
-                if ( reGood.test(server.credential) ) { return true; }
-            }
-        }
-        neuteredPeerConnections.add(instance);
-        return false;
-    };
-    const peerConnectionCtor = window[rtcName];
-    const peerConnectionProto = peerConnectionCtor.prototype;
-    peerConnectionProto.createDataChannel =
-        new Proxy(peerConnectionProto.createDataChannel, {
-            apply: function(target, thisArg, args) {
-                if ( isGoodConfig(target, args[1]) === false ) {
-                    log('uBO:', args[1]);
-                    return Reflect.apply(target, thisArg, args.slice(0, 1));
-                }
-                return Reflect.apply(target, thisArg, args);
-            },
-        });
-    window[rtcName] =
-        new Proxy(peerConnectionCtor, {
-            construct: function(target, args) {
-                if ( isGoodConfig(target, args[0]) === false ) {
-                    log('uBO:', args[0]);
-                    return Reflect.construct(target);
-                }
-                return Reflect.construct(target, args);
-            }
-        });
-}
-
-function windowNameDefuser() {
-    if ( window === window.top ) {
-        window.name = '';
-    }
-}
-
-function xmlPrune(
-    selector = '',
-    selectorCheck = '',
-    urlPattern = '',
-    ...varargs
-) {
-    if ( typeof selector !== 'string' ) { return; }
-    if ( selector === '' ) { return; }
-    const safe = safeSelf();
-    const logPrefix = safe.makeLogPrefix('xml-prune', selector, selectorCheck, urlPattern);
-    const reUrl = safe.patternToRegex(urlPattern);
-    const extraArgs = safe.parseVarargs(varargs);
-    const queryAll = (xmlDoc, selector) => {
-        const isXpath = /^xpath\(.+\)$/.test(selector);
-        if ( isXpath === false ) {
-            return Array.from(xmlDoc.querySelectorAll(selector));
-        }
-        const xpr = xmlDoc.evaluate(
-            selector.slice(6, -1),
-            xmlDoc,
-            null,
-            XPathResult.UNORDERED_NODE_SNAPSHOT_TYPE,
-            null
-        );
-        const out = [];
-        for ( let i = 0; i < xpr.snapshotLength; i++ ) {
-            const node = xpr.snapshotItem(i);
-            out.push(node);
-        }
-        return out;
-    };
-    const pruneFromDoc = xmlDoc => {
-        try {
-            if ( selectorCheck !== '' && xmlDoc.querySelector(selectorCheck) === null ) {
-                return xmlDoc;
-            }
-            if ( extraArgs.logdoc ) {
-                const serializer = new XMLSerializer();
-                safe.uboLog(logPrefix, `Document is\n\t${serializer.serializeToString(xmlDoc)}`);
-            }
-            const items = queryAll(xmlDoc, selector);
-            if ( items.length === 0 ) { return xmlDoc; }
-            safe.uboLog(logPrefix, `Removing ${items.length} items`);
-            for ( const item of items ) {
-                if ( item.nodeType === 1 ) {
-                    item.remove();
-                } else if ( item.nodeType === 2 ) {
-                    item.ownerElement.removeAttribute(item.nodeName);
-                }
-                safe.uboLog(logPrefix, `${item.constructor.name}.${item.nodeName} removed`);
-            }
-        } catch(ex) {
-            safe.uboErr(logPrefix, `Error: ${ex}`);
-        }
-        return xmlDoc;
-    };
-    const pruneFromText = text => {
-        if ( (/^\s*</.test(text) && />\s*$/.test(text)) === false ) {
-            return text;
-        }
-        try {
-            const xmlParser = new DOMParser();
-            const xmlDoc = xmlParser.parseFromString(text, 'text/xml');
-            pruneFromDoc(xmlDoc);
-            const serializer = new XMLSerializer();
-            text = serializer.serializeToString(xmlDoc);
-        } catch {
-        }
-        return text;
-    };
-    const urlFromArg = arg => {
-        if ( typeof arg === 'string' ) { return arg; }
-        if ( arg instanceof Request ) { return arg.url; }
-        return String(arg);
-    };
-    self.fetch = new Proxy(self.fetch, {
-        apply: function(target, thisArg, args) {
-            const fetchPromise = Reflect.apply(target, thisArg, args);
-            if ( reUrl.test(urlFromArg(args[0])) === false ) {
-                return fetchPromise;
-            }
-            return fetchPromise.then(responseBefore => {
-                const response = responseBefore.clone();
-                return response.text().then(text => {
-                    const responseAfter = new Response(pruneFromText(text), {
-                        status: responseBefore.status,
-                        statusText: responseBefore.statusText,
-                        headers: responseBefore.headers,
-                    });
-                    Object.defineProperties(responseAfter, {
-                        ok: { value: responseBefore.ok },
-                        redirected: { value: responseBefore.redirected },
-                        type: { value: responseBefore.type },
-                        url: { value: responseBefore.url },
-                    });
-                    return responseAfter;
-                }).catch(( ) =>
-                    responseBefore
-                );
-            });
-        }
-    });
-    modifyXhrResponseFn(urlPattern, (xhr, before) => {
-        if ( before instanceof XMLDocument ) {
-            return pruneFromDoc(before);
-        }
-        if ( typeof before === 'string' ) {
-            return pruneFromText(before);
-        }
-        return before;
-    });
-}
-
-const table = new Map([
-    ["abort-current-script", abortCurrentScript],
-    ["abort-current-script.js", abortCurrentScript],
-    ["abort-current-inline-script", abortCurrentScript],
-    ["abort-current-inline-script.js", abortCurrentScript],
-    ["acis", abortCurrentScript],
-    ["acis.js", abortCurrentScript],
-    ["acs", abortCurrentScript],
-    ["acs.js", abortCurrentScript],
-    ["abort-on-property-read", abortOnPropertyRead],
-    ["abort-on-property-read.js", abortOnPropertyRead],
-    ["aopr", abortOnPropertyRead],
-    ["aopr.js", abortOnPropertyRead],
-    ["abort-on-property-write", abortOnPropertyWrite],
-    ["abort-on-property-write.js", abortOnPropertyWrite],
-    ["aopw", abortOnPropertyWrite],
-    ["aopw.js", abortOnPropertyWrite],
-    ["abort-on-stack-trace", abortOnStackTrace],
-    ["abort-on-stack-trace.js", abortOnStackTrace],
-    ["aost", abortOnStackTrace],
-    ["aost.js", abortOnStackTrace],
-    ["adjust-setInterval", adjustSetInterval],
-    ["adjust-setInterval.js", adjustSetInterval],
-    ["nano-setInterval-booster", adjustSetInterval],
-    ["nano-setInterval-booster.js", adjustSetInterval],
-    ["nano-sib", adjustSetInterval],
-    ["nano-sib.js", adjustSetInterval],
-    ["adjust-setTimeout", adjustSetTimeout],
-    ["adjust-setTimeout.js", adjustSetTimeout],
-    ["nano-setTimeout-booster", adjustSetTimeout],
-    ["nano-setTimeout-booster.js", adjustSetTimeout],
-    ["nano-stb", adjustSetTimeout],
-    ["nano-stb.js", adjustSetTimeout],
-    ["alert-buster", alertBuster],
-    ["alert-buster.js", alertBuster],
-    ["break-on-call", breakOnCall],
-    ["break-on-call.js", breakOnCall],
-    ["call-nothrow", callNothrow],
-    ["call-nothrow.js", callNothrow],
-    ["disable-newtab-links", disableNewtabLinks],
-    ["disable-newtab-links.js", disableNewtabLinks],
-    ["edit-element-object", editElementObject],
-    ["edit-element-object.js", editElementObject],
-    ["edit-inbound-object", editInboundObject],
-    ["edit-inbound-object.js", editInboundObject],
-    ["edit-object-on-getter", editObjectOnGetter],
-    ["edit-object-on-getter.js", editObjectOnGetter],
-    ["edit-object-on-setter", editObjectOnSetter],
-    ["edit-object-on-setter.js", editObjectOnSetter],
-    ["edit-outbound-object", editOutboundObject],
-    ["edit-outbound-object.js", editOutboundObject],
-    ["edit-this-object", editThisObject],
-    ["edit-this-object.js", editThisObject],
-    ["evaldata-prune", evaldataPrune],
-    ["evaldata-prune.js", evaldataPrune],
-    ["freeze-element-property", freezeElementProperty],
-    ["freeze-element-property.js", freezeElementProperty],
-    ["json-edit-fetch-request", jsonEditFetchRequest],
-    ["json-edit-fetch-request.js", jsonEditFetchRequest],
-    ["json-edit-fetch-response", jsonEditFetchResponse],
-    ["json-edit-fetch-response.js", jsonEditFetchResponse],
-    ["json-edit-xhr-request", jsonEditXhrRequest],
-    ["json-edit-xhr-request.js", jsonEditXhrRequest],
-    ["json-edit-xhr-response", jsonEditXhrResponse],
-    ["json-edit-xhr-response.js", jsonEditXhrResponse],
-    ["json-edit", jsonEdit],
-    ["json-edit.js", jsonEdit],
-    ["json-prune-fetch-response", jsonPruneFetchResponse],
-    ["json-prune-fetch-response.js", jsonPruneFetchResponse],
-    ["json-prune-xhr-response", jsonPruneXhrResponse],
-    ["json-prune-xhr-response.js", jsonPruneXhrResponse],
-    ["json-prune", jsonPrune],
-    ["json-prune.js", jsonPrune],
-    ["jsonl-edit-fetch-response", jsonlEditFetchResponse],
-    ["jsonl-edit-fetch-response.js", jsonlEditFetchResponse],
-    ["jsonl-edit-xhr-response", jsonlEditXhrResponse],
-    ["jsonl-edit-xhr-response.js", jsonlEditXhrResponse],
-    ["m3u-prune", m3uPrune],
-    ["m3u-prune.js", m3uPrune],
-    ["mpegdash-prune", mpegdashPrune],
-    ["mpegdash-prune.js", mpegdashPrune],
-    ["noeval-if", noEvalIf],
-    ["noeval-if.js", noEvalIf],
-    ["prevent-eval-if", noEvalIf],
-    ["prevent-eval-if.js", noEvalIf],
-    ["nowebrtc", noWebrtc],
-    ["nowebrtc.js", noWebrtc],
-    ["overlay-buster", overlayBuster],
-    ["overlay-buster.js", overlayBuster],
-    ["prevent-addEventListener", preventAddEventListener],
-    ["prevent-addEventListener.js", preventAddEventListener],
-    ["addEventListener-defuser", preventAddEventListener],
-    ["addEventListener-defuser.js", preventAddEventListener],
-    ["aeld", preventAddEventListener],
-    ["aeld.js", preventAddEventListener],
-    ["prevent-bab", preventBab],
-    ["prevent-bab.js", preventBab],
-    ["bab-defuser", preventBab],
-    ["bab-defuser.js", preventBab],
-    ["nobab", preventBab],
-    ["nobab.js", preventBab],
-    ["prevent-canvas", preventCanvas],
-    ["prevent-canvas.js", preventCanvas],
-    ["prevent-fetch", preventFetch],
-    ["prevent-fetch.js", preventFetch],
-    ["no-fetch-if", preventFetch],
-    ["no-fetch-if.js", preventFetch],
-    ["prevent-innerHTML", preventInnerHTML],
-    ["prevent-innerHTML.js", preventInnerHTML],
-    ["prevent-requestAnimationFrame", preventRequestAnimationFrame],
-    ["prevent-requestAnimationFrame.js", preventRequestAnimationFrame],
-    ["no-requestAnimationFrame-if", preventRequestAnimationFrame],
-    ["no-requestAnimationFrame-if.js", preventRequestAnimationFrame],
-    ["norafif", preventRequestAnimationFrame],
-    ["norafif.js", preventRequestAnimationFrame],
-    ["prevent-setInterval", preventSetInterval],
-    ["prevent-setInterval.js", preventSetInterval],
-    ["no-setInterval-if", preventSetInterval],
-    ["no-setInterval-if.js", preventSetInterval],
-    ["nosiif", preventSetInterval],
-    ["nosiif.js", preventSetInterval],
-    ["setInterval-defuser", preventSetInterval],
-    ["setInterval-defuser.js", preventSetInterval],
-    ["prevent-setTimeout", preventSetTimeout],
-    ["prevent-setTimeout.js", preventSetTimeout],
-    ["no-setTimeout-if", preventSetTimeout],
-    ["no-setTimeout-if.js", preventSetTimeout],
-    ["nostif", preventSetTimeout],
-    ["nostif.js", preventSetTimeout],
-    ["setTimeout-defuser", preventSetTimeout],
-    ["setTimeout-defuser.js", preventSetTimeout],
-    ["prevent-window-open", noWindowOpenIf],
-    ["prevent-window-open.js", noWindowOpenIf],
-    ["nowoif", noWindowOpenIf],
-    ["nowoif.js", noWindowOpenIf],
-    ["no-window-open-if", noWindowOpenIf],
-    ["no-window-open-if.js", noWindowOpenIf],
-    ["window.open-defuser", noWindowOpenIf],
-    ["window.open-defuser.js", noWindowOpenIf],
-    ["prevent-xhr", preventXhr],
-    ["prevent-xhr.js", preventXhr],
-    ["no-xhr-if", preventXhr],
-    ["no-xhr-if.js", preventXhr],
-    ["proxy-apply-config", proxyApplyConfig],
-    ["proxy-apply-config.js", proxyApplyConfig],
-    ["remove-attr", removeAttr],
-    ["remove-attr.js", removeAttr],
-    ["ra", removeAttr],
-    ["ra.js", removeAttr],
-    ["set-constant", setConstant],
-    ["set-constant.js", setConstant],
-    ["set", setConstant],
-    ["set.js", setConstant],
-    ["spoof-css", spoofCSS],
-    ["spoof-css.js", spoofCSS],
-    ["webrtc-if", webrtcIf],
-    ["webrtc-if.js", webrtcIf],
-    ["window.name-defuser", windowNameDefuser],
-    ["window.name-defuser.js", windowNameDefuser],
-    ["xml-prune", xmlPrune],
-    ["xml-prune.js", xmlPrune],
-]);
-return Object.freeze(Object.fromEntries(table));
-})

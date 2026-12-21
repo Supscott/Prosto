@@ -15,6 +15,10 @@ A list marked `"local": true` (tools/filterlists/prosto.txt, Prosto's own site f
 hand: it is never fetched and stays out of the runtime catalog, so the runtime updater leaves the
 bundled copy alone.
 
+A list marked `"trusted": true` may use `trusted-*` scriptlets, which can run anything on a page. As in
+uBlock Origin, that is for its own lists (uBlockOrigin/uAssets) and for Prosto's site fixes only;
+`--check` refuses the mark on any other list.
+
 Usage:
     python3 tools/update_filterlists.py            # download, update sha256, refresh assets
     python3 tools/update_filterlists.py --offline  # no download: refresh assets and sha256 from tools/filterlists
@@ -45,6 +49,7 @@ KNOWN_FLAGS = TRUE_FLAGS | {
     "cap_ipaddress",
 }
 USER_AGENT = "ProstoFilterListUpdater/1.0"
+TRUSTED_URL = "https://ublockorigin.github.io/uAssets/"
 
 
 def load_manifest() -> list:
@@ -98,9 +103,10 @@ def preprocess(text: str, base_url: str, depth: int = 0) -> str:
 
 
 def catalog_text(lists: list) -> str:
-    """The metadata the runtime updater needs (CB-13): id, engines, preset and URL of every list."""
+    """The metadata the app needs (CB-13): id, engines, preset and URL of every list, and the trusted ids."""
     entries = [{k: e[k] for k in ("id", "engine", "preset", "url")} for e in lists if not e.get("local")]
-    return json.dumps({"lists": entries}, indent=2, ensure_ascii=False) + "\n"
+    trusted = [e["id"] for e in lists if e.get("trusted")]
+    return json.dumps({"lists": entries, "trusted": trusted}, indent=2, ensure_ascii=False) + "\n"
 
 
 def sha256(path: Path) -> str:
@@ -168,6 +174,8 @@ def check() -> int:
             )
         if not entry.get("local") and not entry["url"].startswith("https://"):
             errors.append(f"{entry['id']}: url is not HTTPS")
+        if entry.get("trusted") and not (entry.get("local") or entry["url"].startswith(TRUSTED_URL)):
+            errors.append(f"{entry['id']}: only a local list or one from {TRUSTED_URL} may be trusted")
         for target in asset_paths(entry):
             expected_assets.add(target)
             if not target.exists() or target.read_bytes() != source.read_bytes():

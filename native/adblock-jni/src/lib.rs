@@ -2,3 +2,4 @@
 
 pub mod core;
 mod glue;
+pub mod rewrite;

@@ -126,7 +126,7 @@ class EngineStoreTest {
 
     /** Compiles fine, but writing the blob fails: with [fail] false, by returning false, else by throwing. */
     private class UnsavableFactory(private val fail: Boolean) : EngineFactory {
-        override fun compile(lists: List<String>, resourcesJson: String?) =
+        override fun compile(lists: List<ListText>, resourcesJson: String?) =
             CompiledEngine(FakeContentMatcher()) { target ->
                 target.writeText("half a blob")
                 if (fail) throw java.io.IOException("disk full") else false

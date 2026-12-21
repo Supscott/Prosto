@@ -14,15 +14,20 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class NativeEngineHandleTest {
-    private class FakeApi(var created: Long = 7L) : NativeApi {
+    private class FakeApi(private val handle: Long = 7L) : NativeApi {
         val destroyed = AtomicInteger()
         val resources = mutableListOf<String>()
         var enterCheck: CountDownLatch? = null
         var releaseCheck: CountDownLatch? = null
 
-        override fun createFromLists(lists: Array<String>) = created
+        val created = mutableListOf<Pair<String, Boolean>>()
+
+        override fun createFromLists(lists: Array<String>, trusted: BooleanArray): Long {
+            created += lists.zip(trusted.toList())
+            return handle
+        }
         val savedTo = mutableListOf<String>()
-        override fun createFromSerializedFile(path: String) = created
+        override fun createFromSerializedFile(path: String) = handle
         override fun serializeToFile(handle: Long, path: String): Boolean {
             savedTo += path
             return true
@@ -49,20 +54,28 @@ class NativeEngineHandleTest {
         }
     }
 
+    private val lists = listOf(ListText("a", trusted = false), ListText("b", trusted = true))
+
+    @Test fun listsAreCompiledWithTheirTrust() {
+        val api = FakeApi()
+        NativeEngineHandle.fromLists(lists, null, api)
+        assertEquals(listOf("a" to false, "b" to true), api.created)
+    }
+
     @Test fun zeroHandleReturnsNull() {
-        assertNull(NativeEngineHandle.fromLists(listOf("a"), null, FakeApi(0L)))
+        assertNull(NativeEngineHandle.fromLists(lists, null, FakeApi(0L)))
         assertNull(NativeEngineHandle.fromSerializedFile("blob.bin", null, FakeApi(0L)))
     }
 
     @Test fun resourcesAreInstalled() {
         val api = FakeApi()
-        NativeEngineHandle.fromLists(listOf("a"), "[]", api)!!
+        NativeEngineHandle.fromLists(lists, "[]", api)!!
         assertEquals(listOf("[]"), api.resources)
     }
 
     @Test fun openHandleDelegates() {
         val api = FakeApi()
-        val h = NativeEngineHandle.fromLists(listOf("a"), null, api)!!
+        val h = NativeEngineHandle.fromLists(lists, null, api)!!
         assertTrue(h.check("u", "s", RequestType.SCRIPT).shouldBlock)
         assertEquals("data:x", h.redirectFor("u", "s", RequestType.SCRIPT))
         assertEquals(listOf(".a"), h.cosmeticResources("u").hideSelectors)
@@ -72,7 +85,7 @@ class NativeEngineHandleTest {
     }
 
     @Test fun callsAfterCloseReturnSafeValues() {
-        val h = NativeEngineHandle.fromLists(listOf("a"), null, FakeApi())!!
+        val h = NativeEngineHandle.fromLists(lists, null, FakeApi())!!
         h.close()
         assertFalse(h.isOpen)
         assertEquals(MatchResult.ALLOW, h.check("u", "s", RequestType.OTHER))
@@ -84,7 +97,7 @@ class NativeEngineHandleTest {
 
     @Test fun doubleCloseDestroysOnce() {
         val api = FakeApi()
-        val h = NativeEngineHandle.fromLists(listOf("a"), null, api)!!
+        val h = NativeEngineHandle.fromLists(lists, null, api)!!
         h.close()
         h.close()
         assertEquals(1, api.destroyed.get())
@@ -95,7 +108,7 @@ class NativeEngineHandleTest {
             enterCheck = CountDownLatch(1)
             releaseCheck = CountDownLatch(1)
         }
-        val h = NativeEngineHandle.fromLists(listOf("a"), null, api)!!
+        val h = NativeEngineHandle.fromLists(lists, null, api)!!
         val reader = Thread { h.check("u", "s", RequestType.SCRIPT) }.also { it.start() }
         assertTrue(api.enterCheck!!.await(5, TimeUnit.SECONDS))
         val closed = AtomicBoolean(false)

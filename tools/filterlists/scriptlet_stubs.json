@@ -7,7 +7,36 @@
     "The engine fills {{n}} with the filter arguments of ##+js(name, a1, a2, ...) and the native",
     "wrapper parses the resulting injected_script text back into [name, arg1, ...], dropping",
     "unfilled {{n}} slots. The name is the key into the scriptlets.js bundle map.",
+    "\"permission\": 1 marks a scriptlet only a trusted list may use (TRUSTED in native core.rs).",
+    "\"redirect_scriptlets\": redirect resources the bundle also runs as scriptlets.",
     "Format pinned by native/adblock-jni/tests/engine.rs (CB-01)."
+  ],
+  "redirect_scriptlets": [
+    {
+      "name": "fingerprint2.js",
+      "aliases": []
+    },
+    {
+      "name": "noeval.js",
+      "aliases": []
+    },
+    {
+      "name": "nofab.js",
+      "aliases": [
+        "fuckadblock.js-3.2.0"
+      ]
+    },
+    {
+      "name": "popads-dummy.js",
+      "aliases": []
+    },
+    {
+      "name": "popads.js",
+      "aliases": [
+        "popads.net.js",
+        "prevent-popads-net.js"
+      ]
+    }
   ],
   "resources": [
     {
@@ -103,6 +132,16 @@
       "content": "WyJjYWxsLW5vdGhyb3ciLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ=="
     },
     {
+      "name": "close-window.js",
+      "aliases": [
+        "close-window",
+        "window-close-if",
+        "window-close-if.js"
+      ],
+      "kind": "template",
+      "content": "WyJjbG9zZS13aW5kb3ciLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ=="
+    },
+    {
       "name": "disable-newtab-links.js",
       "aliases": [
         "disable-newtab-links"
@@ -173,6 +212,16 @@
       ],
       "kind": "template",
       "content": "WyJmcmVlemUtZWxlbWVudC1wcm9wZXJ0eSIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd"
+    },
+    {
+      "name": "href-sanitizer.js",
+      "aliases": [
+        "href-sanitizer",
+        "urlskip",
+        "urlskip.js"
+      ],
+      "kind": "template",
+      "content": "WyJocmVmLXNhbml0aXplciIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd"
     },
     {
       "name": "json-edit-fetch-request.js",
@@ -271,6 +320,14 @@
       "content": "WyJtcGVnZGFzaC1wcnVuZSIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd"
     },
     {
+      "name": "multiup.js",
+      "aliases": [
+        "multiup"
+      ],
+      "kind": "template",
+      "content": "WyJtdWx0aXVwIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0="
+    },
+    {
       "name": "noeval-if.js",
       "aliases": [
         "noeval-if",
@@ -329,6 +386,23 @@
       "content": "WyJwcmV2ZW50LWNhbnZhcyIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd"
     },
     {
+      "name": "prevent-clipboard-write.js",
+      "aliases": [
+        "prevent-clipboard-write"
+      ],
+      "kind": "template",
+      "content": "WyJwcmV2ZW50LWNsaXBib2FyZC13cml0ZSIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "prevent-dialog.js",
+      "aliases": [
+        "prevent-dialog"
+      ],
+      "kind": "template",
+      "content": "WyJwcmV2ZW50LWRpYWxvZyIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd"
+    },
+    {
       "name": "prevent-fetch.js",
       "aliases": [
         "prevent-fetch",
@@ -345,6 +419,24 @@
       ],
       "kind": "template",
       "content": "WyJwcmV2ZW50LWlubmVySFRNTCIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd"
+    },
+    {
+      "name": "prevent-navigation.js",
+      "aliases": [
+        "prevent-navigation"
+      ],
+      "kind": "template",
+      "content": "WyJwcmV2ZW50LW5hdmlnYXRpb24iLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ=="
+    },
+    {
+      "name": "prevent-refresh.js",
+      "aliases": [
+        "prevent-refresh",
+        "refresh-defuser",
+        "refresh-defuser.js"
+      ],
+      "kind": "template",
+      "content": "WyJwcmV2ZW50LXJlZnJlc2giLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ=="
     },
     {
       "name": "prevent-requestAnimationFrame.js",
@@ -429,6 +521,44 @@
       "content": "WyJyZW1vdmUtYXR0ciIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd"
     },
     {
+      "name": "remove-class.js",
+      "aliases": [
+        "remove-class",
+        "rc",
+        "rc.js"
+      ],
+      "kind": "template",
+      "content": "WyJyZW1vdmUtY2xhc3MiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ=="
+    },
+    {
+      "name": "remove-cookie.js",
+      "aliases": [
+        "remove-cookie",
+        "cookie-remover",
+        "cookie-remover.js"
+      ],
+      "kind": "template",
+      "content": "WyJyZW1vdmUtY29va2llIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0="
+    },
+    {
+      "name": "remove-node-text.js",
+      "aliases": [
+        "remove-node-text",
+        "rmnt",
+        "rmnt.js"
+      ],
+      "kind": "template",
+      "content": "WyJyZW1vdmUtbm9kZS10ZXh0Iiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0="
+    },
+    {
+      "name": "set-attr.js",
+      "aliases": [
+        "set-attr"
+      ],
+      "kind": "template",
+      "content": "WyJzZXQtYXR0ciIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd"
+    },
+    {
       "name": "set-constant.js",
       "aliases": [
         "set-constant",
@@ -439,12 +569,351 @@
       "content": "WyJzZXQtY29uc3RhbnQiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ=="
     },
     {
+      "name": "set-cookie-reload.js",
+      "aliases": [
+        "set-cookie-reload"
+      ],
+      "kind": "template",
+      "content": "WyJzZXQtY29va2llLXJlbG9hZCIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd"
+    },
+    {
+      "name": "set-cookie.js",
+      "aliases": [
+        "set-cookie"
+      ],
+      "kind": "template",
+      "content": "WyJzZXQtY29va2llIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0="
+    },
+    {
+      "name": "set-local-storage-item.js",
+      "aliases": [
+        "set-local-storage-item"
+      ],
+      "kind": "template",
+      "content": "WyJzZXQtbG9jYWwtc3RvcmFnZS1pdGVtIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0="
+    },
+    {
+      "name": "set-session-storage-item.js",
+      "aliases": [
+        "set-session-storage-item"
+      ],
+      "kind": "template",
+      "content": "WyJzZXQtc2Vzc2lvbi1zdG9yYWdlLWl0ZW0iLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ=="
+    },
+    {
       "name": "spoof-css.js",
       "aliases": [
         "spoof-css"
       ],
       "kind": "template",
       "content": "WyJzcG9vZi1jc3MiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ=="
+    },
+    {
+      "name": "trusted-click-element.js",
+      "aliases": [
+        "trusted-click-element"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWNsaWNrLWVsZW1lbnQiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-edit-element-object.js",
+      "aliases": [
+        "trusted-edit-element-object"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWVkaXQtZWxlbWVudC1vYmplY3QiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-edit-inbound-element.js",
+      "aliases": [
+        "trusted-edit-inbound-element"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWVkaXQtaW5ib3VuZC1lbGVtZW50Iiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-edit-inbound-object.js",
+      "aliases": [
+        "trusted-edit-inbound-object"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWVkaXQtaW5ib3VuZC1vYmplY3QiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-edit-object-on-getter.js",
+      "aliases": [
+        "trusted-edit-object-on-getter"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWVkaXQtb2JqZWN0LW9uLWdldHRlciIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-edit-object-on-setter.js",
+      "aliases": [
+        "trusted-edit-object-on-setter"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWVkaXQtb2JqZWN0LW9uLXNldHRlciIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-edit-outbound-object.js",
+      "aliases": [
+        "trusted-edit-outbound-object"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWVkaXQtb3V0Ym91bmQtb2JqZWN0Iiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-edit-this-object.js",
+      "aliases": [
+        "trusted-edit-this-object"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWVkaXQtdGhpcy1vYmplY3QiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-json-edit-fetch-request.js",
+      "aliases": [
+        "trusted-json-edit-fetch-request"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWpzb24tZWRpdC1mZXRjaC1yZXF1ZXN0Iiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-json-edit-fetch-response.js",
+      "aliases": [
+        "trusted-json-edit-fetch-response"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWpzb24tZWRpdC1mZXRjaC1yZXNwb25zZSIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-json-edit-xhr-request.js",
+      "aliases": [
+        "trusted-json-edit-xhr-request"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWpzb24tZWRpdC14aHItcmVxdWVzdCIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-json-edit-xhr-response.js",
+      "aliases": [
+        "trusted-json-edit-xhr-response"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWpzb24tZWRpdC14aHItcmVzcG9uc2UiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-json-edit.js",
+      "aliases": [
+        "trusted-json-edit"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWpzb24tZWRpdCIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-jsonl-edit-fetch-response.js",
+      "aliases": [
+        "trusted-jsonl-edit-fetch-response"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWpzb25sLWVkaXQtZmV0Y2gtcmVzcG9uc2UiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-jsonl-edit-xhr-response.js",
+      "aliases": [
+        "trusted-jsonl-edit-xhr-response"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLWpzb25sLWVkaXQteGhyLXJlc3BvbnNlIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-override-element-method.js",
+      "aliases": [
+        "trusted-override-element-method"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLW92ZXJyaWRlLWVsZW1lbnQtbWV0aG9kIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-prevent-dom-bypass.js",
+      "aliases": [
+        "trusted-prevent-dom-bypass"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXByZXZlbnQtZG9tLWJ5cGFzcyIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-prevent-fetch.js",
+      "aliases": [
+        "trusted-prevent-fetch"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXByZXZlbnQtZmV0Y2giLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-prevent-xhr.js",
+      "aliases": [
+        "trusted-prevent-xhr"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXByZXZlbnQteGhyIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-prune-inbound-object.js",
+      "aliases": [
+        "trusted-prune-inbound-object"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXBydW5lLWluYm91bmQtb2JqZWN0Iiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-prune-outbound-object.js",
+      "aliases": [
+        "trusted-prune-outbound-object"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXBydW5lLW91dGJvdW5kLW9iamVjdCIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-replace-argument.js",
+      "aliases": [
+        "trusted-replace-argument"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXJlcGxhY2UtYXJndW1lbnQiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-replace-fetch-response.js",
+      "aliases": [
+        "trusted-replace-fetch-response",
+        "trusted-rpfr",
+        "trusted-rpfr.js"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXJlcGxhY2UtZmV0Y2gtcmVzcG9uc2UiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-replace-node-text.js",
+      "aliases": [
+        "trusted-replace-node-text",
+        "trusted-rpnt",
+        "trusted-rpnt.js",
+        "replace-node-text",
+        "replace-node-text.js",
+        "rpnt",
+        "rpnt.js"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXJlcGxhY2Utbm9kZS10ZXh0Iiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-replace-outbound-text.js",
+      "aliases": [
+        "trusted-replace-outbound-text"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXJlcGxhY2Utb3V0Ym91bmQtdGV4dCIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-replace-xhr-response.js",
+      "aliases": [
+        "trusted-replace-xhr-response"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXJlcGxhY2UteGhyLXJlc3BvbnNlIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-set-attr.js",
+      "aliases": [
+        "trusted-set-attr"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXNldC1hdHRyIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-set-constant.js",
+      "aliases": [
+        "trusted-set-constant",
+        "trusted-set",
+        "trusted-set.js"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXNldC1jb25zdGFudCIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-set-cookie-reload.js",
+      "aliases": [
+        "trusted-set-cookie-reload"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXNldC1jb29raWUtcmVsb2FkIiwie3sxfX0iLCJ7ezJ9fSIsInt7M319Iiwie3s0fX0iLCJ7ezV9fSIsInt7Nn19Iiwie3s3fX0iLCJ7ezh9fSIsInt7OX19Iiwie3sxMH19Il0=",
+      "permission": 1
+    },
+    {
+      "name": "trusted-set-cookie.js",
+      "aliases": [
+        "trusted-set-cookie"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXNldC1jb29raWUiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-set-local-storage-item.js",
+      "aliases": [
+        "trusted-set-local-storage-item"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXNldC1sb2NhbC1zdG9yYWdlLWl0ZW0iLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
+    },
+    {
+      "name": "trusted-set-session-storage-item.js",
+      "aliases": [
+        "trusted-set-session-storage-item"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXNldC1zZXNzaW9uLXN0b3JhZ2UtaXRlbSIsInt7MX19Iiwie3syfX0iLCJ7ezN9fSIsInt7NH19Iiwie3s1fX0iLCJ7ezZ9fSIsInt7N319Iiwie3s4fX0iLCJ7ezl9fSIsInt7MTB9fSJd",
+      "permission": 1
+    },
+    {
+      "name": "trusted-suppress-native-method.js",
+      "aliases": [
+        "trusted-suppress-native-method"
+      ],
+      "kind": "template",
+      "content": "WyJ0cnVzdGVkLXN1cHByZXNzLW5hdGl2ZS1tZXRob2QiLCJ7ezF9fSIsInt7Mn19Iiwie3szfX0iLCJ7ezR9fSIsInt7NX19Iiwie3s2fX0iLCJ7ezd9fSIsInt7OH19Iiwie3s5fX0iLCJ7ezEwfX0iXQ==",
+      "permission": 1
     },
     {
       "name": "webrtc-if.js",

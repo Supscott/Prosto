@@ -13,10 +13,10 @@ internal class ListTextEngineFactory(private val compileError: Throwable? = null
     val compiles = AtomicInteger()
     val matchers = mutableListOf<TextMatcher>()
 
-    override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? {
+    override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine? {
         compiles.incrementAndGet()
         compileError?.let { throw it }
-        val text = lists.joinToString("\n")
+        val text = lists.joinToString("\n") { it.text }
         return CompiledEngine(TextMatcher(text).also { synchronized(matchers) { matchers += it } }) { it.writeText(text); true }
     }
 

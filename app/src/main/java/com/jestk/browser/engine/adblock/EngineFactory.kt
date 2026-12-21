@@ -2,6 +2,9 @@ package com.jestk.browser.engine.adblock
 
 import java.io.File
 
+/** One list to compile. Only a [trusted] list may use `trusted-*` scriptlets, which can run anything on a page. */
+internal class ListText(val text: String, val trusted: Boolean)
+
 /** A freshly compiled engine; [save] writes its serialized form to a file (null when it cannot). */
 internal class CompiledEngine(val matcher: ContentMatcher, val save: ((File) -> Boolean)?)
 
@@ -11,12 +14,12 @@ internal class CompiledEngine(val matcher: ContentMatcher, val save: ((File) -> 
  * cannot hold it (APP-592).
  */
 internal interface EngineFactory {
-    fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine?
+    fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine?
     fun restore(blob: File, resourcesJson: String?): ContentMatcher?
 }
 
 internal object NativeEngineFactory : EngineFactory {
-    override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? =
+    override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine? =
         NativeEngineHandle.fromLists(lists, resourcesJson)?.let { handle ->
             CompiledEngine(NativeContentMatcher(handle)) { handle.serializeToFile(it.path) }
         }

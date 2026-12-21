@@ -9,16 +9,18 @@ builds need no Rust.
 
 - `src/core.rs`: pure logic (engine build, request check, cosmetic JSON, scriptlet parsing, type
   code mapping). Tested on the host.
+- `src/rewrite.rs`: rewrites rules whose options adblock-rust drops or ignores, before it parses a list
+  (see "Rule rewrites").
 - `src/glue.rs`: the `Java_com_jestk_browser_engine_adblock_AdblockNative_*` exports. Every call
   returns its safe value (0, null, `{}`) on bad input or panic and never throws.
-- `tests/engine.rs`: `cargo test` suite. It loads `tools/filterlists/scriptlet_stubs.json`, so the
+- `tests/engine.rs`, `tests/rewrite.rs`, `tests/fixtures.rs`: `cargo test` suite. The first loads `tools/filterlists/scriptlet_stubs.json`, so the
   contract with `tools/build_scriptlets.mjs` is pinned by a test.
 
 ## Pinned versions
 
-`adblock =0.13.5` (features `embedded-domain-resolver`, `full-regex-handling`, `css-validation`; default features off,
+`adblock =0.13.9` (features `embedded-domain-resolver`, `full-regex-handling`, `css-validation`; default features off,
 which drops `single-thread`), `jni =0.21.1`, Rust as in `rust-toolchain.toml`, NDK r28 (`28.2.13676358`), platform 26.
-`nativeVersion()` returns `2-adblock-0.13.5`; the serialized engine format is only valid for the same
+`nativeVersion()` returns `3-adblock-0.13.9`; the serialized engine format is only valid for the same
 crate version, so cache file names must carry it. The blob goes through a file, never a Java byte
 array (`createFromSerializedFile`, `serializeToFile`): a Strict engine is 32 MB, which a small Java heap
 cannot hold next to the lists.
@@ -50,7 +52,37 @@ Rules for the Kotlin caller:
 - `useResources` takes `&mut Engine`: call it right after create/deserialize, before the handle is
   shared. `destroy` must not race with any other call (Kotlin holds a write lock).
 
-## `checkRequest` flags
+## Lists and trust (`createFromLists`)
+
+The second argument says for each list whether it may use `trusted-*` scriptlets, which can write any
+value or run any code in a page. A trusted list is parsed with permission bit 1, the one the stubs of
+those scriptlets ask for (`"permission": 1`); from any other list such a rule does nothing. An array of
+another length than the lists trusts none. The permission is part of the serialized engine. The Kotlin
+side trusts uBlock's own lists and `prosto.txt` (`"trusted"` in `tools/filterlists/lists.json`).
+
+## Rule rewrites (`src/rewrite.rs`)
+
+adblock-rust skips a rule with an option it does not know. These uBlock options have an equivalent, so
+`from_lists` rewrites them:
+
+| In the list | Becomes | Same meaning? |
+| --- | --- | --- |
+| `denyallow=a\|b` | `to=~a\|~b`, joined with a `to=` of the rule | yes |
+| `strict1p` | `1p` | wider: also other subdomains of the site |
+| `strict3p` | `3p`; dropped next to `3p` | narrower: not other subdomains of the site |
+| `strict1p` with `3p`, `strict3p` with `1p` | rule dropped | no equivalent |
+| `reason=...` | removed | yes, it is only a text for the block page |
+| `_____` | removed | yes, a placeholder |
+
+A rule is dropped rather than widened when a host in `denyallow=` or an excluded `to=`/`domain=` host is
+one the crate cannot match (wildcard, regex, IDN). Still skipped by the crate: `ipaddress`, `header`,
+`urlskip`, `uritransform`, `replace`, `permissions`, `cname`, `top`, `ehide`, `shide`, `inline-script`.
+
+## `checkRequest` type and flags
+
+`type` is the type code, optionally with bit `0x100`, which asks for exceptions too: a request that no rule
+blocks but an exception allows then answers `4` EXCEPTION, where it is `0` without the bit. It costs one more
+lookup, so set it only where an exception matters by itself.
 
 `1` BLOCK, `2` IMPORTANT, `4` EXCEPTION, `8` REDIRECT, `16` MATCHED (a block filter matched, even if
 excepted). `0` = allow, also for every error (empty or unparseable URL, unknown type code).
@@ -70,7 +102,10 @@ engine: call it again after every `createFromSerializedFile`.
   `try {\n<array>\n} catch ( e ) { }\n` per scriptlet. `urlCosmeticResources` parses each array
   line back into `[name, arg1, ...]` and drops trailing unfilled `{{n}}` slots, so no JS is ever
   returned. Up to 10 arguments. Aliases (`aopr`, `acs`, ...) resolve to the canonical name stored
-  in the stub body, which is the key into the `scriptlets.js` bundle.
+  in the stub body, which is the key into the `scriptlets.js` bundle. `"permission": 1` marks a
+  scriptlet only a trusted list may use.
+- Redirect scripts that are scriptlets too (`##+js(noeval)`): their text ends with the line `["noeval"]`,
+  the same array line a stub gives, naming the copy in the bundle.
 
 ## `urlCosmeticResources` JSON
 
@@ -101,9 +136,9 @@ the fallback before the engines are ready.
 
 | ABI | bytes |
 | --- | --- |
-| arm64-v8a | 3,382,904 |
-| armeabi-v7a | 2,326,932 |
-| x86_64 | 3,575,576 |
+| arm64-v8a | 3,407,008 |
+| armeabi-v7a | 2,343,788 |
+| x86_64 | 3,604,344 |
 
 `opt-level = 3` over `"z"`: on the phone a check takes p50 14 us vs 28 us (p99 20 vs 40 us), which
 halves the time each check holds the guard, for about 17% more library size (arm64 2.79 MB with `z`).
@@ -111,4 +146,4 @@ halves the time each check holds the guard, for about 17% more library size (arm
 ## License
 
 adblock-rust is MPL-2.0 (`LICENSES/MPL-2.0.txt`), statically linked; the source is the crates.io
-release `adblock 0.13.5`. This wrapper is part of Prosto (GPL-3.0).
+release `adblock 0.13.9`. This wrapper is part of Prosto (GPL-3.0).

@@ -89,5 +89,13 @@
       "preset": "strict",
       "url": "https://filters.adtidy.org/extension/ublock/filters/3.txt"
     }
+  ],
+  "trusted": [
+    "ubo-filters",
+    "ubo-badware",
+    "ubo-unbreak",
+    "ubo-privacy",
+    "ubo-annoyances",
+    "prosto"
   ]
 }
