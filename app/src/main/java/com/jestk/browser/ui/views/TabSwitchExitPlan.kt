@@ -15,12 +15,12 @@ internal object TabSwitchTransitionSpec {
     const val DURATION_MS = 260
 
     /**
-     * The fade ([TabSwitchAnimation.FADE]) measured from a reference recording: the outgoing page
+     * The fade ([TabSwitchAnimation.FADE]), 200 ms in all (it was 280 ms): the outgoing page
      * dissolves and slides away first, then the incoming page slides in from the opposite side and
      * appears, so the two never show at once.
      */
-    const val FADE_EXIT_MS = 100
-    const val FADE_ENTER_MS = 180
+    const val FADE_EXIT_MS = 70
+    const val FADE_ENTER_MS = 130
     const val FADE_DURATION_MS = FADE_EXIT_MS + FADE_ENTER_MS
 
     /** Share of the page width the outgoing page travels in the fade, and the incoming page travels. */

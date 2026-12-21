@@ -343,8 +343,8 @@
     <string name="dock_menu">Меню</string>
     <string name="dock_layout_title">Расположение дока</string>
     <string name="tab_switch_animation_title">Анимация переключения вкладок</string>
-    <string name="tab_switch_animation_fade">Новая</string>
-    <string name="tab_switch_animation_card">Текущая</string>
+    <string name="tab_switch_animation_fade">Затухание</string>
+    <string name="tab_switch_animation_card">Карточка</string>
     <string name="tab_switch_animation_none">Нет</string>
     <string name="dock_layout_tab_pill">Адрес во вкладке</string>
     <string name="dock_layout_address_top">Адрес сверху</string>

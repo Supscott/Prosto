@@ -332,8 +332,8 @@
     <string name="dock_menu">Menü</string>
     <string name="dock_layout_title">Dock düzeni</string>
     <string name="tab_switch_animation_title">Sekme geçiş animasyonu</string>
-    <string name="tab_switch_animation_fade">Yeni</string>
-    <string name="tab_switch_animation_card">Mevcut</string>
+    <string name="tab_switch_animation_fade">Solma</string>
+    <string name="tab_switch_animation_card">Kart</string>
     <string name="tab_switch_animation_none">Yok</string>
     <string name="dock_layout_tab_pill">Adres sekmede</string>
     <string name="dock_layout_address_top">Adres üstte</string>

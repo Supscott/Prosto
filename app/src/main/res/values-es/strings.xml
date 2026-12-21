@@ -336,8 +336,8 @@
     <string name="dock_menu">Menú</string>
     <string name="dock_layout_title">Diseño del dock</string>
     <string name="tab_switch_animation_title">Animación al cambiar de pestaña</string>
-    <string name="tab_switch_animation_fade">Nueva</string>
-    <string name="tab_switch_animation_card">Actual</string>
+    <string name="tab_switch_animation_fade">Desvanecer</string>
+    <string name="tab_switch_animation_card">Tarjeta</string>
     <string name="tab_switch_animation_none">Ninguna</string>
     <string name="dock_layout_tab_pill">Dirección en la pestaña</string>
     <string name="dock_layout_address_top">Dirección arriba</string>

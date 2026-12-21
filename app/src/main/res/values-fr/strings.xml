@@ -336,8 +336,8 @@
     <string name="dock_menu">Menu</string>
     <string name="dock_layout_title">Disposition du dock</string>
     <string name="tab_switch_animation_title">Animation du changement d\'onglet</string>
-    <string name="tab_switch_animation_fade">Nouvelle</string>
-    <string name="tab_switch_animation_card">Actuelle</string>
+    <string name="tab_switch_animation_fade">Fondu</string>
+    <string name="tab_switch_animation_card">Carte</string>
     <string name="tab_switch_animation_none">Aucune</string>
     <string name="dock_layout_tab_pill">Adresse dans l’onglet</string>
     <string name="dock_layout_address_top">Adresse en haut</string>

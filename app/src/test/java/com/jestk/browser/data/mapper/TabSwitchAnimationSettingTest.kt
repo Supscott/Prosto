@@ -3,6 +3,7 @@ package com.jestk.browser.data.mapper
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.data.local.entity.SettingEntity
 import com.jestk.browser.data.local.entity.SettingKeys
+import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.TabSwitchAnimation
 import org.junit.Test
 
@@ -17,8 +18,20 @@ class TabSwitchAnimationSettingTest {
     }
 
     @Test
-    fun `a missing or unknown value gives the new fade`() {
-        assertThat(animationFor(null)).isEqualTo(TabSwitchAnimation.FADE)
-        assertThat(animationFor("SLIDE")).isEqualTo(TabSwitchAnimation.FADE)
+    fun `a missing or unknown value gives no animation`() {
+        assertThat(animationFor(null)).isEqualTo(TabSwitchAnimation.NONE)
+        assertThat(animationFor("SLIDE")).isEqualTo(TabSwitchAnimation.NONE)
+    }
+
+    @Test
+    fun `stored names of the earlier builds still map to the same animations`() {
+        assertThat(animationFor("FADE")).isEqualTo(TabSwitchAnimation.FADE)
+        assertThat(animationFor("CARD")).isEqualTo(TabSwitchAnimation.CARD)
+        assertThat(animationFor("NONE")).isEqualTo(TabSwitchAnimation.NONE)
+    }
+
+    @Test
+    fun `new settings default to no animation`() {
+        assertThat(BrowserSettings().tabSwitchAnimation).isEqualTo(TabSwitchAnimation.NONE)
     }
 }

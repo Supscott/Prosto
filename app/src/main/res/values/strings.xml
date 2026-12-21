@@ -335,8 +335,8 @@
     <string name="dock_menu">Menu</string>
     <string name="dock_layout_title">Dock layout</string>
     <string name="tab_switch_animation_title">Tab switch animation</string>
-    <string name="tab_switch_animation_fade">New</string>
-    <string name="tab_switch_animation_card">Current</string>
+    <string name="tab_switch_animation_fade">Fade</string>
+    <string name="tab_switch_animation_card">Card</string>
     <string name="tab_switch_animation_none">None</string>
     <string name="dock_layout_tab_pill">Address in the tab</string>
     <string name="dock_layout_address_top">Address on top</string>

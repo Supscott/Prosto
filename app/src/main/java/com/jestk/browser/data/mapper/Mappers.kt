@@ -222,7 +222,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         dockLayout = DockLayout.entries.firstOrNull { it.name == map[SettingKeys.DOCK_LAYOUT] } ?: DockLayout.TAB_PILL,
         tabSwitchAnimation =
             TabSwitchAnimation.entries.firstOrNull { it.name == map[SettingKeys.TAB_SWITCH_ANIMATION] }
-                ?: TabSwitchAnimation.FADE,
+                ?: TabSwitchAnimation.NONE,
         dockOptions =
             DockOptions(
                 showSearchButton = map[SettingKeys.DOCK_SEARCH_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: true,

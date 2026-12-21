@@ -336,8 +336,8 @@
     <string name="dock_menu">Menu</string>
     <string name="dock_layout_title">Layout do dock</string>
     <string name="tab_switch_animation_title">Animação ao trocar de aba</string>
-    <string name="tab_switch_animation_fade">Nova</string>
-    <string name="tab_switch_animation_card">Atual</string>
+    <string name="tab_switch_animation_fade">Esmaecer</string>
+    <string name="tab_switch_animation_card">Cartão</string>
     <string name="tab_switch_animation_none">Nenhuma</string>
     <string name="dock_layout_tab_pill">Endereço na aba</string>
     <string name="dock_layout_address_top">Endereço no topo</string>

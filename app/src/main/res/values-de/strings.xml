@@ -332,8 +332,8 @@
     <string name="dock_menu">Menü</string>
     <string name="dock_layout_title">Dock-Layout</string>
     <string name="tab_switch_animation_title">Animation beim Tabwechsel</string>
-    <string name="tab_switch_animation_fade">Neu</string>
-    <string name="tab_switch_animation_card">Aktuell</string>
+    <string name="tab_switch_animation_fade">Ausblenden</string>
+    <string name="tab_switch_animation_card">Karte</string>
     <string name="tab_switch_animation_none">Keine</string>
     <string name="dock_layout_tab_pill">Adresse im Tab</string>
     <string name="dock_layout_address_top">Adresse oben</string>

@@ -36,6 +36,12 @@ class TabSwitchFadeAlphaTest {
     }
 
     @Test
+    fun `the fade is faster than the card`() {
+        assertThat(TabSwitchTransitionSpec.FADE_DURATION_MS).isAtMost(200)
+        assertThat(TabSwitchTransitionSpec.FADE_DURATION_MS).isLessThan(TabSwitchTransitionSpec.DURATION_MS)
+    }
+
+    @Test
     fun `the outgoing page leaves in the card's direction and the incoming one comes from the other side`() {
         assertThat(tabSwitchFadeSlide(0f, TabSwitchExitDirection.SlideLeft)).isWithin(1e-6f).of(0f)
         assertThat(tabSwitchFadeSlide(1f, TabSwitchExitDirection.SlideLeft))
