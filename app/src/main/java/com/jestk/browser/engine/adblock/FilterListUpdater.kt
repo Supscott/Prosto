@@ -107,6 +107,12 @@ internal class FilterListUpdater(
         }
     }
 
+    /** True when the list was never downloaded, or last checked at least [maxAgeMs] ago (or "in the future": the clock was wrong). */
+    fun isOlderThan(id: String, maxAgeMs: Long): Boolean {
+        val fetchedAt = meta(id)?.fetchedAt ?: return true
+        return !has(id) || clock() - fetchedAt !in 0 until maxAgeMs
+    }
+
     /** The newest fetch time over the stored lists, or null when nothing was downloaded. */
     fun lastFetchedAt(): Long? =
         dir.listFiles().orEmpty().filter { it.name.endsWith(META_SUFFIX) }
@@ -148,6 +154,8 @@ internal class FilterListUpdater(
         activeCall = call
         call.execute().use { response ->
             checkScheme(response)
+            // A 304 covers the list's `!#include`s too: only uAssets has them, and its host derives the ETag of
+            // every file from the time of the deployment, so a changed include changes the parent's ETag.
             if (response.code == NOT_MODIFIED && existing != null) {
                 writeMeta(entry.id, existing.copy(fetchedAt = clock()))
                 return false
@@ -302,7 +310,7 @@ internal class FilterListUpdater(
 
     companion object {
         // tools/update_filterlists.py --check reads this and fails when a stored list passes half of it.
-        const val MAX_BYTES = 32 * 1024 * 1024
+        const val MAX_BYTES = 48 * 1024 * 1024
         private const val USER_AGENT = "Prosto/filter-list-updater"
         private const val CANCELED = "canceled"
         private const val NOT_MODIFIED = 304

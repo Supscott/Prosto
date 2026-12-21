@@ -25,6 +25,14 @@
       "url": "https://ublockorigin.github.io/uAssets/filters/filters.txt"
     },
     {
+      "id": "ubo-quick-fixes",
+      "engine": [
+        "ads"
+      ],
+      "preset": "standard",
+      "url": "https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt"
+    },
+    {
       "id": "ubo-badware",
       "engine": [
         "ads"
@@ -92,6 +100,7 @@
   ],
   "trusted": [
     "ubo-filters",
+    "ubo-quick-fixes",
     "ubo-badware",
     "ubo-unbreak",
     "ubo-privacy",

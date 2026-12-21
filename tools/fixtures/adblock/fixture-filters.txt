@@ -6,6 +6,8 @@
 !
 ! network.html: path rules on the fixture origin, a type-agnostic block, an exception, and an
 ! $important block that wins over the exception.
+! RU AdList allows a local host's own requests (router pages); cancelled here, the fixture is one.
+@@||192.168.*.$~third-party,badfilter
 /fx-block/
 @@/fx-block/allowed.
 /fx-important/blocked.js$important

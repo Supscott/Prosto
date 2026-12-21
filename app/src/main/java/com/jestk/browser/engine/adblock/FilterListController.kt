@@ -211,6 +211,15 @@ internal class FilterListController(
     /** [refresh] that says why it failed, for the background job. */
     suspend fun refreshOutcome(force: Boolean = false): RefreshOutcome = run(catalog.forPreset(preset()), force)
 
+    /**
+     * Refreshes only the active lists nothing has refreshed for [STALE_AFTER_MS]. For any network: fresh
+     * lists cost no mobile data, and one list whose server is gone does not make the others download again.
+     */
+    suspend fun refreshStale(): RefreshOutcome {
+        val stale = withContext(dispatcher) { catalog.forPreset(preset()).filter { updater.isOlderThan(it.id, STALE_AFTER_MS) } }
+        return if (stale.isEmpty()) RefreshOutcome.OK else run(stale, force = false)
+    }
+
     private class Failure(val text: String, val outOfMemory: Boolean)
 
     private fun Throwable.isOutOfMemory() = generateSequence(this) { it.cause }.any { it is OutOfMemoryError }
@@ -354,6 +363,7 @@ internal class FilterListController(
         private const val KEY_STRICT_BUILD_FAILED = "strict_build_failed"
         private const val BUILD_FAILED = "engines failed to build"
         private const val MAX_REASON = 120
+        val STALE_AFTER_MS = TimeUnit.DAYS.toMillis(4)
         const val PREFS = "adblock_lists"
         const val DEBUG_LIST_ID = "debug-fixture"
         private val DEBUG_LIST_ENGINES = listOf("ads", "privacy")

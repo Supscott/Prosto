@@ -11,13 +11,23 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.jestk.browser.engine.AdBlockerEngine
 import java.util.concurrent.TimeUnit
 
-/** Refreshes the filter lists and swaps the engines; see [FilterListController.refresh]. */
+/**
+ * Refreshes the filter lists and swaps the engines; see [FilterListController.refresh]. With
+ * [KEY_STALE_ONLY] only the lists that are days old ([FilterListController.refreshStale]).
+ */
 class FilterListUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        return when (FilterListServices.controller(applicationContext).refreshOutcome()) {
+        val controller = FilterListServices.controller(applicationContext)
+        if (inputData.getBoolean(KEY_STALE_ONLY, false)) {
+            // It may run on mobile data, so no retry: the next period is a day away, the unmetered job retries.
+            controller.refreshStale()
+            return Result.success()
+        }
+        return when (controller.refreshOutcome()) {
             RefreshOutcome.OK -> Result.success()
             // A list or engine that does not fit the heap does not fit it on the next try either (APP-591).
             RefreshOutcome.OUT_OF_MEMORY -> Result.failure()
@@ -27,6 +37,7 @@ class FilterListUpdateWorker(context: Context, params: WorkerParameters) : Corou
 
     companion object {
         private const val MAX_ATTEMPTS = 3
+        const val KEY_STALE_ONLY = "stale_only"
     }
 }
 
@@ -51,24 +62,34 @@ internal object FilterListServices {
     }
 }
 
-/** WorkManager entry points: the daily refresh and the settings "Update now" button. */
+/** WorkManager entry points: the daily refreshes and the settings "Update now" button. */
 internal object FilterListScheduler {
-    private const val PERIODIC = "adblock-filter-lists-periodic"
+    const val PERIODIC = "adblock-filter-lists-periodic"
+    const val PERIODIC_STALE = "adblock-filter-lists-periodic-stale"
     private const val NOW = "adblock-filter-lists-now"
     private const val PERIOD_HOURS = 24L
 
-    /** About daily, unmetered network, battery not low. Keeps an already scheduled job. */
+    /**
+     * Two jobs, both about daily and with the battery not low: all lists on an unmetered network, and on
+     * any network only the lists that are days old, for a phone that sees no Wi-Fi. The second starts a day
+     * late, so that a new install gets its first lists over Wi-Fi if there is one. Keeps scheduled jobs.
+     */
     fun schedulePeriodic(context: Context) {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.UNMETERED)
-            .setRequiresBatteryNotLow(true)
-            .build()
-        val request = PeriodicWorkRequestBuilder<FilterListUpdateWorker>(PERIOD_HOURS, TimeUnit.HOURS)
-            .setConstraints(constraints)
+        val daily = periodic(NetworkType.UNMETERED)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.HOURS)
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+        val stale = periodic(NetworkType.CONNECTED)
+            .setInputData(workDataOf(FilterListUpdateWorker.KEY_STALE_ONLY to true))
+            .setInitialDelay(PERIOD_HOURS, TimeUnit.HOURS)
+            .build()
+        val workManager = WorkManager.getInstance(context)
+        workManager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, daily)
+        workManager.enqueueUniquePeriodicWork(PERIODIC_STALE, ExistingPeriodicWorkPolicy.KEEP, stale)
     }
+
+    private fun periodic(network: NetworkType) =
+        PeriodicWorkRequestBuilder<FilterListUpdateWorker>(PERIOD_HOURS, TimeUnit.HOURS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(network).setRequiresBatteryNotLow(true).build())
 
     /** Drops the queued or running "now" refresh (the Strict download's close button). */
     fun cancelNow(context: Context) {
