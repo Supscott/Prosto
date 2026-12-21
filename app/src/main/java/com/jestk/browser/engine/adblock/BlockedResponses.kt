@@ -5,10 +5,10 @@ import android.webkit.WebResourceResponse
 import java.io.ByteArrayInputStream
 
 object BlockedResponses {
-    // Minimal 1x1 32-bit transparent PNG to fulfill blocked image requests cleanly
+    // 1x1 32-bit PNG whose only pixel is 00 00 00 00
     val TRANSPARENT_1X1_PNG: ByteArray by lazy {
         Base64.decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII=",
             Base64.DEFAULT,
         )
     }
@@ -71,11 +71,15 @@ object BlockedResponses {
      * - Beacons/Analytics: Returns HTTP 204 No Content.
      * - HTML: Returns an empty HTML document.
      * - Fallback: Returns empty text/plain.
+     *
+     * [type] is what the request was checked as. Headers and URL decide only where it says nothing:
+     * a frame's Accept lists image types too, and a script may live under `/pixel`.
      */
     fun createSmartBlockedResponse(
         url: String?,
         mimeTypeHint: String? = null,
         requestHeaders: Map<String, String>? = null,
+        type: RequestType? = null,
     ): WebResourceResponse {
         val cleanUrl = url?.lowercase()?.trim().orEmpty()
         val acceptHeader =
@@ -85,13 +89,19 @@ object BlockedResponses {
 
         val corsHeaders = corsHeaders(cleanUrl, requestHeaders)
 
-        val isImage =
-            mimeTypeHint?.startsWith("image/") == true ||
-                acceptHeader.contains("image/") ||
-                cleanUrl.endsWith(".png") || cleanUrl.endsWith(".jpg") ||
-                cleanUrl.endsWith(".jpeg") || cleanUrl.endsWith(".gif") ||
-                cleanUrl.endsWith(".webp") || cleanUrl.endsWith(".svg") ||
-                cleanUrl.endsWith(".ico") || cleanUrl.contains("/pixel")
+        val isUnclear = type == null || type == RequestType.OTHER
+        val isFrame = type == RequestType.SUBDOCUMENT ||
+            (isUnclear && (mimeTypeHint?.contains("html") == true || acceptHeader.startsWith("text/html")))
+        if (isFrame) return emptyDocument(corsHeaders)
+
+        val isImage = type == RequestType.IMAGE ||
+            (isUnclear &&
+                (mimeTypeHint?.startsWith("image/") == true ||
+                    acceptHeader.contains("image/") ||
+                    cleanUrl.endsWith(".png") || cleanUrl.endsWith(".jpg") ||
+                    cleanUrl.endsWith(".jpeg") || cleanUrl.endsWith(".gif") ||
+                    cleanUrl.endsWith(".webp") || cleanUrl.endsWith(".svg") ||
+                    cleanUrl.endsWith(".ico") || cleanUrl.contains("/pixel")))
 
         if (isImage) {
             return WebResourceResponse(
@@ -105,7 +115,8 @@ object BlockedResponses {
         }
 
         val isScript =
-            mimeTypeHint?.contains("javascript") == true ||
+            type == RequestType.SCRIPT ||
+                mimeTypeHint?.contains("javascript") == true ||
                 acceptHeader.contains("javascript") ||
                 cleanUrl.endsWith(".js") ||
                 cleanUrl.contains(".js?") ||
@@ -173,7 +184,8 @@ object BlockedResponses {
         }
 
         val isMedia =
-            mimeTypeHint?.startsWith("video/") == true ||
+            type == RequestType.MEDIA ||
+                mimeTypeHint?.startsWith("video/") == true ||
                 mimeTypeHint?.startsWith("audio/") == true ||
                 acceptHeader.contains("video/") ||
                 acceptHeader.contains("audio/") ||
@@ -218,21 +230,17 @@ object BlockedResponses {
             )
         }
 
-        val isHtml =
-            mimeTypeHint?.contains("html") == true ||
-                cleanUrl.endsWith(".html") || cleanUrl.endsWith(".htm")
-
-        if (isHtml) {
-            return WebResourceResponse(
-                "text/html",
-                "UTF-8",
-                200,
-                "OK",
-                corsHeaders,
-                ByteArrayInputStream("<!DOCTYPE html><html><body></body></html>".toByteArray(Charsets.UTF_8)),
-            )
-        }
+        if (cleanUrl.endsWith(".html") || cleanUrl.endsWith(".htm")) return emptyDocument(corsHeaders)
 
         return createBlockedResponse()
     }
+
+    private fun emptyDocument(corsHeaders: Map<String, String>) = WebResourceResponse(
+        "text/html",
+        "UTF-8",
+        200,
+        "OK",
+        corsHeaders,
+        ByteArrayInputStream("<!DOCTYPE html><html><body></body></html>".toByteArray(Charsets.UTF_8)),
+    )
 }

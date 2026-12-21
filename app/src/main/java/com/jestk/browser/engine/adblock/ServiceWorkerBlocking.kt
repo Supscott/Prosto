@@ -32,7 +32,7 @@ object ServiceWorkerBlocking {
                 object : ServiceWorkerClientCompat() {
                     // No tab or workspace: the site comes from Referer/Origin, and only all-workspaces allowlist entries apply.
                     override fun shouldInterceptRequest(request: android.webkit.WebResourceRequest) =
-                        interceptor.intercept(request, tabUrl = null)
+                        interceptor.intercept(request, tabUrl = null, blockedUrls = BlockedUrlLog.serviceWorkers)
                 },
             )
             true

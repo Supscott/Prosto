@@ -14,6 +14,7 @@ import androidx.core.view.NestedScrollingChildHelper
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
+import com.jestk.browser.engine.adblock.BlockedUrlLog
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -37,6 +38,7 @@ class NestedWebView @JvmOverloads constructor(
     }
 
     @Volatile var loadedUrl: String? = null
+    internal val blockedUrls = BlockedUrlLog() // what the network hook blocked in this tab; any thread
 
     /**
      * A text field of the page took the keyboard (moving from one field to another counts too): the

@@ -93,6 +93,7 @@ object ContentBlockingSetup {
         },
         isTrackersEnabledProvider = hooks.isTrackersEnabled,
         isSiteAllowlisted = { frameUrl -> isSiteAllowlisted(webView as? NestedWebView, frameUrl) },
+        wasBlocked = { url -> (webView as? NestedWebView)?.blockedUrls?.contains(url) == true || url in BlockedUrlLog.serviceWorkers },
     )
 
     /** Blocking is off when the tab's page or the asking frame is on the allowlist for the tab's workspace. */

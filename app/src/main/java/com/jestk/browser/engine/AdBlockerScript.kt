@@ -20,6 +20,8 @@ object AdBlockerScript {
     private const val SCRIPTLETS_PLACEHOLDER = "/*@@SCRIPTLETS@@*/"
     private const val PROCEDURAL_ASSET = "scripts/procedural.js"
     private const val PROCEDURAL_PLACEHOLDER = "/*@@PROCEDURAL@@*/"
+    private const val COLLAPSE_ASSET = "scripts/collapse.js"
+    private const val COLLAPSE_PLACEHOLDER = "/*@@COLLAPSE@@*/"
     private const val YOUTUBE_PLACEHOLDER = "/*@@YOUTUBE_FAST_START@@*/"
     private const val BRIDGE_PLACEHOLDER = "@@BRIDGE_NAME@@"
     private const val BLOB_BRIDGE_PLACEHOLDER = "@@BLOB_BRIDGE_NAME@@"
@@ -40,9 +42,10 @@ object AdBlockerScript {
 
     /**
      * The document-start bootstrap, from `assets/scripts/content_bootstrap.js`, with the bridge
-     * name, the YouTube scriptlet, the scriptlet bundle (`assets/scripts/scriptlets.js`) and the
-     * procedural cosmetic runner (`assets/scripts/procedural.js`) filled in; the last two are function
-     * expressions that stay closure-local and are evaluated only by frames that need them. It runs in
+     * name, the collapser of blocked images and frames (`assets/scripts/collapse.js`), the YouTube
+     * scriptlet, the scriptlet bundle (`assets/scripts/scriptlets.js`) and the procedural cosmetic
+     * runner (`assets/scripts/procedural.js`) filled in; the last two are function expressions that
+     * stay closure-local and are evaluated only by frames that need them. It runs in
      * every frame before page scripts: it captures and deletes the hidden bridge global, skips
      * security challenges, relays fullscreen orientation locks, runs the list scriptlets and applies
      * list-driven cosmetic CSS (site rules, then generic class/id rules as the page's DOM grows) and
@@ -50,6 +53,7 @@ object AdBlockerScript {
      */
     fun buildBootstrapScript(context: Context, bridgeName: String, blobBridgeName: String): String {
         return readAsset(context, BOOTSTRAP_ASSET)
+            .replace(COLLAPSE_PLACEHOLDER, readAsset(context, COLLAPSE_ASSET))
             .replace(YOUTUBE_PLACEHOLDER, buildYouTubeFastStartScript(context))
             .replace(SCRIPTLETS_PLACEHOLDER, readAsset(context, SCRIPTLETS_ASSET))
             .replace(PROCEDURAL_PLACEHOLDER, readAsset(context, PROCEDURAL_ASSET))

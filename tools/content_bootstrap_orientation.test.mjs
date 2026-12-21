@@ -12,6 +12,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = readFileSync(join(ROOT, 'app/src/main/assets/scripts/content_bootstrap.js'), 'utf8')
     .replaceAll('@@BRIDGE_NAME@@', 'bridgeXyz')
     .replaceAll('@@BLOB_BRIDGE_NAME@@', 'blobBridgeXyz')
+    .replace('/*@@COLLAPSE@@*/', 'function () {}')
     .replace('/*@@SCRIPTLETS@@*/', 'function () { return {}; }')
     .replace('/*@@PROCEDURAL@@*/', 'function () {}');
 

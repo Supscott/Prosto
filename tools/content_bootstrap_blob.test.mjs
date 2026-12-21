@@ -13,6 +13,7 @@ const BLOB_BRIDGE = 'blobBridgeXyz';
 const source = readFileSync(join(ROOT, 'app/src/main/assets/scripts/content_bootstrap.js'), 'utf8')
     .replaceAll('@@BRIDGE_NAME@@', 'bridgeXyz')
     .replaceAll('@@BLOB_BRIDGE_NAME@@', BLOB_BRIDGE)
+    .replace('/*@@COLLAPSE@@*/', 'function () {}')
     .replace('/*@@SCRIPTLETS@@*/', 'function () { return {}; }')
     .replace('/*@@PROCEDURAL@@*/', 'function () {}');
 

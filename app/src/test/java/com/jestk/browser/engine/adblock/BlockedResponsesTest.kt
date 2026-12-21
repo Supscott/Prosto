@@ -1,10 +1,13 @@
 package com.jestk.browser.engine.adblock
 
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.webkit.WebResourceResponse
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 import java.util.Base64
 
 @RunWith(RobolectricTestRunner::class)
@@ -13,6 +16,36 @@ class BlockedResponsesTest {
         "data:$mime;base64," + Base64.getEncoder().encodeToString(body)
 
     private fun bodyOf(response: WebResourceResponse) = response.data.readBytes()
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun blockedImage_paintsNothing() {
+        val png = bodyOf(BlockedResponses.createSmartBlockedResponse("https://ads.example/x", type = RequestType.IMAGE))
+        val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size)
+
+        assertThat(listOf(bitmap.width, bitmap.height)).containsExactly(1, 1)
+        assertThat(Color.alpha(bitmap.getPixel(0, 0))).isEqualTo(0)
+    }
+
+    @Test
+    fun blockedFrame_getsAnEmptyDocument_thoughItsAcceptListsImages() {
+        val accept = mapOf("Accept" to "text/html,application/xhtml+xml,image/avif,image/webp,*/*;q=0.8")
+        val typed = BlockedResponses.createSmartBlockedResponse("https://ads.example/x.gif", null, accept, RequestType.SUBDOCUMENT)
+        val untyped = BlockedResponses.createSmartBlockedResponse("https://ads.example/x", null, accept)
+
+        assertThat(typed.mimeType).isEqualTo("text/html")
+        assertThat(String(bodyOf(typed))).isEqualTo("<!DOCTYPE html><html><body></body></html>")
+        assertThat(untyped.mimeType).isEqualTo("text/html")
+    }
+
+    @Test
+    fun aKnownTypeWinsOverTheAddress() {
+        fun mime(url: String, type: RequestType) = BlockedResponses.createSmartBlockedResponse(url, type = type).mimeType
+
+        assertThat(mime("https://ads.example/pixel/run", RequestType.SCRIPT)).isEqualTo("application/javascript")
+        assertThat(mime("https://ads.example/adsbygoogle", RequestType.IMAGE)).isEqualTo("image/png")
+        assertThat(mime("https://ads.example/pixel", RequestType.OTHER)).isEqualTo("image/png")
+    }
 
     @Test
     fun fromDataUrl_decodesJavascript() {

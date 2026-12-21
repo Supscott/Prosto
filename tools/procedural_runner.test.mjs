@@ -389,6 +389,7 @@ test('the real bootstrap hands the frame\'s filters to the runner and its rules 
     const p = setup(page());
     const bootstrap = readFileSync(join(ROOT, 'app/src/main/assets/scripts/content_bootstrap.js'), 'utf8')
         .replace('/*@@YOUTUBE_FAST_START@@*/', () => '')
+        .replace('/*@@COLLAPSE@@*/', () => 'function () {}')
         .replace('/*@@SCRIPTLETS@@*/', () => 'function () { return {}; }')
         .replace('/*@@PROCEDURAL@@*/', () => source.trimEnd())
         .replaceAll('@@BLOB_BRIDGE_NAME@@', 'blobBridgeName')

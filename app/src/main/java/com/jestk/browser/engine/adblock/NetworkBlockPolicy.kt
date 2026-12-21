@@ -67,7 +67,7 @@ object NetworkBlockPolicy {
             NetworkVerdict.Redirect(BlockedResponses.fromDataUrl(redirect, request.headers), decision.isTracker)
         } else {
             NetworkVerdict.Block(
-                BlockedResponses.createSmartBlockedResponse(url, requestHeaders = request.headers),
+                BlockedResponses.createSmartBlockedResponse(url, requestHeaders = request.headers, type = type),
                 decision.isTracker,
             )
         }

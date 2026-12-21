@@ -279,6 +279,17 @@ class AdBlockerScriptTest {
     }
 
     @Test
+    fun buildBootstrapScript_startsTheCollapserBeforeAnythingThatPatchesThePage() {
+        val js = AdBlockerScript.buildBootstrapScript(context, BRIDGE, BLOB_BRIDGE)
+
+        assertThat(js).doesNotContain("@@COLLAPSE@@")
+        assertThat(js.split("function prostoCollapse(").size - 1).isEqualTo(1)
+        assertThat(js.indexOf("prostoCollapse")).isGreaterThan(js.indexOf("challenge-stage"))
+        assertThat(js.indexOf("prostoCollapse")).isLessThan(js.indexOf("adBlockerActive"))
+        assertThat(js.indexOf("prostoCollapse")).isLessThan(js.indexOf("prostoScriptlets"))
+    }
+
+    @Test
     fun buildBootstrapScript_runsScriptletsFromTheCosmeticAnswerWithoutGlobals() {
         val js = AdBlockerScript.buildBootstrapScript(context, BRIDGE, BLOB_BRIDGE)
 

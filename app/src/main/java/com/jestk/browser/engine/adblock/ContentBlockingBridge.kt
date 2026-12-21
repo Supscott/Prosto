@@ -24,6 +24,7 @@ class ContentBlockingBridge(
     private val genericProvider: (classes: List<String>, ids: List<String>, exceptions: Set<String>) -> List<String> =
         AdBlockerEngine::hiddenClassIdSelectors,
     private val isSiteAllowlisted: (frameUrl: String) -> Boolean = { false },
+    private val wasBlocked: (url: String) -> Boolean = { false },
 ) {
     private class FrameContext(val exceptions: Set<String>, val generichide: Boolean)
 
@@ -45,10 +46,7 @@ class ContentBlockingBridge(
      */
     @JavascriptInterface
     fun cosmetic(url: String?): String {
-        if (url.isNullOrEmpty() || !isEnabledProvider()) return EMPTY_JSON
-        if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) return EMPTY_JSON
-        if (JestkWebViewClient.isSecurityChallengePage(url, null)) return EMPTY_JSON
-        if (isBlockingOffFor(url)) return EMPTY_JSON
+        if (url.isNullOrEmpty() || !isEnabledProvider() || !isServed(url)) return EMPTY_JSON
         return try {
             val resources = cosmeticProvider(url, true, isTrackersEnabledProvider())
             synchronized(frames) { frames[url] = FrameContext(resources.exceptions, resources.generichide) }
@@ -66,10 +64,7 @@ class ContentBlockingBridge(
      */
     @JavascriptInterface
     fun generic(url: String?, classes: String?, ids: String?): String {
-        if (url.isNullOrEmpty() || !isEnabledProvider()) return ""
-        if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) return ""
-        if (JestkWebViewClient.isSecurityChallengePage(url, null)) return ""
-        if (isBlockingOffFor(url)) return ""
+        if (url.isNullOrEmpty() || !isEnabledProvider() || !isServed(url)) return ""
         val classTokens = tokens(classes)
         val idTokens = tokens(ids)
         if (classTokens.isEmpty() && idTokens.isEmpty()) return ""
@@ -85,19 +80,42 @@ class ContentBlockingBridge(
         }
     }
 
+    /**
+     * Whether the app blocked each of [urls] (one per line, addresses of images and frames in the
+     * frame at [url]): one character per line, `1` for blocked, `0` for any other, an empty line and
+     * lines past the cap. Empty, so that the page stops asking, when ads and trackers are both off, for
+     * non-http(s) and challenge pages and on allowlisted sites.
+     */
+    @JavascriptInterface
+    fun blocked(url: String?, urls: String?): String {
+        if (url.isNullOrEmpty() || urls == null) return ""
+        if ((!isEnabledProvider() && !isTrackersEnabledProvider()) || !isServed(url)) return ""
+        val answer = StringBuilder()
+        for (line in urls.lineSequence()) {
+            answer.append(if (answer.length < MAX_TOKENS && line.isNotEmpty() && wasBlocked(line)) '1' else '0')
+        }
+        return answer.toString()
+    }
+
     private fun frameContext(url: String): FrameContext {
         synchronized(frames) { frames[url] }?.let { return it }
         val resources = cosmeticProvider(url, true, isTrackersEnabledProvider())
         return FrameContext(resources.exceptions, resources.generichide).also { synchronized(frames) { frames[url] = it } }
     }
 
-    /** Every method that serves blocking data for a frame calls this first: the user switched blocking off for its site. */
-    private fun isBlockingOffFor(frameUrl: String): Boolean =
-        try {
-            isSiteAllowlisted(frameUrl)
+    /**
+     * Every method that serves blocking data for a frame calls this first: an http(s) page that is no
+     * security challenge, on a site the user did not switch blocking off for.
+     */
+    private fun isServed(frameUrl: String): Boolean {
+        if (!frameUrl.startsWith("http://", ignoreCase = true) && !frameUrl.startsWith("https://", ignoreCase = true)) return false
+        if (JestkWebViewClient.isSecurityChallengePage(frameUrl, null)) return false
+        return try {
+            !isSiteAllowlisted(frameUrl)
         } catch (_: Exception) {
-            false
+            true
         }
+    }
 
     @JavascriptInterface
     fun isCleanPlayerEnabled(): Boolean = isCleanPlayerEnabledProvider?.invoke() ?: false

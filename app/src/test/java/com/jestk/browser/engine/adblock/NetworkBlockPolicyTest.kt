@@ -55,6 +55,14 @@ class NetworkBlockPolicyTest {
     }
 
     @Test
+    fun blockedFrame_getsAnEmptyDocument() {
+        val accept = mapOf("Accept" to "text/html,application/xhtml+xml,image/avif,image/webp,*/*;q=0.8")
+        val verdict = evaluate(sub("https://doc-blocked.example/frame", accept))
+
+        assertThat((verdict as NetworkVerdict.Block).response.mimeType).isEqualTo("text/html")
+    }
+
+    @Test
     fun privacyEngineMatch_blocksAsTracker() {
         val verdict = evaluate(sub("https://tracker.example/t.js"))
 

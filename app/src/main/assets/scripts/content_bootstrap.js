@@ -212,6 +212,14 @@
             }
         } catch(e) {}
 
+        // Blocked images and frames take no room. Before the ad-blocking check: trackers may be
+        // blocked while ads are not.
+        try {
+            if (bridge && typeof bridge.blocked === 'function') {
+                (/*@@COLLAPSE@@*/)(function(urls) { return bridge.blocked(location.href, urls); });
+            }
+        } catch(e) {}
+
         // Check if ad blocking is active via bridge
         var adBlockerActive = true;
         if (bridge && typeof bridge.isEnabled === 'function') {
