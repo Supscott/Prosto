@@ -3,7 +3,9 @@ package com.jestk.browser.engine
 import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebView
+import androidx.webkit.Profile
 import com.jestk.browser.engine.WebViewPool.Companion.TAG
+import java.io.File
 
 fun WebViewPool.deleteProfile(profileName: String): Boolean {
     val tabsToRemove = tabProfiles.entries
@@ -28,6 +30,7 @@ internal fun WebViewPool.configureProfileAndCookies(webView: WebView, profileNam
         try {
             val profile = profileProvider(profileName)
             profileApplier(webView, profileName)
+            if (profile != null) growHttpCacheOnce(profile, webView.context.cacheDir)
             val cm = try {
                 profile?.cookieManager ?: CookieManager.getInstance()
             } catch (_: Throwable) {
@@ -48,4 +51,9 @@ internal fun WebViewPool.configureProfileAndCookies(webView: WebView, profileNam
         cm.setAcceptCookie(true)
         cm.setAcceptThirdPartyCookies(webView, true)
     }
+}
+
+private fun WebViewPool.growHttpCacheOnce(profile: Profile, cacheDir: File) {
+    if (IncognitoProfile.isIncognito(profile.name) || !cacheSizedProfiles.add(profile.name)) return
+    applyHttpCacheQuota(profile, cacheDir)
 }

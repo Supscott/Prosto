@@ -98,6 +98,9 @@ class WebViewPool(
 
     internal val pendingBlobDownloads = PendingBlobDownloads()
 
+    /** Profiles whose HTTP cache quota was checked in this process. Main thread only. */
+    internal val cacheSizedProfiles = HashSet<String>()
+
     internal val downloads = WebViewDownloads(
         applicationContext = applicationContext,
         pendingBlobDownloads = pendingBlobDownloads,
