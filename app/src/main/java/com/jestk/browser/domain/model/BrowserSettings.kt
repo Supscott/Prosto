@@ -19,6 +19,7 @@ data class BrowserSettings(
     val feedbackPromptState: FeedbackPromptState = FeedbackPromptState.VISIBLE,
     val feedbackPromptSnoozedUntil: Long = 0L,
     val isHomePrivacyCardEnabled: Boolean = true,
+    val isHomeSearchFieldEnabled: Boolean = true,
     val isTutorialCompleted: Boolean = false,
     val isBackgroundPlaybackEnabled: Boolean = true,
     val isAskBeforeDownloadEnabled: Boolean = true,

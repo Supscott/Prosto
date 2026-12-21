@@ -128,6 +128,11 @@ class SettingsRepositoryImpl(
             settingDao.setSetting(SettingEntity(SettingKeys.HOME_PRIVACY_CARD_ENABLED, enabled.toString()))
         }
 
+    override suspend fun setHomeSearchFieldEnabled(enabled: Boolean) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.HOME_SEARCH_FIELD_ENABLED, enabled.toString()))
+        }
+
     override suspend fun setTutorialCompleted(completed: Boolean) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.TUTORIAL_COMPLETED, completed.toString()))

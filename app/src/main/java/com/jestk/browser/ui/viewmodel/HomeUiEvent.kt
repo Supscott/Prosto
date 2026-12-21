@@ -15,4 +15,8 @@ sealed interface HomeUiEvent : SettingsUiEvent {
     data class SetHomePrivacyCardEnabled(
         val enabled: Boolean,
     ) : HomeUiEvent
+
+    data class SetHomeSearchFieldEnabled(
+        val enabled: Boolean,
+    ) : HomeUiEvent
 }

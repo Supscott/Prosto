@@ -183,6 +183,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         } ?: com.jestk.browser.domain.model.FeedbackPromptState.VISIBLE
     val feedbackPromptSnoozedUntil = map[SettingKeys.FEEDBACK_PROMPT_SNOOZED_UNTIL]?.toLongOrNull() ?: 0L
     val isHomePrivacyCardEnabled = map[SettingKeys.HOME_PRIVACY_CARD_ENABLED]?.toBooleanStrictOrNull() ?: true
+    val isHomeSearchFieldEnabled = map[SettingKeys.HOME_SEARCH_FIELD_ENABLED]?.toBooleanStrictOrNull() ?: true
     val isTutorialCompleted = map[SettingKeys.TUTORIAL_COMPLETED]?.toBooleanStrictOrNull() ?: false
     val isBackgroundPlaybackEnabled = map[SettingKeys.BACKGROUND_PLAYBACK_ENABLED]?.toBooleanStrictOrNull() ?: true
     val isAskBeforeDownloadEnabled = map[SettingKeys.ASK_BEFORE_DOWNLOAD_ENABLED]?.toBooleanStrictOrNull() ?: true
@@ -213,6 +214,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         feedbackPromptState = feedbackPromptState,
         feedbackPromptSnoozedUntil = feedbackPromptSnoozedUntil,
         isHomePrivacyCardEnabled = isHomePrivacyCardEnabled,
+        isHomeSearchFieldEnabled = isHomeSearchFieldEnabled,
         isTutorialCompleted = isTutorialCompleted,
         isBackgroundPlaybackEnabled = isBackgroundPlaybackEnabled,
         isAskBeforeDownloadEnabled = isAskBeforeDownloadEnabled,

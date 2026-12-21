@@ -44,7 +44,7 @@ class HomeTutorialCardTest {
     }
 
     @Test
-    fun freshInstall_showsTutorialCardAndNoSearchCapsule() {
+    fun freshInstall_showsTutorialCard() {
         val events = mutableListOf<BrowserUiEvent>()
         show(BrowserUiState(isDefaultBrowser = false), events)
 
@@ -75,6 +75,25 @@ class HomeTutorialCardTest {
         show(BrowserUiState(blockedAdsCount = 12L))
 
         composeRule.onNodeWithText(context.getString(R.string.home_protection_active)).assertIsDisplayed()
+    }
+
+    @Test
+    fun searchField_opensSearchOverlayInTheCurrentTab() {
+        val events = mutableListOf<BrowserUiEvent>()
+        show(BrowserUiState(), events)
+
+        composeRule.onNodeWithTag("home_search_field").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.search_with_engine, BrowserSettings().searchEngine.displayName)).assertIsDisplayed()
+        composeRule.onNodeWithTag("home_search_field").performClick()
+
+        assertThat(events.last()).isEqualTo(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = false))
+    }
+
+    @Test
+    fun searchField_staysHiddenWhenDisabledInSettings() {
+        show(BrowserUiState(settings = BrowserSettings(isHomeSearchFieldEnabled = false)))
+
+        composeRule.onNodeWithTag("home_search_field").assertDoesNotExist()
     }
 
     @Test

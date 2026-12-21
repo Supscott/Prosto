@@ -206,4 +206,18 @@ class FeedbackPromptViewModelTest {
             assertThat(viewModel.uiState.value.settings.isHomePrivacyCardEnabled).isFalse()
             assertThat(settingsRepo.getCurrentSettings().isHomePrivacyCardEnabled).isFalse()
         }
+
+    @Test
+    fun homeSearchFieldToggle_persists() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.value.settings.isHomeSearchFieldEnabled).isTrue()
+
+            viewModel.onEvent(HomeUiEvent.SetHomeSearchFieldEnabled(false))
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.settings.isHomeSearchFieldEnabled).isFalse()
+            assertThat(settingsRepo.getCurrentSettings().isHomeSearchFieldEnabled).isFalse()
+        }
 }

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -109,6 +110,15 @@ internal fun SettingsAppearanceSection(
                 summary = stringResource(R.string.settings_home_privacy_card_summary),
                 checked = uiState.settings.isHomePrivacyCardEnabled,
                 onCheckedChange = { onEvent(HomeUiEvent.SetHomePrivacyCardEnabled(it)) },
+            )
+        }
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.Search,
+                title = stringResource(R.string.settings_home_search_field_title),
+                summary = stringResource(R.string.settings_home_search_field_summary),
+                checked = uiState.settings.isHomeSearchFieldEnabled,
+                onCheckedChange = { onEvent(HomeUiEvent.SetHomeSearchFieldEnabled(it)) },
             )
         }
     }

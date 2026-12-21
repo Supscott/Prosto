@@ -48,6 +48,8 @@ interface SettingsRepository {
 
     suspend fun setHomePrivacyCardEnabled(enabled: Boolean) {}
 
+    suspend fun setHomeSearchFieldEnabled(enabled: Boolean) {}
+
     suspend fun setTutorialCompleted(completed: Boolean) {}
 
     suspend fun setBackgroundPlaybackEnabled(enabled: Boolean) {}

@@ -88,6 +88,18 @@ class HomeScreenTest {
         renderHomeWithFeedbackCard(ThemeMode.DARK, "home_screen_dark_feedback_card.png")
     }
 
+    @Test
+    fun renderHomeScreen_searchField_largeFont() {
+        val outputFile = renderComposePreview("home_screen_search_field_font_1_3.png", width = 440, height = 956, fontScale = 1.3f) {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                HomeScreen(uiState = BrowserUiState(), onEvent = {})
+            }
+        }
+
+        assertThat(outputFile.exists()).isTrue()
+        assertThat(outputFile.length()).isGreaterThan(0L)
+    }
+
     /** Favorites is directly followed by the feedback card once the tutorial is done. */
     private fun renderHomeWithFeedbackCard(themeMode: ThemeMode, fileName: String) {
         val state = BrowserUiState(

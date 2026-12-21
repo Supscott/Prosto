@@ -481,6 +481,8 @@
     <string name="settings_tutorial_summary">Replay the quick tour of Prosto</string>
     <string name="settings_home_privacy_card_title">Protection stats on Home</string>
     <string name="settings_home_privacy_card_summary">Show blocked ads and trackers once there are any</string>
+    <string name="settings_home_search_field_title">Search field on Home</string>
+    <string name="settings_home_search_field_summary">A field that opens search, for a clean start</string>
     <string name="cb_level_standard">Standard</string>
     <string name="cb_level_strict">Strict</string>
     <string name="cb_level_standard_summary">Blocks ads and trackers with the fewest broken sites.</string>

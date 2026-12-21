@@ -290,6 +290,11 @@ internal class SettingsEventHandler(
                 scope.launch(ioDispatcher) { settingsRepository.setHomePrivacyCardEnabled(event.enabled) }
             }
 
+            is HomeUiEvent.SetHomeSearchFieldEnabled -> {
+                updateUiState { it.copy(settings = it.settings.copy(isHomeSearchFieldEnabled = event.enabled)) }
+                scope.launch(ioDispatcher) { settingsRepository.setHomeSearchFieldEnabled(event.enabled) }
+            }
+
             is BrowserUiEvent.UpdateDefaultBrowserStatus -> {
                 updateDefaultBrowserStatus(event.isDefault)
             }

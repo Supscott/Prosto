@@ -43,6 +43,7 @@ internal val PORTABLE_SETTINGS =
         SettingKeys.AUTO_CONSENT_ENABLED,
         SettingKeys.CLEAN_YOUTUBE_PLAYER_ENABLED,
         SettingKeys.HOME_PRIVACY_CARD_ENABLED,
+        SettingKeys.HOME_SEARCH_FIELD_ENABLED,
         SettingKeys.BACKGROUND_PLAYBACK_ENABLED,
         SettingKeys.ASK_BEFORE_DOWNLOAD_ENABLED,
         SettingKeys.FESTIVE_THEME_ENABLED,

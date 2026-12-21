@@ -20,6 +20,7 @@ object SettingKeys {
     const val FEEDBACK_PROMPT_STATE = "feedback_prompt_state"
     const val FEEDBACK_PROMPT_SNOOZED_UNTIL = "feedback_prompt_snoozed_until"
     const val HOME_PRIVACY_CARD_ENABLED = "home_privacy_card_enabled"
+    const val HOME_SEARCH_FIELD_ENABLED = "home_search_field_enabled"
     const val TUTORIAL_COMPLETED = "tutorial_completed"
     const val BACKGROUND_PLAYBACK_ENABLED = "background_playback_enabled"
     const val ASK_BEFORE_DOWNLOAD_ENABLED = "ask_before_download_enabled"

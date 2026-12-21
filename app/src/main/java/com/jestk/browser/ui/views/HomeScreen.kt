@@ -53,7 +53,7 @@ private val CardCap = 7.dp
 /**
  * Home Screen: deliberately quiet. A fresh install shows the workspace title, one tutorial card
  * and the (empty) favorites row; everything else appears only once there is something to show.
- * Search lives in the dock, so Home carries no input of its own.
+ * Search lives in the dock; Home carries only a field that opens it (a setting turns it off).
  */
 @Composable
 fun HomeScreen(
@@ -187,6 +187,15 @@ private fun HomeScreenContent(
                 onAddClick = { onEvent(BrowserUiEvent.ShowAddFavoritePrompt) },
                 modifier = cardModifier,
             )
+
+            if (settings.isHomeSearchFieldEnabled) {
+                Spacer(modifier = Modifier.height(SectionGap))
+                HomeSearchField(
+                    engineName = settings.searchEngine.displayName,
+                    onClick = { onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = false)) },
+                    modifier = cardModifier,
+                )
+            }
 
             if (showFeedbackCard) {
                 Spacer(modifier = Modifier.height(SectionGap))

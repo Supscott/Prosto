@@ -477,6 +477,8 @@
     <string name="settings_tutorial_summary">Prosto’nun hızlı turunu yeniden oynat</string>
     <string name="settings_home_privacy_card_title">Ana sayfada koruma istatistikleri</string>
     <string name="settings_home_privacy_card_summary">Engellenen reklamlar ve izleyiciler oluştuğunda göster</string>
+    <string name="settings_home_search_field_title">Ana sayfada arama alanı</string>
+    <string name="settings_home_search_field_summary">Aramayı açan ve başlamayı kolaylaştıran bir alan</string>
     <string name="cb_level_standard">Standart</string>
     <string name="cb_level_strict">Sıkı</string>
     <string name="cb_level_standard_summary">Reklamları ve izleyicileri, en az sitenin bozulmasıyla engeller.</string>

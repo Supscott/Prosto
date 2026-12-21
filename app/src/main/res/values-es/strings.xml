@@ -483,6 +483,8 @@
     <string name="settings_tutorial_summary">Repite el recorrido rápido por Prosto</string>
     <string name="settings_home_privacy_card_title">Estadísticas de protección en Inicio</string>
     <string name="settings_home_privacy_card_summary">Mostrar los anuncios y rastreadores bloqueados cuando los haya</string>
+    <string name="settings_home_search_field_title">Campo de búsqueda en Inicio</string>
+    <string name="settings_home_search_field_summary">Un campo que abre la búsqueda para empezar fácilmente</string>
     <string name="cb_level_standard">Estándar</string>
     <string name="cb_level_strict">Estricto</string>
     <string name="cb_level_standard_summary">Bloquea anuncios y rastreadores con el menor número de sitios rotos.</string>

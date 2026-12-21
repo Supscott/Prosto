@@ -483,6 +483,8 @@
     <string name="settings_tutorial_summary">Revoir la visite rapide de Prosto</string>
     <string name="settings_home_privacy_card_title">Statistiques de protection sur l’accueil</string>
     <string name="settings_home_privacy_card_summary">Afficher les pubs et traceurs bloqués dès qu’il y en a</string>
+    <string name="settings_home_search_field_title">Champ de recherche sur l’accueil</string>
+    <string name="settings_home_search_field_summary">Un champ qui ouvre la recherche pour bien démarrer</string>
     <string name="cb_level_standard">Standard</string>
     <string name="cb_level_strict">Strict</string>
     <string name="cb_level_standard_summary">Bloque les pubs et les traceurs en cassant le moins de sites possible.</string>
