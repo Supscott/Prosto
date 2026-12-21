@@ -20,7 +20,7 @@ internal const val PAGE_UNCOVER_DELAY_MS = 350L
  * Everything of ours that the main window can draw over the page viewport, each with the state it is
  * shown by. A new layer belongs here, or it ends up in screen copies (the tab-switch card and the
  * thumbnails). Dialogs, popups and modal sheets have windows of their own, which are not copied.
- * The tab-switch card is not part of the UI state, see [pageCover].
+ * The tab-switch card and the held Home are not part of the UI state, see [pageCover].
  */
 internal enum class PageLayer(val cover: PageCover, val isShown: (BrowserUiState) -> Boolean) {
     FullScreenSurface(PageCover.Full, ::isPageCoveredByOverlay),
@@ -47,9 +47,12 @@ internal enum class PageLayer(val cover: PageCover, val isShown: (BrowserUiState
     DomainGroupChip(PageCover.Pills, { it.shouldShowDomainGroupChip(it.isBottomBarVisible) }),
 }
 
-/** What of ours is drawn over the page viewport: the most of the [PageLayer]s shown. */
-internal fun pageCover(uiState: BrowserUiState, isExitCardShown: Boolean): PageCover {
-    if (isExitCardShown) return PageCover.Full
+/**
+ * What of ours is drawn over the page viewport: the most of the [PageLayer]s shown, or all of it while
+ * the page before is ([TabSwitchPageTransitionState.isOldPageShown]).
+ */
+internal fun pageCover(uiState: BrowserUiState, isOldPageShown: Boolean): PageCover {
+    if (isOldPageShown) return PageCover.Full
     return PageLayer.entries.filter { it.isShown(uiState) }.maxOfOrNull { it.cover } ?: PageCover.None
 }
 
@@ -59,9 +62,9 @@ internal fun pageCover(uiState: BrowserUiState, isExitCardShown: Boolean): PageC
  * therefore sees what was on the screen before it.
  */
 @Composable
-internal fun PageCoverEffect(uiState: BrowserUiState, isExitCardShown: Boolean) {
+internal fun PageCoverEffect(uiState: BrowserUiState, isOldPageShown: Boolean) {
     val view = LocalView.current
-    val cover = pageCover(uiState, isExitCardShown)
+    val cover = pageCover(uiState, isOldPageShown)
     SideEffect {
         if (cover > WebViewCapture.pageCover(view.rootView)) WebViewCapture.setPageCover(view.rootView, cover)
     }

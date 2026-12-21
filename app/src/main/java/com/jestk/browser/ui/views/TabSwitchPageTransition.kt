@@ -74,6 +74,12 @@ internal class TabSwitchPageTransitionState {
      */
     var fadeTime by mutableFloatStateOf(0f)
 
+    /** The tab under Home's last picture ([HeldHomePage]); null when Home has left the screen. */
+    var heldHomeTabId by mutableStateOf<String?>(null)
+
+    /** A picture of the page before is still on screen: the exit card or the held Home. */
+    val isOldPageShown: Boolean get() = frame != null || heldHomeTabId != null
+
     var committedTabId: String? = null
     var committedTabs: List<Tab> = emptyList()
     var committedWorkspaceId: String? = null
@@ -83,6 +89,11 @@ internal class TabSwitchPageTransitionState {
     fun show(newFrame: TabSwitchExitFrame) {
         fadeTime = 0f
         frame = newFrame
+    }
+
+    /** [tabId] has something of its own to show: its snapshot is on screen, or it had its time. */
+    fun releaseHeldHome(tabId: String) {
+        if (heldHomeTabId == tabId) heldHomeTabId = null
     }
 }
 
@@ -158,6 +169,8 @@ internal fun rememberTabSwitchPageTransition(
             }
         }
     }
+    // Here, not in an effect: the first composition without Home must already draw its picture.
+    state.heldHomeTabId = heldHomeTabId(state.heldHomeTabId, oldTabId, oldKind, uiState, isExitCardShown = state.frame != null)
     SideEffect {
         state.committedTabId = tabId
         state.committedTabs = uiState.tabs
@@ -171,14 +184,15 @@ internal fun rememberTabSwitchPageTransition(
  * Plays the captured frame above the incoming page as a card leaving over a scrim (or, in the fade,
  * dissolving and sliding away over the incoming page, while the incoming page arrives under [tabSwitchEnterLayer]), then drops it.
  * [homeVisible] and [homeOffset] serve a Home frame: it is dropped when Home is shown again (the
- * layer is recorded anew then) and [homeOffset] is where this overlay's origin sits in Home's space.
+ * layer is recorded anew then) and [homeOffset] is where this overlay's origin sits in Home's space; it is
+ * read while drawing, since the first frame is composed before its layout has placed the overlay.
  */
 @Composable
 internal fun TabSwitchPageOverlay(
     state: TabSwitchPageTransitionState,
     homeLayer: GraphicsLayer,
     homeVisible: Boolean,
-    homeOffset: Offset,
+    homeOffset: () -> Offset,
     modifier: Modifier = Modifier,
 ) {
     val frame = state.frame ?: return

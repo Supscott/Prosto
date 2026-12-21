@@ -18,7 +18,7 @@ import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /**
- * Host of the tab-switch card animation. It sits in the main viewport above both the WebView
+ * Host of the tab-switch card animation and of the held Home ([HeldHomePage]). It sits in the main viewport above both the WebView
  * container and Home, so the card leaves over either page. Place it after Home in the same Box.
  * It captures the outgoing page during composition (see [rememberTabSwitchPageTransition]) and
  * covers exactly the page viewport, like the WebView container, so the card has the same geometry
@@ -42,7 +42,8 @@ internal fun TabSwitchPageHost(
         topColor = topColor.toArgb(),
         bottomColor = bottomColor.toArgb(),
     )
-    PageCoverEffect(uiState, isExitCardShown = transition.frame != null)
+    PageCoverEffect(uiState, isOldPageShown = transition.isOldPageShown)
+    HeldHomePage(transition, homeLayer)
     val viewportPadding = rememberPageViewportPadding(uiState)
     var viewportOffset by remember { mutableStateOf(Offset.Zero) }
     if (transition.frame != null) {
@@ -56,7 +57,7 @@ internal fun TabSwitchPageHost(
                     state = transition,
                     homeLayer = homeLayer,
                     homeVisible = uiState.isHomeContentVisible,
-                    homeOffset = viewportOffset,
+                    homeOffset = { viewportOffset },
                 )
             }
         }

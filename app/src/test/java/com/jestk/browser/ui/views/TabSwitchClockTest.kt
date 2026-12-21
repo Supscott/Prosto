@@ -36,7 +36,7 @@ class TabSwitchClockTest {
             TabSwitchAnimation.CARD,
         )
         composeRule.setContent {
-            TabSwitchPageOverlay(state, rememberGraphicsLayer(), homeVisible = false, homeOffset = Offset.Zero)
+            TabSwitchPageOverlay(state, rememberGraphicsLayer(), homeVisible = false, homeOffset = { Offset.Zero })
         }
 
         // Two frames for the card to reach the screen and one that starts the clock at 0.
@@ -60,7 +60,7 @@ class TabSwitchClockTest {
             TabSwitchAnimation.FADE,
         )
         composeRule.setContent {
-            TabSwitchPageOverlay(state, rememberGraphicsLayer(), homeVisible = false, homeOffset = Offset.Zero)
+            TabSwitchPageOverlay(state, rememberGraphicsLayer(), homeVisible = false, homeOffset = { Offset.Zero })
         }
 
         repeat(3) { composeRule.mainClock.advanceTimeByFrame() }

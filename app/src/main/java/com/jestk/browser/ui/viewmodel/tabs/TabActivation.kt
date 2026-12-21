@@ -80,7 +80,7 @@ internal class TabActivation(
         val liveTitle = liveWebView?.title?.takeIf { !hasCertificateError && it.isNotBlank() }
 
         val effectiveUrl = liveUrl ?: selected.url
-        if (liveWebView == null) ctx.holdUntilFirstPaintIfRecreated(tabId, effectiveUrl)
+        val awaitingTabId = if (liveWebView == null) ctx.holdUntilFirstPaintIfRecreated(tabId, effectiveUrl) else null
         val effectiveTitle = liveTitle ?: (if (liveUrl != null && selected.title.isEmpty()) liveUrl else selected.title)
         val effectiveCanGoBack = liveWebView?.canGoBackPastBlockPages() ?: selected.canGoBack
         val effectiveCanGoForward = liveWebView?.canGoForward() ?: selected.canGoForward
@@ -123,6 +123,7 @@ internal class TabActivation(
             state.copy(
                 tabs = updatedTabs,
                 activeTabId = tabId,
+                awaitingFirstPaintTabIds = state.awaitingFirstPaintTabIds + setOfNotNull(awaitingTabId),
                 currentUrl = effectiveUrl,
                 pageTitle = effectiveTitle,
                 isLoading = isTabLoading,

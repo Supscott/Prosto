@@ -9,6 +9,7 @@ interface WorkspaceRepository {
     suspend fun getWorkspaceById(id: String): Workspace?
     suspend fun insertWorkspace(workspace: Workspace)
     suspend fun updateWorkspace(workspace: Workspace)
+    suspend fun updateWallpaperCursor(id: String, cursor: Int)
     suspend fun deleteWorkspace(id: String)
     suspend fun updateWorkspacePositions(workspaces: List<Workspace>)
     suspend fun ensureDefaultWorkspaces()

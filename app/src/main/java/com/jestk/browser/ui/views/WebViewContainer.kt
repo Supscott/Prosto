@@ -58,6 +58,7 @@ fun WebViewContainer(
     modifier: Modifier = Modifier,
     shouldInterceptForCleanPlayer: (String) -> Boolean = { false },
     liveUiState: (() -> BrowserUiState)? = null,
+    onSnapshotShown: (String) -> Unit = {},
 ) {
     val isDark = LocalIsDarkTheme.current
     val vibration = LocalVibrationFeedback.current
@@ -332,6 +333,7 @@ fun WebViewContainer(
                     contentDescription = null,
                     alignment = Alignment.TopCenter,
                     modifier = Modifier.fillMaxSize(),
+                    onShown = { onSnapshotShown(tabId) },
                 ) {}
             }
         }

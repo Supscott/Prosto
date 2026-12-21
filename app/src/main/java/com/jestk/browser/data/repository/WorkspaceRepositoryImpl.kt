@@ -55,6 +55,11 @@ class WorkspaceRepositoryImpl(
             workspaceDao.updateWorkspace(workspace.toEntity())
         }
 
+    override suspend fun updateWallpaperCursor(id: String, cursor: Int) =
+        withContext(ioDispatcher) {
+            workspaceDao.updateWallpaperCursor(id, cursor)
+        }
+
     override suspend fun deleteWorkspace(id: String) =
         withContext(ioDispatcher) {
             workspaceDao.deleteSiteAllowlistOfWorkspace(id)

@@ -29,6 +29,10 @@ interface WorkspaceDao {
     @Update
     suspend fun updateWorkspace(workspace: WorkspaceEntity)
 
+    /** Only the cursor: a whole-row write from the UI state could undo an edit saved a moment ago. */
+    @Query("UPDATE workspaces SET wallpaperCursor = :cursor WHERE id = :id")
+    suspend fun updateWallpaperCursor(id: String, cursor: Int)
+
     @Query("DELETE FROM workspaces WHERE id = :id")
     suspend fun deleteWorkspace(id: String)
 

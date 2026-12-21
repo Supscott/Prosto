@@ -172,13 +172,14 @@ internal class TabSessionSync(
                 .filter { it.isNotEmpty() }
                 .toSet()
 
-            ctx.holdUntilFirstPaintIfRecreated(activeTab.id, activeTab.url)
+            val awaitingTabId = ctx.holdUntilFirstPaintIfRecreated(activeTab.id, activeTab.url)
             WebViewStateStore.retainOnly(initialTabs.mapTo(HashSet()) { it.id })
             updateUiState { state ->
                 state.copy(
                     tabs = tabsWithActive,
                     allTabs = initialTabs,
                     activeTabId = activeTab.id,
+                    awaitingFirstPaintTabIds = state.awaitingFirstPaintTabIds + setOfNotNull(awaitingTabId),
                     currentUrl = activeTab.url,
                     pageTitle = activeTab.title,
                     canGoBack = false,

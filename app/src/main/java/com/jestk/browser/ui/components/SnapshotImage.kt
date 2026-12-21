@@ -15,7 +15,7 @@ import java.io.File
 
 /**
  * A tab snapshot loaded from [path], or [fallback] when there is none or it cannot be read.
- * Coil reads the file off the main thread; never call `File.exists()` during composition.
+ * [onShown] comes when it is decoded and the next frame draws it. Coil reads the file off the main thread; never call `File.exists()` during composition.
  */
 @Composable
 fun SnapshotImage(
@@ -23,6 +23,7 @@ fun SnapshotImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     alignment: Alignment = Alignment.Center,
+    onShown: () -> Unit = {},
     fallback: @Composable () -> Unit,
 ) {
     val version = SnapshotEngine.version(path)
@@ -38,6 +39,7 @@ fun SnapshotImage(
             contentScale = ContentScale.Crop,
             alignment = alignment,
             modifier = modifier,
+            onSuccess = { onShown() },
             onError = { failed = true },
         )
     }

@@ -117,7 +117,7 @@ internal class TabEventHandler(
                 tabCoordinator.workspaces.updateWorkspace(event.workspace)
             }
 
-            is AssignHomeWallpaper -> tabCoordinator.workspaces.assignHomeWallpaper(event.tabId)
+            is AssignHomeWallpaper -> tabCoordinator.workspaces.assignHomeWallpaper()
 
             is BrowserUiEvent.DeleteWorkspace -> {
                 Log.d(TAG, "Workspace command: delete workspace ${event.workspaceId}")

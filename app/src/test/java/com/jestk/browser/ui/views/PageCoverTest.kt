@@ -79,12 +79,12 @@ class PageCoverTest {
 
     @Test
     fun aPageWithNothingOverItIsUncovered() {
-        assertThat(pageCover(page, isExitCardShown = false)).isEqualTo(PageCover.None)
+        assertThat(pageCover(page, isOldPageShown = false)).isEqualTo(PageCover.None)
     }
 
     @Test
     fun theTabSwitchCardCoversThePage() {
-        assertThat(pageCover(page, isExitCardShown = true)).isEqualTo(PageCover.Full)
+        assertThat(pageCover(page, isOldPageShown = true)).isEqualTo(PageCover.Full)
     }
 
     @Test
@@ -94,7 +94,7 @@ class PageCoverTest {
 
             assertWithMessage("$layer is shown").that(layer.isShown(state)).isTrue()
             assertWithMessage("$layer is absent from the bare page").that(layer.isShown(page)).isFalse()
-            assertWithMessage("cover of $layer").that(pageCover(state, isExitCardShown = false)).isEqualTo(layer.cover)
+            assertWithMessage("cover of $layer").that(pageCover(state, isOldPageShown = false)).isEqualTo(layer.cover)
         }
     }
 
@@ -105,17 +105,17 @@ class PageCoverTest {
             PageLayer.ImageContextMenu,
             PageLayer.Tutorial,
             PageLayer.FirstPaintSnapshot,
-        ).map { pageCover(stateShowing(it), isExitCardShown = false) }
+        ).map { pageCover(stateShowing(it), isOldPageShown = false) }
 
         assertThat(full.distinct()).containsExactly(PageCover.Full)
-        assertThat(pageCover(searchResults, isExitCardShown = false)).isEqualTo(PageCover.Pills)
+        assertThat(pageCover(searchResults, isOldPageShown = false)).isEqualTo(PageCover.Pills)
     }
 
     @Test
     fun theSearchEngineSwitcherLeavesWithTheDock() {
         val dockHidden = searchResults.copy(isBottomBarVisible = false)
 
-        assertThat(pageCover(dockHidden, isExitCardShown = false)).isEqualTo(PageCover.None)
+        assertThat(pageCover(dockHidden, isOldPageShown = false)).isEqualTo(PageCover.None)
     }
 
     /**

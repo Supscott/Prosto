@@ -1,4 +1,4 @@
 package com.jestk.browser.ui.viewmodel
 
-/** A Home tab came on screen: it takes the workspace's next wallpaper once and keeps it while the app runs. */
+/** Home of [tabId] came on screen. It normally has its wallpaper already; a tab without one takes the workspace's next. */
 data class AssignHomeWallpaper(val tabId: String) : TabUiEvent

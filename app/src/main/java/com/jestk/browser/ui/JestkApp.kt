@@ -64,6 +64,7 @@ import com.jestk.browser.ui.viewmodel.captureUncoveredThumbnail
 import com.jestk.browser.ui.views.CertificateErrorLayer
 import com.jestk.browser.ui.views.PageCrashLayer
 import com.jestk.browser.ui.views.HomeScreen
+import com.jestk.browser.ui.views.KeepHomeWallpapersReady
 import com.jestk.browser.ui.navigation.onPagePress
 import com.jestk.browser.ui.navigation.rememberDockSheetState
 import com.jestk.browser.ui.views.TabSwitchPageHost
@@ -104,6 +105,8 @@ fun JestkApp(
 
     NavigationCommandEffect(viewModel, webViewPool)
 
+    KeepHomeWallpapersReady(uiState)
+
     JestkBrowserTheme(
         themeMode = uiState.settings.themeMode,
         workspaceColor = uiState.activeWorkspace?.color,
@@ -121,7 +124,7 @@ fun JestkApp(
         val homeLayer = rememberGraphicsLayer()
         val tabSwitch = remember { TabSwitchPageTransitionState() }
 
-        val barColors = rememberSystemBarsEffects(uiState, isDark)
+        val barColors = rememberSystemBarsEffects(uiState, isDark, isHomeHeld = { tabSwitch.heldHomeTabId != null })
 
         val workspaceSwitcher = rememberWorkspaceSwitcherState()
         LaunchedEffect(uiState.isWorkspacesOverviewVisible) {
@@ -196,6 +199,7 @@ fun JestkApp(
                             onEvent = viewModel::onEvent,
                             shouldInterceptForCleanPlayer = viewModel::shouldInterceptForCleanPlayer,
                             liveUiState = { viewModel.uiState.value },
+                            onSnapshotShown = tabSwitch::releaseHeldHome,
                             modifier = Modifier.fillMaxSize().tabSwitchEnterLayer(tabSwitch),
                         )
                     }

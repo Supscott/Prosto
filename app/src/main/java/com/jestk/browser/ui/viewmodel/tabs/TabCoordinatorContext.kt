@@ -75,12 +75,15 @@ internal class TabCoordinatorContext(
 
     /**
      * A tab activated without a live WebView gets a fresh one that shows nothing until its first
-     * frame; marking it up front lets the UI cover it with the tab snapshot from the first frame.
+     * frame; marking it up front lets the UI cover it from the first frame. The pool's mark reaches the
+     * UI state through a collector, maybe a composition late: the update that activates the tab adds the
+     * returned id (null: nothing to wait for) to [BrowserUiState.awaitingFirstPaintTabIds] itself.
      */
-    fun holdUntilFirstPaintIfRecreated(tabId: String, url: String) {
-        val pool = webViewPool ?: return
-        if (url.isEmpty() || url == "about:blank" || pool.getWebView(tabId) != null) return
+    fun holdUntilFirstPaintIfRecreated(tabId: String, url: String): String? {
+        val pool = webViewPool ?: return null
+        if (url.isEmpty() || url == "about:blank" || pool.getWebView(tabId) != null) return null
         pool.markAwaitingFirstPaint(tabId)
+        return tabId
     }
 
     /** A closed tab takes its "Proceed anyway" hosts, its certificate error and its crash with it. */

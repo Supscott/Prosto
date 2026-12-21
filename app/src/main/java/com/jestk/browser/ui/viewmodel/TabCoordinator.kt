@@ -22,9 +22,11 @@ import com.jestk.browser.ui.viewmodel.tabs.TabFolders
 import com.jestk.browser.ui.viewmodel.tabs.TabOpening
 import com.jestk.browser.ui.viewmodel.tabs.TabSessionSync
 import com.jestk.browser.ui.viewmodel.tabs.Workspaces
+import com.jestk.browser.ui.viewmodel.tabs.withHomeWallpaperChoice
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 
 private const val TAG = "TabCoordinator"
@@ -82,7 +84,9 @@ internal class TabCoordinator(
         tabOperationMutex = tabOperationMutex,
         tabThemeColors = tabThemeColors,
         getCurrentState = getCurrentState,
-        updateUiState = updateUiState,
+        updateUiState = withHomeWallpaperChoice(updateUiState) { workspace ->
+            scope.launch(ioDispatcher) { workspaceRepository?.updateWallpaperCursor(workspace.id, workspace.wallpaperCursor) }
+        },
         emitNavigation = emitNavigation,
         scope = scope,
         ioDispatcher = ioDispatcher,

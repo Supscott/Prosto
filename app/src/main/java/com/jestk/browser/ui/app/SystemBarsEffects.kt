@@ -28,6 +28,7 @@ import com.jestk.browser.util.findActivity
 internal fun rememberSystemBarsEffects(
     uiState: BrowserUiState,
     isDark: Boolean,
+    isHomeHeld: () -> Boolean = { false },
 ): ResolvedBarColors {
     val context = LocalContext.current
     val currentTab = uiState.tabs.find { it.id == uiState.activeTabId }
@@ -61,13 +62,18 @@ internal fun rememberSystemBarsEffects(
     if (!view.isInEditMode) {
         val isFullscreen = uiState.isFullscreenCustomView
         // The bars stay transparent (edge-to-edge): the app paints what is under them.
+        // Read here so that the end of the hold composes this again; its start is decided further down this composition.
+        isHomeHeld()
         SideEffect {
             val activity = view.context.findActivity()
             val window = activity?.window
             if (window != null) {
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-                insetsController.isAppearanceLightStatusBars = homeBarsLight ?: colors.isAppearanceLightStatusBars
-                insetsController.isAppearanceLightNavigationBars = homeBarsLight ?: colors.isAppearanceLightNavigationBars
+                // Under the held picture of Home the icons stay as Home had them.
+                if (!isHomeHeld()) {
+                    insetsController.isAppearanceLightStatusBars = homeBarsLight ?: colors.isAppearanceLightStatusBars
+                    insetsController.isAppearanceLightNavigationBars = homeBarsLight ?: colors.isAppearanceLightNavigationBars
+                }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     window.isNavigationBarContrastEnforced = false

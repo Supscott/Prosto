@@ -125,7 +125,7 @@ class TabSwitchPageCardPreviewTest {
                         modifier = Modifier.padding(16.dp),
                     )
                     TabSwitchPageOverlayFrame({ time }, direction) { pageModifier ->
-                        HomeLayerPage(layer, Offset.Zero, pageModifier)
+                        HomeLayerPage(layer, { Offset.Zero }, pageModifier)
                     }
                 }
             }

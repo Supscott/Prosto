@@ -25,10 +25,11 @@ internal fun Modifier.recordHomePage(layer: GraphicsLayer): Modifier = drawWithC
  * space (the status bar and dock strips around the card are cropped, as for a WebView page).
  */
 @Composable
-internal fun HomeLayerPage(layer: GraphicsLayer, offset: Offset, modifier: Modifier = Modifier) {
+internal fun HomeLayerPage(layer: GraphicsLayer, offset: () -> Offset, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.drawBehind {
-            translate(left = -offset.x, top = -offset.y) { drawLayer(layer) }
+            val origin = offset()
+            translate(left = -origin.x, top = -origin.y) { drawLayer(layer) }
         },
     )
 }

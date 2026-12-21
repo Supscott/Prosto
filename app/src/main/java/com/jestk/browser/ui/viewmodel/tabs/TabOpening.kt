@@ -154,10 +154,12 @@ internal class TabOpening(
         fallbackTabs: List<Tab>,
     ) {
         tabLoadingProgress[created.id] = if (isWebLoading) 15 else 100
+        val awaitingTabId = ctx.holdUntilFirstPaintIfRecreated(created.id, url)
         updateUiState {
             it.copy(
                 tabs = it.tabsWithNewTab(created.copy(isActive = true, faviconUrl = cachedFavicon), fallbackTabs),
                 activeTabId = created.id,
+                awaitingFirstPaintTabIds = it.awaitingFirstPaintTabIds + setOfNotNull(awaitingTabId),
                 currentUrl = url,
                 pageTitle = pageTitle,
                 isLoading = isWebLoading,

@@ -165,23 +165,8 @@ internal class Workspaces(
         }
     }
 
-    /** A Home tab takes the next wallpaper of its workspace, round and round; a tab that has one keeps it. */
-    fun assignHomeWallpaper(tabId: String) {
-        scope.launch(ioDispatcher) {
-            val state = getCurrentState()
-            val workspace = state.activeWorkspace ?: return@launch
-            if (tabId in state.homeWallpapers || workspace.wallpapers.isEmpty()) return@launch
-            val index = workspace.wallpaperCursor.mod(workspace.wallpapers.size)
-            val next = workspace.copy(wallpaperCursor = (index + 1) % workspace.wallpapers.size)
-            updateUiState {
-                it.copy(
-                    homeWallpapers = it.homeWallpapers + (tabId to workspace.wallpapers[index]),
-                    workspaces = it.workspaces.map { ws -> if (ws.id == next.id) next else ws },
-                )
-            }
-            workspaceRepository?.updateWorkspace(next)
-        }
-    }
+    /** For a Home shown by an update that did not come through this coordinator; see [withHomeWallpaperChoice]. */
+    fun assignHomeWallpaper() = updateUiState { it }
 
     private suspend fun followNewWebPrefs(previous: WebPrefs, workspace: Workspace) {
         // The state first: an attach composed before the repository emits would undo the change.
