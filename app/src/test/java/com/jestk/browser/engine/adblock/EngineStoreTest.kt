@@ -124,6 +124,48 @@ class EngineStoreTest {
         assertThat(factory.matchers.single().closed).isTrue()
     }
 
+    /** Compiles fine, but writing the blob fails: with [fail] false, by returning false, else by throwing. */
+    private class UnsavableFactory(private val fail: Boolean) : EngineFactory {
+        override fun compile(lists: List<String>, resourcesJson: String?) =
+            CompiledEngine(FakeContentMatcher()) { target ->
+                target.writeText("half a blob")
+                if (fail) throw java.io.IOException("disk full") else false
+            }
+
+        override fun restore(blob: File, resourcesJson: String?): ContentMatcher? = null
+    }
+
+    @Test
+    fun aBlobThatCannotBeWritten_leavesNoCacheFilesAndTheEnginesStillLoad() {
+        for (throwing in listOf(false, true)) {
+            cacheDir.deleteRecursively()
+
+            val set = EngineStore(backend(UnsavableFactory(throwing))).load(context)
+
+            assertThat(set).isNotNull()
+            assertThat(cacheDir.listFiles().orEmpty().map { it.name }.filter { it.endsWith(".bin") || it.endsWith(".tmp") || it.endsWith(".rules") })
+                .isEmpty()
+        }
+    }
+
+    @Test
+    fun aStartupLoadThatFails_asksForTheFallbackSelection() {
+        val strict = ListSelection("strict", mapOf("ads" to listOf(ExtraList("x", "! t\n||x.example^\n", "d1"))))
+        val factory = FakeEngineFactory(failAttempt = 1)
+        val store = EngineStore(backend(factory))
+        store.selectionProvider = { strict }
+        var asked: ListSelection? = null
+        store.onLoadFailed = { failed, _ ->
+            asked = failed
+            ListSelection.bundled()
+        }
+
+        val set = store.load(context)
+
+        assertThat(set).isNotNull()
+        assertThat(asked).isSameInstanceAs(strict)
+    }
+
     @Test
     fun swap_publishesTheNewSetAndClosesTheOldOne() {
         val store = EngineStore(backend(FakeEngineFactory()))

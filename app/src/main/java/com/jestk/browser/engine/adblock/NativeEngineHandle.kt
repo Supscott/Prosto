@@ -42,7 +42,8 @@ internal class NativeEngineHandle private constructor(
             }
         }
 
-    fun serialize(): ByteArray? = lock.read { if (handle == 0L) null else api.serialize(handle) }
+    /** Writes the serialized engine to [path] without a Java copy; false when closed or the write failed. */
+    fun serializeToFile(path: String): Boolean = lock.read { handle != 0L && api.serializeToFile(handle, path) }
 
     /** Idempotent; waits for in-flight calls. */
     fun close() {
@@ -61,11 +62,11 @@ internal class NativeEngineHandle private constructor(
             api: NativeApi = AdblockNative,
         ): NativeEngineHandle? = wrap(api, api.createFromLists(lists.toTypedArray()), resourcesJson)
 
-        fun fromSerialized(
-            bytes: ByteArray,
+        fun fromSerializedFile(
+            path: String,
             resourcesJson: String?,
             api: NativeApi = AdblockNative,
-        ): NativeEngineHandle? = wrap(api, api.createFromSerialized(bytes), resourcesJson)
+        ): NativeEngineHandle? = wrap(api, api.createFromSerializedFile(path), resourcesJson)
 
         private fun wrap(api: NativeApi, handle: Long, resourcesJson: String?): NativeEngineHandle? {
             if (handle == 0L) return null

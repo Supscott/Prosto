@@ -1,5 +1,7 @@
 package com.jestk.browser.engine.adblock
 
+import java.io.File
+
 /** Counts compiles and restores; the "blob" is a fixed marker so a corrupt file is detectable. */
 internal class FakeEngineFactory(
     private val failAttempt: Int = -1,
@@ -19,12 +21,12 @@ internal class FakeEngineFactory(
         if (++attempts == failAttempt) return null
         compiles++
         val matcher = FakeContentMatcher().also { matchers += it }
-        return CompiledEngine(matcher, BLOB)
+        return CompiledEngine(matcher) { it.writeBytes(BLOB); true }
     }
 
-    override fun restore(bytes: ByteArray, resourcesJson: String?): ContentMatcher? {
+    override fun restore(blob: File, resourcesJson: String?): ContentMatcher? {
         threads += Thread.currentThread()
-        if (!bytes.contentEquals(BLOB)) return null
+        if (!blob.readBytes().contentEquals(BLOB)) return null
         restores++
         return FakeContentMatcher().also { matchers += it }
     }

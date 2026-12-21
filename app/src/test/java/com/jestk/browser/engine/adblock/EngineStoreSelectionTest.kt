@@ -82,6 +82,17 @@ class EngineStoreSelectionTest {
     }
 
     @Test
+    fun cachedStrictBlob_doesNotReadTheListTexts() {
+        val extras = mapOf("ads" to listOf(extra("ubo-annoyances", "||a.example^\n")))
+        store(FakeEngineFactory()).load(context, ListSelection("strict", extras))
+        val unread = ExtraList("ubo-annoyances", "ubo-annoyances" + "||a.example^\n".length) { error("a cache hit must not read the list") }
+
+        val set = store(FakeEngineFactory()).load(context, ListSelection("strict", mapOf("ads" to listOf(unread))))
+
+        assertThat(set).isNotNull()
+    }
+
+    @Test
     fun purgeAndDeleteCache_removeTheBlobs() {
         val store = store(FakeEngineFactory())
         val extras = mapOf("ads" to listOf(extra("ubo-annoyances", "||a.example^\n")))

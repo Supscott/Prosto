@@ -1,20 +1,28 @@
 package com.jestk.browser.engine.adblock
 
-/** A freshly compiled engine plus its serialized form (null when serialization failed). */
-internal class CompiledEngine(val matcher: ContentMatcher, val serialized: ByteArray?)
+import java.io.File
 
-/** Builds engines from filter lists or from a cached blob; the native one is swapped for a fake in tests. */
+/** A freshly compiled engine; [save] writes its serialized form to a file (null when it cannot). */
+internal class CompiledEngine(val matcher: ContentMatcher, val save: ((File) -> Boolean)?)
+
+/**
+ * Builds engines from filter lists or from a cached blob file; the native one is swapped for a fake
+ * in tests. The blob is a file, never a byte array: a Strict engine is 32 MB and a small Java heap
+ * cannot hold it (APP-592).
+ */
 internal interface EngineFactory {
     fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine?
-    fun restore(bytes: ByteArray, resourcesJson: String?): ContentMatcher?
+    fun restore(blob: File, resourcesJson: String?): ContentMatcher?
 }
 
 internal object NativeEngineFactory : EngineFactory {
     override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? =
-        NativeEngineHandle.fromLists(lists, resourcesJson)?.let { CompiledEngine(NativeContentMatcher(it), it.serialize()) }
+        NativeEngineHandle.fromLists(lists, resourcesJson)?.let { handle ->
+            CompiledEngine(NativeContentMatcher(handle)) { handle.serializeToFile(it.path) }
+        }
 
-    override fun restore(bytes: ByteArray, resourcesJson: String?): ContentMatcher? =
-        NativeEngineHandle.fromSerialized(bytes, resourcesJson)?.let { NativeContentMatcher(it) }
+    override fun restore(blob: File, resourcesJson: String?): ContentMatcher? =
+        NativeEngineHandle.fromSerializedFile(blob.path, resourcesJson)?.let { NativeContentMatcher(it) }
 }
 
 /** What the facade needs from the native side; tests inject a fake. */

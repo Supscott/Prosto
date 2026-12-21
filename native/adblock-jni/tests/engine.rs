@@ -85,6 +85,22 @@ fn serialization_round_trip() {
 }
 
 #[test]
+fn serialization_round_trip_through_a_file() {
+    let e = engine(&["||ads.example.com^", "example.org##.ad"]);
+    let path = std::env::temp_dir().join(format!("adblock-jni-blob-{}.bin", std::process::id()));
+    let path = path.to_str().unwrap();
+    assert!(serialize_to_file(&e, path));
+    let copy = from_serialized_file(path).expect("round trip");
+    assert_eq!(check(&copy, "https://ads.example.com/a", "https://s.org/", IMAGE) & BLOCK, BLOCK);
+    assert_eq!(cosmetic_json(&e, "https://example.org/"), cosmetic_json(&copy, "https://example.org/"));
+    std::fs::write(path, b"garbage bytes").unwrap();
+    assert!(from_serialized_file(path).is_none());
+    std::fs::remove_file(path).unwrap();
+    assert!(from_serialized_file(path).is_none());
+    assert!(!serialize_to_file(&e, "/nonexistent-dir/blob.bin"));
+}
+
+#[test]
 fn cosmetic_hide_exception_generichide_and_generic_selectors() {
     let e = engine(&[
         "example.org##.site-ad\n##.generic-ad\n###banner\nexample.org#@#.generic-ad\n@@||nogeneric.org^$generichide\n",

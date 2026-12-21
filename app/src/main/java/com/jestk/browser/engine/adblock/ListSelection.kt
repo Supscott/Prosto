@@ -1,7 +1,12 @@
 package com.jestk.browser.engine.adblock
 
 /** A downloaded list that joins (or overrides, by [id]) the bundled lists of an engine. */
-internal class ExtraList(val id: String, val text: String, val digest: String)
+internal class ExtraList(val id: String, val digest: String, textSource: () -> String) {
+    constructor(id: String, text: String, digest: String) : this(id, digest, { text })
+
+    /** Read on first use: only an engine that has to be compiled needs it. */
+    val text: String by lazy(textSource)
+}
 
 /**
  * What an engine set is built from: the preset label (part of the cache key) and, per engine, the

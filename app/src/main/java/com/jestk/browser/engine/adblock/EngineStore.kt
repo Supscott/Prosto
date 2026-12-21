@@ -28,6 +28,13 @@ internal class EngineStore(
     @Volatile
     var selectionProvider: (() -> ListSelection)? = null
 
+    /**
+     * Called when the startup [load] of a selection fails, with the selection and the cause (if known):
+     * returns the selection to start on instead (Strict that does not build falls back to Standard), or null.
+     */
+    @Volatile
+    var onLoadFailed: ((ListSelection, Throwable?) -> ListSelection?)? = null
+
     /** Called after every [swap] with the published set (null when cleared). */
     @Volatile
     var onSwap: ((EngineSet?) -> Unit)? = null
@@ -51,8 +58,16 @@ internal class EngineStore(
         onSwap?.invoke(next)
     }
 
+    /** The startup load: the selection [selectionProvider] chooses, or what [onLoadFailed] names when that does not build. */
+    fun load(context: Context): EngineSet? {
+        val selection = selectionProvider?.invoke() ?: ListSelection.bundled(preset)
+        runCatching { load(context, selection) }.onFailure { lastLoadFailure = it }.getOrNull()?.let { return it }
+        val fallback = onLoadFailed?.invoke(selection, lastLoadFailure) ?: return null
+        return load(context, fallback)
+    }
+
     /** Blocking: reads the cache or compiles. Returns null unless both engines are available. */
-    fun load(context: Context, selection: ListSelection = selectionProvider?.invoke() ?: ListSelection.bundled(preset)): EngineSet? {
+    fun load(context: Context, selection: ListSelection): EngineSet? {
         val started = System.nanoTime()
         lastLoadFailure = null
         val assets = FilterAssets(context.assets, bundledPreset(selection))
@@ -92,7 +107,7 @@ internal class EngineStore(
         val bin = File(dir, "$base.bin")
         val rulesFile = File(dir, "$base.rules")
         if (bin.exists()) {
-            val restored = runCatching { backend.factory.restore(bin.readBytes(), resources) }.getOrNull()
+            val restored = runCatching { backend.factory.restore(bin, resources) }.getOrNull()
             if (restored != null) {
                 deleteStale(dir, engine, selection.preset, version, base)
                 log("$engine loaded from cache")
@@ -109,19 +124,23 @@ internal class EngineStore(
         if (lists.isEmpty()) return null
         val compiled = runCatching { backend.factory.compile(lists, resources) }.onFailure { lastLoadFailure = it }.getOrNull() ?: return null
         val rules = FilterAssets.countRules(lists)
-        compiled.serialized?.let { writeAtomically(bin, rulesFile, it, rules) }
+        compiled.save?.let { writeAtomically(bin, rulesFile, it, rules) }
         deleteStale(dir, engine, selection.preset, version, base)
         log("$engine compiled")
         return Loaded(compiled.matcher, rules)
     }
 
-    private fun writeAtomically(bin: File, rulesFile: File, bytes: ByteArray, rules: Int) {
-        runCatching {
+    private fun writeAtomically(bin: File, rulesFile: File, save: (File) -> Boolean, rules: Int) {
+        val tmp = File(bin.parentFile, "${bin.name}.tmp")
+        val saved = runCatching {
             rulesFile.writeText(rules.toString())
-            val tmp = File(bin.parentFile, "${bin.name}.tmp")
-            tmp.writeBytes(bytes)
-            Files.move(tmp.toPath(), bin.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            save(tmp)
+        }.getOrDefault(false)
+        if (saved) {
+            runCatching { Files.move(tmp.toPath(), bin.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING) }
         }
+        if (tmp.exists()) tmp.delete()
+        if (!bin.exists()) rulesFile.delete()
     }
 
     /**

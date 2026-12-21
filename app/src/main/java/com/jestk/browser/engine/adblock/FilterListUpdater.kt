@@ -18,8 +18,14 @@ import java.util.Properties
 /** HTTP validators and fetch time of a stored list. */
 internal data class ListMeta(val etag: String?, val lastModified: String?, val fetchedAt: Long)
 
-/** A stored list: its text and a content digest (part of the engine cache key). */
-internal class StoredList(val id: String, val text: String, val digest: String, val meta: ListMeta)
+/**
+ * A stored list: a content digest (part of the engine cache key) and its text. The text is read only
+ * when asked for, so a start that finds the engines in the cache never holds a 19 MB list (APP-592);
+ * it fails when the file no longer matches [digest].
+ */
+internal class StoredList(val id: String, val digest: String, val meta: ListMeta, textSource: () -> String) {
+    val text: String by lazy(textSource)
+}
 
 internal class UpdateResult(
     val changed: List<String>,
@@ -93,8 +99,12 @@ internal class FilterListUpdater(
     fun read(id: String): StoredList? {
         val file = file(id)
         if (!file.exists()) return null
-        val bytes = file.readBytes()
-        return StoredList(id, String(bytes, Charsets.UTF_8), sha256(bytes), meta(id) ?: ListMeta(null, null, 0L))
+        val digest = sha256File(file).take(DIGEST_LENGTH)
+        return StoredList(id, digest, meta(id) ?: ListMeta(null, null, 0L)) {
+            val bytes = file.readBytes()
+            if (sha256(bytes) != digest) throw IOException("$id changed while it was being read")
+            String(bytes, Charsets.UTF_8)
+        }
     }
 
     /** The newest fetch time over the stored lists, or null when nothing was downloaded. */

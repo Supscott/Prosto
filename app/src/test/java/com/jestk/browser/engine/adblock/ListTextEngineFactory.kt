@@ -1,5 +1,6 @@
 package com.jestk.browser.engine.adblock
 
+import java.io.File
 import java.net.URI
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -16,11 +17,11 @@ internal class ListTextEngineFactory(private val compileError: Throwable? = null
         compiles.incrementAndGet()
         compileError?.let { throw it }
         val text = lists.joinToString("\n")
-        return CompiledEngine(TextMatcher(text).also { synchronized(matchers) { matchers += it } }, text.toByteArray())
+        return CompiledEngine(TextMatcher(text).also { synchronized(matchers) { matchers += it } }) { it.writeText(text); true }
     }
 
-    override fun restore(bytes: ByteArray, resourcesJson: String?): ContentMatcher =
-        TextMatcher(String(bytes)).also { synchronized(matchers) { matchers += it } }
+    override fun restore(blob: File, resourcesJson: String?): ContentMatcher =
+        TextMatcher(blob.readText()).also { synchronized(matchers) { matchers += it } }
 
     class TextMatcher(private val text: String) : ContentMatcher {
         @Volatile

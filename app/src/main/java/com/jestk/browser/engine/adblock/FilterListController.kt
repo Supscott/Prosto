@@ -25,6 +25,7 @@ internal data class ListUpdateState(
     val isUpdating: Boolean = false,
     val lastError: String? = null,
     val preset: ProtectionPreset = ProtectionPreset.STANDARD,
+    /** All Strict lists are on disk and their engines build; false after a failed build until a retry works. */
     val strictReady: Boolean = false,
     /** Share of the running update done, 0..1; null while none runs. */
     val progress: Float? = null,
@@ -101,6 +102,7 @@ internal class FilterListController(
     /** Registers this controller with [store]: startup loads the downloaded lists, swaps update the rule count. */
     fun attach(store: EngineStore) {
         store.selectionProvider = ::selectionForStore
+        store.onLoadFailed = ::fallbackAfterFailedStartupLoad
         store.onSwap = { set -> if (set != null) mutableState.update { it.copy(ruleCount = set.rulesCount) } }
     }
 
@@ -110,26 +112,47 @@ internal class FilterListController(
      */
     fun selectionForStore(): ListSelection {
         publishState {
-            it.copy(lastUpdatedAt = updater.lastFetchedAt(), strictReady = isStrictReady(), lastError = prefs.getString(KEY_ERROR, null))
+            it.copy(
+                lastUpdatedAt = updater.lastFetchedAt(),
+                strictReady = isStrictReadyAndBuilt(),
+                lastError = prefs.getString(KEY_ERROR, null) ?: BUILD_FAILED.takeIf { strictBuildFailed() },
+            )
         }
         return selection().also { publishedFingerprint = it.fingerprint }
     }
 
-    /** The lists the engines should be built from now. Strict applies only once all its lists are on disk. */
-    fun selection(): ListSelection {
-        val strictReady = isStrictReady()
-        val effective = if (preset() == ProtectionPreset.STRICT && strictReady) ProtectionPreset.STRICT else ProtectionPreset.STANDARD
+    /**
+     * The startup load of a Strict selection failed (the engines do not build on this phone): remember
+     * it, say why on the settings screen, and start on Standard instead of with no engines at all.
+     */
+    private fun fallbackAfterFailedStartupLoad(failed: ListSelection, cause: Throwable?): ListSelection? {
+        if (failed.preset != ProtectionPreset.STRICT.id) return null
+        val error = buildError(cause)
+        Log.w(TAG, "startup: $error, starting on Standard", cause)
+        markStrictBuildFailed(error)
+        publishState { it.copy(strictReady = false, lastError = error) }
+        return selection().also { publishedFingerprint = it.fingerprint }
+    }
+
+    /**
+     * The lists the engines should be built from now. Strict applies only once all its lists are on
+     * disk and, unless [retryFailedStrict], its engines did not fail to build before (a refresh retries
+     * them; the startup load does not, so one failed build is not repeated at every start).
+     */
+    fun selection(retryFailedStrict: Boolean = false): ListSelection {
+        val strict = preset() == ProtectionPreset.STRICT && isStrictReady() && (retryFailedStrict || !strictBuildFailed())
+        val effective = if (strict) ProtectionPreset.STRICT else ProtectionPreset.STANDARD
         val texts = HashMap<String, StoredList?>()
         val extras = HashMap<String, MutableList<ExtraList>>()
         for (entry in catalog.forPreset(effective)) {
             val stored = texts.getOrPut(entry.id) { updater.read(entry.id) } ?: continue
             for (engine in entry.engines) {
-                extras.getOrPut(engine) { ArrayList() } += ExtraList(entry.id, stored.text, stored.digest)
+                extras.getOrPut(engine) { ArrayList() } += ExtraList(entry.id, stored.digest) { stored.text }
             }
         }
         updater.read(DEBUG_LIST_ID)?.let { stored ->
             for (engine in DEBUG_LIST_ENGINES) {
-                extras.getOrPut(engine) { ArrayList() } += ExtraList(DEBUG_LIST_ID, stored.text, stored.digest)
+                extras.getOrPut(engine) { ArrayList() } += ExtraList(DEBUG_LIST_ID, stored.digest) { stored.text }
             }
         }
         return ListSelection(effective.id, extras)
@@ -161,7 +184,12 @@ internal class FilterListController(
     /** Persists the protection level. Dropping Strict deletes its lists and cached engines and rebuilds. */
     suspend fun setPreset(preset: ProtectionPreset) {
         mutex.withLock {
-            prefs.edit().putString(KEY_PRESET, preset.id).apply { if (preset == ProtectionPreset.STANDARD) remove(KEY_ERROR) }.apply()
+            prefs.edit().putString(KEY_PRESET, preset.id).apply {
+                if (preset == ProtectionPreset.STANDARD) {
+                    remove(KEY_ERROR)
+                    remove(KEY_STRICT_BUILD_FAILED)
+                }
+            }.apply()
             publishState { it.copy(preset = preset) }
             if (preset == ProtectionPreset.STANDARD) {
                 withContext(dispatcher) {
@@ -226,7 +254,7 @@ internal class FilterListController(
                         progress = null,
                         lastError = error,
                         lastUpdatedAt = updater.lastFetchedAt(),
-                        strictReady = isStrictReady(),
+                        strictReady = isStrictReadyAndBuilt(),
                     )
                 }
             }
@@ -238,11 +266,24 @@ internal class FilterListController(
             }
         }
 
-    /** Builds, verifies and publishes new engines when needed; returns what went wrong, or null. */
+    /**
+     * Builds, verifies and publishes new engines when needed; returns what went wrong, or null.
+     *
+     * A failed build keeps the lists it was given where that is safe (APP-592):
+     * - the engines did not build (out of memory, a native error): the lists are fine, a retry only
+     *   rebuilds. The downloaded Strict lists stay (21 MB; the engines are never built from them
+     *   until a retry works: [strictBuildFailed]) unless a Strict set already runs, which they would
+     *   replace by a set that does not build; the Standard lists go back to their previous copy, so
+     *   what is on disk still builds the engines that are live;
+     * - the engines build but fail the smoke check: the list content is suspect, every changed list
+     *   goes back to its previous copy or is deleted.
+     */
     private fun rebuildIfNeeded(changed: List<String>): Failure? {
-        val selection = selection()
+        val selection = selection(retryFailedStrict = true)
+        val strictCandidate = selection.preset == ProtectionPreset.STRICT.id
         if (selection.fingerprint == publishedFingerprint) {
             updater.commit()
+            if (strictCandidate) clearStrictBuildFailed()
             return null
         }
         val store = storeProvider()
@@ -250,23 +291,53 @@ internal class FilterListController(
         val set = built.getOrNull()
         if (set == null || !smoke.passes(set)) {
             set?.close()
-            store.purge(context, selection)
-            updater.rollback(changed)
             val cause = built.exceptionOrNull() ?: store.lastLoadFailure.takeIf { set == null }
             val error = when {
-                cause != null -> "engines failed to build (${cause.javaClass.simpleName})"
-                set == null -> "engines failed to build"
-                else -> "smoke check failed"
+                set != null -> "smoke check failed"
+                else -> buildError(cause)
             }
-            Log.w(TAG, "rebuild: $error", cause)
+            if (set == null) {
+                val keepStrict = !isStrictFingerprint(publishedFingerprint)
+                val keep = if (keepStrict) catalog.downloadOnly().map { it.id }.toSet() else emptySet()
+                updater.rollback(changed.filterNot { it in keep })
+                updater.commit()
+                if (strictCandidate && keepStrict) markStrictBuildFailed(error)
+                Log.w(TAG, "rebuild: $error", cause)
+                Log.i(TAG, "rebuild: kept the downloaded lists ${changed.filter { it in keep }}, restored ${changed.filterNot { it in keep }}")
+            } else {
+                store.purge(context, selection)
+                updater.rollback(changed)
+                if (strictCandidate) clearStrictBuildFailed()
+                Log.w(TAG, "rebuild: $error", cause)
+            }
             return Failure(error, cause?.isOutOfMemory() == true)
         }
         store.swap(set)
         updater.commit()
+        if (strictCandidate) clearStrictBuildFailed()
         publishedFingerprint = selection.fingerprint
         mutableState.update { it.copy(ruleCount = set.rulesCount) }
         return null
     }
+
+    private fun buildError(cause: Throwable?) =
+        if (cause != null) "$BUILD_FAILED (${cause.javaClass.simpleName})" else BUILD_FAILED
+
+    private fun isStrictFingerprint(fingerprint: String?) = fingerprint?.startsWith(ProtectionPreset.STRICT.id) == true
+
+    /** Strict's lists are on disk but its engines did not build: Standard stays active until a retry works. */
+    private fun strictBuildFailed(): Boolean = prefs.getBoolean(KEY_STRICT_BUILD_FAILED, false)
+
+    /** Sets the failure flag and its message together, so a restart never shows a pending Strict without a reason. */
+    private fun markStrictBuildFailed(error: String) {
+        prefs.edit().putBoolean(KEY_STRICT_BUILD_FAILED, true).putString(KEY_ERROR, error).apply()
+    }
+
+    private fun clearStrictBuildFailed() {
+        if (strictBuildFailed()) prefs.edit().remove(KEY_STRICT_BUILD_FAILED).apply()
+    }
+
+    private fun isStrictReadyAndBuilt(): Boolean = isStrictReady() && !strictBuildFailed()
 
     private fun isStrictReady(): Boolean = catalog.downloadOnly().let { lists -> lists.isNotEmpty() && lists.all { updater.has(it.id) } }
 
@@ -280,6 +351,8 @@ internal class FilterListController(
         private const val ABORTED = "update interrupted"
         private const val PROGRESS_STEP = 0.01f
         private const val KEY_ERROR = "last_error"
+        private const val KEY_STRICT_BUILD_FAILED = "strict_build_failed"
+        private const val BUILD_FAILED = "engines failed to build"
         private const val MAX_REASON = 120
         const val PREFS = "adblock_lists"
         const val DEBUG_LIST_ID = "debug-fixture"

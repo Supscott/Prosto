@@ -52,6 +52,22 @@ class FilterListUpdaterTest {
     }
 
     @Test
+    fun read_givesTheDigestFirstAndTheTextOnlyWhenAsked() {
+        server.enqueue(MockResponse().setBody(list))
+        val updater = updater()
+        updater.update(listOf(entry()))
+
+        val stored = updater.read("easylist")!!
+        java.io.File(dir, "easylist.txt").appendText("||changed.example^\n")
+
+        assertThat(stored.digest).hasLength(16)
+        val failure = runCatching { stored.text }.exceptionOrNull()
+        assertThat(failure).isInstanceOf(java.io.IOException::class.java)
+        assertThat(failure).hasMessageThat().contains("changed while it was being read")
+        assertThat(updater.read("easylist")!!.text).endsWith("||changed.example^\n")
+    }
+
+    @Test
     fun notModified_sendsValidatorsAndReportsUnchanged() {
         server.enqueue(MockResponse().setBody(list).setHeader("ETag", "\"v1\"").setHeader("Last-Modified", "Mon, 01 Jan 2024 00:00:00 GMT"))
         updater().update(listOf(entry()))

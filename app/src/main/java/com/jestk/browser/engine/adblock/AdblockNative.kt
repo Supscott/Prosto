@@ -3,8 +3,9 @@ package com.jestk.browser.engine.adblock
 /** The handle-based native calls, extracted so the lock logic can be tested without the `.so`. */
 internal interface NativeApi {
     fun createFromLists(lists: Array<String>): Long
-    fun createFromSerialized(bytes: ByteArray): Long
-    fun serialize(handle: Long): ByteArray?
+    /** Reads a blob in native memory: a 32 MB Strict engine does not pass through the Java heap (APP-592). */
+    fun createFromSerializedFile(path: String): Long
+    fun serializeToFile(handle: Long, path: String): Boolean
     fun useResources(handle: Long, resourcesJson: String): Boolean
     fun checkRequest(handle: Long, url: String, sourceUrl: String, type: Int): Int
     fun checkRequestRedirect(handle: Long, url: String, sourceUrl: String, type: Int): String?
@@ -22,8 +23,8 @@ internal interface NativeApi {
 internal object AdblockNative : NativeApi {
     external fun nativeVersion(): String
     external override fun createFromLists(lists: Array<String>): Long
-    external override fun createFromSerialized(bytes: ByteArray): Long
-    external override fun serialize(handle: Long): ByteArray?
+    external override fun createFromSerializedFile(path: String): Long
+    external override fun serializeToFile(handle: Long, path: String): Boolean
     external override fun useResources(handle: Long, resourcesJson: String): Boolean
     external override fun checkRequest(handle: Long, url: String, sourceUrl: String, type: Int): Int
     external override fun checkRequestRedirect(handle: Long, url: String, sourceUrl: String, type: Int): String?

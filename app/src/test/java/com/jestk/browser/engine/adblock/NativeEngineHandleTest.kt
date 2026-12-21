@@ -21,8 +21,12 @@ class NativeEngineHandleTest {
         var releaseCheck: CountDownLatch? = null
 
         override fun createFromLists(lists: Array<String>) = created
-        override fun createFromSerialized(bytes: ByteArray) = created
-        override fun serialize(handle: Long): ByteArray? = byteArrayOf(1, 2)
+        val savedTo = mutableListOf<String>()
+        override fun createFromSerializedFile(path: String) = created
+        override fun serializeToFile(handle: Long, path: String): Boolean {
+            savedTo += path
+            return true
+        }
         override fun useResources(handle: Long, resourcesJson: String): Boolean {
             resources += resourcesJson
             return true
@@ -47,7 +51,7 @@ class NativeEngineHandleTest {
 
     @Test fun zeroHandleReturnsNull() {
         assertNull(NativeEngineHandle.fromLists(listOf("a"), null, FakeApi(0L)))
-        assertNull(NativeEngineHandle.fromSerialized(byteArrayOf(1), null, FakeApi(0L)))
+        assertNull(NativeEngineHandle.fromSerializedFile("blob.bin", null, FakeApi(0L)))
     }
 
     @Test fun resourcesAreInstalled() {
@@ -57,12 +61,14 @@ class NativeEngineHandleTest {
     }
 
     @Test fun openHandleDelegates() {
-        val h = NativeEngineHandle.fromLists(listOf("a"), null, FakeApi())!!
+        val api = FakeApi()
+        val h = NativeEngineHandle.fromLists(listOf("a"), null, api)!!
         assertTrue(h.check("u", "s", RequestType.SCRIPT).shouldBlock)
         assertEquals("data:x", h.redirectFor("u", "s", RequestType.SCRIPT))
         assertEquals(listOf(".a"), h.cosmeticResources("u").hideSelectors)
         assertEquals(listOf(".a"), h.hiddenClassIdSelectors(listOf("a"), emptyList(), emptySet()))
-        assertEquals(2, h.serialize()!!.size)
+        assertTrue(h.serializeToFile("out.bin"))
+        assertEquals(listOf("out.bin"), api.savedTo)
     }
 
     @Test fun callsAfterCloseReturnSafeValues() {
@@ -73,7 +79,7 @@ class NativeEngineHandleTest {
         assertNull(h.redirectFor("u", "s", RequestType.OTHER))
         assertEquals(CosmeticResources.EMPTY, h.cosmeticResources("u"))
         assertTrue(h.hiddenClassIdSelectors(listOf("a"), emptyList(), emptySet()).isEmpty())
-        assertNull(h.serialize())
+        assertFalse(h.serializeToFile("late.bin"))
     }
 
     @Test fun doubleCloseDestroysOnce() {

@@ -3,8 +3,8 @@
 
 use crate::core::{self, Guarded};
 use adblock::Engine;
-use jni::objects::{JByteArray, JClass, JObject, JObjectArray, JString};
-use jni::sys::{jboolean, jbyteArray, jint, jlong, jobjectArray, jstring, JNI_FALSE, JNI_TRUE};
+use jni::objects::{JClass, JObject, JObjectArray, JString};
+use jni::sys::{jboolean, jint, jlong, jobjectArray, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 use std::ptr::null_mut;
 
@@ -54,25 +54,25 @@ pub extern "system" fn Java_com_jestk_browser_engine_adblock_AdblockNative_creat
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_jestk_browser_engine_adblock_AdblockNative_createFromSerialized(
-    env: JNIEnv,
+pub extern "system" fn Java_com_jestk_browser_engine_adblock_AdblockNative_createFromSerializedFile(
+    mut env: JNIEnv,
     _: JClass,
-    bytes: JByteArray,
+    path: JString,
 ) -> jlong {
-    env.convert_byte_array(&bytes)
-        .map_or(0, |b| to_handle(core::from_serialized(&b)))
+    string(&mut env, &path).map_or(0, |p| to_handle(core::from_serialized_file(&p)))
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_jestk_browser_engine_adblock_AdblockNative_serialize(
-    env: JNIEnv,
+pub extern "system" fn Java_com_jestk_browser_engine_adblock_AdblockNative_serializeToFile(
+    mut env: JNIEnv,
     _: JClass,
     handle: jlong,
-) -> jbyteArray {
-    let bytes = unsafe { engine(handle) }.and_then(|g| core::guard(|| Some(g.with(|e| e.serialize()))));
-    bytes
-        .and_then(|b| env.byte_array_from_slice(&b).ok())
-        .map_or(null_mut(), |a| a.into_raw())
+    path: JString,
+) -> jboolean {
+    let (Some(g), Some(p)) = (unsafe { engine(handle) }, string(&mut env, &path)) else {
+        return JNI_FALSE;
+    };
+    if g.with(|e| core::serialize_to_file(e, &p)) { JNI_TRUE } else { JNI_FALSE }
 }
 
 #[no_mangle]

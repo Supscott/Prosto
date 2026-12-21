@@ -28,6 +28,9 @@ class FilterListControllerTest {
 
     private val bodies = mutableMapOf<String, String>()
 
+    /** What the server answered, as "<path> <code>": a conditional request that finds the list unchanged gets 304. */
+    private val served = java.util.Collections.synchronizedList(mutableListOf<String>())
+
     private val smoke = SmokeCheck(
         blockedAds = listOf("https://ads.example/a.js"),
         blockedTrackers = listOf("https://track.example/t.js"),
@@ -44,8 +47,14 @@ class FilterListControllerTest {
         server = MockWebServer().apply {
             dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
-                    val body = bodies[request.path] ?: return MockResponse().setResponseCode(404)
-                    return MockResponse().setBody(body)
+                    val body = bodies[request.path] ?: return MockResponse().setResponseCode(404).also { served += "${request.path} 404" }
+                    val etag = "\"${body.hashCode()}\""
+                    if (request.getHeader("If-None-Match") == etag) {
+                        served += "${request.path} 304"
+                        return MockResponse().setResponseCode(304)
+                    }
+                    served += "${request.path} 200"
+                    return MockResponse().setBody(body).setHeader("ETag", etag)
                 }
             }
             start()
@@ -372,7 +381,7 @@ class FilterListControllerTest {
         val failing = object : EngineFactory {
             override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? = throw OutOfMemoryError("compile")
 
-            override fun restore(bytes: ByteArray, resourcesJson: String?): ContentMatcher? = null
+            override fun restore(blob: File, resourcesJson: String?): ContentMatcher? = null
         }
         store = EngineStore(NativeBackend(load = { true }, version = { "v1" }, factory = failing))
         controller = newController()
@@ -415,6 +424,204 @@ class FilterListControllerTest {
         controller.attach(store)
 
         assertThat(controller.refreshOutcome()).isEqualTo(RefreshOutcome.FAILED)
+    }
+
+    /** Builds like [ListTextEngineFactory] but runs out of memory on any list set that holds a Strict list while [failing]. */
+    private class StrictOomFactory(var failing: Boolean = true) : EngineFactory {
+        private val inner = ListTextEngineFactory()
+        val strictAttempts = java.util.concurrent.atomic.AtomicInteger()
+
+        override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? {
+            if (lists.any { "||strict-" in it }) {
+                strictAttempts.incrementAndGet()
+                if (failing) throw OutOfMemoryError("compile")
+            }
+            return inner.compile(lists, resourcesJson)
+        }
+
+        override fun restore(blob: File, resourcesJson: String?): ContentMatcher? = inner.restore(blob, resourcesJson)
+    }
+
+    private fun useFactory(engines: EngineFactory) {
+        store = EngineStore(NativeBackend(load = { true }, version = { "v1" }, factory = engines))
+        controller = newController()
+        controller.attach(store)
+    }
+
+    private fun strictRequests() = served.filter { "strict" in it }
+
+    private fun leftovers() = listsDir.listFiles().orEmpty().filter { it.name.endsWith(".prev") || it.name.endsWith(".tmp") }
+
+    /** Standard is live, then Strict is chosen and its first build runs out of memory. */
+    private fun strictThatDoesNotBuild(): StrictOomFactory = runBlocking {
+        val engines = StrictOomFactory()
+        useFactory(engines)
+        controller.refresh()
+        controller.setPreset(ProtectionPreset.STRICT)
+        served.clear()
+        assertThat(controller.refresh()).isFalse()
+        engines
+    }
+
+    @Test
+    fun failedStrictBuild_keepsTheDownloadedListsAndARetryBuildsWithoutDownloadingThemAgain() = runBlocking {
+        useFactory(StrictOomFactory())
+        controller.refresh()
+        val live = store.current()!!
+        controller.setPreset(ProtectionPreset.STRICT)
+        served.clear()
+
+        assertThat(controller.refresh()).isFalse()
+
+        val state = controller.state.value
+        assertThat(state.lastError).isEqualTo("engines failed to build (OutOfMemoryError)")
+        assertThat(state.isUpdating).isFalse()
+        assertThat(state.strictReady).isFalse()
+        assertThat(File(listsDir, "strict-ads.txt").exists()).isTrue()
+        assertThat(File(listsDir, "strict-privacy.txt").exists()).isTrue()
+        assertThat(leftovers()).isEmpty()
+        assertThat(store.current()).isSameInstanceAs(live)
+        assertThat(store.current()!!.blocks("https://ads.example/a.js")).isTrue()
+        assertThat(strictRequests()).containsExactly("/strict-ads.txt 200", "/strict-privacy.txt 200").inOrder()
+    }
+
+    @Test
+    fun retryAfterAFailedStrictBuild_reusesTheListsAndPublishesStrict() = runBlocking {
+        val engines = strictThatDoesNotBuild()
+        engines.failing = false
+        served.clear()
+
+        val ok = controller.refresh()
+
+        assertThat(ok).isTrue()
+        assertThat(strictRequests()).containsExactly("/strict-ads.txt 304", "/strict-privacy.txt 304").inOrder()
+        val state = controller.state.value
+        assertThat(state.strictReady).isTrue()
+        assertThat(state.lastError).isNull()
+        assertThat(store.current()!!.blocks("https://strict-ads.example/a.js")).isTrue()
+        assertThat(restart().state.value.strictReady).isTrue()
+    }
+
+    @Test
+    fun afterAFailedStrictBuild_aRestartStartsOnStandardAndDoesNotBuildStrictAgain() = runBlocking {
+        strictThatDoesNotBuild()
+        val engines = StrictOomFactory()
+        store = EngineStore(NativeBackend(load = { true }, version = { "v1" }, factory = engines))
+        val restartedController = newController().also { it.attach(store) }
+
+        val set = store.load(context)!!
+
+        assertThat(engines.strictAttempts.get()).isEqualTo(0)
+        assertThat(set.blocks("https://ads.example/a.js")).isTrue()
+        assertThat(set.blocks("https://strict-ads.example/a.js")).isFalse()
+        val state = restartedController.state.value
+        assertThat(state.strictReady).isFalse()
+        assertThat(state.preset).isEqualTo(ProtectionPreset.STRICT)
+        assertThat(state.lastError).isEqualTo("engines failed to build (OutOfMemoryError)")
+        engines.failing = false
+        assertThat(restartedController.refresh()).isTrue()
+        assertThat(store.current()!!.blocks("https://strict-ads.example/a.js")).isTrue()
+        assertThat(restartedController.state.value.strictReady).isTrue()
+    }
+
+    @Test
+    fun strictListsOnDiskThatDoNotBuildAtStartup_fallBackToStandardAndSayWhy() {
+        context.getSharedPreferences(FilterListController.PREFS, Context.MODE_PRIVATE).edit()
+            .putString("preset", ProtectionPreset.STRICT.id).commit()
+        storeOnDisk("strict-ads", 1_000L)
+        storeOnDisk("strict-privacy", 1_000L)
+        val engines = StrictOomFactory()
+        val restarted = EngineStore(NativeBackend(load = { true }, version = { "v1" }, factory = engines))
+        val restartedController = newController().also { it.attach(restarted) }
+
+        val set = restarted.load(context)
+
+        assertThat(set).isNotNull()
+        assertThat(set!!.blocks("https://strict-ads.example/a.js")).isFalse()
+        assertThat(engines.strictAttempts.get()).isEqualTo(1)
+        assertThat(restartedController.state.value.strictReady).isFalse()
+        assertThat(restartedController.state.value.lastError).isEqualTo("engines failed to build (OutOfMemoryError)")
+
+        val again = EngineStore(NativeBackend(load = { true }, version = { "v1" }, factory = engines))
+        val againController = newController().also { it.attach(again) }
+        assertThat(again.load(context)).isNotNull()
+        assertThat(engines.strictAttempts.get()).isEqualTo(1)
+        assertThat(againController.state.value.lastError).isEqualTo("engines failed to build (OutOfMemoryError)")
+    }
+
+    @Test
+    fun switchingToStandardAfterAFailedStrictBuild_deletesTheKeptListsAndStrictDownloadsAgain() = runBlocking {
+        val engines = strictThatDoesNotBuild()
+
+        controller.setPreset(ProtectionPreset.STANDARD)
+
+        assertThat(File(listsDir, "strict-ads.txt").exists()).isFalse()
+        assertThat(File(listsDir, "strict-privacy.txt").exists()).isFalse()
+        val state = controller.state.value
+        assertThat(state.lastError).isNull()
+        assertThat(state.strictReady).isFalse()
+        assertThat(restart().state.value.lastError).isNull()
+
+        engines.failing = false
+        controller.setPreset(ProtectionPreset.STRICT)
+        served.clear()
+        assertThat(controller.refresh()).isTrue()
+
+        assertThat(strictRequests()).containsExactly("/strict-ads.txt 200", "/strict-privacy.txt 200").inOrder()
+        assertThat(controller.state.value.strictReady).isTrue()
+        assertThat(store.current()!!.blocks("https://strict-ads.example/a.js")).isTrue()
+    }
+
+    @Test
+    fun aStrictSetThatAlreadyRuns_isNotReplacedByListsThatDoNotBuild() = runBlocking {
+        val engines = StrictOomFactory(failing = false)
+        useFactory(engines)
+        controller.setPreset(ProtectionPreset.STRICT)
+        assertThat(controller.refresh()).isTrue()
+        val live = store.current()!!
+        bodies["/strict-ads.txt"] = list("strict-ads-new.example")
+        engines.failing = true
+
+        val ok = controller.refresh()
+
+        assertThat(ok).isFalse()
+        assertThat(File(listsDir, "strict-ads.txt").readText()).contains("strict-ads.example")
+        assertThat(store.current()).isSameInstanceAs(live)
+        assertThat(controller.state.value.strictReady).isTrue()
+        assertThat(restart().state.value.strictReady).isTrue()
+        assertThat(leftovers()).isEmpty()
+    }
+
+    @Test
+    fun aStandardListThatChangedWithAFailedStrictBuild_goesBackToItsPreviousCopy() = runBlocking {
+        val engines = StrictOomFactory()
+        useFactory(engines)
+        controller.refresh()
+        controller.setPreset(ProtectionPreset.STRICT)
+        bodies["/easylist.txt"] = list("ads.example", "ads-new.example")
+
+        val ok = controller.refresh()
+
+        assertThat(ok).isFalse()
+        assertThat(File(listsDir, "easylist.txt").readText()).doesNotContain("ads-new.example")
+        assertThat(File(listsDir, "strict-ads.txt").exists()).isTrue()
+        assertThat(leftovers()).isEmpty()
+    }
+
+    @Test
+    fun strictListsThatFailTheSmokeCheck_areDeletedNotKept() = runBlocking {
+        useFactory(StrictOomFactory(failing = false))
+        controller.refresh()
+        controller.setPreset(ProtectionPreset.STRICT)
+        bodies["/strict-ads.txt"] = list("clean.example")
+
+        val ok = controller.refresh()
+
+        assertThat(ok).isFalse()
+        assertThat(controller.state.value.lastError).isEqualTo("smoke check failed")
+        assertThat(File(listsDir, "strict-ads.txt").exists()).isFalse()
+        assertThat(File(listsDir, "strict-privacy.txt").exists()).isFalse()
+        assertThat(controller.state.value.strictReady).isFalse()
     }
 
     @Test

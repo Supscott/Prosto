@@ -116,6 +116,17 @@ pub fn from_serialized(bytes: &[u8]) -> Option<Engine> {
     })
 }
 
+/// Reads a blob written by [`serialize_to_file`]. The bytes stay in native memory: a 32 MB Strict
+/// engine read through the Java heap ran a 96 MB app heap out (APP-592).
+pub fn from_serialized_file(path: &str) -> Option<Engine> {
+    guard(|| from_serialized(&std::fs::read(path).ok()?))
+}
+
+/// Writes the serialized engine to `path`; false on any I/O error (the file may be partial then).
+pub fn serialize_to_file(engine: &Engine, path: &str) -> bool {
+    guard(|| Some(std::fs::write(path, engine.serialize()).is_ok())).unwrap_or(false)
+}
+
 /// Accepts a JSON array of resources, or an object with a `resources` array (the stubs file).
 pub fn load_resources(engine: &mut Engine, json: &str) -> bool {
     guard(|| {
