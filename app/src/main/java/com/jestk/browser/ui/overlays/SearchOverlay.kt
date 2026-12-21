@@ -91,6 +91,7 @@ fun SearchOverlay(
     val coroutineScope = rememberCoroutineScope()
     var isDropdownOpen by remember { mutableStateOf(initialDropdownOpen) }
     val effectiveIsImeVisible = isImeVisible ?: WindowInsets.isImeVisible
+    val open = rememberSearchOpenAnimation()
 
     val carouselState =
         rememberSearchEngineCarouselState(
@@ -351,7 +352,7 @@ fun SearchOverlay(
             // Bottom capsule: the engine picker (or the history's back button) and the input field
             BottomCapsule(
                 modifier =
-                    Modifier.clickable(
+                    Modifier.searchOpenCapsule(open).clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {
@@ -462,7 +463,7 @@ fun SearchOverlay(
                             onEvent(BrowserUiEvent.DismissOverlay)
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).searchOpenPill(open),
                 )
             }
         }
@@ -505,5 +506,7 @@ fun SearchOverlay(
                 isDark = isDark,
             )
         }
+
+        SearchOpenGhost(open, uiState.settings.searchEngine.displayName)
     }
 }

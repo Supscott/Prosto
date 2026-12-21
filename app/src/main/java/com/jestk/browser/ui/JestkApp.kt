@@ -32,6 +32,8 @@ import com.jestk.browser.ui.app.pillLiftPx
 import com.jestk.browser.ui.app.AppDialogs
 import com.jestk.browser.ui.app.AppNotificationPills
 import com.jestk.browser.ui.app.AppOverlays
+import com.jestk.browser.ui.overlays.LocalSearchOpenOrigin
+import com.jestk.browser.ui.overlays.SearchOpenOrigin
 import com.jestk.browser.ui.app.DockHost
 import com.jestk.browser.ui.app.FindInPageHost
 import com.jestk.browser.ui.app.drawnChrome
@@ -111,7 +113,7 @@ fun JestkApp(
             webViewPool.updateThemeMode(isDark)
         }
 
-        val showHomeScreen = uiState.isHomeContentVisible
+        val showHomeScreen = uiState.isHomeContentVisible || uiState.isHomeBehindSearch
         val (festiveState, festiveFade) =
             rememberFestiveFade(rememberFestiveState(uiState.settings.festiveThemeChoice, uiState.settings.isLoaded), uiState.settings.isLoaded)
         // The one festive clock of the app: dock snow, home snow and the garland all read it; it idles under Settings and Downloads.
@@ -144,7 +146,8 @@ fun JestkApp(
         var pagePresses by remember { mutableIntStateOf(0) }
 
         // Prompt cards stand above whatever the layout puts at the bottom.
-        CompositionLocalProvider(LocalDockBottomChrome provides uiState.drawnChrome().bottom) {
+        val searchOpenOrigin = remember { SearchOpenOrigin() }
+        CompositionLocalProvider(LocalDockBottomChrome provides uiState.drawnChrome().bottom, LocalSearchOpenOrigin provides searchOpenOrigin) {
             Box(
                 modifier =
                     modifier

@@ -194,6 +194,17 @@ data class BrowserUiState(
             (isWorkspacesOverviewVisible && activeTab?.isHomeTab != false) ||
             firstPaintPlaceholder == FirstPaintPlaceholder.HOME
 
+    /**
+     * Search opened over a tab that is still Home. [isHome] is false while an overlay is open, so
+     * without this Home would vanish and the overlay would open over a blank page; the Home field
+     * flies into the overlay's pill only if Home is still drawn under it.
+     */
+    val isHomeBehindSearch: Boolean
+        get() =
+            activeOverlay == OverlayType.SEARCH &&
+                (currentUrl.isEmpty() || currentUrl == "about:blank") &&
+                (activeTab?.url.isNullOrEmpty() || activeTab?.url == "about:blank")
+
     /** The certificate error screen on show: the active tab has one and Home is not drawn instead. */
     val shownCertificateError: CertificateError?
         get() = activeTabId?.let { certificateErrorsByTab[it] }?.takeUnless { isHomeContentVisible }

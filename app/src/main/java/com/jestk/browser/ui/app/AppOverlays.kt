@@ -11,10 +11,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.ui.overlays.CleanVideoPlayerOverlay
+import com.jestk.browser.ui.overlays.LocalSearchOpenOrigin
 import com.jestk.browser.ui.overlays.SearchOverlay
 import com.jestk.browser.ui.overlays.TabOverviewGrid
 import com.jestk.browser.ui.overlays.WorkspaceSwitcherState
@@ -33,11 +35,20 @@ internal fun AppOverlays(
     prepareWorkspaces: () -> Boolean = { false },
 ) {
     // Overlays with smooth animated transitions
+    val searchShown = uiState.activeOverlay == OverlayType.SEARCH
+    val searchOrigin = LocalSearchOpenOrigin.current
+    // Decided once per open. A tap on the Home field leaves a fresh origin: the field itself flies into
+    // the overlay's pill, so the overlay only fades in and does not slide under it.
+    val searchFromHomeField = remember(searchShown) { searchShown && searchOrigin?.fresh() != null }
     AnimatedVisibility(
-        visible = uiState.activeOverlay == OverlayType.SEARCH,
+        visible = searchShown,
         enter =
-            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                slideInVertically(tween(250, easing = FastOutSlowInEasing)) { it / 3 },
+            if (searchFromHomeField) {
+                fadeIn(tween(150, easing = FastOutSlowInEasing))
+            } else {
+                fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                    slideInVertically(tween(250, easing = FastOutSlowInEasing)) { it / 3 }
+            },
         exit =
             fadeOut(tween(180, easing = FastOutSlowInEasing)) +
                 slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it / 3 },

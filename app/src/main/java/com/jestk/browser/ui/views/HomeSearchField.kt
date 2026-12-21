@@ -17,6 +17,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.jestk.browser.ui.overlays.LocalSearchOpenOrigin
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -31,17 +39,34 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
  * The entry point to search on Home. It is not an input: a tap opens the search overlay, so there
  * is one place that takes a query. It copies the resting look of `HeroSearchInputField` (shape,
  * colour, height, paddings, icons, hint) so opening the overlay reads as the same field coming alive.
+ * A tap leaves the field's bounds in [LocalSearchOpenOrigin] so the overlay can fly it into its pill;
+ * a null [onClick] makes an inert copy, the ghost of that flight.
  */
 @Composable
 fun HomeSearchField(
     engineName: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val origin = LocalSearchOpenOrigin.current
+    var bounds by remember { mutableStateOf(Rect.Zero) }
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        modifier = modifier.testTag("home_search_field").clickable(role = Role.Button, onClick = onClick),
+        modifier =
+            modifier
+                .testTag("home_search_field")
+                .onGloballyPositioned { bounds = it.boundsInRoot() }
+                .then(
+                    if (onClick == null) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(role = Role.Button) {
+                            origin?.publish(bounds)
+                            onClick()
+                        }
+                    },
+                ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 14.dp, end = 10.dp),
