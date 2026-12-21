@@ -42,6 +42,12 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
  * A tap leaves the field's bounds in [LocalSearchOpenOrigin] so the overlay can fly it into its pill;
  * a null [onClick] makes an inert copy, the ghost of that flight.
  */
+/**
+ * Height of the search pill in the overlay and of its twin on Home (was 48.dp). Both use
+ * `surfaceContainerHigh`, the colour of the "Protection active" card (was `surfaceContainerLowest`).
+ */
+internal val SearchPillHeight = 56.dp
+
 @Composable
 fun HomeSearchField(
     engineName: String,
@@ -52,7 +58,7 @@ fun HomeSearchField(
     var bounds by remember { mutableStateOf(Rect.Zero) }
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier =
             modifier
                 .testTag("home_search_field")
@@ -69,7 +75,7 @@ fun HomeSearchField(
                 ),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 14.dp, end = 10.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = SearchPillHeight).padding(start = 14.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {

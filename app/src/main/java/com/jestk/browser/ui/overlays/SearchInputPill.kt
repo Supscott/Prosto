@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.views.SearchPillHeight
 import kotlin.math.abs
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -130,9 +131,9 @@ internal fun HeroSearchInputField(
 
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = SearchPillHeight)
             .imeNestedScroll()
             .nestedScroll(
                 connection = remember { object : NestedScrollConnection {} },
@@ -214,11 +215,11 @@ internal fun HeroSearchInputField(
                             }
                         }
                     }
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = SearchPillHeight)
                     .focusRequester(focusRequester),
                 decorationBox = { innerTextField ->
                     Box(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = SearchPillHeight),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         if (textFieldValue.text.isEmpty()) {
