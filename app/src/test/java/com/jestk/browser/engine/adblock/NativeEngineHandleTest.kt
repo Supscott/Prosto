@@ -19,6 +19,7 @@ class NativeEngineHandleTest {
         val resources = mutableListOf<String>()
         var enterCheck: CountDownLatch? = null
         var releaseCheck: CountDownLatch? = null
+        val checkedTypes = mutableListOf<Int>()
 
         val created = mutableListOf<Pair<String, Boolean>>()
 
@@ -37,6 +38,7 @@ class NativeEngineHandleTest {
             return true
         }
         override fun checkRequest(handle: Long, url: String, sourceUrl: String, type: Int): Int {
+            synchronized(checkedTypes) { checkedTypes += type }
             enterCheck?.countDown()
             releaseCheck?.await(5, TimeUnit.SECONDS)
             return 1
@@ -71,6 +73,14 @@ class NativeEngineHandleTest {
         val api = FakeApi()
         NativeEngineHandle.fromLists(lists, "[]", api)!!
         assertEquals(listOf("[]"), api.resources)
+    }
+
+    @Test fun theExceptionCheckIsABitAboveTheTypeCode() {
+        val api = FakeApi()
+        val matcher = NativeContentMatcher(NativeEngineHandle.fromLists(listOf("a"), null, api)!!)
+        matcher.check("u", "s", RequestType.SCRIPT)
+        matcher.check("u", "s", RequestType.SCRIPT, alwaysReportException = true)
+        assertEquals(listOf(5, 0x105), api.checkedTypes)
     }
 
     @Test fun openHandleDelegates() {

@@ -4,8 +4,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RequestClassifierTest {
+    /** The type of a request that tells it; fails for one that can be of several. */
     private fun type(url: String, main: Boolean = false, vararg h: Pair<String, String>) =
-        RequestClassifier.type(url, main, h.toMap())
+        RequestClassifier.types(url, main, h.toMap()).single()
+
+    private fun types(url: String, vararg h: Pair<String, String>, method: String = "GET") =
+        RequestClassifier.types(url, false, mapOf("Accept" to "*/*") + h, method)
+
+    private val anyLoad = listOf(RequestType.SCRIPT, RequestType.XMLHTTPREQUEST, RequestType.OTHER)
 
     private fun source(
         url: String = "https://cdn.example/a.js",
@@ -84,12 +90,12 @@ class RequestClassifierTest {
         assertEquals(RequestType.SCRIPT, type("https://a.com/a.js#frag"))
         assertEquals(RequestType.SCRIPT, type("https://a.com/a.js?x=/b.png#c.css"))
         assertEquals(RequestType.IMAGE, type("https://a.com/PIC.PNG"))
-        assertEquals(RequestType.OTHER, type("https://a.com/path?file=a.js"))
+        assertEquals(anyLoad, types("https://a.com/path?file=a.js"))
     }
 
     @Test fun hostDotsAreNotExtensions() {
-        assertEquals(RequestType.OTHER, type("https://cdn.example.js"))
-        assertEquals(RequestType.OTHER, type("https://a.com/dir.js/noext"))
+        assertEquals(anyLoad, types("https://cdn.example.js"))
+        assertEquals(anyLoad, types("https://a.com/dir.js/noext"))
     }
 
     @Test fun websocketScheme() {
@@ -98,11 +104,43 @@ class RequestClassifierTest {
     }
 
     @Test fun otherForUnknownAndOddUrls() {
-        assertEquals(RequestType.OTHER, type("https://a.com/api/data"))
         assertEquals(RequestType.OTHER, type("data:image/png;base64,AAAA"))
         assertEquals(RequestType.OTHER, type("blob:https://a.com/uuid.js"))
         assertEquals(RequestType.OTHER, type("not a url"))
         assertEquals(RequestType.OTHER, type(""))
+    }
+
+    @Test fun aCrossOriginLoadWithoutOrigin_isNoXhr() {
+        val scriptOrOther = listOf(RequestType.SCRIPT, RequestType.OTHER)
+
+        assertEquals(scriptOrOther, types("https://cdn.example/lib", "Referer" to "https://a.com/"))
+        assertEquals(scriptOrOther, types("http://a.com/lib", "Referer" to "https://a.com/"))
+        assertEquals(anyLoad, types("https://cdn.example/lib", "Referer" to "https://a.com/", "Origin" to "https://a.com"))
+        assertEquals(anyLoad, types("https://cdn.example/lib", "Referer" to "https://a.com/", "Origin" to "null"))
+        assertEquals(anyLoad, types("https://a.com?lib", "Referer" to "https://A.com/page"))
+        assertEquals(anyLoad, types("https://cdn.example/lib"))
+    }
+
+    @Test fun aPostIsABeaconOrXhr_whateverItsExtension() {
+        val sent = listOf(RequestType.PING, RequestType.XMLHTTPREQUEST)
+
+        assertEquals(sent, types("https://a.com/collect", method = "POST"))
+        assertEquals(sent, types("https://a.com/log.js", method = "post"))
+        assertEquals(sent, types("https://a.com/t.gif", method = "POST"))
+        assertEquals(
+            listOf(RequestType.SUBDOCUMENT),
+            RequestClassifier.types("https://a.com/pay", false, mapOf("Accept" to "text/html,*/*;q=0.8"), "POST"),
+        )
+    }
+
+    @Test fun otherMethodsAreXhr() {
+        for (method in listOf("HEAD", "PUT", "DELETE", "OPTIONS")) {
+            assertEquals(method, listOf(RequestType.XMLHTTPREQUEST), types("https://a.com/x.js", method = method))
+        }
+    }
+
+    @Test fun aRangeRequestIsMedia() {
+        assertEquals(listOf(RequestType.MEDIA), types("https://a.com/stream", "Range" to "bytes=0-"))
     }
 
     @Test fun sourceMainFrameIsUrlItself() {

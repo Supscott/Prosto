@@ -57,17 +57,17 @@ object NetworkBlockPolicy {
             return if (isSiteAllowlisted(url)) NetworkVerdict.Allow else documentVerdict(url, adsEnabled, isDocumentAllowed)
         }
 
-        val type = RequestClassifier.type(url, isForMainFrame = false, request.headers)
+        val types = RequestClassifier.types(url, isForMainFrame = false, request.headers, request.method)
         val source = RequestClassifier.sourceUrl(url, isForMainFrame = false, request.headers, tabUrl)
         if (isSiteAllowlisted(tabUrl?.takeIf { it.isNotBlank() } ?: source)) return NetworkVerdict.Allow
-        val decision = AdBlockerEngine.decide(url, source, type, adsEnabled, trackersEnabled)
+        val decision = AdBlockerEngine.decide(url, source, types, adsEnabled, trackersEnabled)
         if (!decision.block) return NetworkVerdict.Allow
         val redirect = decision.redirectDataUrl
         return if (redirect != null) {
             NetworkVerdict.Redirect(BlockedResponses.fromDataUrl(redirect, request.headers), decision.isTracker)
         } else {
             NetworkVerdict.Block(
-                BlockedResponses.createSmartBlockedResponse(url, requestHeaders = request.headers, type = type),
+                BlockedResponses.createSmartBlockedResponse(url, requestHeaders = request.headers, type = types.singleOrNull()),
                 decision.isTracker,
             )
         }

@@ -1,22 +1,34 @@
 package com.jestk.browser.engine.adblock
 
-/** Rule-map fake: a URL containing a key gets the mapped flags. Records every call. */
+/**
+ * Rule-map fake: a URL containing a key gets the mapped flags, for any type ([blocked]) or for one
+ * ([typed]). Like the native engine it shows an exception without a block only when asked to, and a
+ * library that does not know that request ([knowsExceptionCheck] false) answers it with 0. Records
+ * every call.
+ */
 class FakeContentMatcher(
     private val blocked: Map<String, Int> = emptyMap(),
     private val redirects: Map<String, String> = emptyMap(),
     private val cosmeticByHost: Map<String, CosmeticResources> = emptyMap(),
+    private val typed: Map<Pair<String, RequestType>, Int> = emptyMap(),
+    private val knowsExceptionCheck: Boolean = true,
 ) : ContentMatcher {
-    data class Call(val url: String, val sourceUrl: String, val type: RequestType)
+    data class Call(val url: String, val sourceUrl: String, val type: RequestType, val alwaysReportException: Boolean = false)
 
     /** Synchronized: EngineSwapConcurrencyTest calls check() from several threads. */
     val calls: MutableList<Call> = java.util.Collections.synchronizedList(mutableListOf())
     var closed = false
         private set
 
-    override fun check(url: String, sourceUrl: String, type: RequestType): MatchResult {
-        calls += Call(url, sourceUrl, type)
-        if (closed) return MatchResult.ALLOW
-        return MatchResult(blocked.entries.firstOrNull { url.contains(it.key) }?.value ?: 0)
+    override fun check(url: String, sourceUrl: String, type: RequestType, alwaysReportException: Boolean): MatchResult {
+        calls += Call(url, sourceUrl, type, alwaysReportException)
+        if (closed || (alwaysReportException && !knowsExceptionCheck)) return MatchResult.ALLOW
+        val result = MatchResult(
+            blocked.entries.firstOrNull { url.contains(it.key) }?.value
+                ?: typed.entries.firstOrNull { (rule, _) -> url.contains(rule.first) && rule.second == type }?.value
+                ?: 0,
+        )
+        return if (result.shouldBlock || alwaysReportException) result else MatchResult.ALLOW
     }
 
     override fun redirectFor(url: String, sourceUrl: String, type: RequestType): String? =

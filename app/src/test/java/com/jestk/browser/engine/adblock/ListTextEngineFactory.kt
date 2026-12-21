@@ -28,7 +28,7 @@ internal class ListTextEngineFactory(private val compileError: Throwable? = null
         var closed = false
             private set
 
-        override fun check(url: String, sourceUrl: String, type: RequestType): MatchResult {
+        override fun check(url: String, sourceUrl: String, type: RequestType, alwaysReportException: Boolean): MatchResult {
             if (closed) return MatchResult.ALLOW
             val host = runCatching { URI(url).host }.getOrNull() ?: return MatchResult.ALLOW
             return if (text.contains("||$host^")) MatchResult(MatchResult.BLOCK) else MatchResult.ALLOW

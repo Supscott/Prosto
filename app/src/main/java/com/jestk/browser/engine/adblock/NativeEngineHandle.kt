@@ -16,8 +16,8 @@ internal class NativeEngineHandle private constructor(
 
     val isOpen: Boolean get() = lock.read { handle != 0L }
 
-    fun check(url: String, sourceUrl: String, type: RequestType): MatchResult = lock.read {
-        if (handle == 0L) MatchResult.ALLOW else MatchResult(api.checkRequest(handle, url, sourceUrl, type.code))
+    fun check(url: String, sourceUrl: String, type: RequestType, checkFlags: Int = 0): MatchResult = lock.read {
+        if (handle == 0L) MatchResult.ALLOW else MatchResult(api.checkRequest(handle, url, sourceUrl, type.code or checkFlags))
     }
 
     fun redirectFor(url: String, sourceUrl: String, type: RequestType): String? = lock.read {

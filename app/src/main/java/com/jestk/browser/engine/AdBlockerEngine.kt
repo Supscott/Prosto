@@ -110,12 +110,13 @@ object AdBlockerEngine {
     /**
      * The primary network decision (CB-06). Empty, non-http(s) and auth/captcha URLs are always
      * allowed. With the native engines ready, the privacy engine is checked first (a block there is
-     * a tracker), then the ads engine; otherwise the host list decides with its ad/tracker split.
+     * a tracker), then the ads engine; otherwise the host list decides with its ad/tracker split,
+     * whatever the type. [types] has more than one entry when the request can be of several.
      */
     fun decide(
         url: String,
         sourceUrl: String,
-        type: RequestType,
+        types: List<RequestType>,
         adsEnabled: Boolean,
         trackersEnabled: Boolean,
     ): Decision {
@@ -129,13 +130,16 @@ object AdBlockerEngine {
             if (parsed.host.isEmpty() || AuthDomainAllowlist.isAllowlistedAuthDomain(parsed.host)) return Decision.ALLOW
             val set = engineStore.current()
             if (set != null) {
-                return EngineDecider.decide(set, url, sourceUrl.ifEmpty { url }, type, adsEnabled, trackersEnabled)
+                return EngineDecider.decide(set, url, sourceUrl.ifEmpty { url }, types, adsEnabled, trackersEnabled)
             }
             return hostDecision(parsed, sourceUrl, adsEnabled, trackersEnabled)
         } finally {
             if (timed) AdblockLatency.record(System.nanoTime() - started, android.os.Debug.threadCpuTimeNanos() - startedCpu)
         }
     }
+
+    fun decide(url: String, sourceUrl: String, type: RequestType, adsEnabled: Boolean, trackersEnabled: Boolean): Decision =
+        decide(url, sourceUrl, listOf(type), adsEnabled, trackersEnabled)
 
     private fun hostDecision(parsed: ParsedUrl, sourceUrl: String, adsEnabled: Boolean, trackersEnabled: Boolean): Decision {
         val document = sourceUrl.ifEmpty { null }

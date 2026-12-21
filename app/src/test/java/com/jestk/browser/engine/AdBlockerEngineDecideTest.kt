@@ -79,7 +79,7 @@ class AdBlockerEngineDecideTest {
 
         assertThat(decision.block).isTrue()
         assertThat(decision.isTracker).isTrue()
-        assertThat(ads.calls).isEmpty()
+        assertThat(ads.calls.single().alwaysReportException).isTrue()
         assertThat(decide("https://ads.example/a.js").isTracker).isFalse()
     }
 
