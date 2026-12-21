@@ -10,8 +10,8 @@ import java.util.concurrent.atomic.AtomicReference
  * worker threads. Lookups never suspend and never touch the database: [update] swaps an
  * immutable map that the repository flow refreshes.
  *
- * A null workspace id means the caller does not know the workspace (service-worker requests);
- * only all-workspaces entries match then.
+ * A null workspace id means the caller does not know the workspace; only all-workspaces entries
+ * match then.
  */
 class SiteAllowlist(
     private val hostOf: (String) -> String = UrlSecurityUtils::extractHost,

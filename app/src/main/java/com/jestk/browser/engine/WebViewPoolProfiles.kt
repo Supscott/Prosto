@@ -5,6 +5,7 @@ import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.webkit.Profile
 import com.jestk.browser.engine.WebViewPool.Companion.TAG
+import com.jestk.browser.engine.adblock.ServiceWorkerBlocking
 import java.io.File
 
 fun WebViewPool.deleteProfile(profileName: String): Boolean {
@@ -30,7 +31,10 @@ internal fun WebViewPool.configureProfileAndCookies(webView: WebView, profileNam
         try {
             val profile = profileProvider(profileName)
             profileApplier(webView, profileName)
-            if (profile != null) growHttpCacheOnce(profile, webView.context.cacheDir)
+            if (profile != null) {
+                growHttpCacheOnce(profile, webView.context.cacheDir)
+                ServiceWorkerBlocking.attach(profile)
+            }
             val cm = try {
                 profile?.cookieManager ?: CookieManager.getInstance()
             } catch (_: Throwable) {
@@ -47,6 +51,7 @@ internal fun WebViewPool.configureProfileAndCookies(webView: WebView, profileNam
             Log.w(TAG, "Failed to assign profile $profileName", t)
         }
     }
+    ServiceWorkerBlocking.attachDefault()
     CookieManager.getInstance().let { cm ->
         cm.setAcceptCookie(true)
         cm.setAcceptThirdPartyCookies(webView, true)

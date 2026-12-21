@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import com.jestk.browser.engine.IncognitoProfile
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.ServiceWorkerBlocking
@@ -59,9 +60,14 @@ internal fun WebViewPoolBindingEffects(
         webViewPool.downloads.onConfirmDownload = viewModel::onConfirmDownload
         webViewPool.isAdBlockerEnabled = { viewModel.uiState.value.settings.isAdBlockerEnabled }
         webViewPool.isTrackingProtectionEnabled = { viewModel.uiState.value.settings.isTrackingProtectionEnabled }
-        ServiceWorkerBlocking.register(
+        ServiceWorkerBlocking.hooks = ServiceWorkerBlocking.Hooks(
             adsEnabled = { viewModel.uiState.value.settings.isAdBlockerEnabled },
             trackersEnabled = { viewModel.uiState.value.settings.isTrackingProtectionEnabled },
+            workspaceIds = { profile ->
+                viewModel.uiState.value.workspaces
+                    .filter { IncognitoProfile.isIncognito(profile) || it.profileName == profile }
+                    .map { it.id }
+            },
         )
         WindowTransportHandler.onPopupDropped = { openerUrl, _ ->
             openerUrl?.let { clientDeps.onEvent(ShowPopupBlocked(it)) }

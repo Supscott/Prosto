@@ -1,10 +1,15 @@
 package com.jestk.browser.engine.adblock
 
 import android.net.Uri
+import android.webkit.ServiceWorkerClient
+import android.webkit.ServiceWorkerController
+import android.webkit.ServiceWorkerWebSettings
 import android.webkit.WebResourceRequest
-import androidx.webkit.ServiceWorkerClientCompat
+import androidx.webkit.Profile
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.domain.model.SiteAllowlistEntry
 import com.jestk.browser.engine.AdBlockerEngine
+import java.lang.reflect.Proxy
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -13,52 +18,71 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ServiceWorkerBlockingTest {
-    private val installed = mutableListOf<ServiceWorkerClientCompat>()
     private val matcher = FakeContentMatcher(blocked = mapOf("ads.example" to (MatchResult.BLOCK or MatchResult.MATCHED)))
+
+    private class FakeController : ServiceWorkerController() {
+        val clients = mutableListOf<ServiceWorkerClient?>()
+        override fun getServiceWorkerWebSettings(): ServiceWorkerWebSettings = throw UnsupportedOperationException()
+        override fun setServiceWorkerClient(client: ServiceWorkerClient?) {
+            clients += client
+        }
+    }
 
     @Before
     fun setUp() {
         ServiceWorkerBlocking.resetForTest()
-        ServiceWorkerBlocking.isSupported = { true }
-        ServiceWorkerBlocking.install = { installed += it }
+        setHooks()
         AdBlockerEngine.engineStore.swap(EngineSet(matcher, FakeContentMatcher(), rulesCount = 1))
     }
 
     @After
     fun tearDown() {
         ServiceWorkerBlocking.resetForTest()
+        SiteAllowlist.shared.update(emptyList())
         AdBlockerEngine.engineStore.swap(null)
     }
 
-    private fun request(url: String, referer: String? = null) = object : WebResourceRequest {
+    private fun setHooks(ads: () -> Boolean = { true }, workspaceIds: (String) -> List<String> = { listOf(it) }) {
+        ServiceWorkerBlocking.hooks = ServiceWorkerBlocking.Hooks(ads, trackersEnabled = { true }, workspaceIds)
+    }
+
+    private fun profile(name: String, controller: ServiceWorkerController) = Proxy.newProxyInstance(
+        Profile::class.java.classLoader,
+        arrayOf(Profile::class.java),
+    ) { _, method, _ ->
+        when (method.name) {
+            "getName" -> name
+            "getServiceWorkerController" -> controller
+            else -> throw UnsupportedOperationException(method.name)
+        }
+    } as Profile
+
+    private fun request(url: String, referer: String? = null, accept: String = "*/*") = object : WebResourceRequest {
         override fun getUrl(): Uri = Uri.parse(url)
         override fun isForMainFrame() = false
         override fun isRedirect() = false
         override fun hasGesture() = false
         override fun getMethod() = "GET"
-        override fun getRequestHeaders(): Map<String, String> = referer?.let { mapOf("Referer" to it) } ?: emptyMap()
+        override fun getRequestHeaders(): Map<String, String> =
+            mapOf("Accept" to accept) + (referer?.let { mapOf("Referer" to it) } ?: emptyMap())
     }
 
     @Test
-    fun registersOnceWhenTheFeatureIsSupported() {
-        assertThat(ServiceWorkerBlocking.register({ true }, { true })).isTrue()
-        assertThat(ServiceWorkerBlocking.register({ true }, { true })).isFalse()
+    fun everyProfileGetsItsClientOnce() {
+        val personal = FakeController()
+        val work = FakeController()
 
-        assertThat(installed).hasSize(1)
-    }
+        ServiceWorkerBlocking.attach(profile("personal", personal))
+        ServiceWorkerBlocking.attach(profile("work", work))
+        ServiceWorkerBlocking.attach(profile("work", work))
 
-    @Test
-    fun doesNothingWhenTheFeatureIsMissing() {
-        ServiceWorkerBlocking.isSupported = { false }
-
-        assertThat(ServiceWorkerBlocking.register({ true }, { true })).isFalse()
-        assertThat(installed).isEmpty()
+        assertThat(personal.clients).hasSize(1)
+        assertThat(work.clients).hasSize(1)
     }
 
     @Test
     fun clientRunsThePolicyWithTheRefererAsSource() {
-        ServiceWorkerBlocking.register({ true }, { true })
-        val client = installed.single()
+        val client = ServiceWorkerBlocking.client("personal")
 
         val blocked = client.shouldInterceptRequest(request("https://ads.example/x.js", referer = "https://pwa.example/sw.js"))
         val allowed = client.shouldInterceptRequest(request("https://pwa.example/app.js"))
@@ -71,11 +95,34 @@ class ServiceWorkerBlockingTest {
     @Test
     fun clientReadsTheTogglesWhenARequestArrives() {
         var ads = true
-        ServiceWorkerBlocking.register({ ads }, { true })
-        val client = installed.single()
+        setHooks(ads = { ads })
+        val client = ServiceWorkerBlocking.client("personal")
 
         ads = false
 
         assertThat(client.shouldInterceptRequest(request("https://ads.example/x.js"))).isNull()
+    }
+
+    @Test
+    fun blockingSwitchedOffInOneWorkspaceHoldsForItsWorkersOnly() {
+        SiteAllowlist.shared.update(listOf(SiteAllowlistEntry(host = "pwa.example", workspaceId = "work")))
+        val ad = request("https://ads.example/x.js", referer = "https://pwa.example/sw.js")
+
+        assertThat(ServiceWorkerBlocking.client("work").shouldInterceptRequest(ad)).isNull()
+        assertThat(ServiceWorkerBlocking.client("personal").shouldInterceptRequest(ad)).isNotNull()
+    }
+
+    @Test
+    fun aNavigationThatPassesTheWorkerOfItsSiteIsNotBlocked() {
+        val page = request("https://ads.example/", referer = "https://news.example/", accept = "text/html,application/xhtml+xml")
+
+        assertThat(ServiceWorkerBlocking.client("personal").shouldInterceptRequest(page)).isNull()
+    }
+
+    @Test
+    fun requestsLoadUntilTheSettingsAreKnown() {
+        ServiceWorkerBlocking.hooks = null
+
+        assertThat(ServiceWorkerBlocking.client("personal").shouldInterceptRequest(request("https://ads.example/x.js"))).isNull()
     }
 }

@@ -30,18 +30,18 @@ class NetworkRequestInterceptor(
 ) {
     /** Same for a tab WebView: its page URL and workspace feed the allowlist check. */
     fun interceptForTab(request: WebResourceRequest, webView: NestedWebView?, context: Context?): WebResourceResponse? =
-        intercept(request, webView?.loadedUrl, context, webView?.workspaceId(), webView?.blockedUrls)
+        intercept(request, webView?.loadedUrl, context, listOf(webView?.workspaceId()), webView?.blockedUrls)
 
     /**
      * Returns the response that replaces the request, or null to let it load normally.
-     * [workspaceId] is the workspace of the requesting tab, or null for service-worker requests
-     * (then only all-workspaces allowlist entries apply). The outcome is noted in [blockedUrls].
+     * [workspaceIds] are the workspaces the request may come from, one for a tab: a site on the
+     * allowlist of any of them is left alone. The outcome is noted in [blockedUrls].
      */
     internal fun intercept(
         request: WebResourceRequest,
         tabUrl: String?,
         context: Context? = null,
-        workspaceId: String? = null,
+        workspaceIds: List<String?> = listOf(null),
         blockedUrls: BlockedUrlLog? = null,
     ): WebResourceResponse? {
         val url = request.url?.toString() ?: return null
@@ -53,7 +53,7 @@ class NetworkRequestInterceptor(
             adsEnabled = adsEnabled(),
             trackersEnabled = trackersEnabled(),
             isDocumentAllowed = isDocumentAllowed,
-            isSiteAllowlisted = { siteAllowlist.isAllowlisted(it, workspaceId) },
+            isSiteAllowlisted = { site -> workspaceIds.any { siteAllowlist.isAllowlisted(site, it) } },
         )
         val isBlocked = verdict is NetworkVerdict.Block || verdict is NetworkVerdict.Redirect
         blockedUrls?.note(url, isBlocked)
