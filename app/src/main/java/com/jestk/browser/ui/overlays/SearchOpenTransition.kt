@@ -2,8 +2,7 @@ package com.jestk.browser.ui.overlays
 
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -29,7 +28,12 @@ import androidx.compose.ui.unit.Constraints
 import com.jestk.browser.ui.views.HomeSearchField
 import kotlin.math.roundToInt
 
-internal const val SearchOpenMillis = 300
+/** M3 Expressive "default spatial": under 1 is what makes it overshoot a little. */
+private const val FlightDamping = 0.8f
+private const val FlightStiffness = 380f
+
+/** The flight stops this close to the pill (a fraction of the way): 0.002 of 400 px is under a pixel, so no jump on landing. */
+private const val LandingThreshold = 0.002f
 
 /** The capsule starts to show once the field is this far on its way. */
 private const val CapsuleFadeStart = 0.3f
@@ -70,7 +74,7 @@ internal fun capsuleAlpha(progress: Float): Float = ((progress - CapsuleFadeStar
 internal class SearchOpenAnimation(
     private val from: Rect,
 ) {
-    val progress = Animatable(0f)
+    val progress = Animatable(0f, LandingThreshold)
     var landed by mutableStateOf(false)
     var target by mutableStateOf<Rect?>(null)
     var container by mutableStateOf(Offset.Zero)
@@ -78,13 +82,17 @@ internal class SearchOpenAnimation(
     fun current(): Rect = target?.let { lerp(from, it, progress.value) } ?: from
 }
 
-/** Null unless this overlay was opened by a tap on the Home field. */
+/**
+ * Null unless this overlay was opened by a tap on the Home field. The flight is a spring with the
+ * values of Material 3 Expressive's "default spatial" token (`MotionScheme` is internal in the
+ * material3 we ship): soft, with a slight overshoot that settles on the pill.
+ */
 @Composable
 internal fun rememberSearchOpenAnimation(): SearchOpenAnimation? {
     val origin = LocalSearchOpenOrigin.current ?: return null
     val open = remember { origin.fresh()?.let(::SearchOpenAnimation) } ?: return null
     LaunchedEffect(open) {
-        open.progress.animateTo(1f, tween(SearchOpenMillis, easing = FastOutSlowInEasing))
+        open.progress.animateTo(1f, spring(dampingRatio = FlightDamping, stiffness = FlightStiffness))
         open.landed = true
     }
     DisposableEffect(origin) { onDispose { origin.clear() } }

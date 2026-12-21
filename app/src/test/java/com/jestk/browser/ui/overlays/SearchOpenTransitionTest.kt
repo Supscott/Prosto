@@ -94,7 +94,7 @@ class SearchOpenTransitionTest {
         assertThat(open!!.landed).isFalse()
         assertThat(open!!.current()).isEqualTo(homeField)
 
-        composeRule.mainClock.advanceTimeBy(SearchOpenMillis.toLong() + 100)
+        composeRule.mainClock.advanceTimeBy(3_000)
         assertThat(open!!.landed).isTrue()
 
         composeRule.mainClock.autoAdvance = true
