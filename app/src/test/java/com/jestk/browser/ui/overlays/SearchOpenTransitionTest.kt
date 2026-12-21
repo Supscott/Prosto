@@ -5,9 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,21 +47,71 @@ class SearchOpenTransitionTest {
     }
 
     @Test
-    fun capsuleAlpha_waitsForTheFieldThenFadesIn() {
+    fun capsuleAlpha_fadesInWhileTheFieldNarrows() {
         assertThat(capsuleAlpha(0f)).isEqualTo(0f)
-        assertThat(capsuleAlpha(0.3f)).isEqualTo(0f)
-        assertThat(capsuleAlpha(0.65f)).isWithin(1e-4f).of(0.5f)
+        assertThat(capsuleAlpha(0.15f)).isEqualTo(0f)
+        assertThat(capsuleAlpha(0.45f)).isWithin(1e-4f).of(0.5f)
+        assertThat(capsuleAlpha(0.75f)).isEqualTo(1f)
         assertThat(capsuleAlpha(1f)).isEqualTo(1f)
     }
 
-    @Test
-    fun flight_startsOnTheHomeFieldAndEndsOnThePill() {
-        val pill = Rect(150f, 1300f, 690f, 1348f)
-        val first = lerp(homeField, pill, 0f)
-        val last = lerp(homeField, pill, 1f)
+    // The overlay's capsule rests at the bottom (80 px tall) and holds a 48 px field 12 px below its top.
+    private val restingCapsule = Rect(16f, 1250f, 704f, 1330f)
+    private val restingPill = Rect(150f, 1262f, 690f, 1310f)
 
-        assertThat(first).isEqualTo(homeField)
-        assertThat(last).isEqualTo(pill)
+    private fun animation(
+        keyboardRise: Float = 0f,
+        shrunk: Float = 0f,
+    ): SearchOpenAnimation =
+        SearchOpenAnimation(homeField).apply {
+            val bottomCapsule = this@SearchOpenTransitionTest.restingCapsule
+            restingCapsule = bottomCapsule
+            capsule = bottomCapsule.translate(0f, -keyboardRise)
+            pill = this@SearchOpenTransitionTest.restingPill.translate(0f, -keyboardRise)
+            runBlocking { shrink.snapTo(shrunk) }
+        }
+
+    @Test
+    fun startsOnTheHomeField_beforeAnythingMoves() {
+        val open = animation()
+
+        assertThat(open.pillRect()).isEqualTo(homeField)
+    }
+
+    @Test
+    fun firstStep_narrowsInPlaceAndTheCapsuleSitsOnTheHomeFieldsCentreLine() {
+        val open = animation(shrunk = 1f)
+
+        // The capsule is centred on the Home field (centre line 948) and the field sits in it.
+        assertThat(open.capsuleRect()).isEqualTo(Rect(16f, 908f, 704f, 988f))
+        assertThat(open.pillRect()).isEqualTo(restingPill.translate(0f, 908f - 1250f))
+    }
+
+    @Test
+    fun secondStep_followsTheKeyboardAndLandsOnTheRealCapsule() {
+        // The keyboard is 350 px tall: the capsule rises from 1250 to 900 with it.
+        fun capsuleTop(keyboard: Float): Float {
+            val open = animation(keyboardRise = 350f * keyboard, shrunk = 1f)
+            open.keyboard = keyboard
+            return open.capsuleRect()!!.top
+        }
+
+        val start = capsuleTop(0f)
+        val middle = capsuleTop(0.5f)
+        val end = capsuleTop(1f)
+
+        assertThat(start).isEqualTo(908f)
+        assertThat(end).isEqualTo(900f)
+        assertThat(middle).isAtMost(start)
+        assertThat(middle).isAtLeast(end)
+    }
+
+    @Test
+    fun atTheEnd_theGhostFieldIsTheRealFieldExactly() {
+        val open = animation(keyboardRise = 350f, shrunk = 1f)
+        open.keyboard = 1f
+
+        assertThat(open.pillRect()).isEqualTo(restingPill.translate(0f, -350f))
     }
 
     @Test
@@ -92,7 +142,7 @@ class SearchOpenTransitionTest {
         composeRule.mainClock.advanceTimeBy(100)
         assertThat(open).isNotNull()
         assertThat(open!!.landed).isFalse()
-        assertThat(open!!.current()).isEqualTo(homeField)
+        assertThat(open!!.pillRect()).isEqualTo(homeField)
 
         composeRule.mainClock.advanceTimeBy(3_000)
         assertThat(open!!.landed).isTrue()

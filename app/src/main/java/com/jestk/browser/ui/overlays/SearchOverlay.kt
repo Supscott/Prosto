@@ -175,7 +175,7 @@ fun SearchOverlay(
         Column(
             modifier =
                 Modifier
-                    .fillMaxSize()
+                    .fillMaxSize().searchOpenContent(open)
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .imePadding()
@@ -507,6 +507,6 @@ fun SearchOverlay(
             )
         }
 
-        SearchOpenGhost(open, uiState.settings.searchEngine.displayName)
+        SearchOpenGhost(open, carouselState)
     }
 }

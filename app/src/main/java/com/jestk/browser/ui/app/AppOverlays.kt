@@ -38,13 +38,14 @@ internal fun AppOverlays(
     val searchShown = uiState.activeOverlay == OverlayType.SEARCH
     val searchOrigin = LocalSearchOpenOrigin.current
     // Decided once per open. A tap on the Home field leaves a fresh origin: the field itself flies into
-    // the overlay's pill, so the overlay only fades in and does not slide under it.
+    // the overlay's pill, so the overlay only fades in (slowly: Home stays in view while the field turns
+    // into the pill) and does not slide under it.
     val searchFromHomeField = remember(searchShown) { searchShown && searchOrigin?.fresh() != null }
     AnimatedVisibility(
         visible = searchShown,
         enter =
             if (searchFromHomeField) {
-                fadeIn(tween(150, easing = FastOutSlowInEasing))
+                fadeIn(tween(280, easing = FastOutSlowInEasing))
             } else {
                 fadeIn(tween(220, easing = FastOutSlowInEasing)) +
                     slideInVertically(tween(250, easing = FastOutSlowInEasing)) { it / 3 }
