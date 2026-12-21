@@ -20,7 +20,7 @@ import java.io.File
 class FilterListUpdateWorkerTest {
     private lateinit var context: Context
     private val server = MockWebServer()
-    private val store = EngineStore(NativeBackend({ true }, { "v1" }, ListTextEngineFactory()))
+    private var store = EngineStore(NativeBackend({ true }, { "v1" }, ListTextEngineFactory()))
 
     @Before
     fun setUp() {
@@ -28,6 +28,11 @@ class FilterListUpdateWorkerTest {
         File(context.filesDir, "adblock").deleteRecursively()
         context.getSharedPreferences(FilterListController.PREFS, Context.MODE_PRIVATE).edit().clear().commit()
         server.start()
+        install()
+    }
+
+    private fun install(client: OkHttpClient = OkHttpClient(), engines: EngineFactory = ListTextEngineFactory()) {
+        store = EngineStore(NativeBackend({ true }, { "v1" }, engines))
         val controller = FilterListController(
             context = context,
             catalog = FilterListCatalog(
@@ -36,7 +41,7 @@ class FilterListUpdateWorkerTest {
                     ListEntry("easyprivacy", listOf("privacy"), ProtectionPreset.STANDARD, server.url("/easyprivacy.txt").toString()),
                 ),
             ),
-            updater = FilterListUpdater(OkHttpClient(), File(context.filesDir, "adblock/lists"), requireHttps = false),
+            updater = FilterListUpdater(client, File(context.filesDir, "adblock/lists"), requireHttps = false),
             storeProvider = { store },
             prefs = context.getSharedPreferences(FilterListController.PREFS, Context.MODE_PRIVATE),
             smoke = SmokeCheck(listOf("https://ads.example/a.js"), listOf("https://track.example/t.js"), listOf("https://clean.example/")),
@@ -72,5 +77,22 @@ class FilterListUpdateWorkerTest {
 
         repeat(2) { server.enqueue(MockResponse().setResponseCode(503)) }
         assertThat(worker(attempt = 3).doWork()).isEqualTo(ListenableWorker.Result.success())
+    }
+
+    @Test
+    fun aListRunningOutOfMemory_failsTheJobWithoutARetry() = runBlocking {
+        install(client = OkHttpClient.Builder().addInterceptor { throw OutOfMemoryError("heap") }.build())
+
+        assertThat(worker(attempt = 0).doWork()).isEqualTo(ListenableWorker.Result.failure())
+        assertThat(server.requestCount).isEqualTo(0)
+    }
+
+    @Test
+    fun anEngineBuildRunningOutOfMemory_failsTheJobWithoutARetry() = runBlocking {
+        install(engines = ListTextEngineFactory(compileError = OutOfMemoryError("compile")))
+        server.enqueue(MockResponse().setBody("! t\n||ads.example^\n"))
+        server.enqueue(MockResponse().setBody("! t\n||track.example^\n"))
+
+        assertThat(worker(attempt = 0).doWork()).isEqualTo(ListenableWorker.Result.failure())
     }
 }

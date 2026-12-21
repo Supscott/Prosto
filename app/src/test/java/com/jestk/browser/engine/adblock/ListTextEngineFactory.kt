@@ -6,13 +6,15 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Fake engines that "compile" the list text: a URL is blocked when some list has a `||host^` line
  * for its host. The serialized blob is the joined text, so restore can rebuild the same matcher.
+ * [compileError], when set, is thrown by every compile (an engine that cannot be built).
  */
-internal class ListTextEngineFactory : EngineFactory {
+internal class ListTextEngineFactory(private val compileError: Throwable? = null) : EngineFactory {
     val compiles = AtomicInteger()
     val matchers = mutableListOf<TextMatcher>()
 
     override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? {
         compiles.incrementAndGet()
+        compileError?.let { throw it }
         val text = lists.joinToString("\n")
         return CompiledEngine(TextMatcher(text).also { synchronized(matchers) { matchers += it } }, text.toByteArray())
     }

@@ -30,6 +30,9 @@ internal data class ListUpdateState(
     val progress: Float? = null,
 )
 
+/** How a refresh ended. Only [FAILED] is worth another attempt: running out of memory happens again. */
+internal enum class RefreshOutcome { OK, FAILED, OUT_OF_MEMORY }
+
 /** A URL pair per engine the freshly built engines must get right before they replace the live ones. */
 internal class SmokeCheck(
     private val blockedAds: List<String>,
@@ -172,18 +175,25 @@ internal class FilterListController(
     }
 
     /** Downloads the lists of [preset] (the Strict ones are not in the APK) and rebuilds. Returns true on success. */
-    suspend fun downloadPreset(preset: ProtectionPreset): Boolean = run(catalog.forPreset(preset), force = false)
+    suspend fun downloadPreset(preset: ProtectionPreset): Boolean = run(catalog.forPreset(preset), force = false) == RefreshOutcome.OK
 
     /** Refreshes every list active at the current protection level. Returns true when nothing failed. */
-    suspend fun refresh(force: Boolean = false): Boolean = run(catalog.forPreset(preset()), force)
+    suspend fun refresh(force: Boolean = false): Boolean = refreshOutcome(force) == RefreshOutcome.OK
 
-    private suspend fun run(entries: List<ListEntry>, force: Boolean): Boolean =
+    /** [refresh] that says why it failed, for the background job. */
+    suspend fun refreshOutcome(force: Boolean = false): RefreshOutcome = run(catalog.forPreset(preset()), force)
+
+    private class Failure(val text: String, val outOfMemory: Boolean)
+
+    private fun Throwable.isOutOfMemory() = generateSequence(this) { it.cause }.any { it is OutOfMemoryError }
+
+    private suspend fun run(entries: List<ListEntry>, force: Boolean): RefreshOutcome =
         mutex.withLock {
             publishState { it.copy(isUpdating = true, progress = 0f) }
             Log.i(TAG, "refresh start: ${entries.size} lists, preset=${preset().id}, force=$force")
-            var error: String? = ABORTED
+            var failure: Failure? = Failure(ABORTED, outOfMemory = false)
             try {
-                error = withContext(dispatcher) {
+                failure = withContext(dispatcher) {
                     var shown = 0f
                     val result = updater.update(entries, force) { share ->
                         if (share - shown >= PROGRESS_STEP) {
@@ -192,16 +202,22 @@ internal class FilterListController(
                         }
                     }
                     result.failures.forEach { (id, reason) -> Log.w(TAG, "$id: $reason") }
-                    val rebuildError = rebuildIfNeeded(result.changed)
-                    result.failures.entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { null } ?: rebuildError
+                    val rebuildFailure = rebuildIfNeeded(result.changed)
+                    val listErrors = result.failures.entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { null }
+                    if (listErrors != null) {
+                        Failure(listErrors, result.outOfMemory || rebuildFailure?.outOfMemory == true)
+                    } else {
+                        rebuildFailure
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 // An Error (out of memory) or a bug must not leave the screen on "Updating" forever.
                 Log.e(TAG, "refresh crashed", e)
-                error = "${e.javaClass.simpleName}: ${e.message.orEmpty().take(MAX_REASON)}"
+                failure = Failure("${e.javaClass.simpleName}: ${e.message.orEmpty().take(MAX_REASON)}", e.isOutOfMemory())
             } finally {
+                val error = failure?.text
                 // Kept across restarts: without it a force close turned a failed Strict download back into "downloading".
                 prefs.edit().apply { if (error == null) remove(KEY_ERROR) else putString(KEY_ERROR, error) }.apply()
                 publishState {
@@ -214,12 +230,16 @@ internal class FilterListController(
                     )
                 }
             }
-            Log.i(TAG, "refresh end: error=$error, strictReady=${mutableState.value.strictReady}")
-            error == null
+            Log.i(TAG, "refresh end: error=${failure?.text}, strictReady=${mutableState.value.strictReady}")
+            when {
+                failure == null -> RefreshOutcome.OK
+                failure.outOfMemory -> RefreshOutcome.OUT_OF_MEMORY
+                else -> RefreshOutcome.FAILED
+            }
         }
 
-    /** Builds, verifies and publishes new engines when needed; returns an error text on failure. */
-    private fun rebuildIfNeeded(changed: List<String>): String? {
+    /** Builds, verifies and publishes new engines when needed; returns what went wrong, or null. */
+    private fun rebuildIfNeeded(changed: List<String>): Failure? {
         val selection = selection()
         if (selection.fingerprint == publishedFingerprint) {
             updater.commit()
@@ -239,7 +259,7 @@ internal class FilterListController(
                 else -> "smoke check failed"
             }
             Log.w(TAG, "rebuild: $error", cause)
-            return error
+            return Failure(error, cause?.isOutOfMemory() == true)
         }
         store.swap(set)
         updater.commit()

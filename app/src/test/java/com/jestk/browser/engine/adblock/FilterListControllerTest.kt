@@ -388,6 +388,36 @@ class FilterListControllerTest {
     }
 
     @Test
+    fun refreshOutcome_tellsANetworkFailureFromRunningOutOfMemory() = runBlocking {
+        assertThat(controller.refreshOutcome()).isEqualTo(RefreshOutcome.OK)
+
+        bodies.remove("/easyprivacy.txt")
+        assertThat(controller.refreshOutcome(force = true)).isEqualTo(RefreshOutcome.FAILED)
+
+        controller = newController(clientFailing("/easylist.txt", OutOfMemoryError("heap")))
+        controller.attach(store)
+        assertThat(controller.refreshOutcome(force = true)).isEqualTo(RefreshOutcome.OUT_OF_MEMORY)
+    }
+
+    @Test
+    fun refreshOutcome_isOutOfMemoryWhenTheEngineBuildRunsOut() = runBlocking {
+        store = EngineStore(NativeBackend(load = { true }, version = { "v1" }, factory = ListTextEngineFactory(OutOfMemoryError("compile"))))
+        controller = newController()
+        controller.attach(store)
+
+        assertThat(controller.refreshOutcome()).isEqualTo(RefreshOutcome.OUT_OF_MEMORY)
+    }
+
+    @Test
+    fun refreshOutcome_isFailedForAnEngineBuildErrorThatIsNotMemory() = runBlocking {
+        store = EngineStore(NativeBackend(load = { true }, version = { "v1" }, factory = ListTextEngineFactory(IllegalStateException("native"))))
+        controller = newController()
+        controller.attach(store)
+
+        assertThat(controller.refreshOutcome()).isEqualTo(RefreshOutcome.FAILED)
+    }
+
+    @Test
     fun aFailedUpdateIsStillShownAfterARestartAndClearedByTheNextGoodOne() = runBlocking {
         bodies.remove("/easyprivacy.txt")
         controller.refresh()

@@ -17,8 +17,12 @@ import java.util.concurrent.TimeUnit
 /** Refreshes the filter lists and swaps the engines; see [FilterListController.refresh]. */
 class FilterListUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val ok = FilterListServices.controller(applicationContext).refresh()
-        return if (ok || runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
+        return when (FilterListServices.controller(applicationContext).refreshOutcome()) {
+            RefreshOutcome.OK -> Result.success()
+            // A list or engine that does not fit the heap does not fit it on the next try either (APP-591).
+            RefreshOutcome.OUT_OF_MEMORY -> Result.failure()
+            RefreshOutcome.FAILED -> if (runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
+        }
     }
 
     companion object {

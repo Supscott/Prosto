@@ -21,7 +21,13 @@ internal data class ListMeta(val etag: String?, val lastModified: String?, val f
 /** A stored list: its text and a content digest (part of the engine cache key). */
 internal class StoredList(val id: String, val text: String, val digest: String, val meta: ListMeta)
 
-internal class UpdateResult(val changed: List<String>, val unchanged: List<String>, val failures: Map<String, String>)
+internal class UpdateResult(
+    val changed: List<String>,
+    val unchanged: List<String>,
+    val failures: Map<String, String>,
+    /** True when some list ran the heap out: the same list will do it again, so retrying is pointless. */
+    val outOfMemory: Boolean = false,
+)
 
 /**
  * Downloads filter lists into `<dir>/<id>.txt` (+ `<id>.meta` with the validators) using conditional
@@ -61,6 +67,7 @@ internal class FilterListUpdater(
         val changed = ArrayList<String>()
         val unchanged = ArrayList<String>()
         val failures = LinkedHashMap<String, String>()
+        var outOfMemory = false
         for ((index, entry) in entries.withIndex()) {
             try {
                 if (canceled) throw IOException(CANCELED)
@@ -75,9 +82,10 @@ internal class FilterListUpdater(
                 failures[entry.id] = e.message ?: "invalid include"
             } catch (e: OutOfMemoryError) {
                 failures[entry.id] = "out of memory"
+                outOfMemory = true
             }
         }
-        return UpdateResult(changed, unchanged, failures)
+        return UpdateResult(changed, unchanged, failures, outOfMemory)
     }
 
     fun has(id: String): Boolean = file(id).exists()
