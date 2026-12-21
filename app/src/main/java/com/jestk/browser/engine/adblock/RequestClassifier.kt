@@ -1,7 +1,7 @@
 package com.jestk.browser.engine.adblock
 
 /**
- * Derives the possible adblock resource types and a source URL for a WebView request.
+ * Derives an adblock resource type and a source URL for a WebView request.
  *
  * WebView does not expose the resource type, so it is inferred from request headers and the URL.
  * `Sec-Fetch-*` headers may be absent from `WebResourceRequest.requestHeaders`; CB-06 logs which
@@ -15,42 +15,35 @@ object RequestClassifier {
     private val MEDIA_EXT = setOf("mp4", "webm", "m3u8", "mpd", "ts", "mp3", "m4a", "ogg", "aac")
     private val HTML_EXT = setOf("html", "htm")
 
-    private val single = RequestType.entries.associateWith { listOf(it) }
-    private val sent = listOf(RequestType.PING, RequestType.XMLHTTPREQUEST)
-    private val loadedWithoutCors = listOf(RequestType.SCRIPT, RequestType.OTHER)
-    private val loaded = listOf(RequestType.SCRIPT, RequestType.XMLHTTPREQUEST, RequestType.OTHER)
-
     /**
-     * The types the request can be, the likeliest first. Most requests tell theirs, and the list has
-     * one entry. A script, `fetch`, XHR and beacon all accept anything, so there the method, the
-     * extension and the `Origin` header narrow it down: WebView 159 shows the hook `Range` on every
-     * audio and video request and `Origin` on every cross-origin XHR and CORS `fetch` (APP-600).
+     * The one type the request most likely has. A script, `fetch`, XHR and beacon all accept anything, so
+     * there the method, the extension and the `Origin` header decide: WebView 159 shows the hook `Range` on
+     * every audio and video request and `Origin` on every cross-origin XHR and CORS `fetch`, not on
+     * classic scripts.
+     *
+     * Never a guess at several types: the lists have rules for everything of one type (`*$ping,3p`,
+     * `*$script,3p,domain=…`), so a POST checked as a beacon too would lose every cross-origin POST,
+     * YouTube's video with it (APP-600). A beacon looks like any other POST here and is checked as one.
      */
-    fun types(
+    fun type(
         url: String,
         isForMainFrame: Boolean,
         headers: Map<String, String>,
         method: String = "GET",
-    ): List<RequestType> {
-        val told = when {
-            isForMainFrame -> RequestType.DOCUMENT
-            else -> fromFetchDest(header(headers, "Sec-Fetch-Dest")) ?: fromAccept(header(headers, "Accept"))
-        }
-        if (told != null) return single.getValue(told)
-        if (method.equals("POST", ignoreCase = true)) return sent
-        if (method.isNotEmpty() && !method.equals("GET", ignoreCase = true)) return single.getValue(RequestType.XMLHTTPREQUEST)
-        if (header(headers, "Range") != null) return single.getValue(RequestType.MEDIA)
-        fromExtension(url)?.let { return single.getValue(it) }
+    ): RequestType {
+        if (isForMainFrame) return RequestType.DOCUMENT
+        fromFetchDest(header(headers, "Sec-Fetch-Dest"))?.let { return it }
+        fromAccept(header(headers, "Accept"))?.let { return it }
+        if (method.isNotEmpty() && !method.equals("GET", ignoreCase = true)) return RequestType.XMLHTTPREQUEST
+        if (header(headers, "Range") != null) return RequestType.MEDIA
+        fromExtension(url)?.let { return it }
         val scheme = url.substringBefore(':', "").lowercase()
-        if (scheme == "ws" || scheme == "wss") return single.getValue(RequestType.WEBSOCKET)
-        if (!isHttp(url)) return single.getValue(RequestType.OTHER)
-        return if (isCrossOriginWithoutCors(url, headers)) loadedWithoutCors else loaded
-    }
-
-    private fun isCrossOriginWithoutCors(url: String, headers: Map<String, String>): Boolean {
-        if (header(headers, "Origin") != null) return false
-        val referer = header(headers, "Referer")?.trim()?.takeIf { isHttp(it) } ?: return false
-        return !origin(referer).equals(origin(url), ignoreCase = true)
+        if (scheme == "ws" || scheme == "wss") return RequestType.WEBSOCKET
+        if (!isHttp(url)) return RequestType.OTHER
+        if (header(headers, "Origin") != null) return RequestType.XMLHTTPREQUEST
+        val referer = header(headers, "Referer")?.trim()?.takeIf { isHttp(it) } ?: return RequestType.OTHER
+        val isSameOrigin = origin(referer).equals(origin(url), ignoreCase = true)
+        return if (isSameOrigin) RequestType.XMLHTTPREQUEST else RequestType.SCRIPT
     }
 
     /** `scheme://host:port` of an http(s) URL. */

@@ -7,7 +7,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Requests of unknown type and exceptions across the two engines, through the network policy (APP-600). */
+/** Requests whose type WebView does not name, and exceptions across the two engines, through the network policy (APP-600). */
 @RunWith(RobolectricTestRunner::class)
 class EngineDeciderTest {
     private val block = MatchResult.BLOCK or MatchResult.MATCHED
@@ -31,51 +31,30 @@ class EngineDeciderTest {
         return NetworkBlockPolicy.evaluate(NetworkRequest(url, false, headers, method), "$PAGE/", adsEnabled = true, trackersEnabled = trackers)
     }
 
-    private fun typed(vararg rules: Pair<RequestType, Int>, knowsExceptionCheck: Boolean = true) =
-        FakeContentMatcher(typed = rules.associate { (type, flags) -> ("x.example" to type) to flags }, knowsExceptionCheck = knowsExceptionCheck)
+    private fun typed(vararg rules: Pair<RequestType, Int>) =
+        FakeContentMatcher(typed = rules.associate { (type, flags) -> ("x.example" to type) to flags })
 
     private fun assertBlocked(verdict: NetworkVerdict) = assertThat(verdict).isInstanceOf(NetworkVerdict.Block::class.java)
     private fun assertAllowed(verdict: NetworkVerdict) = assertThat(verdict).isEqualTo(NetworkVerdict.Allow)
 
     @Test
-    fun aRuleForScriptsOrXhrOnly_blocksARequestThatCanBeOne() {
-        assertBlocked(verdict(ads = typed(RequestType.SCRIPT to block)))
+    fun aRuleForOneType_blocksARequestThatLooksLikeIt() {
         assertBlocked(verdict(ads = typed(RequestType.SCRIPT to block), origin = null))
         assertBlocked(verdict(ads = typed(RequestType.XMLHTTPREQUEST to block)))
-        assertBlocked(verdict(privacy = typed(RequestType.XMLHTTPREQUEST to block)))
+        assertBlocked(verdict(privacy = typed(RequestType.XMLHTTPREQUEST to block), method = "POST"))
     }
 
+    /** The lists block everything of one type on some sites, or all third-party pings everywhere. */
     @Test
-    fun aCrossOriginRequestWithoutOrigin_isNotCheckedAsXhr() {
+    fun aRuleForAnotherType_leavesTheRequestAlone() {
         assertAllowed(verdict(ads = typed(RequestType.XMLHTTPREQUEST to block), origin = null))
+        assertAllowed(verdict(ads = typed(RequestType.SCRIPT to block)))
+        assertAllowed(verdict(privacy = typed(RequestType.PING to block, RequestType.SCRIPT to block), method = "POST"))
     }
 
     @Test
-    fun aBeacon_isBlockedByAPingRule_andNeverCheckedAsAScript() {
-        val ads = typed(RequestType.SCRIPT to block)
-
-        assertAllowed(verdict(ads = ads, method = "POST"))
-        assertThat(ads.calls.map { it.type }).containsExactly(RequestType.PING, RequestType.XMLHTTPREQUEST)
-        assertBlocked(verdict(privacy = typed(RequestType.PING to block), method = "POST"))
-    }
-
-    @Test
-    fun anExceptionForAnyPossibleType_winsInEitherEngine() {
-        assertAllowed(verdict(ads = typed(RequestType.SCRIPT to block, RequestType.XMLHTTPREQUEST to exception)))
-        assertAllowed(verdict(ads = typed(RequestType.XMLHTTPREQUEST to block, RequestType.SCRIPT to exception)))
-        assertAllowed(verdict(ads = typed(RequestType.SCRIPT to (block or exception), RequestType.XMLHTTPREQUEST to block)))
-        assertAllowed(verdict(privacy = typed(RequestType.SCRIPT to block), ads = typed(RequestType.XMLHTTPREQUEST to exception)))
-    }
-
-    @Test
-    fun aRuleWithoutTypes_stillBlocksARequestOfUnknownType() {
+    fun aRuleWithoutTypes_blocksARequestOfUnknownType() {
         assertBlocked(verdict(ads = FakeContentMatcher(blocked = mapOf("x.example" to block))))
-    }
-
-    @Test
-    fun aLibraryWithoutTheExceptionCheck_blocksWhatThePlainCheckBlocksAndNothingOnAGuess() {
-        assertAllowed(verdict(ads = typed(RequestType.SCRIPT to block, knowsExceptionCheck = false)))
-        assertBlocked(verdict(ads = FakeContentMatcher(blocked = mapOf("x.example" to block), knowsExceptionCheck = false)))
     }
 
     @Test
@@ -104,7 +83,7 @@ class EngineDeciderTest {
     }
 
     @Test
-    fun aRequestOfKnownType_costsOneCheckPerEngine_andOneMoreWhenBlocked() {
+    fun aRequestCostsOneCheckPerEngine_andOneMoreWhenBlocked() {
         fun checks(ads: FakeContentMatcher, privacy: FakeContentMatcher): Int {
             verdict(ads = ads, privacy = privacy, url = SCRIPT_URL)
             return ads.calls.size + privacy.calls.size

@@ -2,8 +2,7 @@ package com.jestk.browser.engine.adblock
 
 /**
  * Rule-map fake: a URL containing a key gets the mapped flags, for any type ([blocked]) or for one
- * ([typed]). Like the native engine it shows an exception without a block only when asked to, and a
- * library that does not know that request ([knowsExceptionCheck] false) answers it with 0. Records
+ * ([typed]). Like the native engine it shows an exception without a block only when asked to. Records
  * every call.
  */
 class FakeContentMatcher(
@@ -11,7 +10,6 @@ class FakeContentMatcher(
     private val redirects: Map<String, String> = emptyMap(),
     private val cosmeticByHost: Map<String, CosmeticResources> = emptyMap(),
     private val typed: Map<Pair<String, RequestType>, Int> = emptyMap(),
-    private val knowsExceptionCheck: Boolean = true,
 ) : ContentMatcher {
     data class Call(val url: String, val sourceUrl: String, val type: RequestType, val alwaysReportException: Boolean = false)
 
@@ -22,7 +20,7 @@ class FakeContentMatcher(
 
     override fun check(url: String, sourceUrl: String, type: RequestType, alwaysReportException: Boolean): MatchResult {
         calls += Call(url, sourceUrl, type, alwaysReportException)
-        if (closed || (alwaysReportException && !knowsExceptionCheck)) return MatchResult.ALLOW
+        if (closed) return MatchResult.ALLOW
         val result = MatchResult(
             blocked.entries.firstOrNull { url.contains(it.key) }?.value
                 ?: typed.entries.firstOrNull { (rule, _) -> url.contains(rule.first) && rule.second == type }?.value

@@ -77,7 +77,7 @@ class NativeEngineHandleTest {
 
     @Test fun theExceptionCheckIsABitAboveTheTypeCode() {
         val api = FakeApi()
-        val matcher = NativeContentMatcher(NativeEngineHandle.fromLists(listOf("a"), null, api)!!)
+        val matcher = NativeContentMatcher(NativeEngineHandle.fromLists(lists, null, api)!!)
         matcher.check("u", "s", RequestType.SCRIPT)
         matcher.check("u", "s", RequestType.SCRIPT, alwaysReportException = true)
         assertEquals(listOf(5, 0x105), api.checkedTypes)
