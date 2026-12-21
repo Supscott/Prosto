@@ -276,4 +276,35 @@ class FilterListControllerTest {
         assertThat(newController().preset()).isEqualTo(ProtectionPreset.STRICT)
         assertThat(controller.state.value.preset).isEqualTo(ProtectionPreset.STRICT)
     }
+
+    @Test
+    fun downloadPreset_reportsProgressAndClearsItWhenDone() = runBlocking {
+        publishBundled()
+
+        val ok = controller.downloadPreset(ProtectionPreset.STRICT)
+
+        assertThat(ok).isTrue()
+        assertThat(controller.state.value.progress).isNull()
+        assertThat(controller.state.value.strictReady).isTrue()
+    }
+
+    @Test
+    fun droppingBackToStandard_afterAFailedStrictDownload_clearsTheErrorAndTheLists() = runBlocking {
+        publishBundled()
+        controller.setPreset(ProtectionPreset.STRICT)
+        bodies.remove("/strict-privacy.txt")
+
+        val ok = controller.downloadPreset(ProtectionPreset.STRICT)
+        assertThat(ok).isFalse()
+        assertThat(controller.state.value.lastError).isNotNull()
+
+        controller.cancelDownload()
+        controller.setPreset(ProtectionPreset.STANDARD)
+
+        val state = controller.state.value
+        assertThat(state.lastError).isNull()
+        assertThat(state.preset).isEqualTo(ProtectionPreset.STANDARD)
+        assertThat(state.strictReady).isFalse()
+        assertThat(File(listsDir, "strict-ads.txt").exists()).isFalse()
+    }
 }

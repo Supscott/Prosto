@@ -329,6 +329,10 @@
     <string name="dock_swipe_up_hint">Balayez pour le menu et les espaces de travail</string>
     <string name="dock_menu">Menu</string>
     <string name="dock_layout_title">Disposition du dock</string>
+    <string name="tab_switch_animation_title">Animation du changement d\'onglet</string>
+    <string name="tab_switch_animation_fade">Nouvelle</string>
+    <string name="tab_switch_animation_card">Actuelle</string>
+    <string name="tab_switch_animation_none">Aucune</string>
     <string name="dock_layout_tab_pill">Adresse dans l’onglet</string>
     <string name="dock_layout_address_top">Adresse en haut</string>
     <string name="dock_layout_dock_top">Dock en haut</string>
@@ -484,6 +488,8 @@
     <string name="cb_level_standard_summary">Bloque les pubs et les traceurs en cassant le moins de sites possible.</string>
     <string name="cb_level_strict_summary">Masque aussi les éléments gênants et les bannières de cookies, et ajoute d’autres listes de traceurs. Certains sites peuvent mal fonctionner.</string>
     <string name="cb_strict_downloading">Les listes strictes sont en cours de téléchargement. La protection standard reste active jusqu’à leur fin.</string>
+    <string name="cb_strict_downloading_percent">Les listes strictes sont en cours de téléchargement : %1$d %%. La protection standard reste active jusqu’à leur fin.</string>
+    <string name="cb_strict_cancel">Annuler le téléchargement des listes strictes</string>
     <string name="cb_strict_failed">Impossible de télécharger les listes strictes. La protection standard reste active.</string>
     <string name="cb_retry">Réessayer</string>
     <string name="cb_network_only_notice">Votre WebView ne gère que le blocage réseau. Masquer des éléments de page nécessite un Android System WebView plus récent.</string>

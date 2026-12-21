@@ -66,6 +66,11 @@ internal object FilterListScheduler {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
+    /** Drops the queued or running "now" refresh (the Strict download's close button). */
+    fun cancelNow(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(NOW)
+    }
+
     /** One refresh now on any network (settings button, first Strict download). */
     fun updateNow(context: Context) {
         val request = OneTimeWorkRequestBuilder<FilterListUpdateWorker>()

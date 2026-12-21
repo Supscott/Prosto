@@ -328,6 +328,10 @@
     <string name="dock_swipe_up_hint">Swipe for menu and workspaces</string>
     <string name="dock_menu">Menu</string>
     <string name="dock_layout_title">Dock layout</string>
+    <string name="tab_switch_animation_title">Tab switch animation</string>
+    <string name="tab_switch_animation_fade">New</string>
+    <string name="tab_switch_animation_card">Current</string>
+    <string name="tab_switch_animation_none">None</string>
     <string name="dock_layout_tab_pill">Address in the tab</string>
     <string name="dock_layout_address_top">Address on top</string>
     <string name="dock_layout_dock_top">Dock on top</string>
@@ -482,6 +486,8 @@
     <string name="cb_level_standard_summary">Blocks ads and trackers with the fewest broken sites.</string>
     <string name="cb_level_strict_summary">Also hides annoyances and cookie banners and adds more tracker lists. Some sites may break.</string>
     <string name="cb_strict_downloading">Strict lists are downloading. Standard protection is active until they finish.</string>
+    <string name="cb_strict_downloading_percent">Strict lists are downloading: %1$d%%. Standard protection is active until they finish.</string>
+    <string name="cb_strict_cancel">Cancel the Strict download</string>
     <string name="cb_strict_failed">Could not download the Strict lists. Standard protection stays active.</string>
     <string name="cb_retry">Retry</string>
     <string name="cb_network_only_notice">Your WebView supports network blocking only. Hiding page elements needs a newer Android System WebView.</string>

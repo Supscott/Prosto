@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,15 +18,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.JestkWebViewClient
@@ -67,7 +74,18 @@ fun WebViewContainer(
 
     val viewportPadding = rememberPageViewportPadding(uiState)
     HoldPageStill(viewportPadding.top) { webViewPool.getWebView(tabId) as? NestedWebView }
-    RevealFocusedFieldAboveKeyboard(viewportPadding.bottom) { webViewPool.getWebView(tabId) }
+    val inputFocusTick = remember { mutableIntStateOf(0) }
+    val fieldLift by animateDpAsState(
+        targetValue = rememberFocusedFieldLift(viewportPadding.bottom, inputFocusTick.intValue) { webViewPool.getWebView(tabId) },
+        animationSpec = tween(durationMillis = 220),
+        label = "FocusedFieldLift",
+    )
+
+    val endScroll = remember { KeyboardEndScroll() }
+    val density = LocalDensity.current
+    val keyboardCoveredPx = keyboardCoveredPx(viewportPadding.bottom)
+    endScroll.limitPx = (keyboardCoveredPx - with(density) { fieldLift.toPx() }).coerceAtLeast(0f)
+    LaunchedEffect(inputFocusTick.intValue, keyboardCoveredPx > 0) { endScroll.reset() }
 
     val context = LocalContext.current
     // After the first frame: spawn the renderer and prepare a spare WebView for the next tab.
@@ -102,10 +120,14 @@ fun WebViewContainer(
             wv.isFocusable = true
             wv.isFocusableInTouchMode = true
             wv.installLongClickContextMenu { currentOnEvent(it) }
+            (wv as? NestedWebView)?.onInputFocused = { inputFocusTick.intValue++ }
 
             wv.setOnScrollChangeListener { v, _, scrollY, _, oldScrollY ->
                 val dy = scrollY - oldScrollY
                 if ((v as? NestedWebView)?.isUnaskedScroll(dy) == true) return@setOnScrollChangeListener
+                // Under the keyboard the dock is out of sight, and the scroll that reveals a field must not
+                // move it: the page would resize with it and be scrolled again, round and round.
+                if (ViewCompat.getRootWindowInsets(v)?.isVisible(WindowInsetsCompat.Type.ime()) == true) return@setOnScrollChangeListener
                 val viewportHeight = if (v.height > 0) v.height else v.resources.displayMetrics.heightPixels
                 val scrollThreshold = viewportHeight / 2
                 val crossedThreshold = (oldScrollY > scrollThreshold && scrollY <= scrollThreshold) ||
@@ -129,7 +151,10 @@ fun WebViewContainer(
 
     val isHome = currentUiState.isHome
 
-    val contentModifier = pageViewportModifier(viewportPadding)
+    val contentModifier = Modifier
+        .nestedScroll(endScroll)
+        .graphicsLayer { translationY = -(fieldLift.toPx() + endScroll.raisedPx) }
+        .then(pageViewportModifier(viewportPadding))
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(

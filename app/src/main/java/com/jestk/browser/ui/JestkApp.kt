@@ -65,6 +65,8 @@ import com.jestk.browser.ui.views.HomeScreen
 import com.jestk.browser.ui.navigation.onPagePress
 import com.jestk.browser.ui.navigation.rememberDockSheetState
 import com.jestk.browser.ui.views.TabSwitchPageHost
+import com.jestk.browser.ui.views.TabSwitchPageTransitionState
+import com.jestk.browser.ui.views.tabSwitchEnterLayer
 import com.jestk.browser.ui.views.recordHomePage
 import com.jestk.browser.ui.views.WebViewClientDeps
 import com.jestk.browser.ui.views.WebViewContainer
@@ -115,6 +117,7 @@ fun JestkApp(
         // The one festive clock of the app: dock snow, home snow and the garland all read it; it idles under Settings and Downloads.
         val festiveClock = rememberFestiveClock(festiveState, visible = !uiState.isSettingsVisible && !uiState.isDownloadsVisible)
         val homeLayer = rememberGraphicsLayer()
+        val tabSwitch = remember { TabSwitchPageTransitionState() }
 
         val barColors = rememberSystemBarsEffects(uiState, isDark)
 
@@ -190,7 +193,7 @@ fun JestkApp(
                             onEvent = viewModel::onEvent,
                             shouldInterceptForCleanPlayer = viewModel::shouldInterceptForCleanPlayer,
                             liveUiState = { viewModel.uiState.value },
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().tabSwitchEnterLayer(tabSwitch),
                         )
                     }
 
@@ -202,6 +205,7 @@ fun JestkApp(
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
+                                        .tabSwitchEnterLayer(tabSwitch)
                                         .recordHomePage(homeLayer)
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
@@ -215,7 +219,7 @@ fun JestkApp(
                     PageCrashLayer(uiState, handleUiEvent)
 
                     // Card animation of a tab switch, above both the WebView container and Home.
-                    TabSwitchPageHost(uiState, webViewPool, homeLayer, barColors.topPageColor, barColors.bottomPageColor)
+                    TabSwitchPageHost(tabSwitch, uiState, webViewPool, homeLayer, barColors.topPageColor, barColors.bottomPageColor)
                 }
 
                 // Outside dim scrim to close expanded menu or edit popup when tapping on webpage.

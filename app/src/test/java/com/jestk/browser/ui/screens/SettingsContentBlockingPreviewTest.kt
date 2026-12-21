@@ -20,6 +20,7 @@ import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.CancelStrictDownload
 import com.jestk.browser.ui.viewmodel.RemoveSiteAllowlistEntry
 import com.jestk.browser.ui.viewmodel.SetProtectionLevel
 import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
@@ -85,6 +86,24 @@ class SettingsContentBlockingPreviewTest {
         composeRule.onNodeWithText("Strict lists are downloading.", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("Your WebView supports network blocking only.", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("Blocking is on everywhere.", substring = true).assertExists()
+    }
+
+    @Test
+    fun strictDownloadShowsItsProgressAndTheCloseButtonCancelsIt() {
+        var event: BrowserUiEvent? = null
+        show(
+            BrowserUiState(
+                contentBlocking = ContentBlockingStatus(
+                    level = ProtectionLevel.STRICT,
+                    isUpdating = true,
+                    downloadProgress = 0.42f,
+                ),
+            ),
+        ) { event = it }
+
+        composeRule.onNodeWithText("Strict lists are downloading: 42%", substring = true).assertExists()
+        composeRule.onNodeWithContentDescription("Cancel the Strict download").performClick()
+        assertThat(event).isEqualTo(CancelStrictDownload)
     }
 
     @Test

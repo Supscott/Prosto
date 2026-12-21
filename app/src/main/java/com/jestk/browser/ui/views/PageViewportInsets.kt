@@ -5,7 +5,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,11 +32,15 @@ private const val DOCK_RETURN_MS = 260
 /**
  * Space between the system bars and the page viewport: [pageChrome], so the page starts and ends next
  * to the dock and the address bar. Zero while they are hidden or a video is fullscreen.
- * The keyboard never resizes the page: it slides over it, as in Chrome, so nothing reflows while it moves.
+ * The keyboard never resizes the page (a WebView has no visual-viewport resizing like Chrome's, it would
+ * reflow the page): it slides over it. The bottom edge stays where it was while the keyboard is up,
+ * so the page is the same size from the first frame of the keyboard to the last.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
     val isFullscreen = uiState.isFullscreenCustomView
+    val isKeyboardUp = WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
     val isFinding = uiState.findInPageTabId != null
     val target = when {
         isFullscreen -> DockChrome.None
@@ -50,7 +57,8 @@ internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
         tween(durationMillis = DOCK_RETURN_MS, easing = FastOutSlowInEasing),
         "WebViewBottomPadding",
     )
-    val bottom = if (isFinding) target.bottom else animatedBottom
+    val heldBottom = remember(isKeyboardUp) { animatedBottom }
+    val bottom = if (isFinding) target.bottom else if (isKeyboardUp) heldBottom else animatedBottom
     return if (isFullscreen) DockChrome.None else DockChrome(animatedTop, bottom)
 }
 

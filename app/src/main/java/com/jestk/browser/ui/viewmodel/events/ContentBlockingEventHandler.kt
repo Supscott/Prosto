@@ -3,6 +3,7 @@ package com.jestk.browser.ui.viewmodel.events
 import com.jestk.browser.domain.model.ProtectionLevel
 import com.jestk.browser.engine.adblock.ContentBlockingControls
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.CancelStrictDownload
 import com.jestk.browser.ui.viewmodel.ContentBlockingUiEvent
 import com.jestk.browser.ui.viewmodel.SetProtectionLevel
 import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
@@ -37,6 +38,8 @@ internal class ContentBlockingEventHandler(
             }
 
             is UpdateFilterListsNow -> source.updateNow()
+
+            is CancelStrictDownload -> scope.launch(ioDispatcher) { source.cancelStrictDownload() }
         }
     }
 }

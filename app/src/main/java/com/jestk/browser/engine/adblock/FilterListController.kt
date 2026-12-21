@@ -25,6 +25,8 @@ internal data class ListUpdateState(
     val lastError: String? = null,
     val preset: ProtectionPreset = ProtectionPreset.STANDARD,
     val strictReady: Boolean = false,
+    /** Share of the running update done, 0..1; null while none runs. */
+    val progress: Float? = null,
 )
 
 /** A URL pair per engine the freshly built engines must get right before they replace the live ones. */
@@ -147,6 +149,9 @@ internal class FilterListController(
         }
     }
 
+    /** Aborts the running download at once (does not wait for the lock); the caller then drops back to Standard. */
+    fun cancelDownload() = updater.cancel()
+
     /** Persists the protection level. Dropping Strict deletes its lists and cached engines and rebuilds. */
     suspend fun setPreset(preset: ProtectionPreset) {
         mutex.withLock {
@@ -158,7 +163,7 @@ internal class FilterListController(
                     storeProvider().deleteCache(context, ProtectionPreset.STRICT.id)
                     rebuildIfNeeded(emptyList())
                 }
-                publishState { it.copy(strictReady = false, lastUpdatedAt = updater.lastFetchedAt()) }
+                publishState { it.copy(strictReady = false, lastError = null, lastUpdatedAt = updater.lastFetchedAt()) }
             }
         }
     }
@@ -171,15 +176,31 @@ internal class FilterListController(
 
     private suspend fun run(entries: List<ListEntry>, force: Boolean): Boolean =
         mutex.withLock {
-            publishState { it.copy(isUpdating = true) }
-            val error = withContext(dispatcher) {
-                val result = updater.update(entries, force)
-                result.failures.forEach { (id, reason) -> Log.w(TAG, "$id: $reason") }
-                val rebuildError = rebuildIfNeeded(result.changed)
-                result.failures.entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { null } ?: rebuildError
-            }
-            publishState {
-                it.copy(isUpdating = false, lastError = error, lastUpdatedAt = updater.lastFetchedAt(), strictReady = isStrictReady())
+            publishState { it.copy(isUpdating = true, progress = 0f) }
+            var error: String? = ABORTED
+            try {
+                error = withContext(dispatcher) {
+                    var shown = 0f
+                    val result = updater.update(entries, force) { share ->
+                        if (share - shown >= PROGRESS_STEP) {
+                            shown = share
+                            publishState { it.copy(progress = share) }
+                        }
+                    }
+                    result.failures.forEach { (id, reason) -> Log.w(TAG, "$id: $reason") }
+                    val rebuildError = rebuildIfNeeded(result.changed)
+                    result.failures.entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { null } ?: rebuildError
+                }
+            } finally {
+                publishState {
+                    it.copy(
+                        isUpdating = false,
+                        progress = null,
+                        lastError = error,
+                        lastUpdatedAt = updater.lastFetchedAt(),
+                        strictReady = isStrictReady(),
+                    )
+                }
             }
             error == null
         }
@@ -217,6 +238,8 @@ internal class FilterListController(
     companion object {
         private const val TAG = "FilterListController"
         private const val KEY_PRESET = "preset"
+        private const val ABORTED = "update interrupted"
+        private const val PROGRESS_STEP = 0.01f
         const val PREFS = "adblock_lists"
         const val DEBUG_LIST_ID = "debug-fixture"
         private val DEBUG_LIST_ENGINES = listOf("ads", "privacy")

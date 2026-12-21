@@ -18,6 +18,7 @@ import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
@@ -217,6 +218,9 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         isAskBeforeDownloadEnabled = isAskBeforeDownloadEnabled,
         festiveThemeChoice = festiveThemeChoice,
         dockLayout = DockLayout.entries.firstOrNull { it.name == map[SettingKeys.DOCK_LAYOUT] } ?: DockLayout.TAB_PILL,
+        tabSwitchAnimation =
+            TabSwitchAnimation.entries.firstOrNull { it.name == map[SettingKeys.TAB_SWITCH_ANIMATION] }
+                ?: TabSwitchAnimation.FADE,
         dockOptions =
             DockOptions(
                 showSearchButton = map[SettingKeys.DOCK_SEARCH_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: true,

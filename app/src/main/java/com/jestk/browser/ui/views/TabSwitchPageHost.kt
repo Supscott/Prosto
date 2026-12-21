@@ -26,6 +26,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
  */
 @Composable
 internal fun TabSwitchPageHost(
+    transition: TabSwitchPageTransitionState,
     uiState: BrowserUiState,
     webViewPool: WebViewPool,
     homeLayer: GraphicsLayer,
@@ -33,7 +34,8 @@ internal fun TabSwitchPageHost(
     bottomColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberTabSwitchPageTransition(
+    rememberTabSwitchPageTransition(
+        state = transition,
         uiState = uiState,
         webViewPool = webViewPool,
         homeLayer = homeLayer,

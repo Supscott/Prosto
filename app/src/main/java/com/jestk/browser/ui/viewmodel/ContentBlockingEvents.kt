@@ -10,3 +10,6 @@ data class SetProtectionLevel(val level: ProtectionLevel) : ContentBlockingUiEve
 
 /** "Update filter lists now" and the retry after a failed download. */
 data object UpdateFilterListsNow : ContentBlockingUiEvent
+
+/** The close button of the Strict download notice: stops the download and stays on Standard. */
+data object CancelStrictDownload : ContentBlockingUiEvent

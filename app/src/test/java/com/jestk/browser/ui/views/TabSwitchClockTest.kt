@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.domain.model.TabSwitchAnimation
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,7 @@ class TabSwitchClockTest {
         state.frame = TabSwitchExitFrame(
             Bitmap.createBitmap(10, 20, Bitmap.Config.ARGB_8888),
             TabSwitchExitDirection.SlideLeft,
+            TabSwitchAnimation.CARD,
         )
         composeRule.setContent {
             TabSwitchPageOverlay(state, rememberGraphicsLayer(), homeVisible = false, homeOffset = Offset.Zero)
@@ -44,6 +46,26 @@ class TabSwitchClockTest {
         composeRule.mainClock.advanceTimeBy(TabSwitchTransitionSpec.DURATION_MS * 2L)
         assertThat(firstMotionFractions()).hasSize(1)
         assertThat(firstMotionFractions().single()).isAtMost(0.15f)
+        assertThat(state.frame).isNull()
+    }
+
+    @Test
+    fun theFadeRunsItsOwnDurationAndThenDropsTheFrame() {
+        ShadowLog.clear()
+        composeRule.mainClock.autoAdvance = false
+        val state = TabSwitchPageTransitionState()
+        state.frame = TabSwitchExitFrame(
+            Bitmap.createBitmap(10, 20, Bitmap.Config.ARGB_8888),
+            TabSwitchExitDirection.InPlace,
+            TabSwitchAnimation.FADE,
+        )
+        composeRule.setContent {
+            TabSwitchPageOverlay(state, rememberGraphicsLayer(), homeVisible = false, homeOffset = Offset.Zero)
+        }
+
+        repeat(3) { composeRule.mainClock.advanceTimeByFrame() }
+        composeRule.mainClock.advanceTimeBy(TabSwitchTransitionSpec.FADE_DURATION_MS * 2L)
+        assertThat(firstMotionFractions()).hasSize(1)
         assertThat(state.frame).isNull()
     }
 

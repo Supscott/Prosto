@@ -47,6 +47,7 @@ internal val PORTABLE_SETTINGS =
         SettingKeys.ASK_BEFORE_DOWNLOAD_ENABLED,
         SettingKeys.FESTIVE_THEME_ENABLED,
         SettingKeys.DOCK_LAYOUT,
+        SettingKeys.TAB_SWITCH_ANIMATION,
         SettingKeys.DOCK_SEARCH_BUTTON_ENABLED,
         SettingKeys.DOCK_CLOSE_BUTTON_ENABLED,
         SettingKeys.DOCK_ADDRESS_ENABLED,

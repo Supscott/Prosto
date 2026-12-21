@@ -5,6 +5,7 @@ import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.model.SearchEngine
+import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 
@@ -56,6 +57,8 @@ interface SettingsRepository {
     suspend fun setFestiveThemeEnabled(enabled: Boolean) {}
 
     suspend fun setDockLayout(layout: DockLayout) {}
+
+    suspend fun setTabSwitchAnimation(animation: TabSwitchAnimation) {}
 
     suspend fun setDockOptions(options: DockOptions) {}
 

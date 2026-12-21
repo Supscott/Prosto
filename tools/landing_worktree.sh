@@ -3,9 +3,9 @@
 # `isolation: "worktree"` only makes worktrees of this repo, and the landing's main checkout often
 # holds the user's uncommitted work, so landing agents work in one of these instead.
 #
-#   tools/landing_worktree.sh add PRO-NN [<base>]   new branch pro-NN from <base> (default: main),
+#   tools/landing_worktree.sh add LAN-NN [<base>]   new branch lan-NN from <base> (default: main),
 #                                                   dependencies installed; prints the path
-#   tools/landing_worktree.sh remove PRO-NN          remove the worktree; the branch only if merged
+#   tools/landing_worktree.sh remove LAN-NN          remove the worktree; the branch only if merged
 #   tools/landing_worktree.sh list                   the landing repo's worktrees
 #
 # Worktrees live in <landing>/.worktrees/ (excluded through .git/info/exclude, nothing committed).
@@ -20,7 +20,7 @@ die() { echo "landing_worktree.sh: $*" >&2; exit 2; }
 [[ -d "$landing/.git" ]] || die "no landing repo at $landing (set LANDING_DIR)"
 
 ticket_arg() {
-    [[ "${1:-}" =~ ^PRO-[0-9]+$ ]] || die "expected a ticket id like PRO-12, got '${1:-}'"
+    [[ "${1:-}" =~ ^(LAN|PRO)-[0-9]+$ ]] || die "expected a ticket id like LAN-12 (or an old PRO-12), got '${1:-}'"
 }
 
 case "${1:-}" in

@@ -202,4 +202,41 @@ class FilterListUpdaterTest {
 
         assertThat(dir.listFiles().orEmpty()).isEmpty()
     }
+
+    @Test
+    fun progress_risesFromZeroToOneAcrossTheLists() {
+        server.enqueue(MockResponse().setBody(list))
+        server.enqueue(MockResponse().setBody(list))
+        val seen = mutableListOf<Float>()
+
+        updater().update(listOf(entry("a"), entry("b")), onProgress = { seen += it })
+
+        assertThat(seen).isInOrder()
+        assertThat(seen.first()).isAtLeast(0f)
+        assertThat(seen.last()).isEqualTo(1f)
+        assertThat(seen).contains(0.5f)
+    }
+
+    @Test
+    fun cancel_skipsTheListsNotYetFetchedAndReportsThemFailed() {
+        server.enqueue(MockResponse().setBody(list))
+        val updater = updater()
+
+        val result = updater.update(listOf(entry("a"), entry("b"), entry("c")), onProgress = { updater.cancel() })
+
+        assertThat(result.changed).containsExactly("a")
+        assertThat(result.failures.keys).containsExactly("b", "c")
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun updateAfterACancel_runsAgain() {
+        val updater = updater()
+        updater.cancel()
+        server.enqueue(MockResponse().setBody(list))
+
+        val result = updater.update(listOf(entry()))
+
+        assertThat(result.changed).containsExactly("easylist")
+    }
 }

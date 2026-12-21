@@ -1,6 +1,6 @@
 # Material 3 look (PRO-442): rules for every screen
 
-Decisions are in `../tracker/issues/PRO-442.md`; sizes and placement come from the two approved mocks
+Decisions are in `../swiler2/app/APP-442.md`; sizes and placement come from the two approved mocks
 (`../tracker/attachments/material3-dock-mock.html`, `material3-screens-mock.html`). Mock texts are
 placeholders: app strings do not change.
 

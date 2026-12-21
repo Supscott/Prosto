@@ -6,10 +6,13 @@ import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.webkit.WebView
 import androidx.core.view.NestedScrollingChild3
 import androidx.core.view.NestedScrollingChildHelper
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
 import kotlin.math.abs
 import kotlin.math.max
@@ -34,6 +37,15 @@ class NestedWebView @JvmOverloads constructor(
     }
 
     @Volatile var loadedUrl: String? = null
+
+    /**
+     * A text field of the page took the keyboard (moving from one field to another counts too): the
+     * system asks the page for a new input connection each time. Main thread only.
+     */
+    var onInputFocused: (() -> Unit)? = null
+
+    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? =
+        super.onCreateInputConnection(outAttrs).also { onInputFocused?.invoke() }
 
     /** True for a WebView in the incognito profile (a profile cannot change). Main thread only. */
     val isIncognito: Boolean by lazy {
@@ -194,6 +206,12 @@ class NestedWebView @JvmOverloads constructor(
 
     private var viewportMovedAt = -VIEWPORT_ECHO_MS
 
+    /** Where the view's top edge was on the screen when the finger went down, as `rawY - y`. */
+    private var screenTopAtDown = 0f
+
+    private fun isKeyboardShown(): Boolean =
+        ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+
     /** How far [followViewportTop] has moved this view down since the finger went down. */
     private var movedSinceDown = 0
 
@@ -256,7 +274,12 @@ class NestedWebView @JvmOverloads constructor(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) movedSinceDown = 0
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            movedSinceDown = 0
+            screenTopAtDown = event.rawY - event.y
+        }
+        // The page rising above the keyboard moves the view's layer under a still finger.
+        if (isKeyboardShown()) event.offsetLocation(0f, (event.rawY - event.y) - screenTopAtDown)
         // The view moving under a still finger is not the finger moving.
         event.offsetLocation(0f, movedSinceDown.toFloat())
         scrollSettle.onTouch(event)

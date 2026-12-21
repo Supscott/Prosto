@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.components.WorkspaceColorPicker
 import com.jestk.browser.ui.components.WorkspaceWallpapers
@@ -23,6 +24,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.SetDockLayout
 import com.jestk.browser.ui.viewmodel.SetPageTextZoom
+import com.jestk.browser.ui.viewmodel.SetTabSwitchAnimation
 
 /** Settings "Appearance": theme, workspace colour, page text size, the dock, tab look and the home card. */
 @Composable
@@ -68,6 +70,22 @@ internal fun SettingsAppearanceSection(
     )
     Spacer(modifier = Modifier.height(8.dp))
     SettingsGroup { dockOptionRows(uiState.settings.dockOptions, onEvent) }
+
+    SettingsSectionHeader(title = stringResource(R.string.tab_switch_animation_title))
+    SettingsSegmentedControl(
+        options = TabSwitchAnimation.entries,
+        selected = uiState.settings.tabSwitchAnimation,
+        label = { animation ->
+            stringResource(
+                when (animation) {
+                    TabSwitchAnimation.FADE -> R.string.tab_switch_animation_fade
+                    TabSwitchAnimation.CARD -> R.string.tab_switch_animation_card
+                    TabSwitchAnimation.NONE -> R.string.tab_switch_animation_none
+                },
+            )
+        },
+        onSelect = { onEvent(SetTabSwitchAnimation(it)) },
+    )
 
     SettingsSectionHeader(title = stringResource(R.string.settings_group_tabs))
     SettingsGroup {

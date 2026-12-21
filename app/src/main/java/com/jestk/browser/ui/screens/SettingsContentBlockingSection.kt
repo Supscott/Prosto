@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +44,7 @@ import com.jestk.browser.ui.components.groupedShape
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.CancelStrictDownload
 import com.jestk.browser.ui.viewmodel.RemoveSiteAllowlistEntry
 import com.jestk.browser.ui.viewmodel.SetProtectionLevel
 import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
@@ -75,7 +77,11 @@ internal fun SettingsContentBlockingSection(
 
     if (status.isStrictPending) {
         Spacer(Modifier.height(8.dp))
-        StrictDownloadNotice(status = status, onRetry = { onEvent(UpdateFilterListsNow) })
+        StrictDownloadNotice(
+            status = status,
+            onRetry = { onEvent(UpdateFilterListsNow) },
+            onCancel = { onEvent(CancelStrictDownload) },
+        )
     }
     if (!status.cosmeticSupported) {
         Spacer(Modifier.height(8.dp))
@@ -97,14 +103,22 @@ internal fun SettingsContentBlockingSection(
 }
 
 @Composable
-private fun StrictDownloadNotice(status: ContentBlockingStatus, onRetry: () -> Unit) {
+private fun StrictDownloadNotice(status: ContentBlockingStatus, onRetry: () -> Unit, onCancel: () -> Unit) {
     val failed = status.hasError && !status.isUpdating
+    val progress = status.downloadProgress
+    val percent = progress?.let { (it * 100).toInt().coerceIn(0, 100) }
     NoticeBox(
-        text = stringResource(if (failed) R.string.cb_strict_failed else R.string.cb_strict_downloading),
+        text = when {
+            failed -> stringResource(R.string.cb_strict_failed)
+            percent != null -> stringResource(R.string.cb_strict_downloading_percent, percent)
+            else -> stringResource(R.string.cb_strict_downloading)
+        },
         isError = failed,
-        showProgress = status.isUpdating,
+        showProgress = !failed,
+        progress = progress,
         action = if (failed) stringResource(R.string.cb_retry) else null,
         onAction = onRetry,
+        onClose = onCancel,
     )
 }
 
@@ -113,8 +127,10 @@ private fun NoticeBox(
     text: String,
     isError: Boolean = false,
     showProgress: Boolean = false,
+    progress: Float? = null,
     action: String? = null,
     onAction: () -> Unit = {},
+    onClose: (() -> Unit)? = null,
 ) {
     val accent = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(
@@ -122,23 +138,38 @@ private fun NoticeBox(
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(start = 16.dp, end = if (onClose != null) 4.dp else 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (showProgress) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = accent)
-        } else {
-            Icon(Icons.Default.Info, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Info, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = text,
+                style = LocalProstoTypography.current.bodySm,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (showProgress) {
+                val bar = Modifier.fillMaxWidth()
+                if (progress != null) {
+                    LinearProgressIndicator(progress = { progress }, modifier = bar, color = accent)
+                } else {
+                    LinearProgressIndicator(modifier = bar, color = accent)
+                }
+            }
         }
-        Text(
-            text = text,
-            style = LocalProstoTypography.current.bodySm,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
         if (action != null) {
             TextButton(onClick = onAction) { Text(action, color = MaterialTheme.colorScheme.primary) }
+        }
+        if (onClose != null) {
+            IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.cb_strict_cancel),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }

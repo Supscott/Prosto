@@ -29,6 +29,7 @@ import com.jestk.browser.ui.viewmodel.SetPreviewsOffNotice
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SetHintSettings
 import com.jestk.browser.ui.viewmodel.SetPageTextZoom
+import com.jestk.browser.ui.viewmodel.SetTabSwitchAnimation
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
 import com.jestk.browser.ui.viewmodel.SiteDataEvent
 import com.jestk.browser.ui.viewmodel.UserScriptEvent
@@ -210,6 +211,13 @@ internal class SettingsEventHandler(
                 updateUiState { it.copy(settings = it.settings.copy(dockLayout = event.layout)) }
                 scope.launch(ioDispatcher) {
                     settingsRepository.setDockLayout(event.layout)
+                }
+            }
+
+            is SetTabSwitchAnimation -> {
+                updateUiState { it.copy(settings = it.settings.copy(tabSwitchAnimation = event.animation)) }
+                scope.launch(ioDispatcher) {
+                    settingsRepository.setTabSwitchAnimation(event.animation)
                 }
             }
 

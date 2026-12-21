@@ -336,6 +336,10 @@
     <string name="dock_swipe_up_hint">Смахните: меню и воркспейсы</string>
     <string name="dock_menu">Меню</string>
     <string name="dock_layout_title">Расположение дока</string>
+    <string name="tab_switch_animation_title">Анимация переключения вкладок</string>
+    <string name="tab_switch_animation_fade">Новая</string>
+    <string name="tab_switch_animation_card">Текущая</string>
+    <string name="tab_switch_animation_none">Нет</string>
     <string name="dock_layout_tab_pill">Адрес во вкладке</string>
     <string name="dock_layout_address_top">Адрес сверху</string>
     <string name="dock_layout_dock_top">Док сверху</string>
@@ -494,6 +498,8 @@
     <string name="cb_level_standard_summary">Блокирует рекламу и трекеры, почти не ломая сайты.</string>
     <string name="cb_level_strict_summary">Дополнительно скрывает назойливые элементы и баннеры cookie и добавляет списки трекеров. Часть сайтов может работать хуже.</string>
     <string name="cb_strict_downloading">Строгие списки загружаются. Пока они не загрузятся, действует стандартная защита.</string>
+    <string name="cb_strict_downloading_percent">Строгие списки загружаются: %1$d%%. Пока они не загрузятся, действует стандартная защита.</string>
+    <string name="cb_strict_cancel">Отменить загрузку строгих списков</string>
     <string name="cb_strict_failed">Не удалось загрузить строгие списки. Продолжает действовать стандартная защита.</string>
     <string name="cb_retry">Повторить</string>
     <string name="cb_network_only_notice">Ваш WebView поддерживает только сетевую блокировку. Для скрытия элементов страницы нужен более новый Android System WebView.</string>

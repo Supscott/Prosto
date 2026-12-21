@@ -11,6 +11,7 @@ import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.model.SearchEngine
+import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.repository.SettingsRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -150,6 +151,11 @@ class SettingsRepositoryImpl(
     override suspend fun setDockLayout(layout: DockLayout) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_LAYOUT, layout.name))
+        }
+
+    override suspend fun setTabSwitchAnimation(animation: TabSwitchAnimation) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.TAB_SWITCH_ANIMATION, animation.name))
         }
 
     override suspend fun setDockOptions(options: DockOptions) =

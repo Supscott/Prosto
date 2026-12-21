@@ -325,6 +325,10 @@
     <string name="dock_swipe_up_hint">Menü ve çalışma alanları için kaydır</string>
     <string name="dock_menu">Menü</string>
     <string name="dock_layout_title">Dock düzeni</string>
+    <string name="tab_switch_animation_title">Sekme geçiş animasyonu</string>
+    <string name="tab_switch_animation_fade">Yeni</string>
+    <string name="tab_switch_animation_card">Mevcut</string>
+    <string name="tab_switch_animation_none">Yok</string>
     <string name="dock_layout_tab_pill">Adres sekmede</string>
     <string name="dock_layout_address_top">Adres üstte</string>
     <string name="dock_layout_dock_top">Dock üstte</string>
@@ -478,6 +482,8 @@
     <string name="cb_level_standard_summary">Reklamları ve izleyicileri, en az sitenin bozulmasıyla engeller.</string>
     <string name="cb_level_strict_summary">Rahatsız edici öğeleri ve çerez bannerlarını da gizler, daha fazla izleyici listesi ekler. Bazı siteler bozulabilir.</string>
     <string name="cb_strict_downloading">Sıkı listeler indiriliyor. Bitene kadar standart koruma etkin.</string>
+    <string name="cb_strict_downloading_percent">Sıkı listeler indiriliyor: %%%1$d. Bitene kadar standart koruma etkin.</string>
+    <string name="cb_strict_cancel">Sıkı listelerin indirilmesini iptal et</string>
     <string name="cb_strict_failed">Sıkı listeler indirilemedi. Standart koruma etkin kalıyor.</string>
     <string name="cb_retry">Yeniden dene</string>
     <string name="cb_network_only_notice">WebView’in yalnızca ağ engellemeyi destekliyor. Sayfa öğelerini gizlemek için daha yeni bir Android System WebView gerekir.</string>

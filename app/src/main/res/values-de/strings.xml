@@ -325,6 +325,10 @@
     <string name="dock_swipe_up_hint">Wischen für Menü und Arbeitsbereiche</string>
     <string name="dock_menu">Menü</string>
     <string name="dock_layout_title">Dock-Layout</string>
+    <string name="tab_switch_animation_title">Animation beim Tabwechsel</string>
+    <string name="tab_switch_animation_fade">Neu</string>
+    <string name="tab_switch_animation_card">Aktuell</string>
+    <string name="tab_switch_animation_none">Keine</string>
     <string name="dock_layout_tab_pill">Adresse im Tab</string>
     <string name="dock_layout_address_top">Adresse oben</string>
     <string name="dock_layout_dock_top">Dock oben</string>
@@ -478,6 +482,8 @@
     <string name="cb_level_standard_summary">Blockiert Werbung und Tracker mit möglichst wenigen defekten Websites.</string>
     <string name="cb_level_strict_summary">Blendet zusätzlich störende Elemente und Cookie-Banner aus und fügt weitere Tracker-Listen hinzu. Manche Websites funktionieren dann eventuell nicht.</string>
     <string name="cb_strict_downloading">Die strengen Listen werden heruntergeladen. Bis dahin ist der Standardschutz aktiv.</string>
+    <string name="cb_strict_downloading_percent">Die strengen Listen werden heruntergeladen: %1$d%%. Bis dahin ist der Standardschutz aktiv.</string>
+    <string name="cb_strict_cancel">Download der strengen Listen abbrechen</string>
     <string name="cb_strict_failed">Die strengen Listen konnten nicht heruntergeladen werden. Der Standardschutz bleibt aktiv.</string>
     <string name="cb_retry">Wiederholen</string>
     <string name="cb_network_only_notice">Dein WebView unterstützt nur Netzwerkblockierung. Zum Ausblenden von Seitenelementen ist ein neueres Android System WebView nötig.</string>

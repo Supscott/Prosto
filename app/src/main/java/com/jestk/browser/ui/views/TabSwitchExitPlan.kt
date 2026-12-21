@@ -1,14 +1,31 @@
 package com.jestk.browser.ui.views
 
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.ui.navigation.DockItem
 import com.jestk.browser.ui.navigation.computeDockItems
 import com.jestk.browser.ui.viewmodel.LastTabPrompt
 
 /** Tuning constants of the page-change animation played when another tab is picked. */
 internal object TabSwitchTransitionSpec {
+    /** The card animation ([TabSwitchAnimation.CARD]). */
     const val DURATION_MS = 260
+
+    /**
+     * The fade ([TabSwitchAnimation.FADE]) measured from a reference recording: the outgoing page
+     * dissolves and slides away first, then the incoming page slides in from the opposite side and
+     * appears, so the two never show at once.
+     */
+    const val FADE_EXIT_MS = 100
+    const val FADE_ENTER_MS = 180
+    const val FADE_DURATION_MS = FADE_EXIT_MS + FADE_ENTER_MS
+
+    /** Share of the page width the outgoing page travels in the fade, and the incoming page travels. */
+    const val FADE_EXIT_SLIDE = 0.06f
+    const val FADE_ENTER_SLIDE = 0.09f
     const val END_SCALE = 0.88f
 
     /** Share of the page width the outgoing page travels. */
@@ -42,6 +59,42 @@ internal object TabSwitchTransitionSpec {
 internal fun tabSwitchCardAlpha(time: Float): Float {
     val start = TabSwitchTransitionSpec.FADE_START
     return if (time <= start) 1f else (1f - (time - start) / (1f - start)).coerceIn(0f, 1f)
+}
+
+/** Progress (0..1) of the fade's first part, the outgoing page leaving, at [time] (0..1 of the whole fade). */
+private fun fadeExitPart(time: Float): Float =
+    (time * TabSwitchTransitionSpec.FADE_DURATION_MS / TabSwitchTransitionSpec.FADE_EXIT_MS).coerceIn(0f, 1f)
+
+/** Progress (0..1) of the fade's second part, the incoming page arriving, at [time] (0..1 of the whole fade). */
+private fun fadeEnterPart(time: Float): Float =
+    ((time * TabSwitchTransitionSpec.FADE_DURATION_MS - TabSwitchTransitionSpec.FADE_EXIT_MS) /
+        TabSwitchTransitionSpec.FADE_ENTER_MS).coerceIn(0f, 1f)
+
+/** Opacity of the outgoing page in the fade at [time]: 1 at the start, linear to 0 when the exit part ends. */
+internal fun tabSwitchFadeAlpha(time: Float): Float = 1f - fadeExitPart(time)
+
+/**
+ * Horizontal travel of the outgoing page in the fade at [time], as a share of the page width: away
+ * from the picked tab (the card's direction), speeding up as it goes.
+ */
+internal fun tabSwitchFadeSlide(time: Float, direction: TabSwitchExitDirection): Float =
+    TabSwitchTransitionSpec.FADE_EXIT_SLIDE * direction.sign * FastOutLinearInEasing.transform(fadeExitPart(time))
+
+/** Opacity of the incoming page in the fade at [time]: 0 until the outgoing page is gone, then linear to 1. */
+internal fun tabSwitchEnterAlpha(time: Float): Float = fadeEnterPart(time)
+
+/**
+ * Horizontal offset of the incoming page at [time], as a share of the page width: it starts on the
+ * side of the picked tab (opposite to the outgoing page's travel) and slows to rest at 0.
+ */
+internal fun tabSwitchEnterSlide(time: Float, direction: TabSwitchExitDirection): Float =
+    TabSwitchTransitionSpec.FADE_ENTER_SLIDE * -direction.sign *
+        (1f - LinearOutSlowInEasing.transform(fadeEnterPart(time)))
+
+/** How long the outgoing page takes to leave in [animation] (not played for [TabSwitchAnimation.NONE]). */
+internal fun tabSwitchDurationMs(animation: TabSwitchAnimation): Int = when (animation) {
+    TabSwitchAnimation.FADE -> TabSwitchTransitionSpec.FADE_DURATION_MS
+    TabSwitchAnimation.CARD, TabSwitchAnimation.NONE -> TabSwitchTransitionSpec.DURATION_MS
 }
 
 /** Opacity of the scrim over the incoming page at [time]: [startAlpha] fading linearly to 0. */

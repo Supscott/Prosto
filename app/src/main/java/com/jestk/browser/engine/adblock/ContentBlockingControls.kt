@@ -15,6 +15,8 @@ data class ContentBlockingStatus(
     val hasError: Boolean = false,
     val strictReady: Boolean = false,
     val cosmeticSupported: Boolean = true,
+    /** Share of the running download done, 0..1; null while none runs (or when it cannot be told). */
+    val downloadProgress: Float? = null,
 ) {
     /** Strict is chosen but its lists are not all on disk yet, so Standard protection is still active. */
     val isStrictPending: Boolean get() = level == ProtectionLevel.STRICT && !strictReady
@@ -29,6 +31,9 @@ interface ContentBlockingControls {
 
     /** Schedules a refresh of the active lists on any network. */
     fun updateNow()
+
+    /** Stops the Strict download and goes back to Standard, which stays active throughout. */
+    suspend fun cancelStrictDownload() = setLevel(ProtectionLevel.STANDARD)
 }
 
 /** [ContentBlockingControls] backed by the real [FilterListController] and WorkManager. */
@@ -48,6 +53,7 @@ internal class FilterListControls(
                 hasError = state.lastError != null,
                 strictReady = state.strictReady,
                 cosmeticSupported = cosmeticSupported(),
+                downloadProgress = state.progress,
             )
         }
 
@@ -56,6 +62,12 @@ internal class FilterListControls(
     }
 
     override fun updateNow() = FilterListScheduler.updateNow(context)
+
+    override suspend fun cancelStrictDownload() {
+        FilterListScheduler.cancelNow(context)
+        controller.cancelDownload()
+        setLevel(ProtectionLevel.STANDARD)
+    }
 
     companion object {
         fun create(context: Context): ContentBlockingControls =

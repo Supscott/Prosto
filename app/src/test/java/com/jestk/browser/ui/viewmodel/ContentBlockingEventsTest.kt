@@ -66,6 +66,20 @@ class ContentBlockingEventsTest {
     }
 
     @Test
+    fun closingTheStrictDownloadCancelsItAndStaysOnStandard() = runTest(dispatcher) {
+        val controls = FakeControls()
+        handler(controls).handle(SetProtectionLevel(ProtectionLevel.STRICT))
+        advanceUntilIdle()
+        controls.calls.clear()
+
+        handler(controls).handle(CancelStrictDownload)
+        advanceUntilIdle()
+
+        assertThat(controls.calls).containsExactly("setLevel:STANDARD")
+        assertThat(controls.flow.value.level).isEqualTo(ProtectionLevel.STANDARD)
+    }
+
+    @Test
     fun updateNowSchedulesTheWorker() = runTest(dispatcher) {
         val controls = FakeControls()
         handler(controls).handle(UpdateFilterListsNow)

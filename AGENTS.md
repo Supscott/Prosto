@@ -1,6 +1,6 @@
 # Prosto Browser: agent notes
 
-Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists the platform traps no check catches: read it before touching WebView, Compose state or tests. Open work lives only in the file tracker `../tracker`; the `work` skill takes issues from it.
+Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists the platform traps no check catches: read it before touching WebView, Compose state or tests. Open work lives only in the file tracker `../swiler2`; the `work` skill takes tickets from it.
 
 ## Working with the user
 - A symptomatic bug report ("sometimes X breaks"): ask for the exact repro steps before guessing across paths.
@@ -17,7 +17,7 @@ Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists
 ## Tools
 - Prefix commands with `rtk` where its filtering helps (git, test runs). Never add a PreToolUse hook that rewrites Bash input: it voids auto mode's review of every call in that response.
 - Parallel Bash calls share one shell, so do not change its folder: use absolute paths or `git -C` (a later `cd` back gets its call refused).
-- Tracker: one file per issue, `../tracker/issues/PRO-N.md`, text edited directly. `python3 ../tracker/tools/tracker.py` (from the main checkout, `--help`) lists, creates (the only way to get a number), sets fields and log entries, and `sync`s; run `sync` after direct edits. Never rename an issue file or change its `id`, never delete a `*.sync-conflict-*` copy without the user. A subagent may change the status and log of its own issues with `tracker.py set`; creating issues and `sync` stay with the main session.
+- Tracker: `../swiler2` (format and rules in its `AGENTS.md`), one file per ticket, `<project>/<ID>.md` (`app/APP-N.md`, `landing/LAN-N.md`, `desktop/DSK-N.md`), text edited in place. `"/Applications/Swift Todo.app/Contents/MacOS/tix" --workspace ../swiler2` lists (`list --open`), creates (`new`, the only way to get a number), moves (`move`), sets fields (`set`), links (`link`) and checks (`check`). Never rename a ticket file or change its `id`; close a ticket with `status: canceled`, never delete it. A subagent may change the status and notes of its own tickets; creating tickets and `check` stay with the main session. Old `PRO-N` numbers in commits and comments map to new IDs in `../tracker/PRO-to-swiler2.tsv`; `../tracker` keeps only attachments and specs.
 - Large files: map with `python3 tools/outline.py <file>`, read by offset/limit. A move-only refactoring moves bodies verbatim, keeps public API, tests and log tags, and is checked with `python3 tools/move_check.py <base> [--sub OLD=NEW]`.
 - Gradle builds take a repo-wide lock (`tools/gradle_lock.sh`), so a second build waits. On a Kotlin `OutOfMemoryError` rerun `verify.sh` or `preview.sh` with `LOW_MEM=1`.
 - A fresh worktree lacks `local.properties`: `tools/ensure_worktree_files.sh`. `CLAUDE.md` is a symlink the Edit tool refuses: edit `AGENTS.md`.
@@ -26,7 +26,7 @@ Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists
 
 ## After the work
 - A non-obvious trap goes to `LESSONS.md` (`python3 tools/harness_reflect.py add`; at most 12 are active, so `graduate` one when it is full); better, make it an invariant or a test.
-- Anything else you found goes to the tracker: search first (`tracker.py list --search <text>`), then `tracker.py new --project app|landing --type Bug|Improvement|Feature --labels agent[,harness] --title … --body -`. Status *Todo*; `harness` for scripts, invariants, docs and prompts; `verif` only on a `Bug` with evidence; `content` is the user's.
+- Anything else you found goes to the tracker: search first (`tix --workspace ../swiler2 search <words>`), then `tix --workspace ../swiler2 new "<title>" --project app|landing --tag feat|improvement|bug --tag agent[,harness]` and write `## Description` and `## Acceptance criteria` into the file. Status *backlog* (the `new` default); `harness` for scripts, invariants, docs and prompts; `verif` only on a `bug` with evidence; `desktop` tickets are the user's.
 
 ## Architecture invariants
 

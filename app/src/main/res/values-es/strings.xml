@@ -329,6 +329,10 @@
     <string name="dock_swipe_up_hint">Desliza para el menú y los espacios de trabajo</string>
     <string name="dock_menu">Menú</string>
     <string name="dock_layout_title">Diseño del dock</string>
+    <string name="tab_switch_animation_title">Animación al cambiar de pestaña</string>
+    <string name="tab_switch_animation_fade">Nueva</string>
+    <string name="tab_switch_animation_card">Actual</string>
+    <string name="tab_switch_animation_none">Ninguna</string>
     <string name="dock_layout_tab_pill">Dirección en la pestaña</string>
     <string name="dock_layout_address_top">Dirección arriba</string>
     <string name="dock_layout_dock_top">Dock arriba</string>
@@ -484,6 +488,8 @@
     <string name="cb_level_standard_summary">Bloquea anuncios y rastreadores con el menor número de sitios rotos.</string>
     <string name="cb_level_strict_summary">También oculta elementos molestos y avisos de cookies, y añade más listas de rastreadores. Algunos sitios pueden fallar.</string>
     <string name="cb_strict_downloading">Se están descargando las listas estrictas. La protección estándar sigue activa hasta que terminen.</string>
+    <string name="cb_strict_downloading_percent">Se están descargando las listas estrictas: %1$d%%. La protección estándar sigue activa hasta que terminen.</string>
+    <string name="cb_strict_cancel">Cancelar la descarga de las listas estrictas</string>
     <string name="cb_strict_failed">No se pudieron descargar las listas estrictas. La protección estándar sigue activa.</string>
     <string name="cb_retry">Reintentar</string>
     <string name="cb_network_only_notice">Tu WebView solo admite el bloqueo de red. Ocultar elementos de la página requiere un Android System WebView más reciente.</string>
