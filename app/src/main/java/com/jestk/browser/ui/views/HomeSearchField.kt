@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
@@ -43,10 +44,10 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
  * a null [onClick] makes an inert copy, the ghost of that flight.
  */
 /**
- * Height of the search pill in the overlay and of its twin on Home (was 48.dp). Both use
+ * Height of the search pill in the overlay and of its twin on Home (was 56.dp). Both use
  * `surfaceContainerHigh`, the colour of the "Protection active" card (was `surfaceContainerLowest`).
  */
-internal val SearchPillHeight = 56.dp
+internal val SearchPillHeight = 72.dp
 
 @Composable
 fun HomeSearchField(
@@ -75,19 +76,19 @@ fun HomeSearchField(
                 ),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = SearchPillHeight).padding(start = 14.dp, end = 10.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = SearchPillHeight).padding(start = 20.dp, end = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(24.dp),
             )
             Text(
                 text = stringResource(R.string.search_with_engine, engineName),
-                style = LocalProstoTypography.current.bodyMd,
+                style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -98,7 +99,7 @@ fun HomeSearchField(
                     imageVector = Icons.Default.Mic,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
