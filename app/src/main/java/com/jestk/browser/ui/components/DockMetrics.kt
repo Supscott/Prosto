@@ -1,7 +1,11 @@
 package com.jestk.browser.ui.components
 
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.Hint
 
 // Sizes of the bottom dock. Whatever stands on the dock or above it derives from these.
 
@@ -41,3 +45,12 @@ val DockNoticeBottom = DockCardBottom + 12.dp
  */
 fun Density.dockPopupGapPx(anchorHeightPx: Int): Int =
     (DockCapsuleHeight.roundToPx() - anchorHeightPx) / 2 + DockCardGap.roundToPx()
+
+/**
+ * The swipe hint next to the dock on Home is still wanted. Not before the settings are read, or a user who
+ * has learned the swipe would see it flash at cold start.
+ */
+fun BrowserSettings.isDockSwipeHintDue(): Boolean = isLoaded && !isDockSwipeLearned && hints.isShown(Hint.DOCK_SWIPE)
+
+/** What the swipe hint takes above the dock: its line of text, its paddings and the gap to the dock. */
+fun Density.dockSwipeHintRoom(): Dp = 16.sp.toDp() + 28.dp

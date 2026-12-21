@@ -32,6 +32,14 @@
     <string name="frequent_pin_action">Sık kullanılanlara sabitle</string>
     <string name="frequent_remove_action">Kaldır</string>
     <string name="home_search_hint">Ne aradığınızı ya da sitenin adını yazın</string>
+    <string name="home_stage_blocked">Prosto şimdiye kadar engelledi</string>
+    <string name="home_stage_ads">reklam</string>
+    <string name="home_stage_trackers">izleyici</string>
+    <string name="home_stats_line">Reklam %1$s, izleyici %2$s</string>
+    <string name="home_add_site_title">Site ekle</string>
+    <string name="home_add_site_desc">Sık kullanılanlar tek dokunuşla açılır</string>
+    <string name="a11y_home_favorites_expand">Tüm sık kullanılanları göster</string>
+    <string name="a11y_home_favorites_collapse">Daha az sık kullanılan göster</string>
     <string name="search_engine_title">Arama motoru</string>
     <string name="open_in_new_tab">Yeni sekmede aç</string>
     <string name="open_in_background">Arka planda aç</string>
@@ -224,7 +232,7 @@
     <string name="external_app_confirm_cancel">İptal</string>
 
     <string name="feedback_card_title">Prosto’yu beğeniyor musun?</string>
-    <string name="feedback_card_desc">Prosto’yu geliştirmeme yardım et. Düşüncelerini paylaş veya sorunları doğrudan bana bildir.</string>
+    <string name="feedback_card_desc">Neyi beğendiğin ve neyin daha iyi olabileceği</string>
     <string name="feedback_card_action_rate">Geri bildirim bırak</string>
     <string name="feedback_card_action_later">Sonra</string>
     <string name="feedback_sheet_title">Geri bildirim ve topluluk</string>

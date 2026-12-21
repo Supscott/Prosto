@@ -30,6 +30,8 @@ import com.jestk.browser.domain.model.FrequentSites
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.domain.model.WallpaperTone
 import com.jestk.browser.ui.components.DockTopAboveNavBar
+import com.jestk.browser.ui.components.dockSwipeHintRoom
+import com.jestk.browser.ui.components.isDockSwipeHintDue
 import com.jestk.browser.ui.components.workspaceDisplayName
 import com.jestk.browser.ui.festive.FestiveHomeSnow
 import com.jestk.browser.ui.festive.FestiveThemeToggle
@@ -107,8 +109,14 @@ private fun HomeScreenContent(
     val dockAtTop = settings.dockLayout.isDockAtTop
     val ink = if (hasWallpaper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
     val sheetState = rememberHomeSheetState(uiState.activeTabId to uiState.activeWorkspaceId)
-    val bottomRoom =
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (dockAtTop) 16.dp else DockTopAboveNavBar + 14.dp
+    val density = LocalDensity.current
+    val dockRoom =
+        when {
+            dockAtTop -> 16.dp
+            settings.isDockSwipeHintDue() -> DockTopAboveNavBar + density.dockSwipeHintRoom()
+            else -> DockTopAboveNavBar + 14.dp
+        }
+    val bottomRoom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + dockRoom
 
     val head: @Composable () -> Unit = {
         HomeHead(
@@ -175,7 +183,6 @@ private fun HomeScreenContent(
         if (wallpaper != null) HomeWallpaper(wallpaper, veil)
         FestiveHomeSnow(isPreview = isPreview)
 
-        val density = LocalDensity.current
         if (maxHeight >= SceneMinHeight + SceneMinHeightPerFontScale * density.fontScale) {
             val hasGrid = uiState.favorites.isNotEmpty() || canBookmark
             val heights =

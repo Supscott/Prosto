@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxHeight
-import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.ui.app.shouldShowDomainGroupChip
 import com.jestk.browser.ui.components.DockBottomMargin
 import com.jestk.browser.ui.components.DockCapsuleHeight
@@ -52,6 +51,7 @@ import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.components.isDockSwipeHintDue
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.DockSwipeOpened
 import kotlinx.coroutines.launch
@@ -121,10 +121,7 @@ fun UnifiedBottomBar(
         // 1. "Swipe to change" workspace hint (on Home until the swipe is learned). The domain-group
         // chip sits where it does, so the hint waits until the chip is answered.
         AnimatedVisibility(
-            // Not before the settings are read, or a learned user would see it flash at cold start.
-            visible = uiState.settings.isLoaded && !uiState.settings.isDockSwipeLearned &&
-                uiState.settings.hints.isShown(Hint.DOCK_SWIPE) &&
-                isHome && !uiState.isMenuExpanded && !sheet.isRaised &&
+            visible = uiState.settings.isDockSwipeHintDue() && isHome && !uiState.isMenuExpanded && !sheet.isRaised &&
                 !uiState.shouldShowDomainGroupChip(isBottomBarVisible = true),
             enter = fadeIn(animationSpec = tween(200)) + slideInVertically(animationSpec = tween(200)) { it / 2 },
             exit = fadeOut(animationSpec = tween(150)) + slideOutVertically(animationSpec = tween(150)) { it / 2 },

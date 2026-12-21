@@ -33,6 +33,14 @@
     <string name="frequent_pin_action">Épingler aux favoris</string>
     <string name="frequent_remove_action">Retirer</string>
     <string name="home_search_hint">Écrivez ce que vous cherchez ou le nom d’un site</string>
+    <string name="home_stage_blocked">Prosto a déjà bloqué</string>
+    <string name="home_stage_ads">pubs</string>
+    <string name="home_stage_trackers">traceurs</string>
+    <string name="home_stats_line">Pubs %1$s, traceurs %2$s</string>
+    <string name="home_add_site_title">Ajouter un site</string>
+    <string name="home_add_site_desc">Les favoris s’ouvrent d’un seul geste</string>
+    <string name="a11y_home_favorites_expand">Afficher tous les favoris</string>
+    <string name="a11y_home_favorites_collapse">Afficher moins de favoris</string>
     <string name="search_engine_title">Moteur de recherche</string>
     <string name="open_in_new_tab">Ouvrir dans un nouvel onglet</string>
     <string name="open_in_background">Ouvrir en arrière-plan</string>
@@ -225,7 +233,7 @@
     <string name="external_app_confirm_cancel">Annuler</string>
 
     <string name="feedback_card_title">Vous aimez Prosto ?</string>
-    <string name="feedback_card_desc">Aidez-moi à améliorer Prosto. Partagez votre avis ou signalez des problèmes directement à moi.</string>
+    <string name="feedback_card_desc">Ce qui vous plaît et ce qui peut être amélioré</string>
     <string name="feedback_card_action_rate">Donner son avis</string>
     <string name="feedback_card_action_later">Plus tard</string>
     <string name="feedback_sheet_title">Avis et communauté</string>
