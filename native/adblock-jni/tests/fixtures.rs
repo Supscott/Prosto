@@ -2,7 +2,6 @@
 //! bundled Standard ads lists plus tools/fixtures/adblock/fixture-filters.txt, served from a LAN
 //! address the way a phone sees it. A fixture page whose rule the engine cannot honour fails here,
 //! before anyone opens it on a device.
-use adblock::Engine;
 use adblock_jni::core::*;
 
 const DOC: i32 = 1;

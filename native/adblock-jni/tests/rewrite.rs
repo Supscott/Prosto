@@ -1,5 +1,4 @@
 //! The option rewriting of `src/rewrite.rs`: the text it produces and what the engine then does.
-use adblock::Engine;
 use adblock_jni::core::*;
 use adblock_jni::rewrite::{list, rule, Verdict};
 
@@ -106,30 +105,40 @@ fn rules_with_an_inexpressible_option_stay_dropped() {
 #[test]
 fn a_rule_is_dropped_when_an_exclusion_would_be_lost() {
     for options in [
-        "script,denyallow=google.*,domain=a.org", "script,denyallow=/x/,domain=a.org", "script,denyallow=,domain=a.org",
-        "script,denyallow,domain=a.org", "script,~denyallow=a.com", "script,to=~google.*", "script,to=com|~/x/",
+        "script,denyallow=*.google.*,domain=a.org", "script,denyallow=/x/,domain=a.org", "script,denyallow=,domain=a.org",
+        "script,denyallow,domain=a.org", "script,~denyallow=a.com", "script,to=~goo*.com", "script,to=com|~/x/",
         "script,to=/x/|~a.com", "script,to=~пример.рф", "script,~to=a.com", "script,to=a.com,to=b.com",
-        "script,denyallow=a.com,domain=~foo.*", "script,1p,strict1p,domain=/x/|~a.com",
+        "script,denyallow=a.com,domain=~foo.*.x", "script,1p,strict1p,domain=/x/|~a.com",
     ] {
         assert_eq!(rule(&format!("*${options}")), Verdict::Drop, "{options}");
     }
     // An inclusion the crate cannot match only narrows the rule.
-    becomes("*$to=google.*|~google.dev,script", "*$script,to=google.*|~google.dev");
-    let e = engine("*$to=google.*|~google.dev,script,domain=a.org");
+    becomes("*$to=goo*.com|~google.dev,script", "*$script,to=goo*.com|~google.dev");
+    let e = engine("*$to=goo*.com|~google.dev,script,domain=a.org");
     assert_eq!(script(&e, "https://ads.example/x.js", "https://a.org/"), 0);
+}
+
+#[test]
+fn generic_hiding_exceptions_with_an_entity_become_a_question_for_the_engine() {
+    becomes("@@*$ghide,domain=site.*|b.org", "||generichide.invalid^$document,important,domain=site.*|b.org");
+    becomes("@@$from=site.*,generichide,badfilter", "||generichide.invalid^$from=site.*,document,important,badfilter");
+    let text = "||a.example^\n@@*$ghide,domain=site.*\nb.org##.x\n".to_string();
+    assert!(list(text).contains("\n||generichide.invalid^$document,important,domain=site.*\n"));
 }
 
 #[test]
 fn other_lines_stay_as_they_are() {
     for line in [
         "! *$script,denyallow=a.com", "||ads.example^", "||ads.example^$script,3p", "", "[Adblock Plus 2.0]",
+        "@@*$ghide,domain=a.org", "@@||a.org^$ghide,domain=site.*", "@@*$ghide,script,domain=site.*", "*$ghide,domain=site.*",
         "example.org##+js(set-local-storage-item, a$$_, $remove$)", "example.org##a[href$=x],to=y", "x.org#@#.a$_",
     ] {
         assert_eq!(rule(line), Verdict::Keep, "{line}");
     }
     let untouched = "! t\n||a.example^\nx.org##.ad".to_string();
     let address = untouched.as_ptr();
-    assert_eq!(list(untouched).as_ptr(), address, "an unchanged list is not copied");
+    let same = list(untouched);
+    assert_eq!(same.as_ptr(), address, "an unchanged list is not copied");
     // The quick look at a line that `list` takes first must not miss what `rule` would change.
     for options in ["to=~a.b", "denyallow=a.b", "strict1p", "~strict1p", "strict3p", "~strict3p", "reason=x", "_", "___"] {
         for line in [format!("/a$/x${options}"), format!("/a${options}"), format!("/a$script,{options}"), format!("/a${options},script")] {
@@ -140,5 +149,5 @@ fn other_lines_stay_as_they_are() {
             assert_eq!(list(format!("b^\n{line}\nc^$script\n")), expected, "{line}");
         }
     }
-    assert_eq!(list("a^\r\n  b$_  \nc$to=~d.*\ne$reason=x".into()), "a^\r\nb\ne\n");
+    assert_eq!(list("a^\r\n  b$_  \nc$to=~d*\ne$reason=x".into()), "a^\r\nb\ne\n");
 }

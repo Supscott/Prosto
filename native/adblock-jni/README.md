@@ -7,21 +7,23 @@ builds need no Rust.
 
 ## Layout
 
-- `src/core.rs`: pure logic (engine build, request check, cosmetic JSON, scriptlet parsing, type
-  code mapping). Tested on the host.
+- `src/core.rs`: pure logic (request check, cosmetic JSON, scriptlet parsing, type code mapping).
+  Tested on the host.
+- `src/engine.rs`: the crate's engine with the notes our rewritten rules need, and their file format.
+- `src/hosts.rs`: builds a request with the host hashes the crate does not compute (see "Entities").
 - `src/rewrite.rs`: rewrites rules whose options adblock-rust drops or ignores, before it parses a list
   (see "Rule rewrites").
 - `src/glue.rs`: the `Java_com_jestk_browser_engine_adblock_AdblockNative_*` exports. Every call
   returns its safe value (0, null, `{}`) on bad input or panic and never throws.
-- `tests/engine.rs`, `tests/rewrite.rs`, `tests/fixtures.rs`: `cargo test` suite. The first loads `tools/filterlists/scriptlet_stubs.json`, so the
+- `tests/engine.rs`, `tests/hosts.rs`, `tests/rewrite.rs`, `tests/fixtures.rs`: `cargo test` suite. The first loads `tools/filterlists/scriptlet_stubs.json`, so the
   contract with `tools/build_scriptlets.mjs` is pinned by a test.
 
 ## Pinned versions
 
 `adblock =0.13.9` (features `embedded-domain-resolver`, `full-regex-handling`, `css-validation`; default features off,
 which drops `single-thread`), `jni =0.21.1`, Rust as in `rust-toolchain.toml`, NDK r28 (`28.2.13676358`), platform 26.
-`nativeVersion()` returns `3-adblock-0.13.9`; the serialized engine format is only valid for the same
-crate version, so cache file names must carry it. The blob goes through a file, never a Java byte
+`nativeVersion()` returns `4-adblock-0.13.9`; the serialized engine format is only valid for the same
+crate version and the same notes behind the blob, so cache file names must carry it. The blob goes through a file, never a Java byte
 array (`createFromSerializedFile`, `serializeToFile`): a Strict engine is 32 MB, which a small Java heap
 cannot hold next to the lists.
 
@@ -74,9 +76,24 @@ adblock-rust skips a rule with an option it does not know. These uBlock options 
 | `reason=...` | removed | yes, it is only a text for the block page |
 | `_____` | removed | yes, a placeholder |
 
+| `@@*$ghide,domain=site.*` | `\|\|generichide.invalid^$document,important,domain=site.*` | yes, see "Entities" |
+
 A rule is dropped rather than widened when a host in `denyallow=` or an excluded `to=`/`domain=` host is
-one the crate cannot match (wildcard, regex, IDN). Still skipped by the crate: `ipaddress`, `header`,
+one the crate cannot match (a wildcard other than `site.*`, a regex, an IDN). Still skipped by the crate: `ipaddress`, `header`,
 `urlskip`, `uritransform`, `replace`, `permissions`, `cname`, `top`, `ehide`, `shide`, `inline-script`.
+
+## Entities (`src/hosts.rs`)
+
+`site.*` in `domain=`, `from=`, `to=` or `denyallow=` is the site under any public suffix: `site.com`,
+`www.site.co.uk`, not `mysite.com` or `site.example.com`. adblock-rust compares the hosts of a rule and a
+request by the hash of their text and knows no entities, so it hashes `site.*` as it stands. We build the
+request ourselves and add the hashes of `www.site.*` and `site.*` to those of its hosts, but only of
+entities some list names (kept in the notes behind the serialized engine): each further hash is looked up
+in every table of the engine, and adding them all made a check 12% slower.
+
+The crate makes the request for `$generichide` itself, without these hashes. A `@@*$ghide` exception with
+an entity therefore becomes an `$important` block rule for the made-up page `generichide.invalid`, and
+`urlCosmeticResources` asks whether that page would be blocked from the real one.
 
 ## `checkRequest` type and flags
 

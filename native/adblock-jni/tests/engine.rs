@@ -1,4 +1,3 @@
-use adblock::Engine;
 use adblock_jni::core::*;
 
 const DOC: i32 = 1;

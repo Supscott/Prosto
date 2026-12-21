@@ -1,8 +1,7 @@
 //! Thin JNI glue for `com.jestk.browser.engine.adblock.AdblockNative`. Every export returns its
 //! safe value on a panic or JNI error and never throws.
 
-use crate::core::{self, Guarded};
-use adblock::Engine;
+use crate::core::{self, Engine, Guarded};
 use jni::objects::{JBooleanArray, JClass, JObject, JObjectArray, JString};
 use jni::sys::{jboolean, jint, jlong, jobjectArray, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;

@@ -1,14 +1,13 @@
 //! Pure logic on top of adblock-rust. No JNI types here, so `cargo test` covers it on the host.
 
-use adblock::lists::{FilterSet, ParseOptions};
-use adblock::request::Request;
-use adblock::resources::{PermissionMask, Resource};
-use adblock::Engine;
+use adblock::cosmetic_filter_cache::UrlSpecificResources;
+use adblock::resources::Resource;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-use crate::rewrite;
+pub use crate::engine::Engine;
+use crate::hosts;
 
 pub const BLOCK: i32 = 1;
 pub const IMPORTANT: i32 = 2;
@@ -20,11 +19,10 @@ pub const MATCHED: i32 = 16;
 /// ([`EXCEPTION`]) even when no blocking rule matched.
 pub const REPORT_EXCEPTIONS: i32 = 0x100;
 
-/// The permission of trusted lists; `trusted-*` stubs carry it in `resources.json`, so the crate
-/// ignores such a scriptlet in any other list.
-const TRUSTED: u8 = 1;
+/// The [`request_type`] code of a page.
+const DOCUMENT: i32 = 1;
 
-pub const VERSION: &str = concat!("3-adblock-", "0.13.9");
+pub const VERSION: &str = concat!("4-adblock-", "0.13.9");
 
 const _: fn() = || {
     fn assert_send_sync<T: Send + Sync>() {}
@@ -97,38 +95,13 @@ pub fn request_type(code: i32) -> Option<&'static str> {
     })
 }
 
-/// Compiles `lists`; `trusted` says for each one whether it may use `trusted-*` scriptlets. When the
-/// lengths differ, no list is trusted.
+/// See [`Engine::from_lists`].
 pub fn from_lists(lists: Vec<String>, trusted: &[bool]) -> Option<Engine> {
-    guard(|| {
-        let trusted = if trusted.len() == lists.len() { trusted } else { &[] };
-        let mut set = FilterSet::new(false);
-        for (i, list) in lists.into_iter().enumerate() {
-            let bits = if trusted.get(i) == Some(&true) { TRUSTED } else { 0 };
-            let options = ParseOptions { permissions: PermissionMask::from_bits(bits), ..ParseOptions::default() };
-            set.add_filter_list(rewrite::list(list), options);
-        }
-        Some(tuned(Engine::new_with_filter_set(set)))
-    })
-}
-
-/// adblock-rust compiles a regex filter on first use and, by default, drops it after 3 minutes
-/// unused, so a page visited again later pays the compile again (milliseconds per pattern on a
-/// phone). Keeping them for 30 minutes trades a little memory for a flatter latency tail.
-fn tuned(engine: Engine) -> Engine {
-    engine.set_regex_discard_policy(adblock::regex_manager::RegexManagerDiscardPolicy {
-        cleanup_interval: std::time::Duration::from_secs(300),
-        discard_unused_time: std::time::Duration::from_secs(1800),
-    });
-    engine
+    guard(|| Some(Engine::from_lists(lists, trusted)))
 }
 
 pub fn from_serialized(bytes: &[u8]) -> Option<Engine> {
-    guard(|| {
-        let mut engine = Engine::default();
-        engine.deserialize(bytes).ok()?;
-        Some(tuned(engine))
-    })
+    guard(|| Engine::deserialize(bytes))
 }
 
 /// Reads a blob written by [`serialize_to_file`]. The bytes stay in native memory: a 32 MB Strict
@@ -157,15 +130,11 @@ pub fn load_resources(engine: &mut Engine, json: &str) -> bool {
     .unwrap_or(false)
 }
 
-fn request(url: &str, source: &str, type_code: i32) -> Option<Request> {
-    Request::new(url, source, request_type(type_code & !REPORT_EXCEPTIONS)?, "GET").ok()
-}
-
 /// `type_code` is a [`request_type`] code, optionally with [`REPORT_EXCEPTIONS`].
 pub fn check(engine: &Engine, url: &str, source: &str, type_code: i32) -> i32 {
     guard(|| {
         let force_exceptions = type_code & REPORT_EXCEPTIONS != 0;
-        let r = engine.check_network_request_subset(&request(url, source, type_code)?, false, force_exceptions);
+        let r = engine.check(url, source, request_type(type_code & !REPORT_EXCEPTIONS)?, force_exceptions)?;
         let mut flags = 0;
         if r.should_block() {
             flags |= BLOCK;
@@ -188,9 +157,7 @@ pub fn check(engine: &Engine, url: &str, source: &str, type_code: i32) -> i32 {
 }
 
 pub fn redirect(engine: &Engine, url: &str, source: &str, type_code: i32) -> Option<String> {
-    guard(|| {
-        engine.check_network_request(&request(url, source, type_code)?).redirect
-    })
+    guard(|| engine.check(url, source, request_type(type_code & !REPORT_EXCEPTIONS)?, false)?.redirect)
 }
 
 #[derive(Serialize, Default)]
@@ -208,9 +175,22 @@ fn sorted(set: HashSet<String>) -> Vec<String> {
     v
 }
 
+/// The cosmetic data of a page, with the `$generichide` exceptions that [`rewrite`] turned into a
+/// question the engine can answer: the crate makes the request for them itself, without entities.
+fn cosmetic_resources(engine: &Engine, url: &str) -> UrlSpecificResources {
+    let generichide_page = format!("https://{}/", hosts::GENERICHIDE);
+    let mut resources = engine.url_cosmetic_resources(url);
+    if !resources.generichide && check(engine, &generichide_page, url, DOCUMENT) & IMPORTANT != 0 {
+        let generic = engine.url_cosmetic_resources(&generichide_page).hide_selectors;
+        resources.hide_selectors.retain(|selector| !generic.contains(selector));
+        resources.generichide = true;
+    }
+    resources
+}
+
 pub fn cosmetic_json(engine: &Engine, url: &str) -> String {
     guard(|| {
-        let r = engine.url_cosmetic_resources(url);
+        let r = cosmetic_resources(engine, url);
         let c = Cosmetic {
             hide: sorted(r.hide_selectors),
             exceptions: sorted(r.exceptions),

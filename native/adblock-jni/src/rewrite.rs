@@ -9,11 +9,14 @@
 //! | `strict3p` | `3p` | narrower: misses requests between subdomains of one site |
 //! | `strict3p` with `1p`, `strict1p` with `3p` | rule dropped | no equal |
 //! | `reason=…`, `_`, `__`, … | removed | yes, both are notes |
+//! | `@@*$ghide,domain=site.*` | `\|\|generichide.invalid^$document,important,domain=site.*` | yes, see `core::cosmetic_json` |
 //!
 //! Any other unknown option (`header=`, `ipaddress=`, …) stays, so the crate drops the rule: a rule
 //! never loses an option that limits it. For the same reason a rule with `to=` or a rewritten option
-//! is dropped when it excludes a host the crate cannot match (a wildcard, a regex, an IDN): the
-//! crate would skip that exclusion.
+//! is dropped when it excludes a host the crate cannot match (a wildcard other than `site.*`, a
+//! regex, an IDN): the crate would skip that exclusion.
+
+use crate::hosts;
 
 /// What to do with one line of a list.
 #[derive(Debug, PartialEq)]
@@ -59,13 +62,29 @@ pub fn list(text: String) -> String {
     }
 }
 
+/// Appends the entities (`site.*`) that rules name in a host option, in lower case. Finds some that
+/// are none (`=a.*,` in a selector), which does no harm.
+pub fn entities(text: &str, found: &mut Vec<String>) {
+    let bytes = text.as_bytes();
+    for (dot, _) in text.match_indices(".*") {
+        if !matches!(bytes.get(dot + 2), None | Some(b'|' | b',' | b'\n' | b'\r')) {
+            continue;
+        }
+        let start = bytes[..dot].iter().rposition(|b| !is_host_byte(*b)).map_or(0, |i| i + 1);
+        if start > 0 && start < dot && matches!(bytes[start - 1], b'=' | b'|' | b'~') {
+            found.push(text[start..dot + 2].to_ascii_lowercase());
+        }
+    }
+}
+
 /// False when no option in `options`, what follows the first `$` of a line, is one [`rule`] rewrites.
 fn may_change(options: &[u8]) -> bool {
-    const NAMES: [&[u8]; 6] = [b"to", b"denyallow", b"strict1p", b"strict3p", b"reason", b"_"];
+    const NAMES: [&[u8]; 8] =
+        [b"to", b"denyallow", b"strict1p", b"strict3p", b"reason", b"_", b"ghide", b"generichide"];
     let mut option_start = true;
     for (i, byte) in options.iter().enumerate() {
         if option_start {
-            if matches!(byte, b't' | b'd' | b's' | b'r' | b'_') && NAMES.iter().any(|n| options[i..].starts_with(n)) {
+            if matches!(byte, b't' | b'd' | b's' | b'r' | b'_' | b'g') && NAMES.iter().any(|n| options[i..].starts_with(n)) {
                 return true;
             }
             if *byte == b'~' {
@@ -81,6 +100,9 @@ fn may_change(options: &[u8]) -> bool {
 pub fn rule(line: &str) -> Verdict {
     let Some(dollar) = line.rfind('$') else { return Verdict::Keep };
     let options = &line[dollar + 1..];
+    if let Some(options) = matches!(&line[..dollar], "@@" | "@@*").then(|| generichide_options(options)).flatten() {
+        return Verdict::Replace(format!("||{}^${options}", hosts::GENERICHIDE));
+    }
     if !options.split(',').any(|o| is_rewritten(split_option(o))) || line.starts_with('!') || is_cosmetic(line) {
         return Verdict::Keep;
     }
@@ -107,6 +129,24 @@ fn is_note((negated, name, value): (bool, &str, Option<&str>)) -> bool {
 
 fn is_rewritten(option: (bool, &str, Option<&str>)) -> bool {
     matches!(option.1, "to" | "denyallow" | "strict1p" | "strict3p") || is_note(option)
+}
+
+/// The options of the rule that stands for `@@*$ghide,…` when its `domain=` names an entity.
+fn generichide_options(options: &str) -> Option<String> {
+    let mut entity = false;
+    let mut mapped = Vec::new();
+    for raw in options.split(',') {
+        mapped.push(match split_option(raw) {
+            (false, "ghide" | "generichide", None) => "document,important",
+            (false, "badfilter", None) => raw,
+            (false, "domain" | "from", Some(hosts)) if excludes_only_plain_hosts(hosts) => {
+                entity |= hosts.split('|').any(|h| h.ends_with(".*"));
+                raw
+            }
+            _ => return None,
+        });
+    }
+    entity.then(|| mapped.join(","))
 }
 
 /// The crate's own test: `##`, `#@#`, `#?#`… unless the line starts like a network rule.
@@ -189,9 +229,14 @@ fn rewrite_options(options: &str) -> Option<String> {
     Some(result)
 }
 
-/// A host name the crate matches by its labels.
+/// A host name matched by its labels, or an entity (`site.*`), which [`hosts::Hosts`] adds.
 fn is_plain_host(host: &str) -> bool {
-    !host.is_empty() && host.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    let host = host.strip_suffix(".*").unwrap_or(host);
+    !host.is_empty() && host.bytes().all(is_host_byte)
+}
+
+fn is_host_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
 }
 
 /// False when the crate would match more hosts than the list says: it hashes a wildcard or IDN
