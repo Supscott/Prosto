@@ -13,15 +13,19 @@ builds need no Rust.
 - `src/hosts.rs`: builds a request with the host hashes the crate does not compute (see "Entities").
 - `src/rewrite.rs`: rewrites rules whose options adblock-rust drops or ignores, before it parses a list
   (see "Rule rewrites").
+- `src/lookaround.rs`: regex rules with a lookahead or a backreference (see "Lookaheads").
+- `src/gates.rs`: an index by host for regex rules (see "Host gates").
 - `src/glue.rs`: the `Java_com_jestk_browser_engine_adblock_AdblockNative_*` exports. Every call
   returns its safe value (0, null, `{}`) on bad input or panic and never throws.
-- `tests/engine.rs`, `tests/hosts.rs`, `tests/rewrite.rs`, `tests/fixtures.rs`: `cargo test` suite. The first loads `tools/filterlists/scriptlet_stubs.json`, so the
-  contract with `tools/build_scriptlets.mjs` is pinned by a test.
+- `tests/`: the `cargo test` suite. `engine.rs` loads `tools/filterlists/scriptlet_stubs.json`, so the
+  contract with `tools/build_scriptlets.mjs` is pinned by a test; `rewrite.rs` checks on the bundled lists
+  that the crate indexes every rule we rewrite.
 
 ## Pinned versions
 
 `adblock =0.13.9` (features `embedded-domain-resolver`, `full-regex-handling`, `css-validation`; default features off,
-which drops `single-thread`), `jni =0.21.1`, Rust as in `rust-toolchain.toml`, NDK r28 (`28.2.13676358`), platform 26.
+which drops `single-thread`), `jni =0.21.1`, `regex =1.13.1` (the version adblock-rust itself uses, so it
+adds no crate; move it together with adblock-rust), Rust as in `rust-toolchain.toml`, NDK r28 (`28.2.13676358`), platform 26.
 `nativeVersion()` returns `4-adblock-0.13.9`; the serialized engine format is only valid for the same
 crate version and the same notes behind the blob, so cache file names must carry it. The blob goes through a file, never a Java byte
 array (`createFromSerializedFile`, `serializeToFile`): a Strict engine is 32 MB, which a small Java heap
@@ -70,13 +74,21 @@ adblock-rust skips a rule with an option it does not know. These uBlock options 
 | In the list | Becomes | Same meaning? |
 | --- | --- | --- |
 | `denyallow=a\|b` | `to=~a\|~b`, joined with a `to=` of the rule | yes |
-| `strict1p` | `1p` | wider: also other subdomains of the site |
-| `strict3p` | `3p`; dropped next to `3p` | narrower: not other subdomains of the site |
-| `strict1p` with `3p`, `strict3p` with `1p` | rule dropped | no equivalent |
+| `strict1p` | `1p,to=same-host.invalid`, or `to=~other-host.invalid` next to other hosts | yes |
+| `strict3p` | `to=~same-host.invalid`; with `1p`, `to=other-host.invalid` | yes |
+| `to=com`, `to=cloudfront.net` | `to=com.broad.invalid` | yes |
+| only excluded hosts in `to=` | `any.invalid` added | yes |
+| `popup` next to another type | removed | yes, popups have their own engine, see "`$popup`" |
+| a regex with a lookahead or backreference | the regex without it | yes, see "Lookaheads" |
+| a regex that starts with a host pattern | `to=<number>.gate.invalid` | yes, see "Host gates" |
 | `reason=...` | removed | yes, it is only a text for the block page |
 | `_____` | removed | yes, a placeholder |
-
 | `@@*$ghide,domain=site.*` | `\|\|generichide.invalid^$document,important,domain=site.*` | yes, see "Entities" |
+
+The hosts in `.invalid` are made up (RFC 2606 keeps the name free). A request carries the hash of each one
+that is true for it, see "Entities". `any` and `broad` are there because the crate leaves a rule out,
+without a word, when it finds no index key for it, and takes neither an exclusion nor a public suffix in
+`to=` for a key. Rules with another key get no such host: each one costs a lookup per request.
 
 A rule is dropped rather than widened when a host in `denyallow=` or an excluded `to=`/`domain=` host is
 one the crate cannot match (a wildcard other than `site.*`, a regex, an IDN). Still skipped by the crate: `ipaddress`, `header`,
@@ -94,6 +106,25 @@ in every table of the engine, and adding them all made a check 12% slower.
 The crate makes the request for `$generichide` itself, without these hashes. A `@@*$ghide` exception with
 an entity therefore becomes an `$important` block rule for the made-up page `generichide.invalid`, and
 `urlCosmeticResources` asks whether that page would be blocked from the real one.
+
+## Lookaheads (`src/lookaround.rs`)
+
+adblock-rust compiles rules with Rust's `regex`, which has no lookahead and no backreference; such a rule
+loads and never matches. We give the crate the regex with an empty group in place of the lookahead and a
+copy of the group in place of the backreference. It matches at least what the rule does, and options,
+exceptions, `$important` and redirects apply to it as to any rule. Only when a check matched something do
+we look at what was left out, at the places the groups captured. A rule that fails there is taken out for
+this request (`~<number>.regex.invalid` in its `to=`) and the check runs again.
+
+Not supported, and then the rule never matches, as before: a lookbehind, a lookahead inside another or in
+a repeated group, `^` or `\b` inside a lookahead. No bundled rule has one. To compare with JavaScript after a
+change, generate addresses from the regexes of the lists and check them with `RegExp` in Node.
+
+## Host gates (`src/gates.rs`)
+
+The crate has no index for a regex rule: every request runs every one its type and party fit. Rules that
+start with `^https?:\/\/<host pattern>\/` and name no page get a made-up host in `to=`, which is an index
+key, and a request carries it only when its host fits the pattern. The answer is kept for each host.
 
 ## `checkRequest` type and flags
 
@@ -153,9 +184,9 @@ the fallback before the engines are ready.
 
 | ABI | bytes |
 | --- | --- |
-| arm64-v8a | 3,407,008 |
-| armeabi-v7a | 2,343,788 |
-| x86_64 | 3,604,344 |
+| arm64-v8a | 3,518,168 |
+| armeabi-v7a | 2,412,796 |
+| x86_64 | 3,735,080 |
 
 `opt-level = 3` over `"z"`: on the phone a check takes p50 14 us vs 28 us (p99 20 vs 40 us), which
 halves the time each check holds the guard, for about 17% more library size (arm64 2.79 MB with `z`).

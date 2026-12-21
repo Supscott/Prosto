@@ -2,6 +2,8 @@
 
 pub mod core;
 pub mod engine;
+pub mod gates;
 mod glue;
 pub mod hosts;
+pub mod lookaround;
 pub mod rewrite;

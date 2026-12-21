@@ -5,9 +5,12 @@
 //! | option | becomes | exact? |
 //! | --- | --- | --- |
 //! | `denyallow=a\|b` | `to=~a\|~b`, merged into an existing `to=` | yes |
-//! | `strict1p` | `1p` | wider: also requests between subdomains of one site |
-//! | `strict3p` | `3p` | narrower: misses requests between subdomains of one site |
-//! | `strict3p` with `1p`, `strict1p` with `3p` | rule dropped | no equal |
+//! | `strict1p`, `strict3p` | `1p,to=same-host.invalid`, `to=~same-host.invalid` | yes |
+//! | `to=com`, `to=cloudfront.net` | `to=com.broad.invalid`, … | yes; the crate skips a rule with only public suffixes there |
+//! | only excluded hosts in `to=` | `any.invalid` added | yes; the crate skips such a rule when nothing else indexes it |
+//! | `popup` next to another type | removed | yes, popups have an engine of their own (`PopupRules` in Kotlin) |
+//! | a regex with a lookahead or backreference | see [`crate::lookaround`] | yes |
+//! | a regex that starts with a host pattern | a made-up host in `to=`, see [`crate::gates`] | yes |
 //! | `reason=…`, `_`, `__`, … | removed | yes, both are notes |
 //! | `@@*$ghide,domain=site.*` | `\|\|generichide.invalid^$document,important,domain=site.*` | yes, see `core::cosmetic_json` |
 //!
@@ -16,37 +19,57 @@
 //! is dropped when it excludes a host the crate cannot match (a wildcard other than `site.*`, a
 //! regex, an IDN): the crate would skip that exclusion.
 
+use crate::engine::Notes;
+use crate::gates::{self, Gate};
 use crate::hosts;
+use crate::lookaround::{self, Skeleton};
+use adblock::utils::fast_hash;
 
 /// What to do with one line of a list.
 #[derive(Debug, PartialEq)]
 pub enum Verdict {
     Keep,
     Drop,
-    Replace(String),
+    Replace(Rewritten),
 }
 
-/// Applies [`rule`] to every line it can change. Few lines are, so the rest is passed over quickly:
-/// calling it for each line costs a tenth of the whole engine build. Returns `text` itself, not a
-/// copy, when no line changes.
-pub fn list(text: String) -> String {
+/// A rule as the crate gets it, and what has to be known about it when a request is checked.
+#[derive(Debug, PartialEq)]
+pub struct Rewritten {
+    pub text: String,
+    /// The public suffixes it names in `to=`.
+    pub broad: Vec<String>,
+    pub gate: Option<Gate>,
+    /// The skeleton of its regex, and the host that takes the rule out of a check.
+    pub lookaround: Option<(Skeleton, String)>,
+}
+
+/// Applies [`rule`] to every line it can change and notes what the engine has to know about it. Few
+/// lines are, so the rest is passed over quickly: calling it for each line costs a tenth of the whole
+/// engine build. Returns `text` itself, not a copy, when no line changes.
+pub fn list(text: String, notes: &mut Notes) -> String {
     let mut out: Option<String> = None;
     let mut copied = 0;
     let mut next = 0;
     while let Some(found) = text[next..].find('$') {
         let dollar = next + found;
         let end = text[dollar..].find('\n').map_or(text.len(), |i| dollar + i + 1);
-        if !may_change(&text.as_bytes()[dollar + 1..end]) {
+        let start = text[next..dollar].rfind('\n').map_or(next, |i| next + i + 1);
+        let (may_change, entity) = scan(&text.as_bytes()[dollar + 1..end]);
+        if entity {
+            entities(&text[dollar + 1..end], &mut notes.entities);
+        }
+        if !may_change && !is_special_regex(&text[start..end]) {
             next = end;
             continue;
         }
-        let start = text[next..dollar].rfind('\n').map_or(next, |i| next + i + 1);
         let verdict = rule(text[start..end].trim());
         if verdict != Verdict::Keep {
             let out = out.get_or_insert_with(|| String::with_capacity(text.len() + text.len() / 32));
             out.push_str(&text[copied..start]);
             if let Verdict::Replace(rule) = verdict {
-                out.push_str(&rule);
+                out.push_str(&rule.text);
+                notes.add(text[start..end].trim(), rule);
                 out.push('\n');
             }
             copied = end;
@@ -62,55 +85,127 @@ pub fn list(text: String) -> String {
     }
 }
 
-/// Appends the entities (`site.*`) that rules name in a host option, in lower case. Finds some that
+/// Appends the entities (`site.*`) that the options of a rule name, in lower case. Finds some that
 /// are none (`=a.*,` in a selector), which does no harm.
-pub fn entities(text: &str, found: &mut Vec<String>) {
-    let bytes = text.as_bytes();
-    for (dot, _) in text.match_indices(".*") {
+fn entities(options: &str, found: &mut Vec<String>) {
+    let bytes = options.as_bytes();
+    for (dot, _) in options.match_indices(".*") {
         if !matches!(bytes.get(dot + 2), None | Some(b'|' | b',' | b'\n' | b'\r')) {
             continue;
         }
         let start = bytes[..dot].iter().rposition(|b| !is_host_byte(*b)).map_or(0, |i| i + 1);
         if start > 0 && start < dot && matches!(bytes[start - 1], b'=' | b'|' | b'~') {
-            found.push(text[start..dot + 2].to_ascii_lowercase());
+            found.push(options[start..dot + 2].to_ascii_lowercase());
         }
     }
 }
 
-/// False when no option in `options`, what follows the first `$` of a line, is one [`rule`] rewrites.
-fn may_change(options: &[u8]) -> bool {
-    const NAMES: [&[u8]; 8] =
-        [b"to", b"denyallow", b"strict1p", b"strict3p", b"reason", b"_", b"ghide", b"generichide"];
-    let mut option_start = true;
+/// Looks at what follows the first `$` of a line: whether it may have an option that [`rule`]
+/// rewrites, and whether it may name an entity.
+fn scan(options: &[u8]) -> (bool, bool) {
+    const NAMES: [&[u8]; 9] =
+        [b"to", b"denyallow", b"strict1p", b"strict3p", b"reason", b"_", b"ghide", b"generichide", b"popup"];
+    let (mut may_change, mut entity, mut option_start) = (false, false, true);
     for (i, byte) in options.iter().enumerate() {
+        entity |= *byte == b'*' && i > 0 && options[i - 1] == b'.';
         if option_start {
-            if matches!(byte, b't' | b'd' | b's' | b'r' | b'_' | b'g') && NAMES.iter().any(|n| options[i..].starts_with(n)) {
-                return true;
-            }
+            may_change |= matches!(byte, b't' | b'd' | b's' | b'r' | b'_' | b'g' | b'p')
+                && NAMES.iter().any(|n| options[i..].starts_with(n));
             if *byte == b'~' {
                 continue;
             }
         }
         option_start = matches!(byte, b',' | b'$');
     }
-    false
+    (may_change, entity)
+}
+
+/// Whether the line is a regex rule that [`gates`] or [`lookaround`] may have to do with.
+fn is_special_regex(line: &str) -> bool {
+    let line = line.trim_start();
+    let line = line.strip_prefix("@@").unwrap_or(line);
+    line.starts_with("/^http") || (line.starts_with('/') && may_look_around(line))
+}
+
+/// Whether there is a group such as `(?=` or something like a backreference.
+fn may_look_around(line: &str) -> bool {
+    let group = line.match_indices("(?").any(|(i, _)| line.as_bytes().get(i + 2) != Some(&b':'));
+    group || line.match_indices('\\').any(|(i, _)| matches!(line.as_bytes().get(i + 1), Some(b'1'..=b'9')))
 }
 
 /// Rewrites one trimmed line. The options start after the last `$`, as in the crate.
 pub fn rule(line: &str) -> Verdict {
     let Some(dollar) = line.rfind('$') else { return Verdict::Keep };
-    let options = &line[dollar + 1..];
-    if let Some(options) = matches!(&line[..dollar], "@@" | "@@*").then(|| generichide_options(options)).flatten() {
-        return Verdict::Replace(format!("||{}^${options}", hosts::GENERICHIDE));
+    let (pattern, options) = (&line[..dollar], &line[dollar + 1..]);
+    if let Some(options) = matches!(pattern, "@@" | "@@*").then(|| generichide_options(options)).flatten() {
+        let text = format!("||{}^${options}", hosts::GENERICHIDE);
+        return Verdict::Replace(Rewritten { text, broad: Vec::new(), gate: None, lookaround: None });
     }
-    if !options.split(',').any(|o| is_rewritten(split_option(o))) || line.starts_with('!') || is_cosmetic(line) {
+    let (at, body) = pattern.strip_prefix("@@").map_or(("", pattern), |body| ("@@", body));
+    let regex = body.strip_prefix('/').and_then(|r| r.strip_suffix('/'));
+    // The host depends only on the regex, so a `badfilter` copy of the rule gets the same one.
+    let lookaround = regex
+        .filter(|r| may_look_around(r))
+        .and_then(|r| Some((lookaround::skeleton(r)?, format!("{:x}{}", fast_hash(r), hosts::REGEX_OFF))));
+    let popup = is_popup_and_more(options);
+    let changes = lookaround.is_some() || popup || options.split(',').any(|o| is_rewritten(split_option(o)));
+    let host = regex.and_then(|r| gates::host_part(lookaround.as_ref().map_or(r, |(skeleton, _)| &skeleton.regex)));
+    if (!changes && host.is_none()) || line.starts_with('!') || is_cosmetic(line) {
         return Verdict::Keep;
     }
-    match rewrite_options(options) {
-        Some(options) if options.is_empty() => Verdict::Replace(line[..dollar].to_string()),
-        Some(options) => Verdict::Replace(format!("{}${options}", &line[..dollar])),
-        None => Verdict::Drop,
+    let Some(options) = Options::parse(options, popup) else {
+        return if changes { Verdict::Drop } else { Verdict::Keep };
+    };
+    // The crate has an index key for the rule without `to=`.
+    let keyed = (1..=MAX_KEYS).contains(&options.pages) || (regex.is_none() && has_token(body));
+    let gate = host.filter(|_| !keyed).map(|host| {
+        let mark = format!("{:x}{}", fast_hash(&format!("{host} {}", options.included.join("|"))), hosts::GATE);
+        Gate { mark, host: host.to_string(), to: options.included.clone(), mask: 0 }
+    });
+    let mut to = options.excluded;
+    to.extend(lookaround.iter().map(|(_, off)| off.clone()));
+    let alone = gate.is_none() && options.included.is_empty();
+    let mut included = Vec::new();
+    match options.strict {
+        // Said the other way round where it can serve as the key.
+        Some(Strict::First) if alone => included.push(hosts::SAME_HOST.to_string()),
+        Some(Strict::Third) if alone && options.first_party => included.push(hosts::OTHER_HOST.to_string()),
+        Some(Strict::First) => to.push(hosts::OTHER_HOST.to_string()),
+        Some(Strict::Third) => to.push(hosts::SAME_HOST.to_string()),
+        None => {}
     }
+    to.iter_mut().for_each(|host| host.insert(0, '~'));
+    let mut broad = Vec::new();
+    if let Some(gate) = &gate {
+        included.push(gate.mark.clone());
+    } else {
+        let needs_mark = !keyed || !options.included.iter().all(|host| hosts::is_broad(host));
+        for mut host in options.included {
+            if needs_mark && hosts::is_broad(&host) {
+                broad.push(host.clone());
+                host.push_str(hosts::BROAD);
+            }
+            included.push(host);
+        }
+    }
+    if included.is_empty() && !to.is_empty() && !keyed {
+        included.push(hosts::ANY.to_string());
+    }
+    to.extend(included);
+    let mut kept = options.kept.join(",");
+    if !to.is_empty() {
+        kept.push_str(if kept.is_empty() { "to=" } else { ",to=" });
+        kept.push_str(&to.join("|"));
+    }
+    let pattern = match &lookaround {
+        Some((skeleton, _)) => {
+            let flag = if options.kept.contains(&"match-case") { "" } else { "(?i)" };
+            format!("{at}/{flag}{}/", skeleton.regex)
+        }
+        None => pattern.to_string(),
+    };
+    let text = if kept.is_empty() { pattern } else { format!("{pattern}${kept}") };
+    Verdict::Replace(Rewritten { text, broad, gate, lookaround })
 }
 
 /// `~name=value` as (negated, name, value).
@@ -121,6 +216,14 @@ fn split_option(option: &str) -> (bool, &str, Option<&str>) {
         None => (body.unwrap_or(option), None),
     };
     (body.is_some(), name, value)
+}
+
+fn is_popup_and_more(options: &str) -> bool {
+    const TYPES: [&str; 18] = [
+        "all", "beacon", "css", "doc", "document", "font", "frame", "image", "media", "object", "other", "ping", "script",
+        "stylesheet", "subdocument", "websocket", "xhr", "xmlhttprequest",
+    ];
+    options.split(',').any(|o| o == "popup") && options.split(',').any(|o| TYPES.contains(&o))
 }
 
 fn is_note((negated, name, value): (bool, &str, Option<&str>)) -> bool {
@@ -157,76 +260,111 @@ fn is_cosmetic(line: &str) -> bool {
     line.find('#').is_some_and(|i| line.as_bytes()[i + 1..].iter().take(3).any(|b| *b == b'#'))
 }
 
-/// The new option list, or `None` when the rule has to go.
-fn rewrite_options(options: &str) -> Option<String> {
-    let mut kept: Vec<&str> = Vec::new();
-    let mut to: Vec<String> = Vec::new();
-    let mut has_to = false;
-    let (mut first, mut third, mut strict_first, mut strict_third) = (false, false, false, false);
-    for raw in options.split(',') {
-        let option = split_option(raw);
-        let (negated, name, value) = option;
-        match name {
-            "denyallow" => {
-                for host in value.filter(|_| !negated)?.split('|') {
-                    if !is_plain_host(host) {
+/// The options of a rule, with what goes into `to=` taken out.
+#[derive(Default)]
+struct Options<'a> {
+    kept: Vec<&'a str>,
+    /// The hosts of `to=`, and the excluded ones without their `~`.
+    included: Vec<String>,
+    excluded: Vec<String>,
+    /// How many pages `domain=` says the rule is for.
+    pages: usize,
+    first_party: bool,
+    strict: Option<Strict>,
+}
+
+#[derive(Clone, Copy)]
+enum Strict {
+    First,
+    Third,
+}
+
+/// The crate indexes a rule by each of its pages up to this number.
+const MAX_KEYS: usize = 256;
+
+/// Whether the crate finds a word in the pattern to index the rule by: letters and digits between two
+/// other characters, neither of them a `*`. It takes some more; those rules get a mark for nothing.
+fn has_token(pattern: &str) -> bool {
+    if pattern.starts_with("||") && pattern.split(['/', '^']).next().is_some_and(|host| host.contains('*')) {
+        return false;
+    }
+    let is_word = |b: &u8| b.is_ascii_alphanumeric();
+    let bytes = pattern.as_bytes();
+    let words = bytes.split(|b| !is_word(b)).scan(0, |end, word| {
+        let start = *end;
+        *end += word.len() + 1;
+        Some((start, start + word.len()))
+    });
+    let mut words = words.filter(|(start, end)| end - start > 1);
+    words.any(|(start, end)| {
+        let separates = |b: Option<&u8>| b.is_some_and(|b| b.is_ascii() && !matches!(b, b'*' | b'%'));
+        start > 0 && separates(bytes.get(start - 1)) && separates(bytes.get(end))
+    })
+}
+
+impl<'a> Options<'a> {
+    /// `None` when the rule has to go.
+    fn parse(options: &'a str, drop_popup: bool) -> Option<Self> {
+        let mut parsed = Self::default();
+        let mut has_to = false;
+        let (mut strict_first, mut strict_third) = (false, false);
+        for raw in options.split(',') {
+            let option = split_option(raw);
+            let (negated, name, value) = option;
+            match name {
+                "denyallow" => {
+                    for host in value.filter(|_| !negated)?.split('|') {
+                        if !is_plain_host(host) {
+                            return None;
+                        }
+                        parsed.excluded.push(host.to_ascii_lowercase());
+                    }
+                }
+                // Two `to=` would be an intersection; the crate keeps only the last one.
+                "to" => {
+                    let hosts = value.filter(|_| !negated && !has_to)?;
+                    if !excludes_only_plain_hosts(hosts) {
                         return None;
                     }
-                    to.push(format!("~{}", host.to_ascii_lowercase()));
+                    has_to = true;
+                    for host in hosts.split('|').filter(|h| !h.is_empty() && !h.starts_with('/')) {
+                        match host.strip_prefix('~') {
+                            Some(host) => parsed.excluded.push(host.to_ascii_lowercase()),
+                            None => parsed.included.push(host.to_ascii_lowercase()),
+                        }
+                    }
                 }
-            }
-            // Two `to=` would be an intersection; the crate keeps only the last one.
-            "to" => {
-                let hosts = value.filter(|_| !negated && !has_to)?;
-                if !excludes_only_plain_hosts(hosts) {
-                    return None;
+                "strict1p" | "strict3p" if value.is_none() => {
+                    if (name == "strict1p") != negated {
+                        strict_first = true;
+                    } else {
+                        strict_third = true;
+                    }
                 }
-                has_to = true;
-                to.extend(hosts.split('|').map(str::to_ascii_lowercase));
-            }
-            "strict1p" | "strict3p" if value.is_none() => {
-                if (name == "strict1p") != negated {
-                    strict_first = true;
-                } else {
-                    strict_third = true;
+                "popup" if drop_popup => {}
+                _ if is_note(option) => {}
+                _ => {
+                    if matches!(name, "domain" | "from") {
+                        let hosts = value.unwrap_or_default();
+                        if !excludes_only_plain_hosts(hosts) {
+                            return None;
+                        }
+                        parsed.pages = hosts.split('|').filter(|h| !h.starts_with(['~', '/'])).count();
+                    }
+                    parsed.first_party |= matches!(raw, "1p" | "first-party" | "~3p" | "~third-party");
+                    parsed.kept.push(raw);
                 }
-            }
-            _ if is_note(option) => {}
-            _ => {
-                match name {
-                    "1p" | "first-party" => *(if negated { &mut third } else { &mut first }) = true,
-                    "3p" | "third-party" => *(if negated { &mut first } else { &mut third }) = true,
-                    "domain" | "from" if !excludes_only_plain_hosts(value.unwrap_or_default()) => return None,
-                    _ => {}
-                }
-                kept.push(raw);
             }
         }
+        // Both together set no limit, as in uBlock.
+        if strict_first != strict_third {
+            parsed.strict = Some(if strict_first { Strict::First } else { Strict::Third });
+            if strict_first && !parsed.first_party {
+                parsed.kept.push("1p");
+            }
+        }
+        Some(parsed)
     }
-    if strict_first {
-        if third || strict_third {
-            return None;
-        }
-        if !first {
-            kept.push("1p");
-        }
-    } else if strict_third {
-        if first {
-            return None;
-        }
-        if !third {
-            kept.push("3p");
-        }
-    }
-    let mut result = kept.join(",");
-    if !to.is_empty() {
-        if !result.is_empty() {
-            result.push(',');
-        }
-        result.push_str("to=");
-        result.push_str(&to.join("|"));
-    }
-    Some(result)
 }
 
 /// A host name matched by its labels, or an entity (`site.*`), which [`hosts::Hosts`] adds.
