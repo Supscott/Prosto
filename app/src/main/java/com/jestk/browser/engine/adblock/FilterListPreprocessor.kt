@@ -20,10 +20,19 @@ internal class FilterListPreprocessor(
     private val fetch: (String) -> String,
 ) {
     fun preprocess(text: String, baseUrl: String, depth: Int = 0): String {
+        val out = StringBuilder()
+        preprocess(splitLines(text).asSequence(), baseUrl, depth) { out.append(it).append('\n') }
+        return if (out.isEmpty()) "\n" else out.toString()
+    }
+
+    /**
+     * Streams [lines] to [emit] (each kept line, without its newline). Memory does not grow with the
+     * list, which matters for the 19 MB AdGuard list on a phone with a 128-192 MB heap (APP-590).
+     */
+    fun preprocess(lines: Sequence<String>, baseUrl: String, depth: Int = 0, emit: (String) -> Unit) {
         require(depth <= MAX_DEPTH) { "include nesting too deep" }
-        val out = ArrayList<String>()
         val stack = ArrayList<BooleanArray>() // each frame: [branch_active]
-        for (line in splitLines(text)) {
+        for (line in lines) {
             val stripped = line.trim()
             val active = stack.all { it[0] }
             when {
@@ -39,13 +48,12 @@ internal class FilterListPreprocessor(
                 !active -> Unit
                 stripped.startsWith(INCLUDE) -> {
                     val target = resolve(baseUrl, stripped.substring(INCLUDE.length).trim())
-                    out += preprocess(fetch(target), target, depth + 1).trimEnd('\n')
+                    emit(preprocess(fetch(target), target, depth + 1).trimEnd('\n'))
                 }
-                else -> out += line
+                else -> emit(line)
             }
         }
         require(stack.isEmpty()) { "unbalanced !#if" }
-        return out.joinToString("\n") + "\n"
     }
 
     private fun resolve(baseUrl: String, relative: String): String {

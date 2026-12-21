@@ -505,6 +505,7 @@
     <string name="cb_never_updated">never</string>
     <string name="cb_rules_count">Rules: %1$s</string>
     <string name="cb_update_failed">The last update failed. Tap to try again.</string>
+    <string name="cb_error_detail">Details: %1$s</string>
     <string name="cb_allowlist_title">Sites with blocking off</string>
     <string name="cb_allowlist_empty">Blocking is on everywhere. Turn it off for one site from the browser menu.</string>
     <string name="cb_scope_all_workspaces">All workspaces</string>

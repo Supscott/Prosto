@@ -117,6 +117,31 @@ class FilterListUpdaterTest {
     }
 
     @Test
+    fun nonAsciiRulesAreStoredIntactAndNoTempFileStaysBehind() {
+        val body = list + "||реклама.рф^\r\n! комментарий\n##.баннер\n"
+        server.enqueue(MockResponse().setBody(body))
+
+        val result = updater().update(listOf(entry()))
+
+        assertThat(result.failures).isEmpty()
+        assertThat(File(dir, "easylist.txt").readText()).isEqualTo(list + "||реклама.рф^\n! комментарий\n##.баннер\n")
+        assertThat(dir.listFiles().orEmpty().filter { it.name.endsWith(".tmp") }).isEmpty()
+    }
+
+    @Test
+    fun rejectedLateInTheBody_leavesNoTempFileAndKeepsTheOldList() {
+        server.enqueue(MockResponse().setBody(list))
+        updater().update(listOf(entry()))
+        server.enqueue(MockResponse().setBody(list + "||x.example^\n".repeat(200)))
+
+        val result = updater(maxBytes = 512).update(listOf(entry()), force = true)
+
+        assertThat(result.failures["easylist"]).contains("too large")
+        assertThat(File(dir, "easylist.txt").readText()).isEqualTo(list)
+        assertThat(dir.listFiles().orEmpty().filter { it.name.endsWith(".tmp") }).isEmpty()
+    }
+
+    @Test
     fun httpUrl_isRejectedWhenHttpsIsRequired() {
         val result = updater(requireHttps = true).update(listOf(entry()))
 

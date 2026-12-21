@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,7 +106,9 @@ internal class FilterListController(
      * and restores what [state] knows only from disk (the constructor must not read it).
      */
     fun selectionForStore(): ListSelection {
-        publishState { it.copy(lastUpdatedAt = updater.lastFetchedAt(), strictReady = isStrictReady()) }
+        publishState {
+            it.copy(lastUpdatedAt = updater.lastFetchedAt(), strictReady = isStrictReady(), lastError = prefs.getString(KEY_ERROR, null))
+        }
         return selection().also { publishedFingerprint = it.fingerprint }
     }
 
@@ -155,7 +158,7 @@ internal class FilterListController(
     /** Persists the protection level. Dropping Strict deletes its lists and cached engines and rebuilds. */
     suspend fun setPreset(preset: ProtectionPreset) {
         mutex.withLock {
-            prefs.edit().putString(KEY_PRESET, preset.id).apply()
+            prefs.edit().putString(KEY_PRESET, preset.id).apply { if (preset == ProtectionPreset.STANDARD) remove(KEY_ERROR) }.apply()
             publishState { it.copy(preset = preset) }
             if (preset == ProtectionPreset.STANDARD) {
                 withContext(dispatcher) {
@@ -177,6 +180,7 @@ internal class FilterListController(
     private suspend fun run(entries: List<ListEntry>, force: Boolean): Boolean =
         mutex.withLock {
             publishState { it.copy(isUpdating = true, progress = 0f) }
+            Log.i(TAG, "refresh start: ${entries.size} lists, preset=${preset().id}, force=$force")
             var error: String? = ABORTED
             try {
                 error = withContext(dispatcher) {
@@ -191,7 +195,15 @@ internal class FilterListController(
                     val rebuildError = rebuildIfNeeded(result.changed)
                     result.failures.entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { null } ?: rebuildError
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // An Error (out of memory) or a bug must not leave the screen on "Updating" forever.
+                Log.e(TAG, "refresh crashed", e)
+                error = "${e.javaClass.simpleName}: ${e.message.orEmpty().take(MAX_REASON)}"
             } finally {
+                // Kept across restarts: without it a force close turned a failed Strict download back into "downloading".
+                prefs.edit().apply { if (error == null) remove(KEY_ERROR) else putString(KEY_ERROR, error) }.apply()
                 publishState {
                     it.copy(
                         isUpdating = false,
@@ -202,6 +214,7 @@ internal class FilterListController(
                     )
                 }
             }
+            Log.i(TAG, "refresh end: error=$error, strictReady=${mutableState.value.strictReady}")
             error == null
         }
 
@@ -213,13 +226,19 @@ internal class FilterListController(
             return null
         }
         val store = storeProvider()
-        val set = runCatching { store.load(context, selection) }.getOrNull()
+        val built = runCatching { store.load(context, selection) }
+        val set = built.getOrNull()
         if (set == null || !smoke.passes(set)) {
             set?.close()
             store.purge(context, selection)
             updater.rollback(changed)
-            val error = if (set == null) "engines failed to build" else "smoke check failed"
-            Log.w(TAG, "rebuild: $error")
+            val cause = built.exceptionOrNull() ?: store.lastLoadFailure.takeIf { set == null }
+            val error = when {
+                cause != null -> "engines failed to build (${cause.javaClass.simpleName})"
+                set == null -> "engines failed to build"
+                else -> "smoke check failed"
+            }
+            Log.w(TAG, "rebuild: $error", cause)
             return error
         }
         store.swap(set)
@@ -240,6 +259,8 @@ internal class FilterListController(
         private const val KEY_PRESET = "preset"
         private const val ABORTED = "update interrupted"
         private const val PROGRESS_STEP = 0.01f
+        private const val KEY_ERROR = "last_error"
+        private const val MAX_REASON = 120
         const val PREFS = "adblock_lists"
         const val DEBUG_LIST_ID = "debug-fixture"
         private val DEBUG_LIST_ENGINES = listOf("ads", "privacy")

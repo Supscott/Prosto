@@ -507,6 +507,7 @@
     <string name="cb_never_updated">jamais</string>
     <string name="cb_rules_count">Règles : %1$s</string>
     <string name="cb_update_failed">La dernière mise à jour a échoué. Touchez pour réessayer.</string>
+    <string name="cb_error_detail">Détails : %1$s</string>
     <string name="cb_allowlist_title">Sites sans blocage</string>
     <string name="cb_allowlist_empty">Le blocage est activé partout. Désactivez-le pour un site depuis le menu du navigateur.</string>
     <string name="cb_scope_all_workspaces">Tous les espaces de travail</string>

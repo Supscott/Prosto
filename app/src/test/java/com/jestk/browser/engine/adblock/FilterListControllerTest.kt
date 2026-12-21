@@ -69,7 +69,7 @@ class FilterListControllerTest {
     private fun entry(id: String, engine: String, preset: ProtectionPreset) =
         ListEntry(id, listOf(engine), preset, server.url("/$id.txt").toString())
 
-    private fun newController() = FilterListController(
+    private fun newController(client: OkHttpClient = OkHttpClient()) = FilterListController(
         context = context,
         catalog = FilterListCatalog(
             listOf(
@@ -79,7 +79,7 @@ class FilterListControllerTest {
                 entry("strict-privacy", "privacy", ProtectionPreset.STRICT),
             ),
         ),
-        updater = FilterListUpdater(OkHttpClient(), listsDir, requireHttps = false),
+        updater = FilterListUpdater(client, listsDir, requireHttps = false),
         storeProvider = { store },
         prefs = context.getSharedPreferences(FilterListController.PREFS, Context.MODE_PRIVATE),
         smoke = smoke,
@@ -306,5 +306,100 @@ class FilterListControllerTest {
         assertThat(state.preset).isEqualTo(ProtectionPreset.STANDARD)
         assertThat(state.strictReady).isFalse()
         assertThat(File(listsDir, "strict-ads.txt").exists()).isFalse()
+    }
+
+    /** A client whose request for [path] fails with [error] before any bytes arrive. */
+    private fun clientFailing(path: String, error: Throwable) = OkHttpClient.Builder()
+        .addInterceptor { chain -> if (chain.request().url.encodedPath == path) throw error else chain.proceed(chain.request()) }
+        .build()
+
+    @Test
+    fun outOfMemoryInOneList_isReportedWithItsIdAndTheOthersStillDownload() = runBlocking {
+        controller = newController(clientFailing("/strict-ads.txt", OutOfMemoryError("heap")))
+        controller.attach(store)
+        controller.setPreset(ProtectionPreset.STRICT)
+
+        val ok = controller.refresh()
+
+        assertThat(ok).isFalse()
+        val state = controller.state.value
+        assertThat(state.isUpdating).isFalse()
+        assertThat(state.lastError).isEqualTo("strict-ads: out of memory")
+        assertThat(File(listsDir, "strict-privacy.txt").exists()).isTrue()
+        assertThat(state.strictReady).isFalse()
+        assertThat(logged()).contains("strict-ads: out of memory")
+    }
+
+    @Test
+    fun anUnexpectedErrorDuringRefresh_neverLeavesTheScreenUpdating() = runBlocking {
+        controller = newController(clientFailing("/easylist.txt", IllegalStateException("boom")))
+        controller.attach(store)
+
+        val ok = controller.refresh()
+
+        assertThat(ok).isFalse()
+        val state = controller.state.value
+        assertThat(state.isUpdating).isFalse()
+        assertThat(state.lastError).isEqualTo("IllegalStateException: boom")
+        assertThat(controller.refresh()).isFalse()
+        assertThat(controller.state.value.isUpdating).isFalse()
+    }
+
+    @Test
+    fun switchingToStandardKeepsTheStandardListsAndStrictComesBackByDownloadingAgain() = runBlocking {
+        controller.setPreset(ProtectionPreset.STRICT)
+        controller.refresh()
+        assertThat(controller.state.value.strictReady).isTrue()
+
+        controller.setPreset(ProtectionPreset.STANDARD)
+
+        assertThat(File(listsDir, "easylist.txt").exists()).isTrue()
+        assertThat(File(listsDir, "easyprivacy.txt").exists()).isTrue()
+        assertThat(File(listsDir, "strict-ads.txt").exists()).isFalse()
+        assertThat(controller.state.value.lastUpdatedAt).isNotNull()
+
+        controller.setPreset(ProtectionPreset.STRICT)
+        assertThat(controller.state.value.strictReady).isFalse()
+        assertThat(store.current()!!.blocks("https://strict-ads.example/a.js")).isFalse()
+        controller.refresh()
+
+        assertThat(controller.state.value.strictReady).isTrue()
+        assertThat(store.current()!!.blocks("https://strict-ads.example/a.js")).isTrue()
+    }
+
+    @Test
+    fun compileRunningOutOfMemory_isNamedInTheErrorAndTheLogAndTheListsAreRolledBack() = runBlocking {
+        val failing = object : EngineFactory {
+            override fun compile(lists: List<String>, resourcesJson: String?): CompiledEngine? = throw OutOfMemoryError("compile")
+
+            override fun restore(bytes: ByteArray, resourcesJson: String?): ContentMatcher? = null
+        }
+        store = EngineStore(NativeBackend(load = { true }, version = { "v1" }, factory = failing))
+        controller = newController()
+        controller.attach(store)
+
+        val ok = controller.refresh()
+
+        assertThat(ok).isFalse()
+        assertThat(controller.state.value.lastError).isEqualTo("engines failed to build (OutOfMemoryError)")
+        assertThat(controller.state.value.isUpdating).isFalse()
+        assertThat(logged()).contains("rebuild: engines failed to build (OutOfMemoryError)")
+        assertThat(File(listsDir, "easylist.txt").exists()).isFalse()
+    }
+
+    @Test
+    fun aFailedUpdateIsStillShownAfterARestartAndClearedByTheNextGoodOne() = runBlocking {
+        bodies.remove("/easyprivacy.txt")
+        controller.refresh()
+
+        val restarted = restart()
+
+        assertThat(restarted.state.value.lastError).contains("easyprivacy: HTTP 404")
+
+        bodies["/easyprivacy.txt"] = list("track.example")
+        restarted.refresh()
+
+        assertThat(restarted.state.value.lastError).isNull()
+        assertThat(restart().state.value.lastError).isNull()
     }
 }

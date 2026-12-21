@@ -13,6 +13,8 @@ data class ContentBlockingStatus(
     val ruleCount: Int = 0,
     val isUpdating: Boolean = false,
     val hasError: Boolean = false,
+    /** Which lists failed and why ("id: reason", joined), for the settings screen and bug reports. */
+    val errorDetail: String? = null,
     val strictReady: Boolean = false,
     val cosmeticSupported: Boolean = true,
     /** Share of the running download done, 0..1; null while none runs (or when it cannot be told). */
@@ -51,6 +53,7 @@ internal class FilterListControls(
                 ruleCount = state.ruleCount.takeIf { it > 0 } ?: fallbackRuleCount(),
                 isUpdating = state.isUpdating,
                 hasError = state.lastError != null,
+                errorDetail = state.lastError,
                 strictReady = state.strictReady,
                 cosmeticSupported = cosmeticSupported(),
                 downloadProgress = state.progress,

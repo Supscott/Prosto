@@ -32,6 +32,11 @@ internal class EngineStore(
     @Volatile
     var onSwap: ((EngineSet?) -> Unit)? = null
 
+    /** Why the last [load] returned null (a compile error such as out of memory), for the settings screen and the log. */
+    @Volatile
+    var lastLoadFailure: Throwable? = null
+        private set
+
     /** The engines to use, or null while they are not ready (callers fall back to the host list). */
     fun current(): EngineSet? = current.get()
 
@@ -49,6 +54,7 @@ internal class EngineStore(
     /** Blocking: reads the cache or compiles. Returns null unless both engines are available. */
     fun load(context: Context, selection: ListSelection = selectionProvider?.invoke() ?: ListSelection.bundled(preset)): EngineSet? {
         val started = System.nanoTime()
+        lastLoadFailure = null
         val assets = FilterAssets(context.assets, bundledPreset(selection))
         val resources = readResources(context)
         val dir = File(context.filesDir, "adblock").apply { mkdirs() }
@@ -101,7 +107,7 @@ internal class EngineStore(
         }
         val lists = transform(sourceLists)
         if (lists.isEmpty()) return null
-        val compiled = runCatching { backend.factory.compile(lists, resources) }.getOrNull() ?: return null
+        val compiled = runCatching { backend.factory.compile(lists, resources) }.onFailure { lastLoadFailure = it }.getOrNull() ?: return null
         val rules = FilterAssets.countRules(lists)
         compiled.serialized?.let { writeAtomically(bin, rulesFile, it, rules) }
         deleteStale(dir, engine, selection.preset, version, base)

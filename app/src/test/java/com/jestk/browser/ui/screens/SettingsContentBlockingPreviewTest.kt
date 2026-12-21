@@ -119,6 +119,21 @@ class SettingsContentBlockingPreviewTest {
     }
 
     @Test
+    fun failedStrictDownloadNamesTheFailingListAndReason() {
+        show(
+            BrowserUiState(
+                contentBlocking = ContentBlockingStatus(
+                    level = ProtectionLevel.STRICT,
+                    hasError = true,
+                    errorDetail = "adguard-tracking: out of memory",
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText("Details: adguard-tracking: out of memory").assertExists()
+    }
+
+    @Test
     fun levelSelectorAndRemoveAndUpdateNowEmitEvents() {
         val events = mutableListOf<BrowserUiEvent>()
         show(sampleState.copy(contentBlocking = ContentBlockingStatus(lastUpdatedAt = 1L))) { events += it }

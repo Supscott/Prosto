@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
@@ -49,6 +50,8 @@ import com.jestk.browser.ui.viewmodel.RemoveSiteAllowlistEntry
 import com.jestk.browser.ui.viewmodel.SetProtectionLevel
 import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
 import java.text.NumberFormat
+
+private const val DETAIL_MAX_LINES = 4
 
 /** Protection level, filter-list updates, the per-site allowlist and the network-only notice (CB-15). */
 @Composable
@@ -119,6 +122,7 @@ private fun StrictDownloadNotice(status: ContentBlockingStatus, onRetry: () -> U
         action = if (failed) stringResource(R.string.cb_retry) else null,
         onAction = onRetry,
         onClose = onCancel,
+        detail = status.errorDetail.takeIf { failed },
     )
 }
 
@@ -131,6 +135,7 @@ private fun NoticeBox(
     action: String? = null,
     onAction: () -> Unit = {},
     onClose: (() -> Unit)? = null,
+    detail: String? = null,
 ) {
     val accent = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(
@@ -149,6 +154,7 @@ private fun NoticeBox(
                 style = LocalProstoTypography.current.bodySm,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            if (detail != null) ErrorDetail(detail)
             if (showProgress) {
                 val bar = Modifier.fillMaxWidth()
                 if (progress != null) {
@@ -172,6 +178,19 @@ private fun NoticeBox(
             }
         }
     }
+}
+
+/** The failing lists and reasons, so a report says more than "does not download" (APP-590). */
+@Composable
+private fun ErrorDetail(detail: String) {
+    Text(
+        text = stringResource(R.string.cb_error_detail, detail),
+        style = LocalProstoTypography.current.bodySm,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = DETAIL_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(top = 4.dp),
+    )
 }
 
 @Composable
@@ -219,6 +238,7 @@ private fun UpdateListsRow(status: ContentBlockingStatus, onClick: () -> Unit) {
                     style = LocalProstoTypography.current.bodySm,
                     color = MaterialTheme.colorScheme.error,
                 )
+                status.errorDetail?.let { ErrorDetail(it) }
             }
         }
     }

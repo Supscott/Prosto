@@ -4,8 +4,12 @@ import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okio.BufferedSource
+import okio.utf8Size
 import java.io.File
 import java.io.IOException
+import java.io.OutputStreamWriter
+import java.security.DigestOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
@@ -69,6 +73,8 @@ internal class FilterListUpdater(
                 failures[entry.id] = e.message ?: "invalid list"
             } catch (e: java.net.URISyntaxException) {
                 failures[entry.id] = e.message ?: "invalid include"
+            } catch (e: OutOfMemoryError) {
+                failures[entry.id] = "out of memory"
             }
         }
         return UpdateResult(changed, unchanged, failures)
@@ -129,28 +135,69 @@ internal class FilterListUpdater(
                 return false
             }
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            val raw = readCapped(response, onPart)
-            require(looksLikeFilterList(raw)) { "response is not a filter list" }
-            val text = FilterListPreprocessor(requireHttps) { include -> fetchInclude(include) }.preprocess(raw, url)
-            require(text.toByteArray(Charsets.UTF_8).size <= maxBytes) { "list too large" }
-            val meta = ListMeta(response.header("ETag"), response.header("Last-Modified"), clock())
-            if (file(entry.id).exists() && file(entry.id).readText(Charsets.UTF_8) == text) {
-                writeMeta(entry.id, meta)
-                return false
+            val body = response.body ?: throw IOException("empty body")
+            require(body.contentLength() <= maxBytes) { "list too large" }
+            val tmp = File(dir, "${entry.id}.tmp")
+            try {
+                val digest = writePreprocessed(body.source(), body.contentLength(), url, tmp, onPart)
+                val meta = ListMeta(response.header("ETag"), response.header("Last-Modified"), clock())
+                if (file(entry.id).exists() && sha256File(file(entry.id)) == digest) {
+                    writeMeta(entry.id, meta)
+                    return false
+                }
+                install(entry.id, tmp, meta)
+                return true
+            } finally {
+                tmp.delete()
             }
-            install(entry.id, text, meta)
-            return true
         }
+    }
+
+    /**
+     * Streams the body line by line through the preprocessor into [target], so a 19 MB list never
+     * sits in memory as one string (it did, three times over, and ran a 128 MB heap out: APP-590).
+     * Returns the SHA-256 of what was written.
+     */
+    private fun writePreprocessed(source: BufferedSource, declared: Long, baseUrl: String, target: File, onPart: (Float) -> Unit): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        var raw = 0L
+        var written = 0L
+        var headerChecked = false
+        val lines = generateSequence { source.readUtf8Line() }.onEach { line ->
+            raw += line.utf8Size() + 1
+            require(raw <= maxBytes) { "list too large" }
+            if (declared > 0) onPart((raw.toFloat() / declared).coerceAtMost(1f))
+            if (!headerChecked && line.isNotBlank()) {
+                require(looksLikeFilterList(line)) { "response is not a filter list" }
+                headerChecked = true
+            }
+        }
+        OutputStreamWriter(DigestOutputStream(target.outputStream().buffered(BUFFER), digest), Charsets.UTF_8).use { out ->
+            FilterListPreprocessor(requireHttps) { include -> fetchInclude(include) }.preprocess(lines, baseUrl) { line ->
+                written += line.utf8Size() + 1
+                require(written <= maxBytes) { "list too large" }
+                out.write(line)
+                out.write('\n'.code)
+            }
+            require(headerChecked) { "response is not a filter list" }
+        }
+        return digest.digest().toHex()
     }
 
     private fun fetchInclude(url: String): String {
         val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
         val call = client.newCall(request)
+        // The list that includes this one is still being read: cancel() must reach it again afterwards.
+        val outer = activeCall
         activeCall = call
-        call.execute().use { response ->
-            checkScheme(response)
-            if (!response.isSuccessful) throw IOException("include $url: HTTP ${response.code}")
-            return readCapped(response) {}
+        try {
+            call.execute().use { response ->
+                checkScheme(response)
+                if (!response.isSuccessful) throw IOException("include $url: HTTP ${response.code}")
+                return readCapped(response)
+            }
+        } finally {
+            activeCall = outer
         }
     }
 
@@ -158,7 +205,7 @@ internal class FilterListUpdater(
         require(!requireHttps || response.request.url.isHttps) { "redirected to a non-HTTPS URL" }
     }
 
-    private fun readCapped(response: Response, onPart: (Float) -> Unit): String {
+    private fun readCapped(response: Response): String {
         val body = response.body ?: throw IOException("empty body")
         val declared = body.contentLength()
         require(declared <= maxBytes) { "list too large" }
@@ -170,28 +217,24 @@ internal class FilterListUpdater(
                 if (n < 0) break
                 out.write(buffer, 0, n)
                 require(out.size() <= maxBytes) { "list too large" }
-                if (declared > 0) onPart((out.size().toFloat() / declared).coerceAtMost(1f))
             }
         }
         return String(out.toByteArray(), Charsets.UTF_8)
     }
 
-    /** A filter list starts with a header or `!` comments; an HTML page does not. */
-    private fun looksLikeFilterList(text: String): Boolean {
-        val head = text.trimStart().take(HEAD_CHARS).lowercase()
+    /** A filter list starts with a header or `!` comments; an HTML page does not. [first] is its first non-blank line. */
+    private fun looksLikeFilterList(first: String): Boolean {
+        val head = first.trim().take(HEAD_CHARS).lowercase()
         if (head.startsWith("<") || "<html" in head || "<!doctype" in head) return false
-        val first = text.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: return false
-        return first.startsWith("!") || first.startsWith("[adblock", ignoreCase = true) || first.startsWith("[ublock", ignoreCase = true)
+        return head.startsWith("!") || head.startsWith("[adblock") || head.startsWith("[ublock")
     }
 
-    private fun install(id: String, text: String, meta: ListMeta) {
+    private fun install(id: String, downloaded: File, meta: ListMeta) {
         val target = file(id)
         val metaTarget = metaFile(id)
         if (target.exists() && !prev(target).exists()) move(target, prev(target))
         if (metaTarget.exists() && !prev(metaTarget).exists()) move(metaTarget, prev(metaTarget))
-        val tmp = File(dir, "$id.tmp")
-        tmp.writeText(text, Charsets.UTF_8)
-        move(tmp, target)
+        move(downloaded, target)
         writeMeta(id, meta)
     }
 
@@ -222,8 +265,22 @@ internal class FilterListUpdater(
         Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }.take(DIGEST_LENGTH)
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHex().take(DIGEST_LENGTH)
+
+    private fun sha256File(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered(BUFFER).use { input ->
+            val buffer = ByteArray(BUFFER)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().toHex()
+    }
+
+    private fun ByteArray.toHex() = joinToString("") { "%02x".format(it) }
 
     companion object {
         // tools/update_filterlists.py --check reads this and fails when a stored list passes half of it.

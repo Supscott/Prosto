@@ -517,6 +517,7 @@
     <string name="cb_never_updated">ещё не обновлялись</string>
     <string name="cb_rules_count">Правил: %1$s</string>
     <string name="cb_update_failed">Последнее обновление не удалось. Нажмите, чтобы повторить.</string>
+    <string name="cb_error_detail">Подробности: %1$s</string>
     <string name="cb_allowlist_title">Сайты без блокировки</string>
     <string name="cb_allowlist_empty">Блокировка включена везде. Отключить её для одного сайта можно в меню браузера.</string>
     <string name="cb_scope_all_workspaces">Все рабочие пространства</string>
