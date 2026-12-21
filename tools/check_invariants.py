@@ -29,6 +29,7 @@ from invariants_engine import (
     check_webview_client_no_favicon,
 )
 from invariants_logging import check_no_raw_urls_in_logs
+from invariants_motion import check_motion_tokens
 from invariants_repo import (
     check_no_local_home_paths,
     check_script_modes,
@@ -88,6 +89,7 @@ CHECKS = (
     Check((check_time_ordered_queries_have_tiebreaker,), "Ordered Query Tie-Breaker"),
     Check((check_unused_imports,), "Unused Imports"),
     Check((check_robolectric_sdk_pins,), "Robolectric SDK Pins"),
+    Check((check_motion_tokens,), "Motion Tokens"),
 )
 
 

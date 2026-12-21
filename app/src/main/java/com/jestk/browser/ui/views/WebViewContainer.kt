@@ -11,7 +11,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -40,6 +39,7 @@ import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.engine.warmUp
 import com.jestk.browser.engine.webPrefsFor
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.findActivity
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
@@ -78,7 +78,7 @@ fun WebViewContainer(
     val inputFocusTick = remember { mutableIntStateOf(0) }
     val fieldLift by animateDpAsState(
         targetValue = rememberFocusedFieldLift(viewportPadding.bottom, inputFocusTick.intValue) { webViewPool.getWebView(tabId) },
-        animationSpec = tween(durationMillis = 220),
+        animationSpec = Motion.standard(Motion.SHORT4),
         label = "FocusedFieldLift",
     )
 
@@ -325,7 +325,7 @@ fun WebViewContainer(
                 visible = !isHome && uiState.activeTabId == tabId &&
                     uiState.firstPaintPlaceholder == FirstPaintPlaceholder.SNAPSHOT,
                 enter = EnterTransition.None,
-                exit = fadeOut(tween(durationMillis = 150)),
+                exit = fadeOut(Motion.standard(Motion.SHORT3)),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 SnapshotImage(

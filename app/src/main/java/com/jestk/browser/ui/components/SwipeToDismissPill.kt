@@ -1,10 +1,8 @@
 package com.jestk.browser.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -29,13 +27,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.ui.theme.Motion
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val DISMISS_FRACTION = 0.4f
 private const val FLING_VELOCITY_DP_PER_SEC = 600f
-private const val FLY_OUT_MS = 150
 private const val FLY_OUT_FRACTION = 1.5f
 
 /** Opacity at [progress] (offset over width): 1 at rest, 0.2 at a full width, 0 at the fly-out end. */
@@ -102,7 +100,7 @@ fun Modifier.swipeToDismissPill(
                     if (abs(offset) > widthPx * DISMISS_FRACTION || flung) {
                         val direction = if (offset != 0f) offset else velocity
                         val target = if (direction >= 0f) widthPx * FLY_OUT_FRACTION else -widthPx * FLY_OUT_FRACTION
-                        offsetX.animateTo(target, tween(FLY_OUT_MS, easing = FastOutLinearInEasing))
+                        offsetX.animateTo(target, Motion.exit(Motion.SHORT3))
                         currentOnDismiss()
                     } else {
                         offsetX.animateTo(

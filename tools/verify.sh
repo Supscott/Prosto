@@ -169,7 +169,9 @@ ensure_worktree_files "$ROOT"
 echo "==> Checking architectural invariants..."
 python3 tools/check_invariants.py
 if [[ "$MODE" == --all ]] || any_changed 'tools/invariants_*'; then
-    inv_out=$(python3 tools/invariants_logging_test.py 2>&1) || { echo "$inv_out"; exit 1; }
+    for inv_test in tools/invariants_*_test.py; do
+        inv_out=$(python3 "$inv_test" 2>&1) || { echo "$inv_out"; exit 1; }
+    done
 fi
 
 if assets_changed; then

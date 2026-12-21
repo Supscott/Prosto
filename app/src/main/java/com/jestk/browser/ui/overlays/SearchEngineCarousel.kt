@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.SearchEngine
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.util.LocalVibrationFeedback
 import kotlin.math.roundToInt
 
@@ -71,19 +71,19 @@ internal fun SearchEngineSelectorButton(
 
     val arrowRotation by animateFloatAsState(
         targetValue = if (isMenuOpen) 180f else 0f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = Motion.standard(Motion.SHORT4),
         label = "arrowRotation",
     )
 
     val arrowAlpha by animateFloatAsState(
         targetValue = if (carouselState.isScrolling) 0f else 1f,
-        animationSpec = tween(durationMillis = 150),
+        animationSpec = Motion.standard(Motion.SHORT3),
         label = "arrowAlpha",
     )
 
     val fadeAlpha by animateFloatAsState(
         targetValue = if (carouselState.isScrolling) 1f else 0f,
-        animationSpec = tween(durationMillis = 150),
+        animationSpec = Motion.standard(Motion.SHORT3),
         label = "fadeAlpha",
     )
 

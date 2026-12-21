@@ -2,9 +2,7 @@ package com.jestk.browser.ui.overlays
 
 import com.jestk.browser.ui.components.DockNoticeBottom
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.theme.Motion
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -61,7 +60,7 @@ fun FloatingContextMenuContainer(
     LaunchedEffect(Unit) {
         if (!animateIn) return@LaunchedEffect
         launch {
-            animAlpha.animateTo(1f, tween(180, easing = FastOutSlowInEasing))
+            animAlpha.animateTo(1f, Motion.standard(Motion.SHORT4))
         }
         launch {
             animScale.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = 480f))

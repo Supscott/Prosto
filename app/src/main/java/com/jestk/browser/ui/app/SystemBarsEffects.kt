@@ -4,12 +4,14 @@ import android.content.pm.ActivityInfo
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -19,17 +21,22 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.jestk.browser.domain.model.WallpaperTone
 import com.jestk.browser.ui.theme.DynamicBarColors
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.theme.ResolvedBarColors
 import com.jestk.browser.ui.views.homeLook
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.findActivity
 
+/**
+ * Sets up the system bars for the page on screen. Returns the colours of the strips around the page, which change over a
+ * third of a second at each switch of tabs: read them while drawing, or the reader is composed again for every frame.
+ */
 @Composable
 internal fun rememberSystemBarsEffects(
     uiState: BrowserUiState,
     isDark: Boolean,
     isHomeHeld: () -> Boolean = { false },
-): ResolvedBarColors {
+): () -> ResolvedBarColors {
     val context = LocalContext.current
     val currentTab = uiState.tabs.find { it.id == uiState.activeTabId }
     val isHomeOrNeutral = uiState.isHomeContentVisible || uiState.isSettingsVisible || uiState.isDownloadsVisible ||
@@ -43,12 +50,16 @@ internal fun rememberSystemBarsEffects(
         bottomThemeColor = uiState.activeBottomThemeColor ?: currentTab?.bottomThemeColor,
         defaultBg = MaterialTheme.colorScheme.surface,
     )
-    val colors = ResolvedBarColors(
-        topPageColor = animatedBarColor(resolvedColors.topPageColor, "TopPageColor"),
-        topScreenColor = animatedBarColor(resolvedColors.topScreenColor, "TopScreenColor"),
-        bottomPageColor = animatedBarColor(resolvedColors.bottomPageColor, "BottomPageColor"),
-        bottomScreenColor = animatedBarColor(resolvedColors.bottomScreenColor, "BottomScreenColor"),
-    )
+    val topPage = animatedBarColor(resolvedColors.topPageColor, "TopPageColor")
+    val topScreen = animatedBarColor(resolvedColors.topScreenColor, "TopScreenColor")
+    val bottomPage = animatedBarColor(resolvedColors.bottomPageColor, "BottomPageColor")
+    val bottomScreen = animatedBarColor(resolvedColors.bottomScreenColor, "BottomScreenColor")
+    val colors = remember {
+        { ResolvedBarColors(topPage.value, topScreen.value, bottomPage.value, bottomScreen.value) }
+    }
+    // Read here, not in the SideEffect below: only then does the turn from dark to light compose this again.
+    val isStatusBarLight = remember { derivedStateOf { colors().isAppearanceLightStatusBars } }.value
+    val isNavigationBarLight = remember { derivedStateOf { colors().isAppearanceLightNavigationBars } }.value
 
     // Over a Home wallpaper of known tone the icons of the bars follow the photo, as Home itself does.
     val homeBarsLight =
@@ -71,8 +82,8 @@ internal fun rememberSystemBarsEffects(
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                 // Under the held picture of Home the icons stay as Home had them.
                 if (!isHomeHeld()) {
-                    insetsController.isAppearanceLightStatusBars = homeBarsLight ?: colors.isAppearanceLightStatusBars
-                    insetsController.isAppearanceLightNavigationBars = homeBarsLight ?: colors.isAppearanceLightNavigationBars
+                    insetsController.isAppearanceLightStatusBars = homeBarsLight ?: isStatusBarLight
+                    insetsController.isAppearanceLightNavigationBars = homeBarsLight ?: isNavigationBarLight
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -126,7 +137,5 @@ internal fun rememberSystemBarsEffects(
 }
 
 @Composable
-private fun animatedBarColor(target: Color, label: String): Color {
-    val color by animateColorAsState(targetValue = target, animationSpec = tween(durationMillis = 350), label = label)
-    return color
-}
+private fun animatedBarColor(target: Color, label: String): State<Color> =
+    animateColorAsState(targetValue = target, animationSpec = Motion.standard(Motion.MEDIUM3), label = label)

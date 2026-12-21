@@ -9,12 +9,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.theme.ResolvedBarColors
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /**
@@ -30,8 +29,7 @@ internal fun TabSwitchPageHost(
     uiState: BrowserUiState,
     webViewPool: WebViewPool,
     homeLayer: GraphicsLayer,
-    topColor: Color,
-    bottomColor: Color,
+    barColors: () -> ResolvedBarColors,
     modifier: Modifier = Modifier,
 ) {
     rememberTabSwitchPageTransition(
@@ -39,8 +37,7 @@ internal fun TabSwitchPageHost(
         uiState = uiState,
         webViewPool = webViewPool,
         homeLayer = homeLayer,
-        topColor = topColor.toArgb(),
-        bottomColor = bottomColor.toArgb(),
+        barColors = barColors,
     )
     PageCoverEffect(uiState, isOldPageShown = transition.isOldPageShown)
     HeldHomePage(transition, homeLayer)

@@ -18,14 +18,14 @@ import com.jestk.browser.ui.views.rememberPageViewportPadding
 
 /** The background behind and around the page: [drawPageStrips] over the current page viewport. */
 @Composable
-internal fun PageStripsBackground(uiState: BrowserUiState, colors: ResolvedBarColors, modifier: Modifier = Modifier) {
+internal fun PageStripsBackground(uiState: BrowserUiState, colors: () -> ResolvedBarColors, modifier: Modifier = Modifier) {
     val chrome = rememberPageViewportPadding(uiState)
     val statusBars = WindowInsets.statusBars
     val navigationBars = WindowInsets.navigationBars
     Box(
         modifier.fillMaxSize().drawBehind {
             drawPageStrips(
-                colors = colors,
+                colors = colors(),
                 statusBar = statusBars.getTop(this).toFloat(),
                 chromeTop = chrome.top.roundToPx().toFloat(),
                 navigationBar = navigationBars.getBottom(this).toFloat(),

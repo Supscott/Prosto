@@ -19,18 +19,21 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.theme.ResolvedBarColors
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import java.util.Locale
 
@@ -128,8 +131,7 @@ internal fun rememberTabSwitchPageTransition(
     uiState: BrowserUiState,
     webViewPool: WebViewPool,
     homeLayer: GraphicsLayer,
-    topColor: Int,
-    bottomColor: Int,
+    barColors: () -> ResolvedBarColors,
 ): TabSwitchPageTransitionState {
     val context = LocalContext.current
     val tabId = uiState.activeTabId
@@ -161,7 +163,8 @@ internal fun rememberTabSwitchPageTransition(
                 if (homeLayer.size != IntSize.Zero) state.show(TabSwitchExitFrame(null, direction, animation))
             } else {
                 val bitmap = webViewPool.getWebView(oldTabId)?.let { view ->
-                    captureOutgoingPage(view, topColor, bottomColor) { lost ->
+                    val colors = Snapshot.withoutReadObservation(barColors)
+                    captureOutgoingPage(view, colors.topPageColor.toArgb(), colors.bottomPageColor.toArgb()) { lost ->
                         if (state.frame?.bitmap === lost) state.frame = null
                     }
                 }

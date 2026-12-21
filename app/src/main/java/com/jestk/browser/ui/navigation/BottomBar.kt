@@ -7,11 +7,6 @@ import com.jestk.browser.ui.components.DockCapsuleHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,6 +44,7 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.festive.FestiveDockSnow
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.components.isDockSwipeHintDue
@@ -123,8 +119,8 @@ fun UnifiedBottomBar(
         AnimatedVisibility(
             visible = uiState.settings.isDockSwipeHintDue() && isHome && !uiState.isMenuExpanded && !sheet.isRaised &&
                 !uiState.shouldShowDomainGroupChip(isBottomBarVisible = true),
-            enter = fadeIn(animationSpec = tween(200)) + slideInVertically(animationSpec = tween(200)) { it / 2 },
-            exit = fadeOut(animationSpec = tween(150)) + slideOutVertically(animationSpec = tween(150)) { it / 2 },
+            enter = Motion.HintEnter,
+            exit = Motion.HintExit,
             modifier = Modifier.padding(
                 top = if (dockAtTop) SwipeHintDockGap else SwipeHintOuterGap,
                 bottom = if (dockAtTop) SwipeHintOuterGap else SwipeHintDockGap,
@@ -144,8 +140,8 @@ fun UnifiedBottomBar(
         val isEditExpanded = uiState.isSearchEngineSwitcherEditExpanded
         AnimatedVisibility(
             visible = uiState.isSearchEngineSwitcherShown,
-            enter = fadeIn(animationSpec = tween(200)) + slideInVertically(animationSpec = tween(200)) { it / 2 },
-            exit = fadeOut(animationSpec = tween(150)) + slideOutVertically(animationSpec = tween(150)) { it / 2 },
+            enter = Motion.HintEnter,
+            exit = Motion.HintExit,
             modifier = Modifier.padding(vertical = 4.dp)
         ) {
             if (searchMatch != null) {

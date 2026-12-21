@@ -2,7 +2,6 @@ package com.jestk.browser.ui.screens
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.SetBackgroundPlaybackEnabled
@@ -149,22 +149,22 @@ private fun QuickTile(
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
         targetValue = if (active) colors.primary else colors.surfaceContainerHigh,
-        animationSpec = tween(220),
+        animationSpec = Motion.standard(Motion.SHORT4),
         label = "tileContainer",
     )
     val content by animateColorAsState(
         targetValue = if (active) colors.onPrimary else colors.onSurface,
-        animationSpec = tween(220),
+        animationSpec = Motion.standard(Motion.SHORT4),
         label = "tileContent",
     )
     val secondary by animateColorAsState(
         targetValue = if (active) colors.onPrimary else colors.onSurfaceVariant,
-        animationSpec = tween(220),
+        animationSpec = Motion.standard(Motion.SHORT4),
         label = "tileSecondary",
     )
-    val corner by animateDpAsState(if (active) 36.dp else 24.dp, tween(220), label = "tileCorner")
+    val corner by animateDpAsState(if (active) 36.dp else 24.dp, Motion.standard(Motion.SHORT4), label = "tileCorner")
     // The larger corner of an active tile would crowd the labels at its bottom left.
-    val textInset by animateDpAsState(if (active) 6.dp else 0.dp, tween(220), label = "tileInset")
+    val textInset by animateDpAsState(if (active) 6.dp else 0.dp, Motion.standard(Motion.SHORT4), label = "tileInset")
 
     Surface(
         shape = RoundedCornerShape(corner),

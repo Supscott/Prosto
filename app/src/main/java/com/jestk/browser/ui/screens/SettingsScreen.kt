@@ -2,7 +2,6 @@ package com.jestk.browser.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -23,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.theme.JestkBrowserTheme
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
@@ -60,8 +60,8 @@ fun SettingsScreen(
             transitionSpec = {
                 val forward = targetState != null
                 val offset = { width: Int -> if (forward) width / 4 else -width / 4 }
-                (slideInHorizontally(tween(220)) { offset(it) } + fadeIn(tween(220))) togetherWith
-                    (slideOutHorizontally(tween(220)) { -offset(it) } + fadeOut(tween(120)))
+                (slideInHorizontally(Motion.enterScreen()) { offset(it) } + fadeIn(Motion.standard(Motion.MEDIUM1))) togetherWith
+                    (slideOutHorizontally(Motion.exitScreen()) { -offset(it) } + fadeOut(Motion.standard(Motion.SHORT2)))
             },
             modifier = Modifier.fillMaxSize(),
             label = "settingsCategory",

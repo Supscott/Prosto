@@ -226,7 +226,7 @@ fun JestkApp(
                     PageCrashLayer(uiState, handleUiEvent)
 
                     // Card animation of a tab switch, above both the WebView container and Home.
-                    TabSwitchPageHost(tabSwitch, uiState, webViewPool, homeLayer, barColors.topPageColor, barColors.bottomPageColor)
+                    TabSwitchPageHost(tabSwitch, uiState, webViewPool, homeLayer, barColors)
                 }
 
                 // Outside dim scrim to close expanded menu or edit popup when tapping on webpage.

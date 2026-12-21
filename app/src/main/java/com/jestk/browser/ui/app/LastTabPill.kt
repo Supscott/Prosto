@@ -2,12 +2,6 @@ package com.jestk.browser.ui.app
 
 import com.jestk.browser.ui.components.NoticePill
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -30,11 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.components.swipeToDismissPill
 import com.jestk.browser.ui.components.tabDisplayTitle
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.DismissLastTabPrompt
@@ -50,7 +44,6 @@ internal fun BoxScope.LastTabPillHost(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     isBottomBarVisible: Boolean,
-    bottomOffset: Dp,
 ) {
     val prompt = uiState.lastTabPrompt
     val previousTab = prompt?.let { p -> uiState.tabs.find { it.id == p.previousTabId } }
@@ -68,12 +61,12 @@ internal fun BoxScope.LastTabPillHost(
     val visible = !stale && uiState.shouldShowLastTabPill(isBottomBarVisible)
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) + slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it },
+        enter = Motion.PillEnter,
+        exit = Motion.PillExit,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
-            .padding(bottom = bottomOffset, start = 16.dp, end = 16.dp),
+            .padding(bottom = uiState.lowerNoticesHeight(), start = 16.dp, end = 16.dp),
     ) {
         PillAutoDismissEffect(
             active = prompt != null,

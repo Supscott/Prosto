@@ -3,14 +3,11 @@ package com.jestk.browser.ui.navigation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -18,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -27,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
+import com.jestk.browser.ui.theme.Motion
 
 /** Share of the pill the running fill covers, its soft edges included. */
 private const val RunningFillWidth = 0.5f
@@ -34,7 +33,6 @@ private const val RunningFillWidth = 0.5f
 private const val RunningFillFade = 0.35f
 private const val FillAlpha = 0.20f
 private const val RunningFillPassMillis = 900
-private const val HandoverMillis = 300
 
 /** The running fill's last drawn edges, as fractions of the pill width: the handover starts there. */
 private class FillEdges {
@@ -55,9 +53,10 @@ internal fun PillLoadingFill(
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = if (isLoading) loadingProgress.coerceIn(0f, 1f) else 0f,
-        animationSpec = tween(durationMillis = 200, easing = LinearOutSlowInEasing),
+        animationSpec = Motion.enter(Motion.SHORT4),
         label = "TabLoadingProgress",
     )
+    val hasProgress by remember { derivedStateOf { animatedProgress > 0f } }
     val isRunning = isLoading && isIndeterminate
     // The infinite transition exists only while the fill runs, so an idle pill asks for no frames.
     val sweep: State<Float>? =
@@ -66,7 +65,7 @@ internal fun PillLoadingFill(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(RunningFillPassMillis, easing = FastOutSlowInEasing),
+                    animation = Motion.loop(RunningFillPassMillis),
                     repeatMode = RepeatMode.Reverse,
                 ),
                 label = "TabRunningFillSweep",
@@ -78,13 +77,13 @@ internal fun PillLoadingFill(
     val stopped = remember { FillEdges() }
     val handover = remember { Animatable(1f) }
     LaunchedEffect(isRunning) {
-        if (isRunning) handover.snapTo(0f) else handover.animateTo(1f, tween(HandoverMillis, easing = FastOutSlowInEasing))
+        if (isRunning) handover.snapTo(0f) else handover.animateTo(1f, Motion.standard(Motion.MEDIUM2))
     }
 
     AnimatedVisibility(
-        visible = isLoading && (isIndeterminate || animatedProgress > 0f),
-        enter = fadeIn(animationSpec = tween(150)),
-        exit = fadeOut(animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)),
+        visible = isLoading && (isIndeterminate || hasProgress),
+        enter = fadeIn(Motion.standard(Motion.SHORT3)),
+        exit = fadeOut(Motion.standard(Motion.MEDIUM2)),
         modifier = modifier,
     ) {
         Box(

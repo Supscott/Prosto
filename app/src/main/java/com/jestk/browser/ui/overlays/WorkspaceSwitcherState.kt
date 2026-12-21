@@ -1,11 +1,9 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -22,6 +20,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.jestk.browser.ui.theme.Motion
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -117,7 +116,7 @@ class WorkspaceSwitcherState {
     }
 
     suspend fun animateClose() {
-        val spec = tween<Float>(durationMillis = 320, easing = FastOutSlowInEasing)
+        val spec = Motion.standard<Float>(Motion.MEDIUM2)
         coroutineScope {
             // An open interrupted halfway still carries the pull: let it go along the way.
             if (entryPull > 0f) launch { animate(entryPull, 0f, animationSpec = spec) { value, _ -> entryPull = value } }

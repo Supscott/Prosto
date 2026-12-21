@@ -2,10 +2,8 @@ package com.jestk.browser.ui.overlays
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -54,6 +52,7 @@ import androidx.compose.ui.zIndex
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.workspaceDisplayName
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.launch
@@ -66,7 +65,6 @@ private const val MAX_CARD_WIDTH_FRACTION = 0.72f
 private const val DISMISS_THRESHOLD_DP = 100
 private const val DISMISS_FLING_VELOCITY_PX_PER_S = 1000f
 private const val SELECT_FULL_DRAG_DP = 240
-private const val SELECTION_DURATION_MS = 340
 
 /** Header and card chrome appear over the last part of the open transition. */
 private fun chromeAlphaFor(progress: Float): Float = ((progress - 0.45f) / 0.55f).coerceIn(0f, 1f)
@@ -180,7 +178,7 @@ fun WorkspacesOverviewScreen(
     }
     val completeSelection: (String) -> Unit = { targetId ->
         coroutineScope.launch {
-            selectProgress.animateTo(1f, tween(SELECTION_DURATION_MS, easing = FastOutSlowInEasing))
+            selectProgress.animateTo(1f, Motion.standard(Motion.MEDIUM3))
             if (targetId != activeWorkspaceId) {
                 // The switch takes a while and closes the overview itself once the new workspace is
                 // in the state; until then the live app stays hidden, as it shows the page being left.

@@ -1,12 +1,10 @@
 package com.jestk.browser.ui.navigation
 
 import com.jestk.browser.ui.components.DockTabSize
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.theme.Motion
 
 /**
  * Calculates high-contrast text and icon color for a given folder background color.
@@ -74,7 +73,7 @@ fun FolderDockIndicator(
             initialValue = 1.0f,
             targetValue = 0.4f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+                animation = Motion.loop(300),
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "blink_alpha",

@@ -2,12 +2,6 @@ package com.jestk.browser.ui.app
 
 import com.jestk.browser.ui.components.NoticePill
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -30,10 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.components.swipeToDismissPill
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.DismissFavoriteNotice
@@ -47,7 +41,6 @@ internal const val FAVORITE_NOTICE_PILL_TIMEOUT_MS = PILL_TIMEOUT_MS
 internal fun BoxScope.FavoriteNoticePillHost(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
-    baseBottomOffset: Dp,
 ) {
     val notice = uiState.favoriteNotice
     var lastShown by remember { mutableStateOf<FavoriteNotice?>(null) }
@@ -57,15 +50,13 @@ internal fun BoxScope.FavoriteNoticePillHost(
 
     AnimatedVisibility(
         visible = notice != null,
-        enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) + slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it },
+        enter = Motion.PillEnter,
+        exit = Motion.PillExit,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
             .padding(
-                bottom = baseBottomOffset +
-                    (if (uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null) 56.dp else 0.dp) +
-                    (if (uiState.showDownloadSnackbar && uiState.lastDownloadNotification != null) 56.dp else 0.dp),
+                bottom = uiState.lowerNoticesHeight(),
                 start = 16.dp,
                 end = 16.dp,
             ),

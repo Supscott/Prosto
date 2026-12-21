@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
@@ -56,6 +55,7 @@ import com.jestk.browser.R
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.components.SnapshotImage
 import com.jestk.browser.ui.components.tabDisplayTitle
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.navigation.IncognitoBadge
@@ -106,7 +106,7 @@ internal fun GridTabCard(
 
     AnimatedVisibility(
         visible = !isDismissed,
-        exit = shrinkVertically(animationSpec = tween(200)) + fadeOut(),
+        exit = shrinkVertically(Motion.standard(Motion.SHORT4)) + fadeOut(),
     ) {
         Surface(
             shape = TabCardShape,

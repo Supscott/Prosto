@@ -4,7 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -56,6 +55,7 @@ import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.engine.SearchInputAutocompleteMatcher
 import com.jestk.browser.ui.components.BottomCapsule
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HistoryGrouping
@@ -471,8 +471,8 @@ fun SearchOverlay(
         // Layer 3: Floating Search Engine Dropdown Menu anchored right above the selector button
         AnimatedVisibility(
             visible = isDropdownOpen && !uiState.isSearchHistoryExpanded,
-            enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 3 },
-            exit = fadeOut(tween(120)) + slideOutVertically(tween(120)) { it / 3 },
+            enter = fadeIn(Motion.standard(Motion.SHORT4)) + slideInVertically(Motion.enter(Motion.SHORT4)) { it / 3 },
+            exit = fadeOut(Motion.standard(Motion.SHORT2)) + slideOutVertically(Motion.exit(Motion.SHORT2)) { it / 3 },
             modifier =
                 Modifier
                     .align(Alignment.BottomStart)

@@ -1,8 +1,12 @@
 package com.jestk.browser.ui.overlays
 
 import android.os.SystemClock
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -132,6 +136,9 @@ internal class SearchOpenAnimation(
         return lerp(from, slot.translate(0f, shown.top - live.top), shrink.value)
     }
 }
+
+/** The overlay's fade while the Home field flies into its pill: slow, so that Home stays in view. Tuned with the flight (APP-586). */
+internal val SearchFromHomeFieldEnter: EnterTransition = fadeIn(tween(280, easing = FastOutSlowInEasing))
 
 /** Null unless this overlay was opened by a tap on the Home field. */
 @OptIn(ExperimentalLayoutApi::class)

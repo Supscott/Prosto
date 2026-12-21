@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -13,14 +12,16 @@ import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.theme.Motion
 
-private const val SCRIM_FADE_MS = 120
 private const val SCRIM_ALPHA_LIGHT = 0.18f
 private const val SCRIM_ALPHA_DARK = 0.28f
 
@@ -36,18 +37,19 @@ internal fun BoxScope.GroupingHintScrim(
     joinsFolder: Boolean,
     isDark: Boolean,
 ) {
-    val fade by animateFloatAsState(
+    val fade = animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(SCRIM_FADE_MS),
+        animationSpec = Motion.standard(Motion.SHORT2),
         label = "overviewGroupingScrim",
     )
-    if (fade <= 0f) return
+    val isFaded by remember { derivedStateOf { fade.value <= 0f } }
+    if (isFaded) return
     val scrimAlpha = if (isDark) SCRIM_ALPHA_DARK else SCRIM_ALPHA_LIGHT
     Box(
         modifier =
             Modifier
                 .matchParentSize()
-                .graphicsLayer { alpha = fade }
+                .graphicsLayer { alpha = fade.value }
                 .clip(TabCardShape)
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = scrimAlpha)),
         contentAlignment = Alignment.Center,

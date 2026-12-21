@@ -2,12 +2,7 @@ package com.jestk.browser.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -55,6 +50,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jestk.browser.ui.theme.Motion
 
 /**
  * One button of a [DockPromptCard]. A [primary] action is a filled button; the others are tonal.
@@ -127,10 +123,7 @@ fun DockPromptCard(
     ) {
         AnimatedVisibility(
             visibleState = visibleState,
-            enter =
-                fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
-                    scaleIn(initialScale = 0.90f, animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                    slideInVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 3 },
+            enter = Motion.CardEnter,
             exit = androidx.compose.animation.ExitTransition.None,
             modifier = Modifier
                 .statusBarsPadding()

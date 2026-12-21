@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.app
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -60,11 +61,15 @@ private class ChromeSlide(
     val isVisible: Boolean by derivedStateOf { currentAlpha > 0f }
 }
 
+/** The dock's slide in and out. The page's lower edge (`PageViewportInsets`) and the notice pills move with it. */
+internal fun <T> dockSlideSpec(isShown: Boolean): TweenSpec<T> =
+    tween(durationMillis = if (isShown) 260 else 220, easing = FastOutSlowInEasing)
+
 @Composable
 private fun rememberChromeSlide(isShown: Boolean, isFullscreen: Boolean): ChromeSlide {
     val offset = animateDpAsState(
         targetValue = if (isShown) 0.dp else HiddenOffset,
-        animationSpec = tween(durationMillis = if (isShown) 260 else 220, easing = FastOutSlowInEasing),
+        animationSpec = dockSlideSpec(isShown),
         label = "DockSlide",
     )
     val alpha = animateFloatAsState(

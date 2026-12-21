@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +46,7 @@ import com.jestk.browser.ui.components.SnapshotImage
 import com.jestk.browser.ui.components.tabDisplayTitle
 import com.jestk.browser.ui.navigation.getContrastingFolderContentColor
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.util.displayTitle
 import kotlin.math.roundToInt
 
@@ -72,7 +72,7 @@ internal fun TabOverviewDragGhost(
     val isGrouping = reorderState.hoverGroupingKey != null
     val scale by animateFloatAsState(
         targetValue = if (isGrouping) 0.92f else 1.04f,
-        animationSpec = tween(140),
+        animationSpec = Motion.standard(Motion.SHORT3),
         label = "dragGhostScale",
     )
 

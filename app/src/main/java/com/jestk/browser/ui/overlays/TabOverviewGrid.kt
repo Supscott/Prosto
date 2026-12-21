@@ -4,7 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.navigation.tabMenuSiteActions
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
@@ -225,7 +225,7 @@ fun TabOverviewGrid(
                         val isDragged = item.key == reorderState.draggedKey
                         val hoverScale by animateFloatAsState(
                             targetValue = if (reorderState.hoverGroupingKey == item.key) 0.96f else 1f,
-                            animationSpec = tween(120),
+                            animationSpec = Motion.standard(Motion.SHORT2),
                             label = "overviewHoverScale",
                         )
                         Box(

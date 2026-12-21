@@ -3,11 +3,9 @@ package com.jestk.browser.ui.app
 import com.jestk.browser.ui.components.PillAction
 import com.jestk.browser.ui.components.NoticePill
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -33,8 +31,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.theme.Motion
 import kotlin.math.roundToInt
 import com.jestk.browser.R
 import com.jestk.browser.ui.components.swipeToDismissPill
@@ -51,7 +51,7 @@ import com.jestk.browser.ui.viewmodel.ExternalAppDismissReason
 import com.jestk.browser.ui.viewmodel.RecordOpenInAppDismissal
 import com.jestk.browser.util.DownloadFileOpener
 
-/** The notification pills over the page; [dockLiftPx] raises them all with a raised dock, read in layout only. */
+/** The notification pills over the page. They all move with the dock, and [dockLiftPx] raises them with a raised one: read in layout only. */
 @Composable
 internal fun AppNotificationPills(
     uiState: BrowserUiState,
@@ -59,10 +59,20 @@ internal fun AppNotificationPills(
     isBottomBarVisible: Boolean,
     dockLiftPx: () -> Float = { 0f },
 ) {
-    Box(Modifier.fillMaxSize().offset { IntOffset(0, -dockLiftPx().roundToInt()) }) {
+    val base = animateDpAsState(
+        targetValue = noticeBottom(uiState.drawnChrome().bottom, isBottomBarVisible),
+        animationSpec = dockSlideSpec(isShown = isBottomBarVisible),
+        label = "NoticeBottom",
+    )
+    Box(Modifier.fillMaxSize().offset { IntOffset(0, -(dockLiftPx() + base.value.toPx()).roundToInt()) }) {
         NotificationPills(uiState, onEvent, isBottomBarVisible)
     }
 }
+
+/** The room the undo and download pills take under the other ones. */
+internal fun BrowserUiState.lowerNoticesHeight(): Dp =
+    (if (showUndoTabCloseSnackbar && recentlyClosedTab != null) 56.dp else 0.dp) +
+        (if (showDownloadSnackbar && lastDownloadNotification != null) 56.dp else 0.dp)
 
 @Composable
 private fun BoxScope.NotificationPills(
@@ -71,34 +81,20 @@ private fun BoxScope.NotificationPills(
     isBottomBarVisible: Boolean,
 ) {
     val context = LocalContext.current
-    val snackbarBaseBottomOffset by animateDpAsState(
-        targetValue = noticeBottom(uiState.drawnChrome().bottom, isBottomBarVisible),
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "SnackbarBaseBottomOffset",
-    )
 
-    DomainGroupSuggestionHost(uiState, onEvent, isBottomBarVisible, snackbarBaseBottomOffset)
-    LastTabPillHost(
-        uiState = uiState,
-        onEvent = onEvent,
-        isBottomBarVisible = isBottomBarVisible,
-        bottomOffset = snackbarBaseBottomOffset +
-            (if (uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null) 56.dp else 0.dp) +
-            (if (uiState.showDownloadSnackbar && uiState.lastDownloadNotification != null) 56.dp else 0.dp),
-    )
+    DomainGroupSuggestionHost(uiState, onEvent, isBottomBarVisible)
+    LastTabPillHost(uiState, onEvent, isBottomBarVisible)
 
     // Undo Closed Tab Floating Notification Pill
     AnimatedVisibility(
         visible = uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null,
-        enter =
-            fadeIn(tween(220, easing = FastOutSlowInEasing)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-        exit =
-            fadeOut(tween(180, easing = FastOutSlowInEasing)) + slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it },
+        enter = Motion.PillEnter,
+        exit = Motion.PillExit,
         modifier =
             Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = snackbarBaseBottomOffset, start = 16.dp, end = 16.dp),
+                .padding(horizontal = 16.dp),
     ) {
         val tab = uiState.recentlyClosedTab
         val tabTitle = tab?.let { tabDisplayTitle(it) }.orEmpty()
@@ -135,20 +131,14 @@ private fun BoxScope.NotificationPills(
     // Download Floating Notification Pill
     AnimatedVisibility(
         visible = uiState.showDownloadSnackbar && uiState.lastDownloadNotification != null,
-        enter =
-            fadeIn(tween(220, easing = FastOutSlowInEasing)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-        exit =
-            fadeOut(tween(180, easing = FastOutSlowInEasing)) + slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it },
+        enter = Motion.PillEnter,
+        exit = Motion.PillExit,
         modifier =
             Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(
-                    bottom = if (uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null) {
-                        snackbarBaseBottomOffset + 56.dp
-                    } else {
-                        snackbarBaseBottomOffset
-                    },
+                    bottom = if (uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null) 56.dp else 0.dp,
                     start = 16.dp,
                     end = 16.dp,
                 ),
@@ -202,22 +192,20 @@ private fun BoxScope.NotificationPills(
         }
     }
 
-    DownloadFailedPill(uiState, onEvent, snackbarBaseBottomOffset)
-    FavoriteNoticePillHost(uiState, onEvent, snackbarBaseBottomOffset)
-    PreviewsOffPillHost(uiState, onEvent, snackbarBaseBottomOffset)
+    DownloadFailedPill(uiState, onEvent)
+    FavoriteNoticePillHost(uiState, onEvent)
+    PreviewsOffPillHost(uiState, onEvent)
 
     // External App Floating Notification Pill
     AnimatedVisibility(
         visible = uiState.externalAppPrompt?.requiresConfirmation == false,
-        enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) + slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it },
+        enter = Motion.PillEnter,
+        exit = Motion.PillExit,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
             .padding(
-                bottom = snackbarBaseBottomOffset +
-                    (if (uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null) 56.dp else 0.dp) +
-                    (if (uiState.showDownloadSnackbar && uiState.lastDownloadNotification != null) 56.dp else 0.dp),
+                bottom = uiState.lowerNoticesHeight(),
                 start = 16.dp,
                 end = 16.dp
             ),
@@ -244,21 +232,19 @@ private fun BoxScope.NotificationPills(
         }
     }
 
-    OpenInAppExclusionPillHost(uiState, onEvent, snackbarBaseBottomOffset)
+    OpenInAppExclusionPillHost(uiState, onEvent)
 
     // Popup Blocked Floating Pill
     val popupBlocked = uiState.popupBlocked
     AnimatedVisibility(
         visible = popupBlocked != null,
-        enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) + slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it },
+        enter = Motion.PillEnter,
+        exit = Motion.PillExit,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
             .padding(
-                bottom = snackbarBaseBottomOffset +
-                    (if (uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null) 56.dp else 0.dp) +
-                    (if (uiState.showDownloadSnackbar && uiState.lastDownloadNotification != null) 56.dp else 0.dp),
+                bottom = uiState.lowerNoticesHeight(),
                 start = 16.dp,
                 end = 16.dp,
             ),
@@ -282,18 +268,16 @@ private fun BoxScope.NotificationPills(
                 dampingRatio = 0.58f,
                 stiffness = Spring.StiffnessMediumLow,
             ),
-        ) + fadeIn(animationSpec = tween(120)),
+        ) + fadeIn(Motion.standard(Motion.SHORT2)),
         exit = slideOutVertically(
             targetOffsetY = { it + 200 },
-            animationSpec = tween(180, easing = FastOutSlowInEasing),
-        ) + fadeOut(animationSpec = tween(150)),
+            animationSpec = Motion.exit(),
+        ) + fadeOut(Motion.standard(Motion.SHORT4)),
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
             .padding(
-                bottom = snackbarBaseBottomOffset +
-                    (if (uiState.showUndoTabCloseSnackbar && uiState.recentlyClosedTab != null) 56.dp else 0.dp) +
-                    (if (uiState.showDownloadSnackbar && uiState.lastDownloadNotification != null) 56.dp else 0.dp) +
+                bottom = uiState.lowerNoticesHeight() +
                     8.dp,
                 start = 16.dp,
                 end = 16.dp,

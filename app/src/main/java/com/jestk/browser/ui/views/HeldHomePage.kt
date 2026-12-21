@@ -1,8 +1,6 @@
 package com.jestk.browser.ui.views
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,12 +16,12 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.toIntSize
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.delay
 
 /** The longest Home stays over a tab that has neither a snapshot nor a painted page: a slow or offline load. */
 internal const val HELD_HOME_LIMIT_MS = 1_000L
-private const val HELD_HOME_FADE_MS = 150
 
 /**
  * The tab whose empty viewport the last picture of Home covers after this composition, or null. [held] is the tab covered
@@ -56,7 +54,7 @@ internal fun HeldHomePage(state: TabSwitchPageTransitionState, homeLayer: Graphi
         val alpha = remember { Animatable(1f) }
         LaunchedEffect(Unit) {
             delay(HELD_HOME_LIMIT_MS)
-            alpha.animateTo(0f, tween(HELD_HOME_FADE_MS, easing = LinearEasing))
+            alpha.animateTo(0f, Motion.standard(Motion.SHORT3))
             state.releaseHeldHome(tabId)
         }
         Box(

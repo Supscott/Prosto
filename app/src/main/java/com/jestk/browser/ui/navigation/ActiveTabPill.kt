@@ -5,7 +5,6 @@ import com.jestk.browser.ui.components.DockPillHeight
 import com.jestk.browser.ui.components.DockTabSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
@@ -52,6 +51,7 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.theme.Motion
 
 /**
  * Layout metrics and typography tokens for [ActiveTabPill].
@@ -161,8 +161,8 @@ fun ActiveTabPill(
             // Pill Content Row
             AnimatedVisibility(
                 visible = !isCompact,
-                enter = fadeIn(animationSpec = tween(120)),
-                exit = fadeOut(animationSpec = tween(80)),
+                enter = fadeIn(Motion.standard(Motion.SHORT2)),
+                exit = fadeOut(Motion.standard(Motion.SHORT1)),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Row(
@@ -295,8 +295,8 @@ fun ActiveTabPill(
 
             AnimatedVisibility(
                 visible = isCompact,
-                enter = fadeIn(animationSpec = tween(100)),
-                exit = fadeOut(animationSpec = tween(80)),
+                enter = fadeIn(Motion.standard(Motion.SHORT2)),
+                exit = fadeOut(Motion.standard(Motion.SHORT1)),
                 modifier = Modifier.align(Alignment.Center),
             ) {
                 Box(

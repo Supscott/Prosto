@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -54,7 +53,6 @@ class DownloadFailedPillTimeoutTest {
                             events += it
                             if (it == DismissDownloadFailure) uiState = uiState.copy(downloadFailure = null)
                         },
-                        baseBottomOffset = 0.dp,
                     )
                 }
             }

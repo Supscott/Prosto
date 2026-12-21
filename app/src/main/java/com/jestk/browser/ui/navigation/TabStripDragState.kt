@@ -1,8 +1,6 @@
 package com.jestk.browser.ui.navigation
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -13,6 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
+import com.jestk.browser.ui.theme.Motion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -726,19 +725,19 @@ internal class TabStripDragState(
                 val scaleJob = launch {
                     removeScaleAnim.animateTo(
                         targetValue = 0f,
-                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                        animationSpec = Motion.exit(Motion.SHORT3),
                     )
                 }
                 val alphaJob = launch {
                     removeAlphaAnim.animateTo(
                         targetValue = 0f,
-                        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                        animationSpec = Motion.standard(Motion.SHORT3),
                     )
                 }
                 val offsetJob = launch {
                     removeOffsetYAnim.animateTo(
                         targetValue = startY - 30f,
-                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                        animationSpec = Motion.exit(Motion.SHORT3),
                     )
                 }
 

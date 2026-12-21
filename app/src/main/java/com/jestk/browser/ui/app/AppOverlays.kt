@@ -2,12 +2,7 @@ package com.jestk.browser.ui.app
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,12 +12,14 @@ import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.ui.overlays.CleanVideoPlayerOverlay
 import com.jestk.browser.ui.overlays.LocalSearchOpenOrigin
+import com.jestk.browser.ui.overlays.SearchFromHomeFieldEnter
 import com.jestk.browser.ui.overlays.SearchOverlay
 import com.jestk.browser.ui.overlays.TabOverviewGrid
 import com.jestk.browser.ui.overlays.WorkspaceSwitcherState
 import com.jestk.browser.ui.overlays.WorkspacesOverviewScreen
 import com.jestk.browser.ui.screens.DownloadsScreen
 import com.jestk.browser.ui.screens.SettingsScreen
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.YouTubeUrlHelper
@@ -43,16 +40,8 @@ internal fun AppOverlays(
     val searchFromHomeField = remember(searchShown) { searchShown && searchOrigin?.fresh() != null }
     AnimatedVisibility(
         visible = searchShown,
-        enter =
-            if (searchFromHomeField) {
-                fadeIn(tween(280, easing = FastOutSlowInEasing))
-            } else {
-                fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                    slideInVertically(tween(250, easing = FastOutSlowInEasing)) { it / 3 }
-            },
-        exit =
-            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it / 3 },
+        enter = if (searchFromHomeField) SearchFromHomeFieldEnter else Motion.screenEnter(part = 3),
+        exit = Motion.screenExit(part = 3),
     ) {
         SearchOverlay(
             uiState = uiState,
@@ -62,12 +51,8 @@ internal fun AppOverlays(
 
     AnimatedVisibility(
         visible = uiState.activeOverlay == OverlayType.TAB_GRID,
-        enter =
-            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                slideInVertically(tween(250, easing = FastOutSlowInEasing)) { it / 4 },
-        exit =
-            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it / 4 },
+        enter = Motion.screenEnter(),
+        exit = Motion.screenExit(),
     ) {
         TabOverviewGrid(
             uiState = uiState,
@@ -80,7 +65,7 @@ internal fun AppOverlays(
     AnimatedVisibility(
         visible = uiState.isWorkspacesOverviewVisible || prepareWorkspaces(),
         enter = EnterTransition.None,
-        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)),
+        exit = fadeOut(Motion.standard(Motion.SHORT4)),
     ) {
         WorkspacesOverviewScreen(
             uiState = uiState,
@@ -94,12 +79,8 @@ internal fun AppOverlays(
     // Dedicated full screens with smooth animated transitions
     AnimatedVisibility(
         visible = uiState.isSettingsVisible,
-        enter =
-            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                slideInVertically(tween(250, easing = FastOutSlowInEasing)) { it / 4 },
-        exit =
-            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it / 4 },
+        enter = Motion.screenEnter(),
+        exit = Motion.screenExit(),
     ) {
         SettingsScreen(
             uiState = uiState,
@@ -110,12 +91,8 @@ internal fun AppOverlays(
 
     AnimatedVisibility(
         visible = uiState.isDownloadsVisible,
-        enter =
-            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                slideInVertically(tween(250, easing = FastOutSlowInEasing)) { it / 4 },
-        exit =
-            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it / 4 },
+        enter = Motion.screenEnter(),
+        exit = Motion.screenExit(),
     ) {
         DownloadsScreen(
             uiState = uiState,

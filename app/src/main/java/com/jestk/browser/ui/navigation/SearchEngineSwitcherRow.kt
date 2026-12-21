@@ -4,14 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.MenuGroupGap
 import com.jestk.browser.ui.components.groupedShape
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +43,7 @@ import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.ui.overlays.SearchEngineBadge
 import com.jestk.browser.ui.components.ProstoSwitchRow
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /** Whether the switcher row stands above the dock, over the bottom of a search results page. */
@@ -153,12 +146,8 @@ internal fun SearchEngineSwitcherEditPopup(
 ) {
     AnimatedVisibility(
         visible = expanded,
-        enter = fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
-                scaleIn(initialScale = 0.90f, animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                slideInVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 3 },
-        exit = fadeOut(animationSpec = tween(150, easing = FastOutSlowInEasing)) +
-                scaleOut(targetScale = 0.90f, animationSpec = tween(160, easing = FastOutSlowInEasing)) +
-                slideOutVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 3 },
+        enter = Motion.CardEnter,
+        exit = Motion.CardExit,
         modifier = modifier
     ) {
         Column(

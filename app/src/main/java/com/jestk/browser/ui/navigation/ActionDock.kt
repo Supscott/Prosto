@@ -5,8 +5,6 @@ import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockPillHeight
 import com.jestk.browser.ui.components.DockTabSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.theme.Motion
 
 /** The context menus of the dock are at least this wide, grows to its widest label, and never past the max. */
 internal val ACTION_MENU_MIN_WIDTH = 172.dp
@@ -103,8 +102,8 @@ fun SwipeUpHint(
     LaunchedEffect(isPreview) {
         if (isPreview) return@LaunchedEffect
         repeat(SWIPE_HINT_BOUNCES) {
-            bounceOffset.animateTo(-3f, tween(durationMillis = 1000, easing = FastOutSlowInEasing))
-            bounceOffset.animateTo(0f, tween(durationMillis = 1000, easing = FastOutSlowInEasing))
+            bounceOffset.animateTo(-3f, Motion.loop(1000))
+            bounceOffset.animateTo(0f, Motion.loop(1000))
         }
     }
 

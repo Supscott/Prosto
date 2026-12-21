@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.DomainGroupSuggestion
 import com.jestk.browser.domain.model.Tab
@@ -36,8 +35,8 @@ class PillHostsTimeoutTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             Box(Modifier.fillMaxSize()) {
-                LastTabPillHost(uiState, { events += it }, isBottomBarVisible = true, bottomOffset = 0.dp)
-                DomainGroupSuggestionHost(uiState, { events += it }, isBottomBarVisible = true, bottomOffset = 0.dp)
+                LastTabPillHost(uiState, { events += it }, isBottomBarVisible = true)
+                DomainGroupSuggestionHost(uiState, { events += it }, isBottomBarVisible = true)
             }
         }
     }
