@@ -64,10 +64,6 @@ internal class LibraryEventHandler(
                 tabCoordinator.favorites.moveFavoriteToWorkspace(event.favoriteId, event.targetWorkspaceId)
             }
 
-            is BrowserUiEvent.ToggleFavoritesExpanded -> {
-                updateUiState { it.copy(isFavoritesExpanded = !it.isFavoritesExpanded) }
-            }
-
             is RequestClearHistory -> {
                 updateUiState { it.copy(showClearHistoryPrompt = true) }
             }

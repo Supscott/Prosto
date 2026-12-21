@@ -86,7 +86,6 @@ data class BrowserUiState(
     /** Domains of Home's "Frequently visited" row in the active workspace, in order (APP-585). */
     val frequentSites: List<String> = emptyList(),
     val workspaceHomeData: Map<String, com.jestk.browser.domain.model.WorkspaceHomeData> = emptyMap(),
-    val isFavoritesExpanded: Boolean = false,
     val favoriteNotice: FavoriteNotice? = null,
     // Downloads
     val downloads: List<DownloadItem> = emptyList(),

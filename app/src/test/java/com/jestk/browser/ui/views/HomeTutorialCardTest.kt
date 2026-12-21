@@ -63,18 +63,31 @@ class HomeTutorialCardTest {
         composeRule.onNodeWithTag("tutorial_card").assertDoesNotExist()
     }
 
-    @Test
-    fun protectionCard_isHiddenWhileStatsAreZero() {
-        show(BrowserUiState())
+    private val quiet = BrowserUiState(isFeedbackCardVisible = false, settings = BrowserSettings(isTutorialCompleted = true))
 
-        composeRule.onNodeWithText(context.getString(R.string.home_protection_active)).assertDoesNotExist()
+    @Test
+    fun blocker_isHiddenWhileStatsAreZero() {
+        show(quiet)
+
+        composeRule.onNodeWithTag("home_blocker").assertDoesNotExist()
+        composeRule.onNodeWithTag("home_head_line").assertDoesNotExist()
     }
 
     @Test
-    fun protectionCard_showsOnceThereAreBlockedRequests() {
-        show(BrowserUiState(blockedAdsCount = 12L))
+    fun blocker_hasTheSceneOnceThereAreBlockedRequests() {
+        show(quiet.copy(blockedAdsCount = 12L))
 
-        composeRule.onNodeWithText(context.getString(R.string.home_protection_active)).assertIsDisplayed()
+        composeRule.onNodeWithTag("home_blocker").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.home_stage_blocked)).assertIsDisplayed()
+    }
+
+    @Test
+    fun blocker_isALineWhileAnEventHasTheScene() {
+        show(BrowserUiState(blockedAdsCount = 1300L, blockedTrackersCount = 357L))
+
+        composeRule.onNodeWithTag("tutorial_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_blocker").assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.home_stats_line, "1.3k", "357")).assertIsDisplayed()
     }
 
     @Test
@@ -97,9 +110,10 @@ class HomeTutorialCardTest {
     }
 
     @Test
-    fun protectionCard_staysHiddenWhenDisabledInSettings() {
-        show(BrowserUiState(blockedAdsCount = 12L, settings = BrowserSettings(isHomePrivacyCardEnabled = false)))
+    fun blocker_staysHiddenWhenDisabledInSettings() {
+        show(quiet.copy(blockedAdsCount = 12L, settings = quiet.settings.copy(isHomePrivacyCardEnabled = false)))
 
-        composeRule.onNodeWithText(context.getString(R.string.home_protection_active)).assertDoesNotExist()
+        composeRule.onNodeWithTag("home_blocker").assertDoesNotExist()
+        composeRule.onNodeWithTag("home_head_line").assertDoesNotExist()
     }
 }

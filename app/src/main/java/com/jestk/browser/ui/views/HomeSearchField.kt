@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.jestk.browser.ui.overlays.LocalSearchOpenOrigin
@@ -45,7 +46,7 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
  */
 /**
  * Height of the search pill in the overlay and of its twin on Home (was 56.dp). Both use
- * `surfaceContainerHigh`, the colour of the "Protection active" card (was `surfaceContainerLowest`).
+ * `surfaceContainerHigh` by default; on the coloured scene of Home the field is `surfaceContainerLowest`.
  */
 internal val SearchPillHeight = 72.dp
 
@@ -54,12 +55,13 @@ fun HomeSearchField(
     engineName: String,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     val origin = LocalSearchOpenOrigin.current
     var bounds by remember { mutableStateOf(Rect.Zero) }
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = containerColor,
         modifier =
             modifier
                 .testTag("home_search_field")

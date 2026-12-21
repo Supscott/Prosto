@@ -174,8 +174,6 @@ sealed interface BrowserUiEvent {
         val id: Long,
     ) : LibraryUiEvent
 
-    data object ToggleFavoritesExpanded : LibraryUiEvent
-
     data object ToggleSearchHistoryExpanded : LibraryUiEvent
 
     data class SetSearchHistoryExpanded(

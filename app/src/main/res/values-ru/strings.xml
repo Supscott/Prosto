@@ -34,6 +34,14 @@
     <string name="frequent_pin_action">Закрепить</string>
     <string name="frequent_remove_action">Убрать</string>
     <string name="home_search_hint">Напишите, что ищете, или название сайта</string>
+    <string name="home_stage_blocked">Prosto уже заблокировал</string>
+    <string name="home_stage_ads">реклама</string>
+    <string name="home_stage_trackers">трекеры</string>
+    <string name="home_stats_line">Реклама %1$s, трекеры %2$s</string>
+    <string name="home_add_site_title">Добавить сайт</string>
+    <string name="home_add_site_desc">Избранное открывается одним касанием</string>
+    <string name="a11y_home_favorites_expand">Показать всё избранное</string>
+    <string name="a11y_home_favorites_collapse">Свернуть избранное</string>
     <string name="search_engine_title">Поисковая система</string>
     <string name="open_in_new_tab">Открыть в новой вкладке</string>
     <string name="open_in_background">Открыть в фоне</string>
@@ -227,7 +235,7 @@
 
     <!-- Feedback & Community Rating -->
     <string name="feedback_card_title">Поделитесь впечатлениями</string>
-    <string name="feedback_card_desc">Расскажите, что вам нравится, а что стоит улучшить. Я читаю каждое сообщение.</string>
+    <string name="feedback_card_desc">Что нравится, а что стоит улучшить</string>
     <string name="feedback_card_action_rate">Оставить отзыв</string>
     <string name="feedback_card_action_later">Позже</string>
     <string name="feedback_sheet_title">Обратная связь</string>

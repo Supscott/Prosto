@@ -1,25 +1,33 @@
 package com.jestk.browser.ui.views
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -27,26 +35,30 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.FrequentSites
 import com.jestk.browser.engine.FaviconManager
-import com.jestk.browser.ui.components.FavoriteDial
-import com.jestk.browser.ui.components.FavoriteDialIcon
 import com.jestk.browser.ui.components.GroupedMenu
-import com.jestk.browser.ui.components.SectionLabelRow
+import com.jestk.browser.ui.components.SiteFavicon
+import com.jestk.browser.ui.components.SiteLetterTile
 import com.jestk.browser.ui.navigation.PopupMenuItem
 import com.jestk.browser.ui.overlays.FloatingContextMenuContainer
+import com.jestk.browser.ui.theme.LocalProstoTypography
 
 /**
- * "Frequently visited" under Favorites (APP-585): one row of the sites the user opens most, kept
- * by the rules of `FrequentSites`. Long press offers "Pin to favorites" and "Remove". Draws nothing
- * while [domains] is empty, so a fresh Home stays quiet.
+ * "Frequently visited" under the search field (APP-585): the sites the user opens most, kept by the rules of
+ * `FrequentSites`, as one line of pills that scrolls sideways from edge to edge. Long press offers "Pin to
+ * favorites" and "Remove". Draws nothing while [domains] is empty, so a fresh Home stays quiet.
  */
 @Composable
-internal fun FrequentSitesSection(
+internal fun FrequentSitesStrip(
     domains: List<String>,
     onSelectUrl: (String) -> Unit,
     onPin: (String) -> Unit,
@@ -54,29 +66,31 @@ internal fun FrequentSitesSection(
     modifier: Modifier = Modifier,
 ) {
     if (domains.isEmpty()) return
-    Column(modifier = modifier.testTag("frequent_sites")) {
-        SectionLabelRow(title = stringResource(R.string.frequent_sites_title))
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            domains.take(FrequentSites.SLOTS).forEach { domain ->
-                FrequentSiteDial(
-                    domain = domain,
-                    onClick = { onSelectUrl("https://$domain") },
-                    onPin = { onPin(domain) },
-                    onRemove = { onRemove(domain) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            repeat(FrequentSites.SLOTS - domains.size.coerceAtMost(FrequentSites.SLOTS)) {
-                Spacer(modifier = Modifier.weight(1f))
-            }
+    val title = stringResource(R.string.frequent_sites_title)
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag("frequent_sites")
+                .semantics { contentDescription = title }
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        domains.take(FrequentSites.SLOTS).forEach { domain ->
+            FrequentSitePill(
+                domain = domain,
+                onClick = { onSelectUrl("https://$domain") },
+                onPin = { onPin(domain) },
+                onRemove = { onRemove(domain) },
+            )
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FrequentSiteDial(
+private fun FrequentSitePill(
     domain: String,
     onClick: () -> Unit,
     onPin: () -> Unit,
@@ -88,12 +102,9 @@ private fun FrequentSiteDial(
     var pressOffset by remember { mutableStateOf(Offset.Zero) }
     val url = "https://$domain"
     Box(modifier = modifier) {
-        FavoriteDial(
-            label = domain,
-            circleColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        Row(
             modifier =
                 Modifier
-                    .fillMaxWidth()
                     .testTag("frequent_site_$domain")
                     .onGloballyPositioned { tileOrigin = it.positionInWindow() }
                     .pointerInput(Unit) {
@@ -101,10 +112,25 @@ private fun FrequentSiteDial(
                         awaitEachGesture {
                             pressOffset = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
                         }
-                    }
-                    .combinedClickable(onClick = onClick, onLongClick = { showMenu = true }),
+                    }.clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
+                    .heightIn(min = 48.dp)
+                    .padding(start = 12.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            FavoriteDialIcon(site = url, faviconUrl = FaviconManager.extractFallbackFaviconUrl(url))
+            SiteFavicon(faviconUrl = FaviconManager.extractFallbackFaviconUrl(url), imageSize = 20.dp, containerSize = 24.dp) {
+                SiteLetterTile(site = url, size = 24.dp)
+            }
+            Text(
+                text = domain,
+                style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 200.dp),
+            )
         }
         if (showMenu) {
             FrequentSiteMenuPopup(

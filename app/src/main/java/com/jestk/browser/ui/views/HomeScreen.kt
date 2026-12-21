@@ -1,46 +1,41 @@
 package com.jestk.browser.ui.views
 
-import com.jestk.browser.domain.model.FrequentSites
-import com.jestk.browser.domain.model.Hint
-import com.jestk.browser.ui.components.DockTopAboveNavBar
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.FrequentSites
+import com.jestk.browser.domain.model.Hint
+import com.jestk.browser.domain.model.WallpaperTone
+import com.jestk.browser.ui.components.DockTopAboveNavBar
 import com.jestk.browser.ui.components.workspaceDisplayName
 import com.jestk.browser.ui.festive.FestiveHomeSnow
 import com.jestk.browser.ui.festive.FestiveThemeToggle
 import com.jestk.browser.ui.festive.festiveSnowCap
-import com.jestk.browser.domain.model.WallpaperTone
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
-import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.theme.rememberWorkspaceColorScheme
-import com.jestk.browser.ui.theme.workspaceAccentColor
 import com.jestk.browser.ui.viewmodel.AssignHomeWallpaper
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -49,14 +44,15 @@ import com.jestk.browser.ui.viewmodel.PinFrequentSite
 import com.jestk.browser.ui.viewmodel.RemoveFrequentSite
 
 private val ScreenGutter = 16.dp
-private val CardGap = 12.dp
-private val SectionGap = 24.dp
 private val CardCap = 7.dp
 
+/** The least height of the scene layout; a larger font makes the stage and the labels taller. */
+private val SceneMinHeight = 500.dp
+private val SceneMinHeightPerFontScale = 160.dp
+
 /**
- * Home Screen: deliberately quiet. A fresh install shows the workspace title, one tutorial card
- * and the (empty) favorites row; everything else appears only once there is something to show.
- * Search lives in the dock; Home carries only a field that opens it (a setting turns it off).
+ * Home Screen: a coloured scene with one live thing at a time (an event, else what the blocker has done), the
+ * field that opens search, the frequent sites, and the favourites in a sheet at the bottom edge.
  */
 @Composable
 fun HomeScreen(
@@ -95,140 +91,118 @@ private fun HomeScreenContent(
     wallpaper: String?,
     veil: Float,
 ) {
-    val scrollState = rememberScrollState()
     val activeWorkspace = uiState.activeWorkspace
     val settings = uiState.settings
-    val showTutorialCard = !settings.isTutorialCompleted && settings.hints.isShown(Hint.TUTORIAL_CARD)
-    // The rating prompt waits while the tour card is up so a fresh Home stays calm.
-    val showFeedbackCard =
-        !showTutorialCard && uiState.isFeedbackCardVisible && settings.hints.isShown(Hint.FEEDBACK_CARD)
-    val showPrivacyCard =
-        settings.isHomePrivacyCardEnabled && uiState.blockedAdsCount + uiState.blockedTrackersCount > 0
-    val cardModifier = Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)
+    val hasWallpaper = wallpaper != null
+    val hasStats = settings.isHomePrivacyCardEnabled && uiState.blockedAdsCount + uiState.blockedTrackersCount > 0
+    val stage =
+        homeStage(
+            showTutorial = !settings.isTutorialCompleted && settings.hints.isShown(Hint.TUTORIAL_CARD),
+            showFeedback = uiState.isFeedbackCardVisible && settings.hints.isShown(Hint.FEEDBACK_CARD),
+            hasBlockerStats = hasStats,
+            hasWallpaper = hasWallpaper,
+        )
+    val frequentSites = FrequentSites.visibleRow(uiState.frequentSites, uiState.favorites.map { it.url })
+    val isNewcomer = frequentSites.isEmpty() && uiState.favorites.isEmpty()
+    val dockAtTop = settings.dockLayout.isDockAtTop
+    val ink = if (hasWallpaper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
+    val sheetState = rememberHomeSheetState(uiState.activeTabId to uiState.activeWorkspaceId)
+    val bottomRoom =
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (dockAtTop) 16.dp else DockTopAboveNavBar + 14.dp
 
-    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        if (wallpaper != null) HomeWallpaper(wallpaper, veil)
-        FestiveHomeSnow(isPreview = isPreview)
-
-        // Scrolling foreground content
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    // A miniature does not scroll: measured without a height limit, it crops the bottom instead of squeezing.
-                    .then(if (isPreview) Modifier.wrapContentHeight(Alignment.Top, unbounded = true) else Modifier.verticalScroll(scrollState))
-                    // Room for the dock and the swipe hint next to it, on whichever edge the dock is.
-                    .padding(
-                        top = if (settings.dockLayout.isDockAtTop) DockTopAboveNavBar + 40.dp else 16.dp,
-                        bottom = if (settings.dockLayout.isDockAtTop) 24.dp else DockTopAboveNavBar + 64.dp,
-                    ),
-        ) {
-            val workspaceTitle = activeWorkspace?.let { workspaceDisplayName(it) } ?: stringResource(R.string.home_greeting)
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier
-                        .testTag("workspace_title")
-                        .clickable(
-                            onClickLabel = stringResource(R.string.a11y_open_workspaces),
-                            onClick = { onEvent(BrowserUiEvent.OpenWorkspacesOverview) },
-                        )
-                        .padding(horizontal = ScreenGutter + 4.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = workspaceTitle,
-                    style =
-                        LocalProstoTypography.current.headlineXl.copy(
-                            fontSize = 44.sp,
-                            lineHeight = 52.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                    color = activeWorkspace?.let { workspaceAccentColor(it.color) } ?: MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            if (showTutorialCard) {
-                TutorialCard(
-                    onStartClick = { onEvent(HomeUiEvent.OpenTutorial) },
-                    onDismissClick = { onEvent(HomeUiEvent.DismissTutorialCard) },
-                    modifier = cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 1),
-                )
-                Spacer(modifier = Modifier.height(CardGap))
-            }
-
-            if (showPrivacyCard) {
-                PrivacyProtectionCard(
-                    blockedAdsCount = uiState.blockedAdsCount,
-                    blockedTrackersCount = uiState.blockedTrackersCount,
-                    modifier = cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 2),
-                )
-                Spacer(modifier = Modifier.height(CardGap))
-            }
-
-            Spacer(modifier = Modifier.height(CardGap))
-
-            FavoritesSection(
-                favorites = uiState.favorites,
-                isExpanded = uiState.isFavoritesExpanded,
-                canBookmarkCurrent = uiState.currentUrl.isNotEmpty() && !uiState.currentUrl.startsWith("about:"),
-                workspaces = uiState.workspaces,
-                activeWorkspaceId = uiState.activeWorkspaceId,
-                onSelectUrl = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
-                onDeleteFavorite = { id -> onEvent(BrowserUiEvent.RemoveFavorite(id)) },
-                onMoveFavoriteToWorkspace = { favId, targetWsId ->
-                    onEvent(BrowserUiEvent.MoveFavoriteToWorkspace(favId, targetWsId))
+    val head: @Composable () -> Unit = {
+        HomeHead(
+            title = activeWorkspace?.let { workspaceDisplayName(it) } ?: stringResource(R.string.home_greeting),
+            line =
+                when {
+                    stage == HomeStage.BLOCKER -> HomeHeadLine.BLOCKED
+                    hasStats -> HomeHeadLine.STATS
+                    isNewcomer && settings.isHomeSearchFieldEnabled && settings.hints.isShown(Hint.HOME_SEARCH) -> HomeHeadLine.SEARCH_HINT
+                    else -> null
                 },
-                onBookmarkCurrent = { onEvent(BrowserUiEvent.AddCurrentTabToFavorites) },
-                onToggleExpand = { onEvent(BrowserUiEvent.ToggleFavoritesExpanded) },
-                onAddClick = { onEvent(BrowserUiEvent.ShowAddFavoritePrompt) },
-                modifier = cardModifier,
-            )
-
-            val frequentSites = FrequentSites.visibleRow(uiState.frequentSites, uiState.favorites.map { it.url })
-            if (frequentSites.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(SectionGap))
-                FrequentSitesSection(
-                    domains = frequentSites,
-                    onSelectUrl = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
-                    onPin = { domain -> onEvent(PinFrequentSite(domain)) },
-                    onRemove = { domain -> onEvent(RemoveFrequentSite(domain)) },
-                    modifier = cardModifier,
-                )
-            }
-
+            blockedAds = uiState.blockedAdsCount,
+            blockedTrackers = uiState.blockedTrackersCount,
+            ink = ink,
+            onTitleClick = { onEvent(BrowserUiEvent.OpenWorkspacesOverview) },
+            modifier = Modifier.statusBarsPadding().padding(top = if (dockAtTop) DockTopAboveNavBar + 40.dp else 12.dp),
+        )
+    }
+    val stageContent: @Composable () -> Unit = { HomeStageContent(stage, uiState, onEvent) }
+    val lower: @Composable () -> Unit = {
+        Column(modifier = Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (settings.isHomeSearchFieldEnabled) {
-                Spacer(modifier = Modifier.height(SectionGap))
-                // The first visited site or favorite puts the newcomer past this line.
-                if (frequentSites.isEmpty() && uiState.favorites.isEmpty() && settings.hints.isShown(Hint.HOME_SEARCH)) {
-                    Text(
-                        text = stringResource(R.string.home_search_hint),
-                        style = LocalProstoTypography.current.bodyMd,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = cardModifier.padding(horizontal = 4.dp).padding(bottom = 8.dp).testTag("home_search_hint"),
-                    )
-                }
                 HomeSearchField(
                     engineName = settings.searchEngine.displayName,
                     onClick = { onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = false)) },
-                    modifier = cardModifier,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenGutter),
                 )
             }
+            FrequentSitesStrip(
+                domains = frequentSites,
+                onSelectUrl = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
+                onPin = { domain -> onEvent(PinFrequentSite(domain)) },
+                onRemove = { domain -> onEvent(RemoveFrequentSite(domain)) },
+            )
+        }
+    }
+    val canBookmark = uiState.currentUrl.isNotEmpty() && !uiState.currentUrl.startsWith("about:")
+    val sheet: @Composable (HomeSheetState?) -> Unit = { pull ->
+        HomeFavoritesSheet(
+            favorites = uiState.favorites,
+            actions =
+                HomeFavoriteActions(
+                    onSelect = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
+                    onDelete = { id -> onEvent(BrowserUiEvent.RemoveFavorite(id)) },
+                    onMoveToWorkspace = { id, workspaceId -> onEvent(BrowserUiEvent.MoveFavoriteToWorkspace(id, workspaceId)) },
+                    onAdd = { onEvent(BrowserUiEvent.ShowAddFavoritePrompt) },
+                    onBookmarkCurrent = if (canBookmark) ({ onEvent(BrowserUiEvent.AddCurrentTabToFavorites) }) else null,
+                ),
+            workspaces = uiState.workspaces,
+            activeWorkspaceId = uiState.activeWorkspaceId,
+            pull = pull,
+            bottomRoom = bottomRoom,
+        )
+    }
 
-            if (showFeedbackCard) {
-                Spacer(modifier = Modifier.height(SectionGap))
-                FeedbackPromptCard(
-                    onRateClick = { onEvent(BrowserUiEvent.OpenFeedbackSheet) },
-                    onSnoozeClick = { onEvent(BrowserUiEvent.SnoozeFeedbackPrompt()) },
-                    onDismissClick = { onEvent(BrowserUiEvent.DismissFeedbackPrompt) },
-                    modifier = cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 3),
-                )
+    // Back lowers the raised sheet first, but the raised dock over it goes before that.
+    BackHandler(enabled = !isPreview && sheetState.isExpanded && uiState.isHomeContentVisible && !uiState.isMenuExpanded) {
+        sheetState.moveTo(false)
+    }
+
+    val sceneColor = if (hasWallpaper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer
+    BoxWithConstraints(modifier = modifier.fillMaxSize().background(sceneColor)) {
+        if (wallpaper != null) HomeWallpaper(wallpaper, veil)
+        FestiveHomeSnow(isPreview = isPreview)
+
+        val density = LocalDensity.current
+        if (maxHeight >= SceneMinHeight + SceneMinHeightPerFontScale * density.fontScale) {
+            val hasGrid = uiState.favorites.isNotEmpty() || canBookmark
+            val heights =
+                if (hasGrid) density.homeSheetHeights(homeTileCount(uiState.favorites.size, canBookmark), bottomRoom) else null
+            HomeSceneLayout(
+                state = sheetState,
+                heights = heights,
+                head = head,
+                stage = stageContent,
+                lower = lower,
+                sheet = { sheet(sheetState.takeIf { heights?.isDraggable == true }) },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            // A landscape phone or a small window: no room for a scene, so the same blocks simply scroll.
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        // A miniature does not scroll: measured without a height limit, it crops the bottom instead of squeezing.
+                        .then(if (isPreview) Modifier.wrapContentHeight(Alignment.Top, unbounded = true) else Modifier.verticalScroll(rememberScrollState())),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                head()
+                stageContent()
+                lower()
+                sheet(null)
             }
         }
 
@@ -237,7 +211,33 @@ private fun HomeScreenContent(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = if (settings.dockLayout.isDockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp),
+                .padding(top = if (dockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp),
         )
+    }
+}
+
+@Composable
+private fun HomeStageContent(stage: HomeStage, uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit) {
+    val cardModifier = Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)
+    HomeStageSwitcher(stage = stage, modifier = Modifier.fillMaxWidth()) { shown, turn ->
+        when (shown) {
+            HomeStage.TUTORIAL ->
+                TutorialCard(
+                    onStartClick = { onEvent(HomeUiEvent.OpenTutorial) },
+                    onDismissClick = { onEvent(HomeUiEvent.DismissTutorialCard) },
+                    turn = turn,
+                    modifier = cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 1),
+                )
+            HomeStage.FEEDBACK ->
+                FeedbackPromptCard(
+                    onRateClick = { onEvent(BrowserUiEvent.OpenFeedbackSheet) },
+                    onSnoozeClick = { onEvent(BrowserUiEvent.SnoozeFeedbackPrompt()) },
+                    onDismissClick = { onEvent(BrowserUiEvent.DismissFeedbackPrompt) },
+                    turn = turn,
+                    modifier = cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 3),
+                )
+            HomeStage.BLOCKER -> HomeBlockerStage(uiState.blockedAdsCount, uiState.blockedTrackersCount, cardModifier, turn)
+            HomeStage.NONE -> Unit
+        }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -208,7 +210,13 @@ internal fun SearchOpenGhost(
             }
         }
         GhostBox(rect = { open.pillRect() }, open = open) {
-            HomeSearchField(engineName = carouselState.currentEngine.displayName, onClick = null)
+            // Home's field is lighter than the overlay's: the colour changes along with the width.
+            val colors = MaterialTheme.colorScheme
+            HomeSearchField(
+                engineName = carouselState.currentEngine.displayName,
+                onClick = null,
+                containerColor = lerp(colors.surfaceContainerLowest, colors.surfaceContainerHigh, open.shrink.value.coerceIn(0f, 1f)),
+            )
         }
     }
 }

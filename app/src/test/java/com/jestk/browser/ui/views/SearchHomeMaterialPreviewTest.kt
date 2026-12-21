@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.domain.model.SearchEngine
@@ -62,6 +63,9 @@ class SearchHomeMaterialPreviewTest {
             blockedAdsCount = 1284,
             blockedTrackersCount = 357,
             favorites = favorites,
+            isFeedbackCardVisible = false,
+            settings = BrowserSettings(isTutorialCompleted = true),
+            frequentSites = listOf("habr.com", "news.ycombinator.com", "4pda.to", "stackoverflow.com"),
         )
 
     private fun render(
@@ -135,13 +139,13 @@ class SearchHomeMaterialPreviewTest {
         }
 
     @Test
-    fun homeScreenWithFrequentSites() =
-        render("m3_home_frequent.png") {
+    fun homeScreenDockAtTopOneRow() =
+        render("m3_home_dock_top.png") {
             HomeScreen(
                 uiState =
                     home.copy(
-                        settings = BrowserSettings(isTutorialCompleted = true),
-                        frequentSites = listOf("github.com", "habr.com", "news.ycombinator.com", "wikipedia.org"),
+                        settings = BrowserSettings(isTutorialCompleted = true, dockLayout = DockLayout.DOCK_TOP),
+                        favorites = favorites.take(3),
                     ),
                 onEvent = {},
             )
