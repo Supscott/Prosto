@@ -135,5 +135,18 @@ class SearchHomeMaterialPreviewTest {
         }
 
     @Test
+    fun homeScreenWithFrequentSites() =
+        render("m3_home_frequent.png") {
+            HomeScreen(
+                uiState =
+                    home.copy(
+                        settings = BrowserSettings(isTutorialCompleted = true),
+                        frequentSites = listOf("github.com", "habr.com", "news.ycombinator.com", "wikipedia.org"),
+                    ),
+                onEvent = {},
+            )
+        }
+
+    @Test
     fun homeScreenEmpty() = render("m3_home_empty.png") { HomeScreen(uiState = BrowserUiState(), onEvent = {}) }
 }

@@ -29,6 +29,10 @@
     <string name="search_history_no_matches">Nada encontrado</string>
     <string name="loading_more_history">Carregando mais…</string>
     <string name="favorites_title">Favoritos</string>
+    <string name="frequent_sites_title">Mais visitados</string>
+    <string name="frequent_pin_action">Fixar nos favoritos</string>
+    <string name="frequent_remove_action">Remover</string>
+    <string name="home_search_hint">Escreva o que procura ou o nome de um site</string>
     <string name="search_engine_title">Mecanismo de pesquisa</string>
     <string name="open_in_new_tab">Abrir em nova aba</string>
     <string name="open_in_background">Abrir em segundo plano</string>
@@ -95,6 +99,8 @@
     <string name="hint_open_in_app_question_summary">Feita depois que você dispensa o banner de um site algumas vezes</string>
     <string name="hint_fullscreen_exit_title">Sair da tela cheia</string>
     <string name="hint_fullscreen_exit_summary">Lembrete “Puxe para baixo para sair” sobre o vídeo</string>
+    <string name="hint_home_search_title">Dica de pesquisa na tela inicial</string>
+    <string name="hint_home_search_summary">A linha acima do campo de pesquisa numa tela inicial vazia</string>
     <string name="settings_group_tabs">Abas</string>
     <string name="settings_group_home">Início</string>
     <string name="settings_group_pages">Páginas</string>

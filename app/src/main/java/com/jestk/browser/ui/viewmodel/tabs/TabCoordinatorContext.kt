@@ -5,6 +5,7 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.domain.repository.FavoriteRepository
+import com.jestk.browser.domain.repository.FrequentSitesRepository
 import com.jestk.browser.domain.repository.HistoryRepository
 import com.jestk.browser.domain.repository.TabFolderRepository
 import com.jestk.browser.domain.repository.TabRepository
@@ -43,6 +44,7 @@ internal class TabCoordinatorContext(
     val tabBottomThemeColors: ConcurrentHashMap<String, Int>,
     val tabFolderRepository: TabFolderRepository?,
     val workspaceRepository: WorkspaceRepository?,
+    val frequentSitesRepository: FrequentSitesRepository? = null,
 ) {
     @Volatile
     var cachedAllTabs: List<Tab> = emptyList()

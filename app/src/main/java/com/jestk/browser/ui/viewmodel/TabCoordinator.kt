@@ -4,11 +4,13 @@ import android.net.Uri
 import android.util.Log
 import com.jestk.browser.domain.model.ExternalAppPrompt
 import com.jestk.browser.domain.repository.FavoriteRepository
+import com.jestk.browser.domain.repository.FrequentSitesRepository
 import com.jestk.browser.domain.repository.HistoryRepository
 import com.jestk.browser.domain.repository.TabFolderRepository
 import com.jestk.browser.domain.repository.TabRepository
 import com.jestk.browser.domain.repository.WorkspaceRepository
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.viewmodel.tabs.FrequentSiteActions
 import com.jestk.browser.ui.viewmodel.tabs.ExternalAppPrompts
 import com.jestk.browser.ui.viewmodel.tabs.PageAppearance
 import com.jestk.browser.ui.viewmodel.tabs.PageEvents
@@ -70,6 +72,7 @@ internal class TabCoordinator(
     internal val tabBottomThemeColors: ConcurrentHashMap<String, Int> = ConcurrentHashMap(),
     private val tabFolderRepository: TabFolderRepository? = null,
     private val workspaceRepository: WorkspaceRepository? = null,
+    private val frequentSitesRepository: FrequentSitesRepository? = null,
 ) {
     private val ctx = TabCoordinatorContext(
         tabRepository = tabRepository,
@@ -90,6 +93,7 @@ internal class TabCoordinator(
         tabBottomThemeColors = tabBottomThemeColors,
         tabFolderRepository = tabFolderRepository,
         workspaceRepository = workspaceRepository,
+        frequentSitesRepository = frequentSitesRepository,
     )
     // Callers use the parts directly: `tabCoordinator.opening.openNewTab(url)`.
     val externalAppPrompts = ExternalAppPrompts(ctx)
@@ -100,6 +104,7 @@ internal class TabCoordinator(
     val folders = TabFolders(ctx, activation, opening, closing)
     val pageAppearance = PageAppearance(ctx)
     val favorites = TabFavorites(ctx)
+    val frequentSites = FrequentSiteActions(ctx, favorites)
     val workspaces = Workspaces(ctx, activation)
     val sessionSync = TabSessionSync(ctx)
 }

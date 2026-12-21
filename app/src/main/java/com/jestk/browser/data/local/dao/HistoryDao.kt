@@ -194,4 +194,17 @@ interface HistoryDao {
 
     @Query("DELETE FROM history")
     suspend fun clearAllHistory()
+
+    /** Clearing history also forgets the visit counts behind "Frequently visited"; what the user removed stays removed. */
+    @Query("DELETE FROM domain_visits WHERE workspaceId = :workspaceId")
+    suspend fun clearDomainVisitsByWorkspace(workspaceId: String)
+
+    @Query("DELETE FROM frequent_sites WHERE workspaceId = :workspaceId AND isHidden = 0")
+    suspend fun clearFrequentRowByWorkspace(workspaceId: String)
+
+    @Query("DELETE FROM domain_visits")
+    suspend fun clearAllDomainVisits()
+
+    @Query("DELETE FROM frequent_sites WHERE isHidden = 0")
+    suspend fun clearAllFrequentRows()
 }

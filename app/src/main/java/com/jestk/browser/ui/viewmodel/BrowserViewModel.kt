@@ -10,6 +10,8 @@ import com.jestk.browser.domain.repository.BackupRepository
 import com.jestk.browser.domain.repository.DomainGroupDismissalStore
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.domain.repository.FavoriteRepository
+import com.jestk.browser.domain.repository.FrequentSitesRepository
+import com.jestk.browser.domain.model.FrequentSites
 import com.jestk.browser.domain.repository.HistoryRepository
 import com.jestk.browser.domain.repository.SearchEngineRepository
 import com.jestk.browser.domain.repository.SettingsRepository
@@ -75,6 +77,7 @@ class BrowserViewModel(
     private val userScriptRepository: UserScriptRepository? = null,
     domainGroupDismissalStore: DomainGroupDismissalStore? = null,
     backupRepository: BackupRepository? = null,
+    frequentSitesRepository: FrequentSitesRepository? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val currentTimeProvider: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
@@ -134,6 +137,7 @@ class BrowserViewModel(
             ioDispatcher = ioDispatcher,
             tabFolderRepository = tabFolderRepository,
             workspaceRepository = workspaceRepository,
+            frequentSitesRepository = frequentSitesRepository,
         )
 
     private val lastTabs = LastTabCoordinator.create(_uiState, tabCoordinator, currentTimeProvider)
@@ -373,8 +377,15 @@ class BrowserViewModel(
         return url.isNotEmpty() && UrlSecurityUtils.isHttpUrl(url) && !isInsecureHostAllowed(url)
     }
 
-    fun onReturnedToForeground(stamp: BackgroundStamp?, returnedWithLink: Boolean, mediaActiveNow: Boolean) =
+    fun onReturnedToForeground(stamp: BackgroundStamp?, returnedWithLink: Boolean, mediaActiveNow: Boolean) {
+        val now = currentTimeProvider()
+        // The page that was open counts once for the return, before a fresh Home tab may replace it.
+        if (stamp != null && now - stamp.atMs >= FrequentSites.AWAY_MS) {
+            tabCoordinator.frequentSites.countReturn(_uiState.value.activeTab, now)
+        }
+        tabCoordinator.frequentSites.reshuffleIfDue(now)
         lastTabs.onReturnedToForeground(stamp, returnedWithLink, mediaActiveNow)
+    }
 
     fun onAppResume() {
         val currentSettings = _uiState.value.settings

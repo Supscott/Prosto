@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.domain.model.FrequentSites
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.ui.components.DockTopAboveNavBar
 import androidx.compose.foundation.background
@@ -44,6 +45,8 @@ import com.jestk.browser.ui.viewmodel.AssignHomeWallpaper
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
+import com.jestk.browser.ui.viewmodel.PinFrequentSite
+import com.jestk.browser.ui.viewmodel.RemoveFrequentSite
 
 private val ScreenGutter = 16.dp
 private val CardGap = 12.dp
@@ -188,8 +191,29 @@ private fun HomeScreenContent(
                 modifier = cardModifier,
             )
 
+            val frequentSites = FrequentSites.visibleRow(uiState.frequentSites, uiState.favorites.map { it.url })
+            if (frequentSites.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(SectionGap))
+                FrequentSitesSection(
+                    domains = frequentSites,
+                    onSelectUrl = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
+                    onPin = { domain -> onEvent(PinFrequentSite(domain)) },
+                    onRemove = { domain -> onEvent(RemoveFrequentSite(domain)) },
+                    modifier = cardModifier,
+                )
+            }
+
             if (settings.isHomeSearchFieldEnabled) {
                 Spacer(modifier = Modifier.height(SectionGap))
+                // The first visited site or favorite puts the newcomer past this line.
+                if (frequentSites.isEmpty() && uiState.favorites.isEmpty() && settings.hints.isShown(Hint.HOME_SEARCH)) {
+                    Text(
+                        text = stringResource(R.string.home_search_hint),
+                        style = LocalProstoTypography.current.bodyMd,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = cardModifier.padding(horizontal = 4.dp).padding(bottom = 8.dp).testTag("home_search_hint"),
+                    )
+                }
                 HomeSearchField(
                     engineName = settings.searchEngine.displayName,
                     onClick = { onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = false)) },

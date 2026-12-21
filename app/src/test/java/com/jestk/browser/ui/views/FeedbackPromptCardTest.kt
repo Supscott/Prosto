@@ -13,6 +13,8 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.Hint
+import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
@@ -149,7 +151,8 @@ class FeedbackPromptCardTest {
         val state = BrowserUiState(
             isFeedbackCardVisible = true,
             isDefaultBrowser = true,
-            settings = BrowserSettings(isTutorialCompleted = true),
+            // The line above the search field of an empty Home would push the card out of this small window.
+            settings = BrowserSettings(isTutorialCompleted = true, hints = HintSettings(off = setOf(Hint.HOME_SEARCH))),
         )
 
         composeRule.setContent {

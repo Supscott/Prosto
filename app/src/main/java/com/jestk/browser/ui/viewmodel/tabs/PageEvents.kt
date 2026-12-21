@@ -27,7 +27,11 @@ internal class PageEvents(
     private val ctx: TabCoordinatorContext,
 ) {
     private val tabRepository = ctx.tabRepository
-    private val visits = PageVisits(ctx.historyRepository)
+    private val visits = PageVisits(
+        historyRepository = ctx.historyRepository,
+        frequentSites = ctx.frequentSitesRepository,
+        searchEngines = { ctx.getCurrentState().searchEngines },
+    )
     private val webViewPool = ctx.webViewPool
     private val tabThemeColors = ctx.tabThemeColors
     private val getCurrentState = ctx.getCurrentState
@@ -101,6 +105,7 @@ internal class PageEvents(
         certificateErrors.clear(activeId)
         rendererCrashes.forget(activeId)
         ctx.httpsUpgrades.drop(activeId)
+        visits.markTyped(activeId)
         if (finalUrl.isEmpty()) {
             resetToHome(activeId)
             updateUiState { it.copy(isMenuExpanded = false, isSearchEngineSwitcherEditExpanded = false) }
@@ -200,7 +205,7 @@ internal class PageEvents(
     fun resetToHome(tabId: String) {
         certificateErrors.clear(tabId)
         rendererCrashes.forget(tabId)
-        visits.forget(tabId)
+        visits.reset(tabId)
         reportedUrls.remove(tabId)
         failedUrls.remove(tabId)
         // The command is collected later; what the old WebView reports until then must not count.
@@ -398,6 +403,7 @@ internal class PageEvents(
             WindowTransportHandler.isPopupPending(tabId) && getCurrentState().tabs.none { it.id == tabId }
         val isVisit = !isUnpublishedPopup && !isBlockPage && !isFailedLoad(tabId, url)
         val isNewVisit = isVisit && visits.claim(tabId, url)
+        val visitedDomain = if (isNewVisit) visits.claimDomain(tabId, url) else null
         scope.launch(ioDispatcher) {
             val tab = tabRepository.getTabById(tabId)
             tabRepository.updateTabDetails(
@@ -407,7 +413,7 @@ internal class PageEvents(
                 canGoBack = tab?.canGoBack ?: getCurrentState().canGoBack,
                 canGoForward = tab?.canGoForward ?: false,
             )
-            if (isVisit) visits.persist(tab, url, displayTitle, isNewVisit)
+            if (isVisit) visits.persist(tab, url, displayTitle, isNewVisit, visitedDomain)
         }
     }
 
@@ -437,6 +443,7 @@ internal class PageEvents(
         // onPageFinished) records it; later titles for the same page only rename that visit.
         val isVisit = !isBlockPage && !isFailedLoad(tabId, effectiveUrl)
         val isNewVisit = isVisit && visits.claim(tabId, effectiveUrl)
+        val visitedDomain = if (isNewVisit) visits.claimDomain(tabId, effectiveUrl) else null
         scope.launch(ioDispatcher) {
             val tab = tabRepository.getTabById(tabId)
             tabRepository.updateTabDetails(
@@ -446,7 +453,7 @@ internal class PageEvents(
                 canGoBack = tab?.canGoBack ?: (if (getCurrentState().activeTabId == tabId) getCurrentState().canGoBack else false),
                 canGoForward = tab?.canGoForward ?: false,
             )
-            if (isVisit) visits.persist(tab, effectiveUrl, trimmedTitle, isNewVisit)
+            if (isVisit) visits.persist(tab, effectiveUrl, trimmedTitle, isNewVisit, visitedDomain)
         }
     }
 

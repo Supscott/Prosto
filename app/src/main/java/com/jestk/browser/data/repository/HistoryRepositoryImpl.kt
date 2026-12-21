@@ -56,8 +56,12 @@ class HistoryRepositoryImpl(
     override suspend fun clearHistory(workspaceId: String?) = withContext(ioDispatcher) {
         if (workspaceId != null) {
             historyDao.clearHistoryByWorkspace(workspaceId)
+            historyDao.clearDomainVisitsByWorkspace(workspaceId)
+            historyDao.clearFrequentRowByWorkspace(workspaceId)
         } else {
             historyDao.clearAllHistory()
+            historyDao.clearAllDomainVisits()
+            historyDao.clearAllFrequentRows()
         }
     }
 }

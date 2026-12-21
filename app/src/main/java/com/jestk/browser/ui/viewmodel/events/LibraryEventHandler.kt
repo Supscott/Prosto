@@ -6,6 +6,8 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.DismissClearHistoryPrompt
 import com.jestk.browser.ui.viewmodel.DismissFavoriteNotice
 import com.jestk.browser.ui.viewmodel.HistoryGrouping
+import com.jestk.browser.ui.viewmodel.PinFrequentSite
+import com.jestk.browser.ui.viewmodel.RemoveFrequentSite
 import com.jestk.browser.ui.viewmodel.LibraryUiEvent
 import com.jestk.browser.ui.viewmodel.RequestClearHistory
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
@@ -33,6 +35,10 @@ internal class LibraryEventHandler(
             is ToggleTabFavorite -> pageFavorite.toggle(event.tabId)
 
             is DismissFavoriteNotice -> pageFavorite.dismissNotice()
+
+            is PinFrequentSite -> tabCoordinator.frequentSites.pin(event.domain)
+
+            is RemoveFrequentSite -> tabCoordinator.frequentSites.hide(event.domain)
 
             is BrowserUiEvent.ShowAddFavoritePrompt -> {
                 updateUiState { it.copy(showAddFavoritePrompt = true) }

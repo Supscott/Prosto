@@ -131,7 +131,7 @@ class PageCoverTest {
             externalAppPrompt sitePermissionPrompt sitePermissionGrants openInAppExclusionPrompt activeOverlay
             activeScreen currentUrl pageTitle isLoading loadingProgress canGoBack canGoForward searchQuery
             searchHistorySuggestions isSearchHistoryExpanded isHistoryFromMenu historyGrouping isLoadingMoreHistory hasMoreHistory
-            favorites workspaceHomeData isFavoritesExpanded favoriteNotice downloads lastDownloadNotification
+            favorites frequentSites workspaceHomeData isFavoritesExpanded favoriteNotice downloads lastDownloadNotification
             showDownloadSnackbar downloadFailure duplicateDownloadPrompt downloadConfirmPrompt activeDownloadIds
             downloadProgressMap settings isPreviewsOffNoticeShown isBottomBarVisible activeThemeColor activeBottomThemeColor
             isMenuExpanded isVideoPlaying playingTabIds tabMedia isFullscreenCustomView fullscreenCustomView

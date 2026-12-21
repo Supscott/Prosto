@@ -60,6 +60,8 @@ class WorkspaceRepositoryImpl(
             workspaceDao.deleteSiteAllowlistOfWorkspace(id)
             workspaceDao.deleteHistoryOfWorkspace(id)
             workspaceDao.deleteFavoritesOfWorkspace(id)
+            workspaceDao.deleteDomainVisitsOfWorkspace(id)
+            workspaceDao.deleteFrequentSitesOfWorkspace(id)
             workspaceDao.deleteWorkspace(id)
         }
 

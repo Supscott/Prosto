@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwipeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -82,5 +83,6 @@ internal fun SettingsHintsSection(
             R.string.hint_open_in_app_question_summary,
         )
         toggle(Hint.FULLSCREEN_EXIT, Icons.Default.FullscreenExit, R.string.hint_fullscreen_exit_title, R.string.hint_fullscreen_exit_summary)
+        toggle(Hint.HOME_SEARCH, Icons.Default.Search, R.string.hint_home_search_title, R.string.hint_home_search_summary)
     }
 }

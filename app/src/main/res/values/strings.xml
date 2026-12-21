@@ -28,6 +28,10 @@
     <string name="search_history_no_matches">Nothing found</string>
     <string name="loading_more_history">Loading more…</string>
     <string name="favorites_title">Favorites</string>
+    <string name="frequent_sites_title">Frequently visited</string>
+    <string name="frequent_pin_action">Pin to favorites</string>
+    <string name="frequent_remove_action">Remove</string>
+    <string name="home_search_hint">Type what you’re looking for, or a site name</string>
     <string name="search_engine_title">Search Engine</string>
     <string name="open_in_new_tab">Open in New Tab</string>
     <string name="open_in_background">Open in Background</string>
@@ -94,6 +98,8 @@
     <string name="hint_open_in_app_question_summary">Asked after you swipe away a site’s banner a few times</string>
     <string name="hint_fullscreen_exit_title">Full screen exit</string>
     <string name="hint_fullscreen_exit_summary">“Pull down to exit” reminder over video</string>
+    <string name="hint_home_search_title">Search hint on Home</string>
+    <string name="hint_home_search_summary">The line above the search field on an empty Home</string>
     <string name="settings_group_tabs">Tabs</string>
     <string name="settings_group_home">Home</string>
     <string name="settings_group_pages">Pages</string>

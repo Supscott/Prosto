@@ -8,6 +8,7 @@ import com.jestk.browser.data.backup.BackupRepositoryImpl
 import com.jestk.browser.data.local.AppDatabase
 import com.jestk.browser.data.repository.DownloadRepositoryImpl
 import com.jestk.browser.data.repository.FavoriteRepositoryImpl
+import com.jestk.browser.data.repository.FrequentSitesRepositoryImpl
 import com.jestk.browser.data.repository.HistoryRepositoryImpl
 import com.jestk.browser.data.repository.IncognitoAwareTabRepository
 import com.jestk.browser.data.repository.SearchEngineRepositoryImpl
@@ -22,6 +23,7 @@ import com.jestk.browser.data.repository.TabRepositoryImpl
 import com.jestk.browser.data.repository.WorkspaceRepositoryImpl
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.domain.repository.FavoriteRepository
+import com.jestk.browser.domain.repository.FrequentSitesRepository
 import com.jestk.browser.domain.repository.HistoryRepository
 import com.jestk.browser.domain.repository.SearchEngineRepository
 import com.jestk.browser.domain.repository.SettingsRepository
@@ -122,6 +124,10 @@ class DefaultAppContainer(
         FavoriteRepositoryImpl(database.favoriteDao())
     }
 
+    private val frequentSitesRepository: FrequentSitesRepository by lazy {
+        FrequentSitesRepositoryImpl(database)
+    }
+
     override val settingsRepository: SettingsRepository by lazy {
         SettingsRepositoryImpl(database.settingDao()).also {
             AdBlockerEngine.setBlockedRequestStats(SettingsBlockedRequestStats(it))
@@ -153,6 +159,7 @@ class DefaultAppContainer(
                     domainGroupDismissalStore = SharedPrefsDomainGroupDismissalStore(context),
                     historyRepository = historyRepository,
                     favoriteRepository = favoriteRepository,
+                    frequentSitesRepository = frequentSitesRepository,
                     settingsRepository = settingsRepository,
                     downloadRepository = downloadRepository,
                     downloadManager = downloadManager,

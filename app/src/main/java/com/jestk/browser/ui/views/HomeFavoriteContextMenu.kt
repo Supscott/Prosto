@@ -111,7 +111,7 @@ internal fun HomeFavoriteContextMenuPopup(
     }
 }
 
-private object WindowOriginPositionProvider : PopupPositionProvider {
+internal object WindowOriginPositionProvider : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,

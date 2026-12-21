@@ -14,6 +14,8 @@ import com.jestk.browser.ui.viewmodel.LastTabPrompt
 import com.jestk.browser.util.UrlSecurityUtils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -308,6 +310,21 @@ internal class TabSessionSync(
                 .collectLatest { favorites ->
                     updateUiState { it.copy(favorites = favorites) }
                 }
+        }
+
+        ctx.frequentSitesRepository?.let { frequentSites ->
+            scope.launch(ioDispatcher) {
+                @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+                activeWorkspaceIdFlow
+                    .flatMapLatest { wsId ->
+                        // The first Home of a workspace each day does the daily pass before it shows the row.
+                        flow {
+                            frequentSites.reshuffleIfDue(wsId, System.currentTimeMillis())
+                            emitAll(frequentSites.getRow(wsId))
+                        }
+                    }
+                    .collectLatest { row -> updateUiState { it.copy(frequentSites = row) } }
+            }
         }
 
         scope.launch(ioDispatcher) {

@@ -30,6 +30,10 @@
     <string name="search_history_no_matches">Ничего не найдено</string>
     <string name="loading_more_history">Загрузка…</string>
     <string name="favorites_title">Избранное</string>
+    <string name="frequent_sites_title">Часто посещаемые</string>
+    <string name="frequent_pin_action">Закрепить</string>
+    <string name="frequent_remove_action">Убрать</string>
+    <string name="home_search_hint">Напишите, что ищете, или название сайта</string>
     <string name="search_engine_title">Поисковая система</string>
     <string name="open_in_new_tab">Открыть в новой вкладке</string>
     <string name="open_in_background">Открыть в фоне</string>
@@ -96,6 +100,8 @@
     <string name="hint_open_in_app_question_summary">Появляется, если несколько раз смахнуть баннер сайта</string>
     <string name="hint_fullscreen_exit_title">Выход из полного экрана</string>
     <string name="hint_fullscreen_exit_summary">Напоминание «потяните вниз» поверх видео</string>
+    <string name="hint_home_search_title">Подсказка о поиске на главной</string>
+    <string name="hint_home_search_summary">Строка над полем поиска на пустой главной</string>
     <string name="settings_group_tabs">Вкладки</string>
     <string name="settings_group_home">Главная</string>
     <string name="settings_group_pages">Страницы</string>

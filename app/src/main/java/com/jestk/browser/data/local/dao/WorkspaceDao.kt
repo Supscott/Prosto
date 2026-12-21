@@ -43,6 +43,13 @@ interface WorkspaceDao {
     @Query("DELETE FROM favorites WHERE workspaceId = :id")
     suspend fun deleteFavoritesOfWorkspace(id: String)
 
+    /** The visit counts and the "Frequently visited" row of a workspace go with it (APP-585). */
+    @Query("DELETE FROM domain_visits WHERE workspaceId = :id")
+    suspend fun deleteDomainVisitsOfWorkspace(id: String)
+
+    @Query("DELETE FROM frequent_sites WHERE workspaceId = :id")
+    suspend fun deleteFrequentSitesOfWorkspace(id: String)
+
     @Query("UPDATE workspaces SET position = :position WHERE id = :id")
     suspend fun updateWorkspacePosition(id: String, position: Int)
 

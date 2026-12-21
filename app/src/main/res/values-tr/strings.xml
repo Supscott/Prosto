@@ -28,6 +28,10 @@
     <string name="search_history_no_matches">Hiçbir şey bulunamadı</string>
     <string name="loading_more_history">Daha fazlası yükleniyor…</string>
     <string name="favorites_title">Sık kullanılanlar</string>
+    <string name="frequent_sites_title">Sık ziyaret edilenler</string>
+    <string name="frequent_pin_action">Sık kullanılanlara sabitle</string>
+    <string name="frequent_remove_action">Kaldır</string>
+    <string name="home_search_hint">Ne aradığınızı ya da sitenin adını yazın</string>
     <string name="search_engine_title">Arama motoru</string>
     <string name="open_in_new_tab">Yeni sekmede aç</string>
     <string name="open_in_background">Arka planda aç</string>
@@ -94,6 +98,8 @@
     <string name="hint_open_in_app_question_summary">Bir sitenin bannerını birkaç kez kaydırıp kapattıktan sonra sorulur</string>
     <string name="hint_fullscreen_exit_title">Tam ekrandan çıkış</string>
     <string name="hint_fullscreen_exit_summary">Videonun üzerinde “Çıkmak için aşağı çek” hatırlatması</string>
+    <string name="hint_home_search_title">Ana ekranda arama ipucu</string>
+    <string name="hint_home_search_summary">Boş ana ekranda arama alanının üstündeki satır</string>
     <string name="settings_group_tabs">Sekmeler</string>
     <string name="settings_group_home">Ana sayfa</string>
     <string name="settings_group_pages">Sayfalar</string>

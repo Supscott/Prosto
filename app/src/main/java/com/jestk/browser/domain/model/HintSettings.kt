@@ -18,6 +18,9 @@ enum class Hint {
 
     /** "Pull down to exit full screen". */
     FULLSCREEN_EXIT,
+
+    /** "Type what you're looking for, or a site name" above the search field of an empty Home. */
+    HOME_SEARCH,
 }
 
 data class HintSettings(
