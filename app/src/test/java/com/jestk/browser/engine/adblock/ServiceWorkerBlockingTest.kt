@@ -38,7 +38,6 @@ class ServiceWorkerBlockingTest {
     @After
     fun tearDown() {
         ServiceWorkerBlocking.resetForTest()
-        SiteAllowlist.shared.update(emptyList())
         AdBlockerEngine.engineStore.swap(null)
     }
 
@@ -105,11 +104,12 @@ class ServiceWorkerBlockingTest {
 
     @Test
     fun blockingSwitchedOffInOneWorkspaceHoldsForItsWorkersOnly() {
-        SiteAllowlist.shared.update(listOf(SiteAllowlistEntry(host = "pwa.example", workspaceId = "work")))
+        // Not the shared list: view models of other tests may still write to it.
+        val allowlist = SiteAllowlist().apply { update(listOf(SiteAllowlistEntry(host = "pwa.example", workspaceId = "work"))) }
         val ad = request("https://ads.example/x.js", referer = "https://pwa.example/sw.js")
 
-        assertThat(ServiceWorkerBlocking.client("work").shouldInterceptRequest(ad)).isNull()
-        assertThat(ServiceWorkerBlocking.client("personal").shouldInterceptRequest(ad)).isNotNull()
+        assertThat(ServiceWorkerBlocking.client("work", allowlist).shouldInterceptRequest(ad)).isNull()
+        assertThat(ServiceWorkerBlocking.client("personal", allowlist).shouldInterceptRequest(ad)).isNotNull()
     }
 
     @Test

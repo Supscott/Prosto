@@ -52,10 +52,11 @@ object ServiceWorkerBlocking {
         }
     }
 
-    internal fun client(profileName: String) = object : ServiceWorkerClient() {
+    internal fun client(profileName: String, siteAllowlist: SiteAllowlist = SiteAllowlist.shared) = object : ServiceWorkerClient() {
         private val interceptor = NetworkRequestInterceptor(
             adsEnabled = { hooks?.adsEnabled?.invoke() == true },
             trackersEnabled = { hooks?.trackersEnabled?.invoke() == true },
+            siteAllowlist = siteAllowlist,
         )
 
         override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? {
