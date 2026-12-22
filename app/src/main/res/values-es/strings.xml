@@ -515,6 +515,14 @@
     <string name="cb_strict_failed">No se pudieron descargar las listas estrictas. La protección estándar sigue activa.</string>
     <string name="cb_retry">Reintentar</string>
     <string name="cb_network_only_notice">Tu WebView solo admite el bloqueo de red. Ocultar elementos de la página requiere un Android System WebView más reciente.</string>
+    <string name="cb_languages_title">Filtros por idioma</string>
+    <string name="cb_languages_none">Desactivados. Los sitios en inglés siempre están cubiertos.</string>
+    <string name="cb_languages_summary">Los sitios en estos idiomas necesitan filtros propios. Activa los que visites: cada uno ocupa hasta 1,5 MB y se actualiza solo.</string>
+    <string name="cb_languages_done">Listo</string>
+    <string name="cb_language_downloading">Descargando…</string>
+    <string name="cb_language_failed">No se pudo descargar. Se volverá a intentar.</string>
+    <string name="cb_language_waiting">Se descargará cuando tengas conexión.</string>
+    <string name="cb_language_indic">Lenguas de la India</string>
     <string name="cb_update_now_title">Actualizar listas de filtros ahora</string>
     <string name="cb_updating">Actualizando listas de filtros…</string>
     <string name="cb_last_updated">Última actualización: %1$s</string>

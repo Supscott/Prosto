@@ -19,9 +19,21 @@ data class ContentBlockingStatus(
     val cosmeticSupported: Boolean = true,
     /** Share of the running download done, 0..1; null while none runs (or when it cannot be told). */
     val downloadProgress: Float? = null,
+    /** Every language that has filters of its own, on or off. */
+    val languages: List<FilterLanguage> = emptyList(),
 ) {
     /** Strict is chosen but its lists are not all on disk yet, so Standard protection is still active. */
     val isStrictPending: Boolean get() = level == ProtectionLevel.STRICT && !strictReady
+}
+
+/**
+ * A language with filter lists of its own. [id] is a language code, except [INDIC]: one list for the languages
+ * of India. [isPending]: it is on, but its lists are not all downloaded yet.
+ */
+data class FilterLanguage(val id: String, val isOn: Boolean, val isPending: Boolean = false) {
+    companion object {
+        const val INDIC = "indic"
+    }
 }
 
 /** The settings screen's view of the filter-list machinery. */
@@ -33,6 +45,9 @@ interface ContentBlockingControls {
 
     /** Schedules a refresh of the active lists on any network. */
     fun updateNow()
+
+    /** Turns the filters of a [FilterLanguage] on or off. On does not download them (see [updateNow]). */
+    suspend fun setLanguage(id: String, isOn: Boolean)
 
     /** Stops the Strict download and goes back to Standard, which stays active throughout. */
     suspend fun cancelStrictDownload() = setLevel(ProtectionLevel.STANDARD)
@@ -57,6 +72,7 @@ internal class FilterListControls(
                 strictReady = state.strictReady,
                 cosmeticSupported = cosmeticSupported(),
                 downloadProgress = state.progress,
+                languages = controller.packs.map { FilterLanguage(it.id, it.id in state.packs, it.id in state.pendingPacks) },
             )
         }
 
@@ -65,6 +81,8 @@ internal class FilterListControls(
     }
 
     override fun updateNow() = FilterListScheduler.updateNow(context)
+
+    override suspend fun setLanguage(id: String, isOn: Boolean) = controller.setPack(id, isOn)
 
     override suspend fun cancelStrictDownload() {
         FilterListScheduler.cancelNow(context)

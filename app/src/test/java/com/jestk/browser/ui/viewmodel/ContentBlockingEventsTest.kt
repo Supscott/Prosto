@@ -30,6 +30,10 @@ class ContentBlockingEventsTest {
             flow.value = flow.value.copy(level = level)
         }
 
+        override suspend fun setLanguage(id: String, isOn: Boolean) {
+            calls += "setLanguage:$id:$isOn"
+        }
+
         override fun updateNow() {
             calls += "updateNow"
         }
@@ -54,6 +58,17 @@ class ContentBlockingEventsTest {
         advanceUntilIdle()
 
         assertThat(controls.calls).containsExactly("setLevel:STRICT", "updateNow").inOrder()
+    }
+
+    @Test
+    fun aLanguageTurnedOnIsDownloaded_oneTurnedOffIsNot() = runTest(dispatcher) {
+        val controls = FakeControls()
+        handler(controls).handle(SetFilterLanguage("de", true))
+        advanceUntilIdle()
+        handler(controls).handle(SetFilterLanguage("ru", false))
+        advanceUntilIdle()
+
+        assertThat(controls.calls).containsExactly("setLanguage:de:true", "updateNow", "setLanguage:ru:false").inOrder()
     }
 
     @Test

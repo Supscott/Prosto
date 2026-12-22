@@ -19,6 +19,10 @@ A list marked `"trusted": true` may use `trusted-*` scriptlets, which can run an
 uBlock Origin, that is for its own lists (uBlockOrigin/uAssets) and for Prosto's site fixes only;
 `--check` refuses the mark on any other list.
 
+A list with `"preset": "language"` belongs to the language packs named in `"packs"` (APP-634): the app downloads it when
+the user turns such a pack on, or by itself when the phone is in one of the pack's `"languages"`. It is fetched here only
+to see that the app can use it, and not kept, unless it is marked `"stored"` (RU AdList: the native tests read it).
+
 `"fetched"` is the time (UTC) of the download that a list comes from. The app gets it as `bundledAt` and uses
 a copy it downloaded itself only when that one is newer.
 
@@ -50,7 +54,7 @@ UPDATER = ROOT / "app/src/main/java/com/jestk/browser/engine/adblock/FilterListU
 TRUE_FLAGS = {"env_chromium", "env_mobile", "ext_ublock"}
 KNOWN_FLAGS = TRUE_FLAGS | {
     "env_firefox", "env_safari", "env_mv3", "ext_ubol", "ext_abp", "ext_devbuild", "cap_html_filtering",
-    "cap_ipaddress",
+    "cap_ipaddress", "adguard", "adguard_ext_android_cb", "cap_user_stylesheet",
 }
 USER_AGENT = "ProstoFilterListUpdater/1.0"
 TRUSTED_URL = "https://ublockorigin.github.io/uAssets/"
@@ -61,8 +65,17 @@ def load_manifest() -> list:
     return json.loads(MANIFEST.read_text(encoding="utf-8"))["lists"]
 
 
+def load_packs() -> list:
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))["packs"]
+
+
 def save_manifest(lists: list) -> None:
-    MANIFEST.write_text(json.dumps({"lists": lists}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    text = json.dumps({"lists": lists, "packs": load_packs()}, indent=2, ensure_ascii=False)
+    MANIFEST.write_text(text + "\n", encoding="utf-8")
+
+
+def is_stored(entry: dict) -> bool:
+    return entry["preset"] != "language" or entry.get("stored", False)
 
 
 def fetch(url: str) -> str:
@@ -109,16 +122,16 @@ def preprocess(text: str, base_url: str, depth: int = 0) -> str:
 
 def catalog_text(lists: list) -> str:
     """The metadata the app needs (CB-13): id, engines, preset and URL of every list, when the bundled copy was
-    downloaded, and the trusted ids."""
+    downloaded, the language packs, and the trusted ids."""
     entries = []
     for e in lists:
         if e.get("local"):
             continue
-        entries.append({k: e[k] for k in ("id", "engine", "preset", "url")})
+        entries.append({k: e[k] for k in ("id", "engine", "preset", "packs", "url") if k in e})
         if e["preset"] == "standard":
             entries[-1]["bundledAt"] = e.get("fetched")
     trusted = [e["id"] for e in lists if e.get("trusted")]
-    return json.dumps({"lists": entries, "trusted": trusted}, indent=2, ensure_ascii=False) + "\n"
+    return json.dumps({"lists": entries, "packs": load_packs(), "trusted": trusted}, indent=2, ensure_ascii=False) + "\n"
 
 
 def is_time(text) -> bool:
@@ -153,10 +166,12 @@ def update(offline: bool = False) -> int:
         if "<html" in head.lower() or "<!doctype" in head.lower() or len(text) < 1000:
             print(f"  {entry['id']}: response does not look like a filter list")
             return 1
+        if not is_stored(entry):
+            continue
         (LISTS_DIR / f"{entry['id']}.txt").write_text(text, encoding="utf-8")
         entry["fetched"] = started
     shutil.rmtree(ASSETS, ignore_errors=True)
-    for entry in lists:
+    for entry in filter(is_stored, lists):
         source = LISTS_DIR / f"{entry['id']}.txt"
         entry["sha256"] = sha256(source)
         for target in asset_paths(entry):
@@ -181,7 +196,17 @@ def check() -> int:
     expected_assets = set()
     # Half the cap: the app also caps the raw download, which is larger than the stored text.
     size_limit = app_size_cap() // 2
+    packs = {pack["id"] for pack in load_packs()}
+    used = {pack for entry in load_manifest() for pack in entry.get("packs", [])}
+    if packs != used:
+        errors.append(f"packs without a list, or lists of an unknown pack: {sorted(packs ^ used)}")
     for entry in load_manifest():
+        if (entry["preset"] == "language") != bool(entry.get("packs")):
+            errors.append(f"{entry['id']}: \"packs\" goes with the preset \"language\"")
+        if not entry.get("local") and not entry["url"].startswith("https://"):
+            errors.append(f"{entry['id']}: url is not HTTPS")
+        if not is_stored(entry):
+            continue
         source = LISTS_DIR / f"{entry['id']}.txt"
         if not source.exists():
             errors.append(f"missing tools/filterlists/{source.name}")
@@ -193,8 +218,6 @@ def check() -> int:
                 f"{source.name}: {source.stat().st_size} bytes, over half of the app's per-list cap "
                 f"({size_limit}); raise MAX_BYTES in {UPDATER.name}"
             )
-        if not entry.get("local") and not entry["url"].startswith("https://"):
-            errors.append(f"{entry['id']}: url is not HTTPS")
         if not entry.get("local") and not is_time(entry.get("fetched")):
             errors.append(f"{entry['id']}: \"fetched\" is not a time like 2026-01-31T12:00:00Z")
         if entry.get("trusted") and not (entry.get("local") or entry["url"].startswith(TRUSTED_URL)):

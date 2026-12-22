@@ -153,6 +153,6 @@ class BundledListDateTest {
         const val AD = "https://ad.example/a.js"
         const val DOWNLOADED = "[Adblock Plus 2.0]\n||downloaded.example^\n"
         const val ONE_LIST = """{"lists":[{"id":"a","engine":["ads"],"preset":"standard","url":"https://a.test/a.txt",
-            "bundledAt":"2026-01-31T12:00:00Z"}],"trusted":[]}"""
+            "bundledAt":"2026-01-31T12:00:00Z"}],"packs":[],"trusted":[]}"""
     }
 }

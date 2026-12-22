@@ -29,6 +29,9 @@ internal data class ListUpdateState(
     val strictReady: Boolean = false,
     /** Share of the running update done, 0..1; null while none runs. */
     val progress: Float? = null,
+    /** The language packs that are on, and those of them whose lists are not all on disk yet. */
+    val packs: Set<String> = emptySet(),
+    val pendingPacks: Set<String> = emptySet(),
 )
 
 /** How a refresh ended. Only [FAILED] is worth another attempt: running out of memory happens again. */
@@ -88,14 +91,19 @@ internal class FilterListController(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     /** Debug builds only: fetches the extra fixture list over plain HTTP (loopback). Null in release. */
     private val debugUpdater: FilterListUpdater? = null,
+    private val languages: LanguagePacks = LanguagePacks(prefs, catalog.packs),
+    /** Asks for a [refreshStale] soon: lists of a language pack are missing at startup. */
+    private val requestMissing: () -> Unit = {},
 ) {
     private val mutex = Mutex()
-    private val mutableState = MutableStateFlow(ListUpdateState(preset = preset()))
+    private val mutableState = MutableStateFlow(ListUpdateState(preset = preset(), packs = languages.enabled()))
 
     @Volatile
     private var publishedFingerprint: String? = null
 
     val state: StateFlow<ListUpdateState> = mutableState.asStateFlow()
+
+    val packs: List<LanguagePack> get() = catalog.packs
 
     fun preset(): ProtectionPreset = ProtectionPreset.fromId(prefs.getString(KEY_PRESET, null))
 
@@ -118,7 +126,41 @@ internal class FilterListController(
                 lastError = prefs.getString(KEY_ERROR, null) ?: BUILD_FAILED.takeIf { strictBuildFailed() },
             )
         }
+        publishPacks()
+        if (mutableState.value.pendingPacks.isNotEmpty()) requestMissing()
         return selection().also { publishedFingerprint = it.fingerprint }
+    }
+
+    private fun activeLists(preset: ProtectionPreset = preset()) = catalog.forPreset(preset, languages.enabled())
+
+    private fun publishPacks() {
+        val enabled = languages.enabled()
+        val missing = catalog.ofPacks().filterNot { updater.has(it.id) }.flatMap { it.packs }.toSet()
+        publishState { it.copy(packs = enabled, pendingPacks = enabled intersect missing) }
+    }
+
+    /**
+     * Turns a language pack on or off. On: only remembered here, the caller starts the download. Off: its
+     * lists are deleted and the engines rebuilt without them. The choice shows at once, also while a refresh runs.
+     */
+    suspend fun setPack(id: String, isOn: Boolean) {
+        withContext(dispatcher) {
+            languages.set(id, isOn)
+            publishPacks()
+        }
+        if (isOn) return
+        mutex.withLock {
+            withContext(dispatcher) {
+                removeUnusedPacks()
+                rebuildIfNeeded(emptyList())
+                publishPacks()
+            }
+        }
+    }
+
+    private fun removeUnusedPacks() {
+        val active = activeLists().map { it.id }.toSet()
+        updater.remove(catalog.ofPacks().map { it.id }.filter { it !in active && updater.has(it) })
     }
 
     /**
@@ -150,7 +192,7 @@ internal class FilterListController(
         val effective = if (strict) ProtectionPreset.STRICT else ProtectionPreset.STANDARD
         val lists = HashMap<String, StoredList?>()
         val extras = HashMap<String, MutableList<ExtraList>>()
-        for (entry in catalog.forPreset(effective)) {
+        for (entry in activeLists(effective)) {
             if (!isNewerThanBundled(entry)) continue
             val stored = lists.getOrPut(entry.id) { updater.read(entry.id) } ?: continue
             for (engine in entry.engines) {
@@ -213,20 +255,20 @@ internal class FilterListController(
     }
 
     /** Downloads the lists of [preset] (the Strict ones are not in the APK) and rebuilds. Returns true on success. */
-    suspend fun downloadPreset(preset: ProtectionPreset): Boolean = run(catalog.forPreset(preset), force = false) == RefreshOutcome.OK
+    suspend fun downloadPreset(preset: ProtectionPreset): Boolean = run(activeLists(preset), force = false) == RefreshOutcome.OK
 
     /** Refreshes every list active at the current protection level. Returns true when nothing failed. */
     suspend fun refresh(force: Boolean = false): Boolean = refreshOutcome(force) == RefreshOutcome.OK
 
     /** [refresh] that says why it failed, for the background job. */
-    suspend fun refreshOutcome(force: Boolean = false): RefreshOutcome = run(catalog.forPreset(preset()), force)
+    suspend fun refreshOutcome(force: Boolean = false): RefreshOutcome = run(activeLists(), force)
 
     /**
      * Refreshes only the active lists nothing has refreshed for [STALE_AFTER_MS]. For any network: fresh
      * lists cost no mobile data, and one list whose server is gone does not make the others download again.
      */
     suspend fun refreshStale(): RefreshOutcome {
-        val stale = withContext(dispatcher) { catalog.forPreset(preset()).filter { updater.isOlderThan(it.id, STALE_AFTER_MS) } }
+        val stale = withContext(dispatcher) { activeLists().filter { updater.isOlderThan(it.id, STALE_AFTER_MS) } }
         return if (stale.isEmpty()) RefreshOutcome.OK else run(stale, force = false)
     }
 
@@ -250,6 +292,7 @@ internal class FilterListController(
                         }
                     }
                     result.failures.forEach { (id, reason) -> Log.w(TAG, "$id: $reason") }
+                    removeUnusedPacks()
                     val rebuildFailure = rebuildIfNeeded(result.changed)
                     val listErrors = result.failures.entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { null }
                     if (listErrors != null) {
@@ -277,6 +320,7 @@ internal class FilterListController(
                         strictReady = isStrictReadyAndBuilt(),
                     )
                 }
+                publishPacks()
             }
             Log.i(TAG, "refresh end: error=${failure?.text}, strictReady=${mutableState.value.strictReady}")
             when {
@@ -401,6 +445,7 @@ internal class FilterListController(
                 storeProvider = storeProvider,
                 prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
                 debugUpdater = if (debuggable) FilterListUpdater(client, dir, requireHttps = false) else null,
+                requestMissing = { FilterListScheduler.downloadMissing(app) },
             )
         }
 

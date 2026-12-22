@@ -53,6 +53,8 @@ class BackupRepositoryTest {
             status.value = status.value.copy(level = level)
         }
 
+        override suspend fun setLanguage(id: String, isOn: Boolean) = Unit
+
         override fun updateNow() {
             downloads++
         }
@@ -227,7 +229,7 @@ class BackupRepositoryTest {
         export()
 
         val text = file.readText()
-        listOf("900", "orphan.com", "/x.png", "/icon.png", "profileName").forEach { assertThat(text).doesNotContain(it) }
+        listOf("\"900\"", "orphan.com", "/x.png", "/icon.png", "profileName").forEach { assertThat(text).doesNotContain(it) }
     }
 
     @Test

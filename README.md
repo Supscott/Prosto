@@ -42,7 +42,7 @@
 | **Platform**            | Android 8.0+ (API 26), phones                                                 |
 | **Engine**              | Android System WebView                                                        |
 | **Interface**           | Jetpack Compose, Material 3, light and dark themes, colour per workspace or from the wallpaper |
-| **Ad & tracker blocking** | [adblock-rust](https://github.com/brave/adblock-rust) with EasyList, EasyPrivacy, uBlock Origin, AdGuard and RU AdList |
+| **Ad & tracker blocking** | [adblock-rust](https://github.com/brave/adblock-rust) with EasyList, EasyPrivacy, uBlock Origin and AdGuard lists, plus filters for 30 languages |
 | **Telemetry**           | None                                                                          |
 | **AI**                  | None                                                                          |
 | **Languages**           | English, Russian                                                              |
@@ -120,7 +120,7 @@
 - **Fresh start:** come back after 30 minutes away and a new tab is waiting, with a pill that takes you back to the last one.
 - **Instant loading:** a warm engine and preconnect start pages right away. Tab history is restored, a back/forward cache makes Back instant, and the previous frame stays on screen until the new page paints, so there is no blank flash.
 - **Search:** fling across search engines in the omnibox, or switch as you type with a prefix (`g <query>`, `d <query>`, `k <query>`). Autocomplete comes from your history, with a shortcut to a tab that already has the page open. You can add providers with your own URL templates.
-- **Ad and tracker blocking:** requests are filtered by [adblock-rust](https://github.com/brave/adblock-rust), the engine behind Brave, compiled into the app. It uses EasyList, EasyPrivacy, uBlock Origin filters, AdGuard mobile and tracking lists and RU AdList, updated in the background.
+- **Ad and tracker blocking:** requests are filtered by [adblock-rust](https://github.com/brave/adblock-rust), the engine behind Brave, compiled into the app. It uses EasyList, EasyPrivacy, uBlock Origin filters, AdGuard mobile and tracking lists, updated in the background. Filters for sites in 30 other languages, such as RU AdList and EasyList Germany, are downloaded for the language of your phone or picked in Settings.
 - **Cosmetic filtering and scriptlets:** ad containers are hidden without layout shifts, and uBlock Origin scriptlets run on the sites that need them.
 - **Popups, cookie banners, allowlist:** popups and popunders are blocked, with a one-tap "Allow for this site". Cookie banners are dismissed by rejecting tracking cookies (you can turn this off). Each workspace has a per-site allowlist, and the Home screen shows live statistics of blocked ads and trackers.
 - **Sites still work:** sign-ins and Cloudflare security checks are never touched by blocking or injected scripts.

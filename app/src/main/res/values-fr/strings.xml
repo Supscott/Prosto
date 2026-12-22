@@ -515,6 +515,14 @@
     <string name="cb_strict_failed">Impossible de télécharger les listes strictes. La protection standard reste active.</string>
     <string name="cb_retry">Réessayer</string>
     <string name="cb_network_only_notice">Votre WebView ne gère que le blocage réseau. Masquer des éléments de page nécessite un Android System WebView plus récent.</string>
+    <string name="cb_languages_title">Filtres par langue</string>
+    <string name="cb_languages_none">Désactivés. Les sites en anglais sont toujours couverts.</string>
+    <string name="cb_languages_summary">Les sites dans ces langues ont besoin de leurs propres filtres. Activez ceux que vous consultez : chacun pèse jusqu’à 1,5 Mo et se met à jour tout seul.</string>
+    <string name="cb_languages_done">Terminé</string>
+    <string name="cb_language_downloading">Téléchargement…</string>
+    <string name="cb_language_failed">Échec du téléchargement. Une nouvelle tentative aura lieu.</string>
+    <string name="cb_language_waiting">Sera téléchargé une fois en ligne.</string>
+    <string name="cb_language_indic">Langues de l’Inde</string>
     <string name="cb_update_now_title">Mettre à jour les listes de filtres maintenant</string>
     <string name="cb_updating">Mise à jour des listes de filtres…</string>
     <string name="cb_last_updated">Dernière mise à jour : %1$s</string>

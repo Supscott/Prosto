@@ -1,27 +1,36 @@
 package com.jestk.browser.ui.screens
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.R
 import com.jestk.browser.domain.model.ProtectionLevel
 import com.jestk.browser.domain.model.SiteAllowlistEntry
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.adblock.ContentBlockingStatus
+import com.jestk.browser.engine.adblock.FilterLanguage
 import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CancelStrictDownload
 import com.jestk.browser.ui.viewmodel.RemoveSiteAllowlistEntry
+import com.jestk.browser.ui.viewmodel.SetFilterLanguage
 import com.jestk.browser.ui.viewmodel.SetProtectionLevel
 import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
 import org.junit.Rule
@@ -147,6 +156,58 @@ class SettingsContentBlockingPreviewTest {
             UpdateFilterListsNow,
             RemoveSiteAllowlistEntry("news.example.org", workspace.id),
         ).inOrder()
+    }
+
+    private val languages = listOf(
+        FilterLanguage("de", isOn = false),
+        FilterLanguage("indic", isOn = false),
+        FilterLanguage("ru", isOn = true, isPending = true),
+        FilterLanguage("fr", isOn = true),
+    )
+
+    @Test
+    fun languageRowNamesTheLanguagesThatAreOn_andItsListTogglesThem() {
+        val events = mutableListOf<BrowserUiEvent>()
+        show(BrowserUiState(contentBlocking = ContentBlockingStatus(languages = languages))) { events += it }
+
+        composeRule.onNodeWithText("French, Russian").performClick()
+        composeRule.onNodeWithText("Downloads when you are online.").assertExists()
+        composeRule.onNodeWithText("Languages of India").assertExists()
+        composeRule.onNodeWithText("German").performClick()
+
+        assertThat(events).containsExactly(SetFilterLanguage("de", true))
+    }
+
+    @Test
+    fun renderLanguageFiltersLightPreview() = renderLanguages(ThemeMode.LIGHT, 1f, "settings_language_filters_light_preview.png")
+
+    @Test
+    fun renderLanguageFiltersDarkLargeFontPreview() = renderLanguages(ThemeMode.DARK, 1.3f, "settings_language_filters_dark_font13_preview.png")
+
+    private fun renderLanguages(mode: ThemeMode, fontScale: Float, fileName: String) {
+        renderComposePreview(
+            fileName = fileName,
+            width = 440,
+            height = 1000,
+            content = {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                    JestkBrowserTheme(themeMode = mode) {
+                        val status = ContentBlockingStatus(languages = languages, isUpdating = true)
+                        Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer).padding(20.dp)) {
+                            SettingsGroup { row { LanguageFiltersRow(status) { _, _ -> } } }
+                            Spacer(Modifier.height(20.dp))
+                            SettingsDialogCard(
+                                title = stringResource(R.string.cb_languages_title),
+                                summary = stringResource(R.string.cb_languages_summary),
+                                buttonText = stringResource(R.string.cb_languages_done),
+                                onButtonClick = {},
+                            ) { LanguageFiltersList(status, { _, _ -> }) }
+                        }
+                    }
+                }
+            },
+        )
     }
 
     @Test

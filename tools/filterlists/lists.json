@@ -19,12 +19,16 @@
       "engine": [
         "ads"
       ],
-      "preset": "standard",
+      "preset": "language",
       "url": "https://easylist-downloads.adblockplus.org/advblock.txt",
       "licence": "CC-BY-3.0 (per list header)",
       "homepage": "https://forums.lanik.us/viewforum.php?f=102",
       "sha256": "5b34510d48e116139ef4a53a3acdd46cac20cf8b1c4ce21271a5526379b50ce9",
-      "fetched": "2026-12-21T21:33:05Z"
+      "fetched": "2026-12-21T21:33:05Z",
+      "packs": [
+        "ru"
+      ],
+      "stored": true
     },
     {
       "id": "ubo-filters",
@@ -143,7 +147,7 @@
       "engine": [
         "ads"
       ],
-      "preset": "strict",
+      "preset": "standard",
       "url": "https://filters.adtidy.org/extension/ublock/filters/11.txt",
       "licence": "GPL-3.0",
       "homepage": "https://github.com/AdguardTeam/AdguardFilters",
@@ -175,6 +179,641 @@
       "homepage": "tools/filterlists/prosto.txt",
       "trusted": true,
       "sha256": "449b04b81bf7dfd349c337bf21715cd4874164ba6f5e4c280a39938e08117780"
+    },
+    {
+      "id": "ru-adlist-js",
+      "title": "RU AdList JS Fixes",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ru"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist/ruadlist/master/js-fixes-experimental.txt",
+      "licence": "CC-BY-3.0",
+      "homepage": "https://github.com/easylist/ruadlist"
+    },
+    {
+      "id": "ru-adlist-css",
+      "title": "RU AdList CSS Fixes",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ru"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist/ruadlist/master/css-fixes-experimental.txt",
+      "licence": "CC-BY-3.0",
+      "homepage": "https://github.com/easylist/ruadlist"
+    },
+    {
+      "id": "ru-adlist-awrl",
+      "title": "Adblock Warning Removal List (RU AdList copy)",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ru"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist/ruadlist/master/AWRL-non-sync.txt",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "homepage": "https://github.com/easylist/antiadblockfilters"
+    },
+    {
+      "id": "easylist-germany",
+      "title": "EasyList Germany",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "de"
+      ],
+      "url": "https://easylist.to/easylistgermany/easylistgermany.txt",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "homepage": "https://easylist.to/"
+    },
+    {
+      "id": "adguard-french",
+      "title": "AdGuard French filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "fr"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/16.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters"
+    },
+    {
+      "id": "easylist-spanish",
+      "title": "EasyList Spanish",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "es"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/easylistspanish.txt",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "homepage": "https://easylist.to/"
+    },
+    {
+      "id": "adguard-spanish-portuguese",
+      "title": "AdGuard Spanish/Portuguese filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "es",
+        "pt"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/9.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters"
+    },
+    {
+      "id": "adguard-turkish",
+      "title": "AdGuard Turkish filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "tr"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/13.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters"
+    },
+    {
+      "id": "adguard-ukrainian",
+      "title": "AdGuard Ukrainian filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "uk"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/23.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters"
+    },
+    {
+      "id": "easylist-italy",
+      "title": "EasyList Italy",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "it"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/easylistitaly.txt",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "homepage": "https://easylist.to/"
+    },
+    {
+      "id": "adguard-dutch",
+      "title": "AdGuard Dutch filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "nl"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/8.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters"
+    },
+    {
+      "id": "easylist-polish",
+      "title": "EasyList Polish",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "pl"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/easylistpolish.txt",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "homepage": "https://easylist.to/"
+    },
+    {
+      "id": "easylist-czech-slovak",
+      "title": "EasyList Czech and Slovak",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "cs",
+        "sk"
+      ],
+      "url": "https://raw.githubusercontent.com/tomasko126/easylistczechandslovak/master/filters.txt",
+      "licence": "CC-BY-SA-4.0",
+      "homepage": "https://github.com/tomasko126/easylistczechandslovak"
+    },
+    {
+      "id": "liste-ar",
+      "title": "Liste AR",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ar"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/Liste_AR.txt",
+      "licence": "CC-BY-SA-3.0",
+      "homepage": "https://easylist.to/"
+    },
+    {
+      "id": "easylist-hebrew",
+      "title": "EasyList Hebrew",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "he"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist/EasyListHebrew/master/EasyListHebrew.txt",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "homepage": "https://github.com/easylist/EasyListHebrew"
+    },
+    {
+      "id": "indianlist",
+      "title": "IndianList",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "indic"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/indianlist.txt",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "homepage": "https://github.com/mediumkreation/IndianList"
+    },
+    {
+      "id": "adguard-japanese",
+      "title": "AdGuard Japanese filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ja"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/7.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters"
+    },
+    {
+      "id": "list-ko",
+      "title": "List-KR",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ko"
+      ],
+      "url": "https://cdn.jsdelivr.net/npm/@filteringdev/filterslists-ko@latest/dist/filterslist-uBlockOrigin-classic.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/FilteringDev/filterslists-KO"
+    },
+    {
+      "id": "adguard-chinese",
+      "title": "AdGuard Chinese filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "zh"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/224.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters"
+    },
+    {
+      "id": "abpvn",
+      "title": "ABPVN List",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "vi"
+      ],
+      "url": "https://raw.githubusercontent.com/abpvn/abpvn/master/filter/abpvn_ublock.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/abpvn/abpvn"
+    },
+    {
+      "id": "easylist-thailand",
+      "title": "EasyList Thailand",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "th"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist-thailand/easylist-thailand/master/subscription/easylist-thailand.txt",
+      "licence": "Apache-2.0",
+      "homepage": "https://github.com/easylist-thailand/easylist-thailand"
+    },
+    {
+      "id": "greek-adblock",
+      "title": "Greek AdBlock Filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "el"
+      ],
+      "url": "https://www.void.gr/kargig/void-gr-filters.txt",
+      "licence": "CC-BY-SA-4.0",
+      "homepage": "https://github.com/kargig/greek-adblockplus-filter"
+    },
+    {
+      "id": "hufilter",
+      "title": "hufilter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "hu"
+      ],
+      "url": "https://cdn.jsdelivr.net/gh/hufilter/hufilter@gh-pages/hufilter-ublock.txt",
+      "licence": "CC-BY-4.0",
+      "homepage": "https://github.com/hufilter/hufilter"
+    },
+    {
+      "id": "finnish-addition",
+      "title": "Finnish EasyList addition",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "fi"
+      ],
+      "url": "https://raw.githubusercontent.com/finnish-easylist-addition/finnish-easylist-addition/gh-pages/Finland_adb.txt",
+      "licence": "Unlicense",
+      "homepage": "https://github.com/finnish-easylist-addition/finnish-easylist-addition"
+    },
+    {
+      "id": "frellwit-swedish",
+      "title": "Frellwit's Swedish Filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "sv"
+      ],
+      "url": "https://raw.githubusercontent.com/lassekongo83/Frellwits-filter-lists/master/Frellwits-Swedish-Filter.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/lassekongo83/Frellwits-filter-lists"
+    },
+    {
+      "id": "easylist-lithuania",
+      "title": "EasyList Lithuania",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "lt"
+      ],
+      "url": "https://raw.githubusercontent.com/EasyList-Lithuania/easylist_lithuania/master/easylistlithuania.txt",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/EasyList-Lithuania/easylist_lithuania"
+    },
+    {
+      "id": "latvian-list",
+      "title": "Latvian List",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "lv"
+      ],
+      "url": "https://raw.githubusercontent.com/Latvian-List/adblock-latvian/master/lists/latvian-list.txt",
+      "licence": "CC-BY-SA-4.0",
+      "homepage": "https://github.com/Latvian-List/adblock-latvian"
+    },
+    {
+      "id": "estonian-filter",
+      "title": "Eesti saitidele kohandatud filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "et"
+      ],
+      "url": "https://ubo-et.lepik.io/list.txt",
+      "licence": "CC0-1.0",
+      "homepage": "https://ubo-et.lepik.io/"
+    },
+    {
+      "id": "slovenian-list",
+      "title": "Slovenian List",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "sl"
+      ],
+      "url": "https://raw.githubusercontent.com/betterwebleon/slovenian-list/master/filters.txt",
+      "licence": "Unlicense",
+      "homepage": "https://github.com/betterwebleon/slovenian-list"
+    },
+    {
+      "id": "albania",
+      "title": "Adblock List for Albania",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "sq"
+      ],
+      "url": "https://raw.githubusercontent.com/AnXh3L0/blocklist/master/albanian-easylist-addition/Albania.txt",
+      "licence": "Unlicense",
+      "homepage": "https://github.com/AnXh3L0/blocklist"
+    },
+    {
+      "id": "abpindo",
+      "title": "ABPindo",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "id"
+      ],
+      "url": "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "homepage": "https://github.com/ABPindo/indonesianadblockrules"
+    }
+  ],
+  "packs": [
+    {
+      "id": "ar",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "id": "cs",
+      "languages": [
+        "cs"
+      ]
+    },
+    {
+      "id": "de",
+      "languages": [
+        "de"
+      ]
+    },
+    {
+      "id": "el",
+      "languages": [
+        "el"
+      ]
+    },
+    {
+      "id": "es",
+      "languages": [
+        "es"
+      ]
+    },
+    {
+      "id": "et",
+      "languages": [
+        "et"
+      ]
+    },
+    {
+      "id": "fi",
+      "languages": [
+        "fi"
+      ]
+    },
+    {
+      "id": "fr",
+      "languages": [
+        "fr"
+      ]
+    },
+    {
+      "id": "he",
+      "languages": [
+        "he"
+      ]
+    },
+    {
+      "id": "hu",
+      "languages": [
+        "hu"
+      ]
+    },
+    {
+      "id": "id",
+      "languages": [
+        "id",
+        "ms"
+      ]
+    },
+    {
+      "id": "indic",
+      "languages": [
+        "hi",
+        "as",
+        "bn",
+        "gu",
+        "kn",
+        "ml",
+        "mr",
+        "ne",
+        "or",
+        "pa",
+        "si",
+        "ta",
+        "te"
+      ]
+    },
+    {
+      "id": "it",
+      "languages": [
+        "it"
+      ]
+    },
+    {
+      "id": "ja",
+      "languages": [
+        "ja"
+      ]
+    },
+    {
+      "id": "ko",
+      "languages": [
+        "ko"
+      ]
+    },
+    {
+      "id": "lt",
+      "languages": [
+        "lt"
+      ]
+    },
+    {
+      "id": "lv",
+      "languages": [
+        "lv"
+      ]
+    },
+    {
+      "id": "nl",
+      "languages": [
+        "nl"
+      ]
+    },
+    {
+      "id": "pl",
+      "languages": [
+        "pl"
+      ]
+    },
+    {
+      "id": "pt",
+      "languages": [
+        "pt"
+      ]
+    },
+    {
+      "id": "ru",
+      "languages": [
+        "ru",
+        "be",
+        "kk",
+        "tt",
+        "uz"
+      ]
+    },
+    {
+      "id": "sk",
+      "languages": [
+        "sk"
+      ]
+    },
+    {
+      "id": "sl",
+      "languages": [
+        "sl"
+      ]
+    },
+    {
+      "id": "sq",
+      "languages": [
+        "sq"
+      ]
+    },
+    {
+      "id": "sv",
+      "languages": [
+        "sv"
+      ]
+    },
+    {
+      "id": "th",
+      "languages": [
+        "th"
+      ]
+    },
+    {
+      "id": "tr",
+      "languages": [
+        "tr"
+      ]
+    },
+    {
+      "id": "uk",
+      "languages": [
+        "uk"
+      ]
+    },
+    {
+      "id": "vi",
+      "languages": [
+        "vi"
+      ]
+    },
+    {
+      "id": "zh",
+      "languages": [
+        "zh"
+      ]
     }
   ]
 }

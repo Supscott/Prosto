@@ -14,9 +14,11 @@
       "engine": [
         "ads"
       ],
-      "preset": "standard",
-      "url": "https://easylist-downloads.adblockplus.org/advblock.txt",
-      "bundledAt": "2026-12-21T21:33:05Z"
+      "preset": "language",
+      "packs": [
+        "ru"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/advblock.txt"
     },
     {
       "id": "ubo-filters",
@@ -94,8 +96,9 @@
       "engine": [
         "ads"
       ],
-      "preset": "strict",
-      "url": "https://filters.adtidy.org/extension/ublock/filters/11.txt"
+      "preset": "standard",
+      "url": "https://filters.adtidy.org/extension/ublock/filters/11.txt",
+      "bundledAt": "2026-12-21T21:33:05Z"
     },
     {
       "id": "adguard-tracking",
@@ -104,6 +107,548 @@
       ],
       "preset": "strict",
       "url": "https://filters.adtidy.org/extension/ublock/filters/3.txt"
+    },
+    {
+      "id": "ru-adlist-js",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ru"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist/ruadlist/master/js-fixes-experimental.txt"
+    },
+    {
+      "id": "ru-adlist-css",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ru"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist/ruadlist/master/css-fixes-experimental.txt"
+    },
+    {
+      "id": "ru-adlist-awrl",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ru"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist/ruadlist/master/AWRL-non-sync.txt"
+    },
+    {
+      "id": "easylist-germany",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "de"
+      ],
+      "url": "https://easylist.to/easylistgermany/easylistgermany.txt"
+    },
+    {
+      "id": "adguard-french",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "fr"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/16.txt"
+    },
+    {
+      "id": "easylist-spanish",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "es"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/easylistspanish.txt"
+    },
+    {
+      "id": "adguard-spanish-portuguese",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "es",
+        "pt"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/9.txt"
+    },
+    {
+      "id": "adguard-turkish",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "tr"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/13.txt"
+    },
+    {
+      "id": "adguard-ukrainian",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "uk"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/23.txt"
+    },
+    {
+      "id": "easylist-italy",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "it"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/easylistitaly.txt"
+    },
+    {
+      "id": "adguard-dutch",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "nl"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/8.txt"
+    },
+    {
+      "id": "easylist-polish",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "pl"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/easylistpolish.txt"
+    },
+    {
+      "id": "easylist-czech-slovak",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "cs",
+        "sk"
+      ],
+      "url": "https://raw.githubusercontent.com/tomasko126/easylistczechandslovak/master/filters.txt"
+    },
+    {
+      "id": "liste-ar",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ar"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/Liste_AR.txt"
+    },
+    {
+      "id": "easylist-hebrew",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "he"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist/EasyListHebrew/master/EasyListHebrew.txt"
+    },
+    {
+      "id": "indianlist",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "indic"
+      ],
+      "url": "https://easylist-downloads.adblockplus.org/indianlist.txt"
+    },
+    {
+      "id": "adguard-japanese",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ja"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/7.txt"
+    },
+    {
+      "id": "list-ko",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "ko"
+      ],
+      "url": "https://cdn.jsdelivr.net/npm/@filteringdev/filterslists-ko@latest/dist/filterslist-uBlockOrigin-classic.txt"
+    },
+    {
+      "id": "adguard-chinese",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "zh"
+      ],
+      "url": "https://filters.adtidy.org/extension/ublock/filters/224.txt"
+    },
+    {
+      "id": "abpvn",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "vi"
+      ],
+      "url": "https://raw.githubusercontent.com/abpvn/abpvn/master/filter/abpvn_ublock.txt"
+    },
+    {
+      "id": "easylist-thailand",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "th"
+      ],
+      "url": "https://raw.githubusercontent.com/easylist-thailand/easylist-thailand/master/subscription/easylist-thailand.txt"
+    },
+    {
+      "id": "greek-adblock",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "el"
+      ],
+      "url": "https://www.void.gr/kargig/void-gr-filters.txt"
+    },
+    {
+      "id": "hufilter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "hu"
+      ],
+      "url": "https://cdn.jsdelivr.net/gh/hufilter/hufilter@gh-pages/hufilter-ublock.txt"
+    },
+    {
+      "id": "finnish-addition",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "fi"
+      ],
+      "url": "https://raw.githubusercontent.com/finnish-easylist-addition/finnish-easylist-addition/gh-pages/Finland_adb.txt"
+    },
+    {
+      "id": "frellwit-swedish",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "sv"
+      ],
+      "url": "https://raw.githubusercontent.com/lassekongo83/Frellwits-filter-lists/master/Frellwits-Swedish-Filter.txt"
+    },
+    {
+      "id": "easylist-lithuania",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "lt"
+      ],
+      "url": "https://raw.githubusercontent.com/EasyList-Lithuania/easylist_lithuania/master/easylistlithuania.txt"
+    },
+    {
+      "id": "latvian-list",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "lv"
+      ],
+      "url": "https://raw.githubusercontent.com/Latvian-List/adblock-latvian/master/lists/latvian-list.txt"
+    },
+    {
+      "id": "estonian-filter",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "et"
+      ],
+      "url": "https://ubo-et.lepik.io/list.txt"
+    },
+    {
+      "id": "slovenian-list",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "sl"
+      ],
+      "url": "https://raw.githubusercontent.com/betterwebleon/slovenian-list/master/filters.txt"
+    },
+    {
+      "id": "albania",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "sq"
+      ],
+      "url": "https://raw.githubusercontent.com/AnXh3L0/blocklist/master/albanian-easylist-addition/Albania.txt"
+    },
+    {
+      "id": "abpindo",
+      "engine": [
+        "ads"
+      ],
+      "preset": "language",
+      "packs": [
+        "id"
+      ],
+      "url": "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt"
+    }
+  ],
+  "packs": [
+    {
+      "id": "ar",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "id": "cs",
+      "languages": [
+        "cs"
+      ]
+    },
+    {
+      "id": "de",
+      "languages": [
+        "de"
+      ]
+    },
+    {
+      "id": "el",
+      "languages": [
+        "el"
+      ]
+    },
+    {
+      "id": "es",
+      "languages": [
+        "es"
+      ]
+    },
+    {
+      "id": "et",
+      "languages": [
+        "et"
+      ]
+    },
+    {
+      "id": "fi",
+      "languages": [
+        "fi"
+      ]
+    },
+    {
+      "id": "fr",
+      "languages": [
+        "fr"
+      ]
+    },
+    {
+      "id": "he",
+      "languages": [
+        "he"
+      ]
+    },
+    {
+      "id": "hu",
+      "languages": [
+        "hu"
+      ]
+    },
+    {
+      "id": "id",
+      "languages": [
+        "id",
+        "ms"
+      ]
+    },
+    {
+      "id": "indic",
+      "languages": [
+        "hi",
+        "as",
+        "bn",
+        "gu",
+        "kn",
+        "ml",
+        "mr",
+        "ne",
+        "or",
+        "pa",
+        "si",
+        "ta",
+        "te"
+      ]
+    },
+    {
+      "id": "it",
+      "languages": [
+        "it"
+      ]
+    },
+    {
+      "id": "ja",
+      "languages": [
+        "ja"
+      ]
+    },
+    {
+      "id": "ko",
+      "languages": [
+        "ko"
+      ]
+    },
+    {
+      "id": "lt",
+      "languages": [
+        "lt"
+      ]
+    },
+    {
+      "id": "lv",
+      "languages": [
+        "lv"
+      ]
+    },
+    {
+      "id": "nl",
+      "languages": [
+        "nl"
+      ]
+    },
+    {
+      "id": "pl",
+      "languages": [
+        "pl"
+      ]
+    },
+    {
+      "id": "pt",
+      "languages": [
+        "pt"
+      ]
+    },
+    {
+      "id": "ru",
+      "languages": [
+        "ru",
+        "be",
+        "kk",
+        "tt",
+        "uz"
+      ]
+    },
+    {
+      "id": "sk",
+      "languages": [
+        "sk"
+      ]
+    },
+    {
+      "id": "sl",
+      "languages": [
+        "sl"
+      ]
+    },
+    {
+      "id": "sq",
+      "languages": [
+        "sq"
+      ]
+    },
+    {
+      "id": "sv",
+      "languages": [
+        "sv"
+      ]
+    },
+    {
+      "id": "th",
+      "languages": [
+        "th"
+      ]
+    },
+    {
+      "id": "tr",
+      "languages": [
+        "tr"
+      ]
+    },
+    {
+      "id": "uk",
+      "languages": [
+        "uk"
+      ]
+    },
+    {
+      "id": "vi",
+      "languages": [
+        "vi"
+      ]
+    },
+    {
+      "id": "zh",
+      "languages": [
+        "zh"
+      ]
     }
   ],
   "trusted": [

@@ -5,6 +5,7 @@ import com.jestk.browser.engine.adblock.ContentBlockingControls
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CancelStrictDownload
 import com.jestk.browser.ui.viewmodel.ContentBlockingUiEvent
+import com.jestk.browser.ui.viewmodel.SetFilterLanguage
 import com.jestk.browser.ui.viewmodel.SetProtectionLevel
 import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,6 +36,11 @@ internal class ContentBlockingEventHandler(
             is SetProtectionLevel -> scope.launch(ioDispatcher) {
                 source.setLevel(event.level)
                 if (event.level == ProtectionLevel.STRICT) source.updateNow()
+            }
+
+            is SetFilterLanguage -> scope.launch(ioDispatcher) {
+                source.setLanguage(event.id, event.isOn)
+                if (event.isOn) source.updateNow()
             }
 
             is UpdateFilterListsNow -> source.updateNow()

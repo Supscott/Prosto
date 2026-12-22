@@ -1,6 +1,7 @@
 package com.jestk.browser.engine.adblock
 
 import android.content.res.AssetManager
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
@@ -23,7 +24,12 @@ internal data class ListEntry(
     val url: String,
     /** When the copy in the APK was downloaded (epoch ms); null for a list that is not bundled. */
     val bundledAt: Long? = null,
+    /** The [LanguagePack]s it belongs to: active only with one of them, at any level. Empty for the lists of a level. */
+    val packs: List<String> = emptyList(),
 )
+
+/** Filter lists for sites in one language (APP-634); [languages]: the phone languages that turn it on by themselves. */
+internal data class LanguagePack(val id: String, val languages: List<String>)
 
 /**
  * The list metadata shipped as `assets/adblock/lists.json`, generated from
@@ -36,12 +42,18 @@ internal class FilterListCatalog(
      * is not among [entries], being bundled only). Any other list, the debug one too, is untrusted.
      */
     val trustedIds: Set<String> = emptySet(),
+    val packs: List<LanguagePack> = emptyList(),
 ) {
-    /** Lists active at [preset]: Strict includes every Standard list. */
-    fun forPreset(preset: ProtectionPreset): List<ListEntry> =
-        entries.filter { it.preset == ProtectionPreset.STANDARD || it.preset == preset }
+    /** Lists active at [preset] with the language packs [packs]: Strict includes every Standard list. */
+    fun forPreset(preset: ProtectionPreset, packs: Set<String> = emptySet()): List<ListEntry> =
+        entries.filter { entry ->
+            if (entry.packs.isEmpty()) entry.preset == ProtectionPreset.STANDARD || entry.preset == preset else entry.packs.any(packs::contains)
+        }
 
-    /** Lists that are not bundled in the APK. */
+    /** The lists of language packs, whichever are on. */
+    fun ofPacks(): List<ListEntry> = entries.filter { it.packs.isNotEmpty() }
+
+    /** The lists Strict adds; none is bundled in the APK. */
     fun downloadOnly(): List<ListEntry> = entries.filter { it.preset == ProtectionPreset.STRICT }
 
     companion object {
@@ -55,6 +67,7 @@ internal class FilterListCatalog(
             val root = JSONObject(json)
             val array = root.getJSONArray("lists")
             val trusted = root.getJSONArray("trusted")
+            val packs = root.getJSONArray("packs")
             val entries = (0 until array.length()).map { index ->
                 val item = array.getJSONObject(index)
                 val engines = item.getJSONArray("engine")
@@ -62,13 +75,21 @@ internal class FilterListCatalog(
                 require(SAFE_ID.matches(id)) { "unsafe list id: $id" }
                 ListEntry(
                     id = id,
-                    engines = (0 until engines.length()).map { engines.getString(it) },
+                    engines = engines.strings(),
                     preset = ProtectionPreset.fromId(item.getString("preset")),
                     url = item.getString("url"),
+                    packs = item.optJSONArray("packs")?.strings().orEmpty(),
                     bundledAt = if (item.has("bundledAt")) Instant.parse(item.getString("bundledAt")).toEpochMilli() else null,
                 )
             }
-            return FilterListCatalog(entries, (0 until trusted.length()).map { trusted.getString(it) }.toSet())
+            return FilterListCatalog(
+                entries = entries,
+                trustedIds = trusted.strings().toSet(),
+                packs = (0 until packs.length()).map { packs.getJSONObject(it) }
+                    .map { LanguagePack(it.getString("id"), it.getJSONArray("languages").strings()) },
+            )
         }
+
+        private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
     }
 }

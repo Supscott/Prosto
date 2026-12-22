@@ -67,6 +67,7 @@ internal object FilterListScheduler {
     const val PERIODIC = "adblock-filter-lists-periodic"
     const val PERIODIC_STALE = "adblock-filter-lists-periodic-stale"
     private const val NOW = "adblock-filter-lists-now"
+    private const val MISSING = "adblock-filter-lists-missing"
     private const val PERIOD_HOURS = 24L
 
     /**
@@ -96,7 +97,16 @@ internal object FilterListScheduler {
         WorkManager.getInstance(context).cancelUniqueWork(NOW)
     }
 
-    /** One refresh now on any network (settings button, first Strict download). */
+    /** Downloads what is missing or days old now, on any network: the lists of the phone's language after an install. */
+    fun downloadMissing(context: Context) {
+        val request = OneTimeWorkRequestBuilder<FilterListUpdateWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInputData(workDataOf(FilterListUpdateWorker.KEY_STALE_ONLY to true))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(MISSING, ExistingWorkPolicy.KEEP, request)
+    }
+
+    /** One refresh now on any network (settings button, first Strict download, a language pack turned on). */
     fun updateNow(context: Context) {
         val request = OneTimeWorkRequestBuilder<FilterListUpdateWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

@@ -286,10 +286,10 @@ fn guarded_lock_is_released_after_a_panic() {
 }
 
 fn standard_ads_engine() -> Engine {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../app/src/main/assets/filters/standard/ads");
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tools/filterlists");
     let lists: Vec<String> = ["easylist", "ru-adlist", "ubo-filters"]
         .iter()
-        .map(|id| std::fs::read_to_string(format!("{dir}/{id}.txt")).expect("bundled list"))
+        .map(|id| std::fs::read_to_string(format!("{dir}/{id}.txt")).expect("stored list"))
         .collect();
     engine(&lists.iter().map(String::as_str).collect::<Vec<_>>())
 }

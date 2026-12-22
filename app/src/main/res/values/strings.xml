@@ -513,6 +513,14 @@
     <string name="cb_strict_failed">Could not download the Strict lists. Standard protection stays active.</string>
     <string name="cb_retry">Retry</string>
     <string name="cb_network_only_notice">Your WebView supports network blocking only. Hiding page elements needs a newer Android System WebView.</string>
+    <string name="cb_languages_title">Language filters</string>
+    <string name="cb_languages_none">Off. Sites in English are always covered.</string>
+    <string name="cb_languages_summary">Sites in these languages need filters of their own. Turn on the ones you visit: each adds up to 1.5 MB and updates by itself.</string>
+    <string name="cb_languages_done">Done</string>
+    <string name="cb_language_downloading">Downloading…</string>
+    <string name="cb_language_failed">Could not download. It will be tried again.</string>
+    <string name="cb_language_waiting">Downloads when you are online.</string>
+    <string name="cb_language_indic">Languages of India</string>
     <string name="cb_update_now_title">Update filter lists now</string>
     <string name="cb_updating">Updating filter lists…</string>
     <string name="cb_last_updated">Last updated: %1$s</string>
