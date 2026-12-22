@@ -133,6 +133,8 @@ internal data class DockSceneFrame(
     val maxScroll: Float,
     val touch: TouchFrame?,
     val dragged: DraggedTab? = null,
+    /** How far the audio button's shape has turned; null in a scene without the button. */
+    val audioAngle: Float? = null,
 )
 
 /** Screen x of the centre of entry [index] once the strip is scrolled by [scroll]. */

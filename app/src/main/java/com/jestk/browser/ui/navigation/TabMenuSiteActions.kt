@@ -85,7 +85,6 @@ fun tabMenuSiteActions(
                 onWatch = { onEvent(WatchTabMedia(tab.id)) },
                 onUnwatch = { onEvent(UnwatchTabMedia) },
                 onCommand = { onEvent(TabMediaControl(tab.id, it)) },
-                onOpenTab = if (tab.id == uiState.activeTabId) null else ({ onEvent(BrowserUiEvent.SelectTab(tab.id)) }),
             ),
     )
 }

@@ -70,7 +70,7 @@ class TabContextMenuPreviewTest {
                     modifier =
                         Modifier
                             .width(250.dp)
-                            .height(if (media != null) 780.dp else 640.dp)
+                            .height(640.dp)
                             .background(if (dark) Color(0xFF0E1513) else Color(0xFFE9F6F2))
                             .padding(10.dp),
                     contentAlignment = Alignment.BottomStart,
@@ -146,7 +146,8 @@ class TabContextMenuPreviewTest {
     @Test
     fun renderTabContextMenuPreview() =
         render("tab_context_menu_preview.png") {
-            Frame(ThemeMode.LIGHT, Kind.WEB)
+            // A tab with audio: the Mute button stands in the top row.
+            Frame(ThemeMode.LIGHT, Kind.WEB, media = song)
             Frame(ThemeMode.DARK, Kind.WEB_FAVORITE_IN_FOLDER)
             Frame(ThemeMode.LIGHT, Kind.HOME)
             SiteSettingsFrame(ThemeMode.LIGHT)
@@ -162,15 +163,4 @@ class TabContextMenuPreviewTest {
             SiteSettingsFrame(ThemeMode.LIGHT, fontScale = 1.3f)
             SiteSettingsFrame(ThemeMode.DARK, fontScale = 1.3f)
         }
-
-    @Test
-    fun renderTabContextMenuPlayerPreview() {
-        renderComposePreview("tab_context_menu_player_preview.png", width = 1500, height = 1560) {
-            Row(modifier = Modifier.fillMaxSize()) {
-                Frame(ThemeMode.LIGHT, Kind.WEB, media = song)
-                Frame(ThemeMode.DARK, Kind.WEB, media = song.copy(isPlaying = false, isMuted = true, title = "Short", canPrevious = true))
-                Frame(ThemeMode.DARK, Kind.WEB, fontScale = 1.3f, media = song.copy(durationSeconds = null, artist = null))
-            }
-        }
-    }
 }

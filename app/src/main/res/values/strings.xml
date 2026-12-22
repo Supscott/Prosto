@@ -489,7 +489,7 @@
     <string name="tutorial_default_body">Open every link from other apps straight in Prosto.</string>
     <string name="tutorial_mock_default_browser_app">Default browser app</string>
     <string name="tutorial_tabmenu_title">Tab menu and mini player</string>
-    <string name="tutorial_tabmenu_body">Hold a tab to open its menu. If the tab plays sound, the mini player is at the bottom: pause, skip and seek without leaving your page.</string>
+    <string name="tutorial_tabmenu_body">Hold a tab to open its menu. When a tab plays sound, a button appears next to +: tap it for the mini player to pause, skip and seek without leaving your page.</string>
     <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Tutorial</string>
     <string name="settings_tutorial_summary">Replay the quick tour of Prosto</string>
@@ -584,6 +584,7 @@
     <string name="user_scripts_no_workspaces">No workspace</string>
     <string name="tab_media_previous">Previous track</string>
     <string name="tab_media_next">Next track</string>
+    <string name="dock_audio_button">Audio player</string>
     <string name="tab_media_play">Play</string>
     <string name="tab_media_pause">Pause</string>
     <string name="tab_media_mute">Mute tab</string>

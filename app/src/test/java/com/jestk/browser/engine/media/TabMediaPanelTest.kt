@@ -85,6 +85,19 @@ class TabMediaPanelTest {
     }
 
     @Test
+    fun heldPause_theDocksPlayerShowsAPausedTabAndKeepsIt() {
+        webView.answer = state(playing = false)
+        panel.watch("a", holdPaused = true)
+        advance(60)
+
+        assertThat(panel.probe.value!!.info!!.isPlaying).isFalse()
+
+        // The next watch is the tab menu's again: paused media gets no player there.
+        panel.watch("a")
+        assertThat(panel.probe.value!!.info).isNull()
+    }
+
+    @Test
     fun silentTab_isAnsweredAsNoPlayer_soTheMenuCanOpen() {
         webView.answer = "null"
         panel.watch("a")

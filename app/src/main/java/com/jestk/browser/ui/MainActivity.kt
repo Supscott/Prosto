@@ -231,6 +231,7 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
 
     override fun onStart() {
         super.onStart()
+        (application as JestkApplication).container.webViewPool.dockAudio.start()
         viewModel.onAppResume()
         viewModel.onReturnedToForeground(
             stamp = backgroundStamps.take(),
@@ -341,6 +342,7 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
 
     override fun onStop() {
         super.onStop()
+        (application as JestkApplication).container.webViewPool.dockAudio.stop()
         backgroundPlayback.onActivityStopped()
         linkOpenedSinceStop = false
         val state = viewModel.uiState.value

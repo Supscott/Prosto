@@ -31,7 +31,7 @@ class TutorialTabMenuScenePreviewTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val frames = listOf(0f, 0.20f, 0.38f, 0.48f, 0.70f, 0.90f)
+    private val frames = listOf(0f, 0.20f, 0.34f, 0.56f, 0.70f, 0.93f)
 
     @Test
     fun light() = render("tutorial_tabmenu_scene_light_preview.png", ThemeMode.LIGHT)

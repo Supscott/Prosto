@@ -501,7 +501,7 @@
     <string name="tutorial_default_body">Ссылки из других приложений будут открываться сразу в Prosto.</string>
     <string name="tutorial_mock_default_browser_app">Браузер по умолчанию</string>
     <string name="tutorial_tabmenu_title">Меню вкладки и мини-плеер</string>
-    <string name="tutorial_tabmenu_body">Удерживайте вкладку, чтобы открыть её меню. Если во вкладке играет звук, внизу будет мини-плеер: пауза, переключение и перемотка, не покидая страницу.</string>
+    <string name="tutorial_tabmenu_body">Удерживайте вкладку, чтобы открыть её меню. Когда во вкладке играет звук, рядом с «+» появляется кнопка: по нажатию откроется мини-плеер с паузой, переключением и перемоткой.</string>
     <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Обучение</string>
     <string name="settings_tutorial_summary">Пройти знакомство с Prosto ещё раз</string>
@@ -596,6 +596,7 @@
     <string name="user_scripts_no_workspaces">Ни одного пространства</string>
     <string name="tab_media_previous">Предыдущий трек</string>
     <string name="tab_media_next">Следующий трек</string>
+    <string name="dock_audio_button">Аудиоплеер</string>
     <string name="tab_media_play">Воспроизвести</string>
     <string name="tab_media_pause">Пауза</string>
     <string name="tab_media_mute">Выключить звук вкладки</string>

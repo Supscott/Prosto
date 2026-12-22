@@ -485,7 +485,7 @@
     <string name="tutorial_default_body">Öffne alle Links aus anderen Apps direkt in Prosto.</string>
     <string name="tutorial_mock_default_browser_app">Standard-Browser-App</string>
     <string name="tutorial_tabmenu_title">Tab-Menü und Mini-Player</string>
-    <string name="tutorial_tabmenu_body">Halte einen Tab gedrückt, um sein Menü zu öffnen. Spielt der Tab Ton ab, ist unten der Mini-Player: Pause, Titelwechsel und Spulen, ohne deine Seite zu verlassen.</string>
+    <string name="tutorial_tabmenu_body">Halte einen Tab gedrückt, um sein Menü zu öffnen. Spielt ein Tab Ton ab, erscheint neben + eine Taste: Sie öffnet den Mini-Player mit Pause, Titelwechsel und Spulen.</string>
     <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Tutorial</string>
     <string name="settings_tutorial_summary">Den kurzen Rundgang durch Prosto wiederholen</string>
@@ -580,6 +580,7 @@
     <string name="user_scripts_no_workspaces">Kein Arbeitsbereich</string>
     <string name="tab_media_previous">Vorheriger Titel</string>
     <string name="tab_media_next">Nächster Titel</string>
+    <string name="dock_audio_button">Audioplayer</string>
     <string name="tab_media_play">Wiedergabe</string>
     <string name="tab_media_pause">Pause</string>
     <string name="tab_media_mute">Tab stummschalten</string>

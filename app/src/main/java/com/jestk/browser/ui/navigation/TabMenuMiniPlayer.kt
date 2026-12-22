@@ -65,12 +65,13 @@ import com.jestk.browser.domain.model.TabMediaCommand
 import com.jestk.browser.domain.model.TabMediaInfo
 
 /**
- * What the tab menu needs for its mini-player. [onWatch] and [onUnwatch] bracket the time the menu is open, [info] is
- * null while the tab plays nothing, [probed] says whether that is known yet, [onOpenTab] is set for a background tab (tapping the track switches to it).
+ * What the mini-player, and the tab menu's mute button, need of a tab. [onWatch] and [onUnwatch] bracket the time the
+ * popup or menu is open, [info] is null while the tab plays nothing, [probed] says whether that is known yet,
+ * [onOpenTab] is set for a background tab in the mini-player (tapping the track switches to it).
  */
 data class TabMenuMedia(
     val info: TabMediaInfo? = null,
-    /** The first probe of the page has answered, so [info] is final for the menu's first frame. */
+    /** The first probe of the page has answered, so [info] is final for the popup's first frame. */
     val probed: Boolean = true,
     val fallbackTitle: String = "",
     val onWatch: () -> Unit = {},
@@ -84,9 +85,9 @@ data class TabMenuMedia(
 }
 
 /**
- * The mini-player at the bottom of the tab menu: artwork, title and artist, previous / play-pause / next and,
+ * The mini-player of the dock's [DockAudioButton]: artwork, title and artist, previous / play-pause / next and,
  * when the page reports a length, a seek bar with the times. Previous and next are dimmed and inert where the
- * site gives the browser no such button. It never widens the menu: it takes the width the other rows set.
+ * site gives the browser no such button. It never widens its menu: it takes the width set from outside.
  */
 @Composable
 internal fun TabMenuMiniPlayer(media: TabMenuMedia, info: TabMediaInfo) {

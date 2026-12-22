@@ -111,7 +111,9 @@ data class BrowserUiState(
     val isVideoPlaying: Boolean = false,
     /** Hidden tabs that keep playing audible media (Background playback on): the dock marks them. */
     val playingTabIds: Set<String> = emptySet(),
-    /** What the tab whose menu is open plays; null until the first probe has answered. */
+    /** The tab the dock's player button belongs to; null while there is none. */
+    val dockAudio: com.jestk.browser.domain.model.DockAudio? = null,
+    /** What the tab whose menu or mini-player is open plays; null until the first probe has answered. */
     val tabMedia: com.jestk.browser.domain.model.TabMediaProbe? = null,
     val isFullscreenCustomView: Boolean = false,
     val fullscreenCustomView: android.view.View? = null,

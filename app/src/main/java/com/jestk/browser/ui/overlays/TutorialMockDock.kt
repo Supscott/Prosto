@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.navigation.DockAudioGlyph
 import com.jestk.browser.ui.navigation.tabStripEdgeFade
 import com.jestk.browser.ui.overlays.MockDockMetrics as M
 
@@ -178,6 +179,11 @@ private fun MockDockRow(frame: DockSceneFrame) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            }
+        }
+        frame.audioAngle?.let { angle ->
+            Box(modifier = Modifier.size(M.SIDE_BUTTON.dp), contentAlignment = Alignment.Center) {
+                DockAudioGlyph(angle = { angle })
             }
         }
         Box(modifier = Modifier.size(M.SIDE_BUTTON.dp), contentAlignment = Alignment.Center) {

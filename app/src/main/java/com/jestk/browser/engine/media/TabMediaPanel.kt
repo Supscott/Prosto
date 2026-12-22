@@ -14,13 +14,15 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 /**
- * Feeds the mini-player of the tab menu: while the menu of a tab is open ([watch] until [unwatch]) the page is
- * probed every [POLL_INTERVAL_MS] ([TabMediaScripts.STATE]) and the answer is published in [info].
+ * Feeds the mini-player of the dock and the mute button of the tab menu: while one of them is open for a tab ([watch]
+ * until [unwatch]) the page is probed every [POLL_INTERVAL_MS] ([TabMediaScripts.STATE]) and the answer is published
+ * in [probe].
  *
  * The player appears for a tab once its media was heard playing (playing, not muted) while the menu was open, and
  * stays through mute. After a pause it stays for [PAUSE_HOLD_MS], so the user can resume, and then goes; playing again
  * brings it back. A tab muted from the menu has it again when the menu is reopened. A tab that is silent or paused at
- * first has none.
+ * first has none. The dock's mini-player opens only for a tab already heard playing and watches it with `holdPaused`:
+ * a pause, however long, leaves the player in place.
  * All methods run on the main thread.
  */
 internal class TabMediaPanel(
@@ -47,15 +49,17 @@ internal class TabMediaPanel(
     fun isWatching(tabId: String): Boolean = watched == tabId
 
     private var heardPlaying = false
+    private var holdPaused = false
     private var lastPlayingAt = 0L
     private var lastInfo: TabMediaInfo? = null
     private var generation = 0
     private val poll = Runnable { probe() }
 
-    fun watch(tabId: String) {
+    fun watch(tabId: String, holdPaused: Boolean = false) {
         reset()
         watched = tabId
-        heardPlaying = tabId in mutedTabs
+        this.holdPaused = holdPaused
+        heardPlaying = holdPaused || tabId in mutedTabs
         lastPlayingAt = now()
         if (webViewOf(tabId) == null) _probe.value = TabMediaProbe(tabId, null) else probe()
     }
@@ -98,6 +102,7 @@ internal class TabMediaPanel(
         generation++
         watched = null
         heardPlaying = false
+        holdPaused = false
         lastInfo = null
         handler.removeCallbacks(poll)
         _probe.value = null
@@ -125,7 +130,7 @@ internal class TabMediaPanel(
     private fun shownInfo(parsed: TabMediaInfo?): TabMediaInfo? {
         if (!heardPlaying) return null
         if (parsed?.isPlaying == true) return parsed
-        if (now() - lastPlayingAt >= PAUSE_HOLD_MS) {
+        if (!holdPaused && now() - lastPlayingAt >= PAUSE_HOLD_MS) {
             heardPlaying = false
             return null
         }

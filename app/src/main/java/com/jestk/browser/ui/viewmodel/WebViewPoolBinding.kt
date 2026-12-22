@@ -29,6 +29,11 @@ internal fun CoroutineScope.bindWebViewPool(
         }
     }
     launch {
+        pool.dockAudio.audio.collect { audio ->
+            state.update { it.copy(dockAudio = audio) }
+        }
+    }
+    launch {
         pool.tabMedia.probe.collect { media ->
             state.update { it.copy(tabMedia = media) }
         }

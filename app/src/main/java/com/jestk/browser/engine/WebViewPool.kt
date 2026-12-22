@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.MutableContextWrapper
+import android.media.AudioManager
 import com.jestk.browser.util.findActivity
 import android.os.Handler
 import android.os.Looper
@@ -23,6 +24,7 @@ import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.engine.download.HoriDownloadManager
 import com.jestk.browser.engine.media.HiddenMediaKeeper
+import com.jestk.browser.engine.media.DockAudioTracker
 import com.jestk.browser.engine.media.TabMediaPanel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -183,7 +185,7 @@ class WebViewPool(
     internal val lruOrder = ConcurrentLinkedDeque<String>()
     internal val mediaPlayingTabs = ConcurrentHashMap.newKeySet<String>()
 
-    /** The mini-player of the tab menu (open menu only). */
+    /** The dock's mini-player and the tab menu's mute button (open ones only). */
     internal val tabMedia = TabMediaPanel(webViewOf = { pool[it] }, onPlayRequested = { hiddenMedia.onPlayRequested(it) })
     /** Keeps a hidden tab playing when the Background playback setting is on (PRO-524). */
     internal val hiddenMedia: HiddenMediaKeeper = HiddenMediaKeeper(
@@ -195,6 +197,14 @@ class WebViewPool(
     )
     internal var activeTabId: String? = null
         private set
+    /** Which tab the dock's player button belongs to (APP-621). */
+    internal val dockAudio = DockAudioTracker(
+        webViewOf = { pool[it] },
+        activeTabId = { activeTabId },
+        hiddenPlayingTabIds = { hiddenMedia.playingTabIds.value },
+        isHiddenPlaybackEnabled = { hiddenMedia.isEnabled() },
+        isDeviceAudioActive = { applicationContext.getSystemService(AudioManager::class.java)?.isMusicActive != false },
+    )
     private var currentIsDark: Boolean? = null
     internal var textZoomPercent = PageTextZoom.DEFAULT
 

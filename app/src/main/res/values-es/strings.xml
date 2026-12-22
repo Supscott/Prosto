@@ -491,7 +491,7 @@
     <string name="tutorial_default_body">Abre todos los enlaces de otras apps directamente en Prosto.</string>
     <string name="tutorial_mock_default_browser_app">App de navegador predeterminada</string>
     <string name="tutorial_tabmenu_title">Menú de pestaña y minirreproductor</string>
-    <string name="tutorial_tabmenu_body">Mantén pulsada una pestaña para abrir su menú. Si la pestaña reproduce sonido, abajo está el minirreproductor: pausa, cambia de pista y avanza sin salir de tu página.</string>
+    <string name="tutorial_tabmenu_body">Mantén pulsada una pestaña para abrir su menú. Si una pestaña reproduce sonido, junto a + aparece un botón: abre el minirreproductor para pausar, cambiar de pista y avanzar.</string>
     <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Tutorial</string>
     <string name="settings_tutorial_summary">Repite el recorrido rápido por Prosto</string>
@@ -586,6 +586,7 @@
     <string name="user_scripts_no_workspaces">Ningún espacio de trabajo</string>
     <string name="tab_media_previous">Pista anterior</string>
     <string name="tab_media_next">Pista siguiente</string>
+    <string name="dock_audio_button">Reproductor de audio</string>
     <string name="tab_media_play">Reproducir</string>
     <string name="tab_media_pause">Pausar</string>
     <string name="tab_media_mute">Silenciar pestaña</string>

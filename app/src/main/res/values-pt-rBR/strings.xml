@@ -491,7 +491,7 @@
     <string name="tutorial_default_body">Abra todos os links de outros apps direto no Prosto.</string>
     <string name="tutorial_mock_default_browser_app">App de navegador padrão</string>
     <string name="tutorial_tabmenu_title">Menu da aba e minirreprodutor</string>
-    <string name="tutorial_tabmenu_body">Segure uma aba para abrir o menu dela. Se a aba tocar som, o minirreprodutor fica embaixo: pause, troque de faixa e avance sem sair da sua página.</string>
+    <string name="tutorial_tabmenu_body">Segure uma aba para abrir o menu dela. Quando uma aba toca som, aparece um botão ao lado do +: ele abre o minirreprodutor para pausar, trocar de faixa e avançar.</string>
     <string name="tutorial_mock_track_title">Lo-fi beats</string>
     <string name="settings_tutorial_title">Tutorial</string>
     <string name="settings_tutorial_summary">Rever o tour rápido do Prosto</string>
@@ -586,6 +586,7 @@
     <string name="user_scripts_no_workspaces">Nenhum espaço de trabalho</string>
     <string name="tab_media_previous">Faixa anterior</string>
     <string name="tab_media_next">Próxima faixa</string>
+    <string name="dock_audio_button">Reprodutor de áudio</string>
     <string name="tab_media_play">Reproduzir</string>
     <string name="tab_media_pause">Pausar</string>
     <string name="tab_media_mute">Silenciar aba</string>

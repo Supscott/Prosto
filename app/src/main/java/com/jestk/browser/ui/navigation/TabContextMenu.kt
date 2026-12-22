@@ -43,8 +43,8 @@ private const val MEDIA_PROBE_WAIT_MS = 300L
  * Contextual dropdown menu on tabs (active or inactive); every action applies to that tab.
  * Layout, top to bottom: an icon row (Close tab in red, Reload), Site settings (a second page with the blocking,
  * JavaScript and desktop site switches), the page group (Find in page on the active tab, Add to Home screen), the
- * Organize group (folders, workspace), an icon row (Copy link, Share, Favorite toggle) and, for a tab with audio,
- * the mini-player ([TabMenuMiniPlayer]). The top row is Close tab, Mute tab (audio tabs only) and Reload.
+ * Organize group (folders, workspace) and an icon row (Copy link, Share, Favorite toggle). The top row is Close tab,
+ * Mute tab (audio tabs only) and Reload. The mini-player of a tab with audio is behind the dock's [DockAudioButton].
  * A null callback hides its item (Reload on home pages, Favorite and blocking on non-web URLs).
  * Flat tonal groups ([GroupedMenu]) without a shadow, 48dp touch targets for menu rows and icon buttons, NO BLUR.
  */
@@ -81,7 +81,7 @@ fun TabContextMenu(
         media.onWatch()
         onDispose { media.onUnwatch() }
     }
-    // Open once the page has said whether it plays audio, so the mini-player is in the menu's first frame; a page
+    // Open once the page has said whether it plays audio, so the Mute button is in the menu's first frame; a page
     // that does not answer in time gets the menu without it.
     var ready by remember { mutableStateOf(media.probed) }
     LaunchedEffect(media.probed) { if (media.probed) ready = true }
@@ -101,31 +101,33 @@ fun TabContextMenu(
         popupPositionProvider = popupPositionProvider,
         properties = PopupProperties(focusable = true, dismissOnClickOutside = true, dismissOnBackPress = true),
     ) {
-        TabContextMenuCard(
-            onDismissRequest = onDismissRequest,
-            onCloseTab = onCloseTab,
-            onCopyUrl = onCopyUrl,
-            isFavorite = isFavorite,
-            onToggleFavorite = onToggleFavorite,
-            isSiteAllowlisted = isSiteAllowlisted,
-            onToggleBlocking = onToggleBlocking,
-            onShareLink = onShareLink,
-            onReload = onReload,
-            isLoading = isLoading,
-            folderId = folderId,
-            availableFolders = availableFolders,
-            onCreateFolder = onCreateFolder,
-            onAddToFolder = onAddToFolder,
-            onRemoveFromFolder = onRemoveFromFolder,
-            availableWorkspaces = availableWorkspaces,
-            onMoveToWorkspace = onMoveToWorkspace,
-            webPrefs = webPrefs,
-            onWebPrefsChange = onWebPrefsChange,
-            onFreeze = onFreeze,
-            onFindInPage = onFindInPage,
-            onAddToHomeScreen = onAddToHomeScreen,
-            media = media,
-        )
+        PopupGrowIn(origin = { popupPositionProvider.origin }) {
+            TabContextMenuCard(
+                onDismissRequest = onDismissRequest,
+                onCloseTab = onCloseTab,
+                onCopyUrl = onCopyUrl,
+                isFavorite = isFavorite,
+                onToggleFavorite = onToggleFavorite,
+                isSiteAllowlisted = isSiteAllowlisted,
+                onToggleBlocking = onToggleBlocking,
+                onShareLink = onShareLink,
+                onReload = onReload,
+                isLoading = isLoading,
+                folderId = folderId,
+                availableFolders = availableFolders,
+                onCreateFolder = onCreateFolder,
+                onAddToFolder = onAddToFolder,
+                onRemoveFromFolder = onRemoveFromFolder,
+                availableWorkspaces = availableWorkspaces,
+                onMoveToWorkspace = onMoveToWorkspace,
+                webPrefs = webPrefs,
+                onWebPrefsChange = onWebPrefsChange,
+                onFreeze = onFreeze,
+                onFindInPage = onFindInPage,
+                onAddToHomeScreen = onAddToHomeScreen,
+                media = media,
+            )
+        }
     }
 }
 
@@ -318,9 +320,6 @@ internal fun TabContextMenuCard(
                 )
             }
 
-            if (mediaInfo != null) {
-                group { TabMenuMiniPlayer(media, mediaInfo) }
-            }
         }
     }
 }

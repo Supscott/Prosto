@@ -58,8 +58,8 @@ private val SwipeHintOuterGap = 3.dp
 
 /**
  * Top-level orchestrator composable for bottom navigation bar.
- * - One flat tonal capsule ([DockCapsuleHeight], primaryContainer) holds [TabStripRow] and the search
- *   [DockSideButton]; the colours come from the theme, which [com.jestk.browser.ui.theme.DockTheme]
+ * - One flat tonal capsule ([DockCapsuleHeight], primaryContainer) holds [TabStripRow], the [DockAudioButton] while
+ *   a tab has audio and the search [DockSideButton]; the colours come from the theme, which [com.jestk.browser.ui.theme.DockTheme]
  *   turns violet for an incognito tab.
  * - Swiping up on the dock drives [sheet]: a short swipe lifts the dock and shows the menu under it,
  *   a longer pull released past the threshold opens the workspaces.
@@ -255,6 +255,8 @@ fun UnifiedBottomBar(
                                 collapse = { if (showPreviews) sheet.previewReveal else 0f },
                             )
                         }
+
+                        DockAudioButton(uiState, onEvent)
 
                         if (uiState.settings.dockOptions.showTabsButton) {
                             DockSideButton(

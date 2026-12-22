@@ -1,6 +1,6 @@
 package com.jestk.browser.domain.model
 
-/** What the page of a tab with audible media is playing, as the tab menu's mini-player shows it. */
+/** What the page of a tab with audible media is playing, as the mini-player shows it. */
 data class TabMediaInfo(
     val tabId: String,
     val isPlaying: Boolean,
@@ -18,6 +18,9 @@ data class TabMediaInfo(
     /** The WebView can mute a whole tab. */
     val canMute: Boolean = true,
 )
+
+/** The tab the dock's player button belongs to; [isPlaying] turns its shape. */
+data class DockAudio(val tabId: String, val isPlaying: Boolean)
 
 /**
  * The answer of the first probe for the tab whose menu is open: the menu waits for it before it opens, so a player

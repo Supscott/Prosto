@@ -32,7 +32,7 @@ internal class MediaEventHandler(
                 }
             }
 
-            is WatchTabMedia -> webViewPool?.tabMedia?.watch(event.tabId)
+            is WatchTabMedia -> webViewPool?.tabMedia?.watch(event.tabId, event.holdPaused)
 
             is UnwatchTabMedia -> webViewPool?.tabMedia?.unwatch()
 
