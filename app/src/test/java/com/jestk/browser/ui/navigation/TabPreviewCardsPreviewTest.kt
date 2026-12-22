@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -277,6 +278,52 @@ class TabPreviewCardsPreviewTest {
         }
         composeRule.waitForIdle()
     }
+
+    @Test
+    fun aSlowSwipeOnACardMovesTheStripAsFarAsTheFinger() {
+        show(fullState())
+        val before = tabLeft("wiki")!!
+
+        val card = composeRule.onNodeWithTag("tab_preview_wiki")
+        card.performTouchInput { down(center) }
+        // A frame between the steps: tabs scroll into the strip meanwhile, and the card has to outlive that.
+        repeat(10) {
+            card.performTouchInput { moveBy(Offset(-10 * density, 0f)) }
+            composeRule.waitForIdle()
+        }
+        // A last step unlike the others: Compose drops a move that leaves a finger where it was on the card,
+        // and here the card keeps exact step with it.
+        card.performTouchInput { moveBy(Offset(-3 * density, 0f)) }
+        // Rest before lifting: no momentum, only the finger's own way.
+        card.performTouchInput {
+            repeat(5) { move(delayMillis = 100) }
+            up()
+        }
+        composeRule.waitForIdle()
+
+        // The first 20 dp only tell the swipe from a tap (the slop here is 16 dp).
+        assertThat(before - tabLeft("wiki")!!).isWithin(6f).of(83f)
+        assertThat(events).isEmpty()
+    }
+
+    @Test
+    fun aQuickSwipeOnACardRunsOnAfterTheFinger() {
+        show(fullState())
+        val before = tabLeft("wiki")!!
+
+        composeRule.onNodeWithTag("tab_preview_wiki").performTouchInput {
+            swipe(center, center.copy(x = center.x - 60 * density), durationMillis = 80)
+        }
+        composeRule.waitForIdle()
+
+        // Gone from the strip, or further than the finger went.
+        assertThat(before - (tabLeft("wiki") ?: -1_000f)).isGreaterThan(80f)
+    }
+
+    /** Left of the tab's circle, in dp; null once the strip no longer shows it. */
+    private fun tabLeft(id: String): Float? =
+        composeRule.onAllNodesWithTag("tab_$id", useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?.let { it.boundsInRoot.left / composeRule.density.density }
 
     @Test
     fun turnedOffThereAreNeitherCardsNorTheButton() {

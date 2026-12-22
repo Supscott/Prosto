@@ -1,6 +1,8 @@
 package com.jestk.browser.ui.navigation
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -14,6 +16,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,9 +27,11 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -40,6 +45,7 @@ import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.ui.components.DockTabSize
 import com.jestk.browser.ui.components.FloatingMenuElevation
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** Between two cards, at rest and magnified: that of the tabs, so the cards keep the strip's pace. */
@@ -90,8 +96,8 @@ internal fun previewTuck(menuFraction: Float): Float = 1f - menuFraction.coerceI
 
 /**
  * 9:16 cards over the dock's tabs, inside the grown capsule, while the dock is raised (APP-596). Each stands over its own tab;
- * a collapsed folder shows the count of its open tabs. A tap opens the tab; a finger resting on a card
- * magnifies it and, less, its neighbours, and the magnifying follows the finger. Placed after the dock in composition, so the strip's layout is current when the
+ * a collapsed folder shows the count of its open tabs. A tap opens the tab; a swipe along the cards
+ * scrolls the strip and lets it run on; a finger resting on a card magnifies it and, less, its neighbours, and the magnifying follows the finger. Placed after the dock in composition, so the strip's layout is current when the
  * cards read it; drawn over it, and clipped at the tab row so they rise out of it. The card under the finger carries its
  * name past its outer edge; lifting the finger only shrinks it again, so looking never switches the tab.
  */
@@ -118,6 +124,10 @@ internal fun TabPreviewRow(
     val dockItems = remember(tabs, folders) { computeDockItems(tabs, folders).associateBy { it.key } }
     // Only a change of which tabs are in view recomposes; their positions are read in layout and drawing.
     val visibleKeys by remember(stripState) { derivedStateOf { stripState.layoutInfo.visibleItemsInfo.map { it.key } } }
+    // The card last touched stays composed wherever the strip takes it: leaving would cut its gesture.
+    var touchedKey by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val fling = ScrollableDefaults.flingBehavior()
     val isLabelShown by remember { derivedStateOf { magnify.value > 0f } }
     val density = LocalDensity.current
     val cardWidthPx = with(density) { PreviewWidth.toPx() }
@@ -232,10 +242,12 @@ internal fun TabPreviewRow(
                     ) { this@drawWithContent.drawContent() }
                 }
         ) {
-            for (rawKey in visibleKeys) {
-                val itemKey = rawKey as? String ?: continue
-                val item = dockItems[itemKey] ?: continue
-                if (!item.hasPreviewCard) continue
+            val touched = touchedKey
+            val shownKeys = if (touched == null || touched in visibleKeys) visibleKeys else visibleKeys + touched
+            // No `continue` in this loop: it would tie a card to its place in the row, and a tab scrolling in would
+            // remake every card after it, cutting the gesture that scrolls.
+            for (item in shownKeys.mapNotNull { dockItems[it]?.takeIf { card -> card.hasPreviewCard } }) {
+                val itemKey = item.key
                 key(itemKey) {
                     // Null away from the edges, so a scroll redraws only the cards the gradient crosses.
                     val edgeFade by remember(stripState, itemKey, density) {
@@ -255,6 +267,7 @@ internal fun TabPreviewRow(
                             }
                         }
                     }
+                    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
                     val count = (item as? DockItem.FolderItem)?.let { f -> tabs.count { it.folderId == f.folder.id } } ?: 0
                     Box(
                         Modifier
@@ -292,10 +305,16 @@ internal fun TabPreviewRow(
                                 alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f)
                             }
                             .previewEdgeFade { edgeFade }
-                            .previewGestures(itemKey, if (atTop) -1f else 1f, closePx) {
+                            .onPlaced { place[0] = it }
+                            .previewGestures(itemKey, if (atTop) -1f else 1f, closePx, onScreen = { place[0]?.localToWindow(it) ?: it }) {
                                 PreviewGestureActions(
+                                    onDown = {
+                                        touchedKey = itemKey
+                                        stripState.isScrollInProgress.also { isMoving -> if (isMoving) scope.launch { stripState.stopScroll() } }
+                                    },
                                     onTap = { openPreview(item, currentOnEvent) },
                                     onScroll = { dx -> stripState.dispatchRawDelta(-dx) },
+                                    onFling = { speed -> scope.launch { stripState.scroll { with(fling) { performFling(-speed) } } } },
                                     onSwipeDown = { currentOnEvent(BrowserUiEvent.SetMenuExpanded(false)) },
                                     onHold = { local ->
                                         if (local == null) {
