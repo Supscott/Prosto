@@ -55,6 +55,12 @@ class BackupRepositoryTest {
 
         override suspend fun setLanguage(id: String, isOn: Boolean) = Unit
 
+        override suspend fun addOwnList(url: String) = Unit
+
+        override suspend fun setOwnList(id: String, isOn: Boolean) = Unit
+
+        override suspend fun removeOwnList(id: String) = Unit
+
         override fun updateNow() {
             downloads++
         }

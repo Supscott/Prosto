@@ -525,7 +525,7 @@
     <string name="cb_strict_failed">Не удалось загрузить строгие списки. Продолжает действовать стандартная защита.</string>
     <string name="cb_retry">Повторить</string>
     <string name="cb_network_only_notice">Ваш WebView поддерживает только сетевую блокировку. Для скрытия элементов страницы нужен более новый Android System WebView.</string>
-    <string name="cb_languages_title">Языковые фильтры</string>
+    <string name="cb_languages_title">Фильтры</string>
     <string name="cb_languages_none">Выключены. Сайты на английском защищены всегда.</string>
     <string name="cb_languages_summary">Сайтам на этих языках нужны свои фильтры. Включите те, на которых читаете: каждый занимает до 1,5 МБ и обновляется сам.</string>
     <string name="cb_languages_done">Готово</string>
@@ -533,6 +533,18 @@
     <string name="cb_language_failed">Не удалось загрузить. Браузер попробует ещё раз.</string>
     <string name="cb_language_waiting">Загрузится, когда появится интернет.</string>
     <string name="cb_language_indic">Языки Индии</string>
+    <string name="cb_language_always_on">Всегда включён</string>
+    <string name="cb_own_lists_title">Свои списки</string>
+    <string name="cb_own_lists_languages">Языки</string>
+    <string name="cb_own_list_add">Добавить свой список</string>
+    <string name="cb_own_list_summary">Вставьте ссылку на список фильтров для uBlock Origin или AdGuard. Он будет обновляться сам.</string>
+    <string name="cb_own_list_warning">Чужие правила могут сломать сайты. Если это случится, выключите список.</string>
+    <string name="cb_own_list_bad_address">Введите адрес, который начинается с https://</string>
+    <string name="cb_own_list_duplicate">Этот список уже добавлен.</string>
+    <string name="cb_own_list_not_a_list">Это не список фильтров. Нужна ссылка на сам файл.</string>
+    <string name="cb_own_list_too_large">Этот список больше 10 МБ.</string>
+    <string name="cb_own_list_rejected">С этим списком блокировка перестаёт работать, поэтому он не используется.</string>
+    <string name="cb_own_list_remove">Удалить %1$s</string>
     <string name="cb_update_now_title">Обновить списки фильтров</string>
     <string name="cb_updating">Обновление списков фильтров…</string>
     <string name="cb_last_updated">Обновлено: %1$s</string>

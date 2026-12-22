@@ -47,7 +47,6 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CancelStrictDownload
 import com.jestk.browser.ui.viewmodel.RemoveSiteAllowlistEntry
-import com.jestk.browser.ui.viewmodel.SetFilterLanguage
 import com.jestk.browser.ui.viewmodel.SetProtectionLevel
 import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
 import java.text.NumberFormat
@@ -96,7 +95,7 @@ internal fun SettingsContentBlockingSection(
 
     SettingsGroup {
         if (status.languages.isNotEmpty()) {
-            row { LanguageFiltersRow(status = status, onToggle = { id, isOn -> onEvent(SetFilterLanguage(id, isOn)) }) }
+            row { LanguageFiltersRow(status = status, onEvent = onEvent) }
         }
         row { UpdateListsRow(status = status, onClick = { onEvent(UpdateFilterListsNow) }) }
     }

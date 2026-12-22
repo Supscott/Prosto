@@ -515,7 +515,7 @@
     <string name="cb_strict_failed">Impossible de télécharger les listes strictes. La protection standard reste active.</string>
     <string name="cb_retry">Réessayer</string>
     <string name="cb_network_only_notice">Votre WebView ne gère que le blocage réseau. Masquer des éléments de page nécessite un Android System WebView plus récent.</string>
-    <string name="cb_languages_title">Filtres par langue</string>
+    <string name="cb_languages_title">Filtres</string>
     <string name="cb_languages_none">Désactivés. Les sites en anglais sont toujours couverts.</string>
     <string name="cb_languages_summary">Les sites dans ces langues ont besoin de leurs propres filtres. Activez ceux que vous consultez : chacun pèse jusqu’à 1,5 Mo et se met à jour tout seul.</string>
     <string name="cb_languages_done">Terminé</string>
@@ -523,6 +523,18 @@
     <string name="cb_language_failed">Échec du téléchargement. Une nouvelle tentative aura lieu.</string>
     <string name="cb_language_waiting">Sera téléchargé une fois en ligne.</string>
     <string name="cb_language_indic">Langues de l’Inde</string>
+    <string name="cb_language_always_on">Toujours activé</string>
+    <string name="cb_own_lists_title">Vos listes</string>
+    <string name="cb_own_lists_languages">Langues</string>
+    <string name="cb_own_list_add">Ajouter votre propre liste</string>
+    <string name="cb_own_list_summary">Collez l’adresse d’une liste de filtres pour uBlock Origin ou AdGuard. Elle se met à jour toute seule.</string>
+    <string name="cb_own_list_warning">Les règles d’autres personnes peuvent casser des sites. Dans ce cas, désactivez la liste.</string>
+    <string name="cb_own_list_bad_address">Saisissez une adresse qui commence par https://</string>
+    <string name="cb_own_list_duplicate">Vous avez déjà ajouté cette liste.</string>
+    <string name="cb_own_list_not_a_list">Ce n’est pas une liste de filtres. Il faut le lien vers le fichier lui-même.</string>
+    <string name="cb_own_list_too_large">Cette liste dépasse 10 Mo.</string>
+    <string name="cb_own_list_rejected">Le blocage ne fonctionne plus avec cette liste, elle n’est donc pas utilisée.</string>
+    <string name="cb_own_list_remove">Supprimer %1$s</string>
     <string name="cb_update_now_title">Mettre à jour les listes de filtres maintenant</string>
     <string name="cb_updating">Mise à jour des listes de filtres…</string>
     <string name="cb_last_updated">Dernière mise à jour : %1$s</string>

@@ -1,6 +1,7 @@
 package com.jestk.browser.engine.adblock
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -37,10 +38,25 @@ class FilterListPreprocessorTest {
     }
 
     @Test
-    fun conditionThatIsNotOnePlainFlag_failsTheList() {
+    fun conditionsMayCombineFlags() {
+        val preprocessor = FilterListPreprocessor { "" }
+        val conditions = mapOf(
+            "env_chromium && env_mobile" to true, "env_firefox || x" to false, "(some_flag)" to false, "!!env_mobile" to true,
+            "! some_flag" to true, "env_firefox && env_mobile || ext_ublock" to true, "env_firefox && (env_mobile || ext_ublock)" to false,
+            "!(adguard && x)" to true, "true" to true, "false" to false,
+        )
+
+        for ((condition, expected) in conditions) {
+            val out = preprocessor.preprocess("!#if $condition\n||a^\n!#endif\n", "https://x.example/l.txt")
+            assertWithMessage(condition).that("||a^" in out).isEqualTo(expected)
+        }
+    }
+
+    @Test
+    fun aMalformedConditionFailsTheList() {
         val preprocessor = FilterListPreprocessor { "" }
         val conditions = listOf(
-            "env_chromium && env_mobile", "env_firefox || x", "(some_flag)", "!!some_flag", "! some_flag", "!",
+            "!", "a b", "a &&", "|| a", "(a", "a)", "()", "a & b", "a == b", "(".repeat(9) + "a" + ")".repeat(9),
         )
 
         for (condition in conditions) {

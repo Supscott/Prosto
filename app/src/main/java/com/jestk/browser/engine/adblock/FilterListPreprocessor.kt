@@ -8,10 +8,11 @@ import java.net.URI
  * blocks, because adblock-rust treats those directives as comments.
  *
  * Environment: `env_chromium`, `env_mobile` and `ext_ublock` are true, every other flag is false,
- * like any environment token we do not set. A condition that is not one plain flag (compound, empty)
- * fails the list. Unknown flags differ from the Python tool on purpose: the tool rejects them, so that
- * a developer classifies a new flag at refresh time, while the app must keep updating when upstream
- * adds one. [fetch] returns the text of an include target.
+ * like any environment token we do not set. A condition may combine flags with `!`, `&&`, `||` and
+ * parentheses; anything else fails the list. The Python tool is stricter on purpose: it rejects unknown
+ * flags and compound conditions, so that a developer looks at them at refresh time, while the app must
+ * keep updating when upstream adds one and takes lists nobody has checked (APP-637).
+ * [fetch] returns the text of an include target.
  * Known difference: Python's `splitlines` also splits on a few exotic separators (VT, FF, NEL, U+2028);
  * filter lists do not contain them.
  */
@@ -32,7 +33,8 @@ internal class FilterListPreprocessor(
     fun preprocess(lines: Sequence<String>, baseUrl: String, depth: Int = 0, emit: (String) -> Unit) {
         require(depth <= MAX_DEPTH) { "include nesting too deep" }
         val stack = ArrayList<BooleanArray>() // each frame: [branch_active]
-        for (line in lines) {
+        for (raw in lines) {
+            val line = raw.removePrefix(BYTE_ORDER_MARK)
             val stripped = line.trim()
             val active = stack.all { it[0] }
             when {
@@ -69,12 +71,45 @@ internal class FilterListPreprocessor(
     private fun port(uri: URI): Int = if (uri.port >= 0) uri.port else if (uri.scheme == "https") HTTPS_PORT else HTTP_PORT
 
     private fun evaluate(condition: String): Boolean {
-        val trimmed = condition.trim()
-        val negate = trimmed.startsWith("!")
-        val flag = trimmed.removePrefix("!")
-        // An unknown plain flag is not in TRUE_FLAGS, so it counts as false.
-        require(PLAIN_FLAG.matches(flag)) { "unsupported preprocessor condition: $trimmed" }
-        return (flag in TRUE_FLAGS) != negate
+        val tokens = ArrayDeque(TOKEN.findAll(condition).map { it.value }.toList())
+        val isComplete = tokens.joinToString("") == condition.filterNot { it.isWhitespace() }
+        val value = if (isComplete) anyOf(tokens, 0) else null
+        return requireNotNull(value.takeIf { tokens.isEmpty() }) { "unsupported preprocessor condition: ${condition.trim()}" }
+    }
+
+    // Each of these takes its part off the front of the tokens; null when the condition is malformed.
+    private fun anyOf(tokens: ArrayDeque<String>, depth: Int): Boolean? {
+        var value = allOf(tokens, depth) ?: return null
+        while (tokens.firstOrNull() == "||") {
+            tokens.removeFirst()
+            value = (allOf(tokens, depth) ?: return null) || value
+        }
+        return value
+    }
+
+    private fun allOf(tokens: ArrayDeque<String>, depth: Int): Boolean? {
+        var value = single(tokens, depth) ?: return null
+        while (tokens.firstOrNull() == "&&") {
+            tokens.removeFirst()
+            value = (single(tokens, depth) ?: return null) && value
+        }
+        return value
+    }
+
+    private fun single(tokens: ArrayDeque<String>, depth: Int): Boolean? {
+        var negate = false
+        while (tokens.firstOrNull() == "!") {
+            tokens.removeFirst()
+            negate = !negate
+        }
+        val token = tokens.removeFirstOrNull() ?: return null
+        val value = when {
+            token == "(" && depth < MAX_DEPTH -> anyOf(tokens, depth + 1).takeIf { tokens.removeFirstOrNull() == ")" } ?: return null
+            // An unknown flag is not in TRUE_FLAGS, so it counts as false.
+            token.first() == '_' || token.first().isLetterOrDigit() -> token in TRUE_FLAGS
+            else -> return null
+        }
+        return value != negate
     }
 
     private fun splitLines(text: String): List<String> {
@@ -90,7 +125,8 @@ internal class FilterListPreprocessor(
         private const val ELSE = "!#else"
         private const val ENDIF = "!#endif"
         private const val INCLUDE = "!#include "
-        private val TRUE_FLAGS = setOf("env_chromium", "env_mobile", "ext_ublock")
-        private val PLAIN_FLAG = Regex("[a-z0-9_]+")
+        private val TRUE_FLAGS = setOf("env_chromium", "env_mobile", "ext_ublock", "true")
+        private val TOKEN = Regex("""[a-z0-9_]+|&&|\|\||[!()]""")
+        private const val BYTE_ORDER_MARK = "\uFEFF"
     }
 }

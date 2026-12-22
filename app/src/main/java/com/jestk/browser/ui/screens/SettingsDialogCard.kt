@@ -1,8 +1,10 @@
 package com.jestk.browser.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +26,7 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
 
 /**
  * The card of a settings dialog without its window: title, content (it scrolls on its own) and one
- * filled button at the right.
+ * filled button at the right, with an optional text button before it.
  */
 @Composable
 internal fun SettingsDialogCard(
@@ -33,6 +36,8 @@ internal fun SettingsDialogCard(
     modifier: Modifier = Modifier,
     summary: String? = null,
     buttonEnabled: Boolean = true,
+    secondaryText: String? = null,
+    onSecondaryClick: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -60,16 +65,19 @@ internal fun SettingsDialogCard(
                 content()
             }
             Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = onButtonClick,
-                enabled = buttonEnabled,
-                modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
-            ) {
-                Text(
-                    text = buttonText,
-                    style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.SemiBold),
-                )
+            Row(modifier = Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val textStyle = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.SemiBold)
+                if (secondaryText != null) {
+                    TextButton(onClick = onSecondaryClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(secondaryText, style = textStyle) }
+                }
+                Button(
+                    onClick = onButtonClick,
+                    enabled = buttonEnabled,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
+                ) {
+                    Text(text = buttonText, style = textStyle)
+                }
             }
         }
     }

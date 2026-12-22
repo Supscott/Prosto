@@ -3,11 +3,18 @@ package com.jestk.browser.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.jestk.browser.R
 import com.jestk.browser.engine.adblock.ContentBlockingStatus
@@ -27,15 +35,25 @@ import com.jestk.browser.ui.components.GroupedListGap
 import com.jestk.browser.ui.components.GroupedRow
 import com.jestk.browser.ui.components.ProstoToggleSwitch
 import com.jestk.browser.ui.components.groupedShape
+import com.jestk.browser.ui.viewmodel.AddOwnFilterList
+import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.viewmodel.RemoveOwnFilterList
+import com.jestk.browser.ui.viewmodel.SetFilterLanguage
+import com.jestk.browser.ui.viewmodel.SetOwnFilterList
 import java.text.Collator
 import java.util.Locale
 
-/** "Language filters" row (summary = the languages that are on); a tap opens the list of languages (APP-634). */
+/**
+ * "Filters" row (summary = what is on); a tap opens the languages (APP-634) and the lists the user added,
+ * with a button that turns the dialog into the form for another one (APP-637).
+ */
 @Composable
-internal fun LanguageFiltersRow(status: ContentBlockingStatus, onToggle: (id: String, isOn: Boolean) -> Unit) {
+internal fun LanguageFiltersRow(status: ContentBlockingStatus, onEvent: (BrowserUiEvent) -> Unit) {
     var showList by rememberSaveable { mutableStateOf(false) }
+    var isAdding by rememberSaveable { mutableStateOf(false) }
     val names = languageNames(status.languages)
-    val enabled = status.languages.filter { it.isOn }.map { names.getValue(it.id) }.sortedWith(Collator.getInstance(currentLocale()))
+    val enabled = status.languages.filter { it.isOn }.map { names.getValue(it.id) }.sortedWith(Collator.getInstance(currentLocale())) +
+        status.ownLists.filter { it.isOn }.map { it.displayName }
     SettingClickableRow(
         icon = Icons.Default.Language,
         title = stringResource(R.string.cb_languages_title),
@@ -43,24 +61,49 @@ internal fun LanguageFiltersRow(status: ContentBlockingStatus, onToggle: (id: St
         onClick = { showList = true },
     )
     if (showList) {
-        Dialog(onDismissRequest = { showList = false }) {
-            SettingsDialogCard(
-                title = stringResource(R.string.cb_languages_title),
-                summary = stringResource(R.string.cb_languages_summary),
-                buttonText = stringResource(R.string.cb_languages_done),
-                onButtonClick = { showList = false },
-            ) {
-                LanguageFiltersList(status = status, onToggle = onToggle)
+        Dialog(onDismissRequest = { if (isAdding) isAdding = false else showList = false }) {
+            if (isAdding) {
+                AddFilterListCard(
+                    existing = status.ownLists,
+                    onAdd = {
+                        onEvent(AddOwnFilterList(it))
+                        isAdding = false
+                    },
+                    onCancel = { isAdding = false },
+                )
+            } else {
+                FiltersCard(status = status, onEvent = onEvent, onAdd = { isAdding = true }, onDone = { showList = false })
             }
         }
     }
 }
 
-/** One switch per language: those that were on when the list opened come first, then by name. */
+@Composable
+internal fun FiltersCard(status: ContentBlockingStatus, onEvent: (BrowserUiEvent) -> Unit, onAdd: () -> Unit, onDone: () -> Unit) {
+    SettingsDialogCard(
+        title = stringResource(R.string.cb_languages_title),
+        summary = stringResource(R.string.cb_languages_summary),
+        buttonText = stringResource(R.string.cb_languages_done),
+        onButtonClick = onDone,
+    ) {
+        Column {
+            LanguageFiltersList(status = status, onEvent = onEvent, modifier = Modifier.weight(1f, fill = false))
+            TextButton(onClick = onAdd, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.cb_own_list_add), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+/**
+ * The lists the user added, then one switch per language: those that were on when the list opened come first,
+ * then by name. English has no switch: the lists of every level are for sites in English.
+ */
 @Composable
 internal fun LanguageFiltersList(
     status: ContentBlockingStatus,
-    onToggle: (id: String, isOn: Boolean) -> Unit,
+    onEvent: (BrowserUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val names = languageNames(status.languages)
@@ -73,10 +116,26 @@ internal fun LanguageFiltersList(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(GroupedListGap),
     ) {
+        if (status.ownLists.isNotEmpty()) {
+            SettingsSectionHeader(stringResource(R.string.cb_own_lists_title))
+            status.ownLists.forEachIndexed { index, list ->
+                OwnFilterListRow(
+                    position = RowPosition(index, status.ownLists.size),
+                    list = list,
+                    status = status,
+                    onToggle = { onEvent(SetOwnFilterList(list.id, it)) },
+                    onRemove = { onEvent(RemoveOwnFilterList(list.id)) },
+                )
+            }
+            SettingsSectionHeader(stringResource(R.string.cb_own_lists_languages))
+        }
+        GroupedRow(index = 0, count = order.size + 1) {
+            SettingsRowTexts(title = displayName(ENGLISH, currentLocale()), summary = stringResource(R.string.cb_language_always_on))
+        }
         order.forEachIndexed { index, id ->
             val language = byId.getValue(id)
             LanguageRow(
-                position = RowPosition(index, order.size),
+                position = RowPosition(index + 1, order.size + 1),
                 name = names.getValue(id),
                 note = when {
                     !language.isPending -> null
@@ -85,7 +144,7 @@ internal fun LanguageFiltersList(
                     else -> stringResource(R.string.cb_language_waiting)
                 },
                 isOn = language.isOn,
-                onToggle = { onToggle(id, it) },
+                onToggle = { onEvent(SetFilterLanguage(id, it)) },
             )
         }
     }
@@ -116,11 +175,12 @@ private fun languageNames(languages: List<FilterLanguage>): Map<String, String> 
     val ids = languages.map { it.id }
     return remember(ids, locale, indic) {
         ids.associateWith { id ->
-            if (id == FilterLanguage.INDIC) {
-                indic
-            } else {
-                Locale.forLanguageTag(id).getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
-            }
+            if (id == FilterLanguage.INDIC) indic else displayName(id, locale)
         }
     }
 }
+
+private fun displayName(language: String, locale: Locale) =
+    Locale.forLanguageTag(language).getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+
+private const val ENGLISH = "en"

@@ -515,7 +515,7 @@
     <string name="cb_strict_failed">Não foi possível baixar as listas rigorosas. A proteção padrão continua ativa.</string>
     <string name="cb_retry">Tentar novamente</string>
     <string name="cb_network_only_notice">Seu WebView só oferece bloqueio de rede. Ocultar elementos da página exige um Android System WebView mais recente.</string>
-    <string name="cb_languages_title">Filtros por idioma</string>
+    <string name="cb_languages_title">Filtros</string>
     <string name="cb_languages_none">Desativados. Sites em inglês estão sempre cobertos.</string>
     <string name="cb_languages_summary">Sites nestes idiomas precisam de filtros próprios. Ative os que você visita: cada um ocupa até 1,5 MB e se atualiza sozinho.</string>
     <string name="cb_languages_done">Concluído</string>
@@ -523,6 +523,18 @@
     <string name="cb_language_failed">Não foi possível baixar. Haverá uma nova tentativa.</string>
     <string name="cb_language_waiting">Será baixado quando você estiver on-line.</string>
     <string name="cb_language_indic">Línguas da Índia</string>
+    <string name="cb_language_always_on">Sempre ativado</string>
+    <string name="cb_own_lists_title">Suas listas</string>
+    <string name="cb_own_lists_languages">Idiomas</string>
+    <string name="cb_own_list_add">Adicionar sua própria lista</string>
+    <string name="cb_own_list_summary">Cole o endereço de uma lista de filtros para uBlock Origin ou AdGuard. Ela se atualiza sozinha.</string>
+    <string name="cb_own_list_warning">Regras de outras pessoas podem quebrar sites. Se isso acontecer, desative a lista.</string>
+    <string name="cb_own_list_bad_address">Digite um endereço que comece com https://</string>
+    <string name="cb_own_list_duplicate">Você já adicionou esta lista.</string>
+    <string name="cb_own_list_not_a_list">Isto não é uma lista de filtros. É preciso o link do próprio arquivo.</string>
+    <string name="cb_own_list_too_large">Esta lista tem mais de 10 MB.</string>
+    <string name="cb_own_list_rejected">O bloqueio para de funcionar com esta lista, por isso ela não é usada.</string>
+    <string name="cb_own_list_remove">Remover %1$s</string>
     <string name="cb_update_now_title">Atualizar listas de filtros agora</string>
     <string name="cb_updating">Atualizando listas de filtros…</string>
     <string name="cb_last_updated">Última atualização: %1$s</string>

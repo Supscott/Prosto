@@ -2,10 +2,13 @@ package com.jestk.browser.ui.viewmodel.events
 
 import com.jestk.browser.domain.model.ProtectionLevel
 import com.jestk.browser.engine.adblock.ContentBlockingControls
+import com.jestk.browser.ui.viewmodel.AddOwnFilterList
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CancelStrictDownload
 import com.jestk.browser.ui.viewmodel.ContentBlockingUiEvent
+import com.jestk.browser.ui.viewmodel.RemoveOwnFilterList
 import com.jestk.browser.ui.viewmodel.SetFilterLanguage
+import com.jestk.browser.ui.viewmodel.SetOwnFilterList
 import com.jestk.browser.ui.viewmodel.SetProtectionLevel
 import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,6 +45,18 @@ internal class ContentBlockingEventHandler(
                 source.setLanguage(event.id, event.isOn)
                 if (event.isOn) source.updateNow()
             }
+
+            is AddOwnFilterList -> scope.launch(ioDispatcher) {
+                source.addOwnList(event.url)
+                source.updateNow()
+            }
+
+            is SetOwnFilterList -> scope.launch(ioDispatcher) {
+                source.setOwnList(event.id, event.isOn)
+                if (event.isOn) source.updateNow()
+            }
+
+            is RemoveOwnFilterList -> scope.launch(ioDispatcher) { source.removeOwnList(event.id) }
 
             is UpdateFilterListsNow -> source.updateNow()
 

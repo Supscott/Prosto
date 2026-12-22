@@ -26,6 +26,8 @@ internal data class ListEntry(
     val bundledAt: Long? = null,
     /** The [LanguagePack]s it belongs to: active only with one of them, at any level. Empty for the lists of a level. */
     val packs: List<String> = emptyList(),
+    /** Added by the user, not from the catalog ([OwnFilterLists]). */
+    val isOwn: Boolean = false,
 )
 
 /** Filter lists for sites in one language (APP-634); [languages]: the phone languages that turn it on by themselves. */

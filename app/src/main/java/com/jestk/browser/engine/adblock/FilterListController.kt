@@ -18,61 +18,6 @@ import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** What the settings screen shows (CB-15). [lastUpdatedAt] is the newest download check, null if never. */
-internal data class ListUpdateState(
-    val lastUpdatedAt: Long? = null,
-    val ruleCount: Int = 0,
-    val isUpdating: Boolean = false,
-    val lastError: String? = null,
-    val preset: ProtectionPreset = ProtectionPreset.STANDARD,
-    /** All Strict lists are on disk and their engines build; false after a failed build until a retry works. */
-    val strictReady: Boolean = false,
-    /** Share of the running update done, 0..1; null while none runs. */
-    val progress: Float? = null,
-    /** The language packs that are on, and those of them whose lists are not all on disk yet. */
-    val packs: Set<String> = emptySet(),
-    val pendingPacks: Set<String> = emptySet(),
-)
-
-/** How a refresh ended. Only [FAILED] is worth another attempt: running out of memory happens again. */
-internal enum class RefreshOutcome { OK, FAILED, OUT_OF_MEMORY }
-
-/** A URL pair per engine the freshly built engines must get right before they replace the live ones. */
-internal class SmokeCheck(
-    private val blockedAds: List<String>,
-    private val blockedTrackers: List<String>,
-    private val allowed: List<String>,
-    private val sourceUrl: String = "https://example.org/",
-) {
-    /** Blocks at least one known ad and one known tracker URL and lets every clean URL through. */
-    fun passes(set: EngineSet): Boolean =
-        runCatching {
-            blockedAds.any { blocks(set.ads, it) } &&
-                blockedTrackers.any { blocks(set.privacy, it) } &&
-                allowed.none { blocks(set.ads, it) || blocks(set.privacy, it) }
-        }.getOrDefault(false)
-
-    private fun blocks(matcher: ContentMatcher, url: String) =
-        matcher.check(url, sourceUrl, RequestType.SCRIPT).shouldBlock
-
-    companion object {
-        val DEFAULT = SmokeCheck(
-            blockedAds = listOf(
-                "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
-                "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
-            ),
-            blockedTrackers = listOf(
-                "https://sb.scorecardresearch.com/beacon.js",
-                "https://www.google-analytics.com/analytics.js",
-            ),
-            allowed = listOf(
-                "https://en.wikipedia.org/static/apple-touch/wikipedia.png",
-                "https://www.mozilla.org/media/css/protocol.css",
-            ),
-        )
-    }
-}
-
 /**
  * Keeps the filter lists fresh and swaps the engines atomically. One refresh at a time. Per
  * refresh: conditional downloads, then (only if a list changed or the effective list set differs
@@ -92,11 +37,12 @@ internal class FilterListController(
     /** Debug builds only: fetches the extra fixture list over plain HTTP (loopback). Null in release. */
     private val debugUpdater: FilterListUpdater? = null,
     private val languages: LanguagePacks = LanguagePacks(prefs, catalog.packs),
-    /** Asks for a [refreshStale] soon: lists of a language pack are missing at startup. */
+    private val ownLists: OwnFilterLists = OwnFilterLists(prefs),
+    /** Asks for a [refreshStale] soon: lists of a language pack, or one the user added, are missing at startup. */
     private val requestMissing: () -> Unit = {},
 ) {
     private val mutex = Mutex()
-    private val mutableState = MutableStateFlow(ListUpdateState(preset = preset(), packs = languages.enabled()))
+    private val mutableState = MutableStateFlow(ListUpdateState(preset = preset(), packs = languages.enabled(), ownLists = ownLists.all()))
 
     @Volatile
     private var publishedFingerprint: String? = null
@@ -127,16 +73,19 @@ internal class FilterListController(
             )
         }
         publishPacks()
-        if (mutableState.value.pendingPacks.isNotEmpty()) requestMissing()
+        if (mutableState.value.pendingPacks.isNotEmpty() || hasPendingOwnLists()) requestMissing()
         return selection().also { publishedFingerprint = it.fingerprint }
     }
 
-    private fun activeLists(preset: ProtectionPreset = preset()) = catalog.forPreset(preset, languages.enabled())
+    private fun activeLists(preset: ProtectionPreset = preset()) =
+        catalog.forPreset(preset, languages.enabled()) + ownLists.all().filter { it.isOn }.map { it.entry() }
+
+    private fun hasPendingOwnLists() = ownLists.all().any { it.isPending }
 
     private fun publishPacks() {
         val enabled = languages.enabled()
         val missing = catalog.ofPacks().filterNot { updater.has(it.id) }.flatMap { it.packs }.toSet()
-        publishState { it.copy(packs = enabled, pendingPacks = enabled intersect missing) }
+        publishState { it.copy(packs = enabled, pendingPacks = enabled intersect missing, ownLists = ownLists.all()) }
     }
 
     /**
@@ -148,29 +97,55 @@ internal class FilterListController(
             languages.set(id, isOn)
             publishPacks()
         }
-        if (isOn) return
-        mutex.withLock {
-            withContext(dispatcher) {
-                removeUnusedPacks()
-                rebuildIfNeeded(emptyList())
-                publishPacks()
-            }
+        if (!isOn) dropUnusedLists()
+    }
+
+    /** Remembers a list the user added; the caller starts the download. */
+    suspend fun addOwnList(url: String) = changeOwnLists { ownLists.add(url) }
+
+    /** As [setPack]: off deletes the stored copy, on needs a download. */
+    suspend fun setOwnList(id: String, isOn: Boolean) {
+        changeOwnLists { ownLists.setOn(id, isOn) }
+        if (!isOn) dropUnusedLists()
+    }
+
+    suspend fun removeOwnList(id: String) {
+        changeOwnLists { ownLists.remove(id) }
+        dropUnusedLists()
+    }
+
+    private suspend fun changeOwnLists(change: () -> Unit) = withContext(dispatcher) {
+        change()
+        publishPacks()
+    }
+
+    private suspend fun dropUnusedLists() = mutex.withLock {
+        withContext(dispatcher) {
+            removeUnusedLists()
+            rebuildIfNeeded(emptyList())
+            publishPacks()
         }
     }
 
-    private fun removeUnusedPacks() {
+    private fun removeUnusedLists() {
         val active = activeLists().map { it.id }.toSet()
-        updater.remove(catalog.ofPacks().map { it.id }.filter { it !in active && updater.has(it) })
+        val optional = catalog.ofPacks().map { it.id }.filter(updater::has) + updater.storedIds(OwnFilterLists.PREFIX)
+        updater.remove(optional.filter { it !in active })
     }
 
     /**
      * The startup load of [failed] did not build, so nothing of it is published and the next refresh has
      * to build even when no list changed (APP-595). A Strict selection: remember it, say why on the
-     * settings screen, and start on Standard instead of with no engines at all.
+     * settings screen, and start on Standard instead of with no engines at all. With lists of the user in
+     * it, those are left out first: the next refresh finds out which one is at fault.
      */
     private fun fallbackAfterFailedStartupLoad(failed: ListSelection, cause: Throwable?): ListSelection? {
         publishedFingerprint = null
         val error = buildError(cause)
+        if (failed.ownIds.isNotEmpty()) {
+            Log.w(TAG, "startup: $error, starting without the user's own lists", cause)
+            return failed.keepingOwn(emptyList()).also { publishedFingerprint = it.fingerprint }
+        }
         if (failed.preset != ProtectionPreset.STRICT.id) {
             Log.w(TAG, "startup: $error", cause)
             return null
@@ -186,14 +161,16 @@ internal class FilterListController(
      * disk and, unless [retryFailedStrict], its engines did not fail to build before (a refresh retries
      * them; the startup load does not, so one failed build is not repeated at every start).
      * A download counts only while it is newer than the copy in the APK: an app update can bring a newer one.
+     * A list the user added counts once engines were built with it, or with [tryOwnLists], unless it was rejected.
      */
-    fun selection(retryFailedStrict: Boolean = false): ListSelection {
+    fun selection(retryFailedStrict: Boolean = false, tryOwnLists: Boolean = false): ListSelection {
         val strict = preset() == ProtectionPreset.STRICT && isStrictReady() && (retryFailedStrict || !strictBuildFailed())
         val effective = if (strict) ProtectionPreset.STRICT else ProtectionPreset.STANDARD
         val lists = HashMap<String, StoredList?>()
         val extras = HashMap<String, MutableList<ExtraList>>()
+        val usableOwn = ownLists.all().filter { it.check == OwnListCheck.OK || (tryOwnLists && it.check == OwnListCheck.UNTESTED) }.map { it.id }
         for (entry in activeLists(effective)) {
-            if (!isNewerThanBundled(entry)) continue
+            if (!isNewerThanBundled(entry) || (entry.isOwn && entry.id !in usableOwn)) continue
             val stored = lists.getOrPut(entry.id) { updater.read(entry.id) } ?: continue
             for (engine in entry.engines) {
                 extras.getOrPut(engine) { ArrayList() } += ExtraList(entry.id, stored.digest, stored.file)
@@ -269,7 +246,7 @@ internal class FilterListController(
      */
     suspend fun refreshStale(): RefreshOutcome {
         val stale = withContext(dispatcher) { activeLists().filter { updater.isOlderThan(it.id, STALE_AFTER_MS) } }
-        return if (stale.isEmpty()) RefreshOutcome.OK else run(stale, force = false)
+        return if (stale.isEmpty() && !hasPendingOwnLists()) RefreshOutcome.OK else run(stale, force = false)
     }
 
     /** [smoke]: the engines were built but failed the [SmokeCheck]. */
@@ -292,9 +269,15 @@ internal class FilterListController(
                         }
                     }
                     result.failures.forEach { (id, reason) -> Log.w(TAG, "$id: $reason") }
-                    removeUnusedPacks()
+                    val (own, others) = entries.partition { it.isOwn }
+                    // An own list that fails says so in its own row; it is no failure of the update, which would be repeated.
+                    for ((id) in own) {
+                        val failure = result.failures[id]?.takeUnless { it.equals(FilterListUpdater.CANCELED, ignoreCase = true) }
+                        ownLists.downloaded(id, updater.read(id)?.file, id in result.changed, failure)
+                    }
+                    removeUnusedLists()
                     val rebuildFailure = rebuildIfNeeded(result.changed)
-                    val listErrors = result.failures.entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { null }
+                    val listErrors = result.failures.filterKeys { id -> others.any { it.id == id } }.entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { null }
                     if (listErrors != null) {
                         Failure(listErrors, result.outOfMemory || rebuildFailure?.outOfMemory == true)
                     } else {
@@ -343,10 +326,11 @@ internal class FilterListController(
      *   is on disk still builds the engines that are live;
      * - the engines build but fail the smoke check: the list content is suspect, every changed list
      *   goes back to its previous copy or is deleted.
+     * A list the user added is not part of this unless the engines fail without it too: see [publishWithOwnLists].
      */
     private fun rebuildIfNeeded(changed: List<String>): Failure? {
         val strict = preset() == ProtectionPreset.STRICT && isStrictReady()
-        val failure = publish(selection(retryFailedStrict = true))
+        val failure = publishWithOwnLists(selection(retryFailedStrict = true, tryOwnLists = true))
         if (failure == null || failure.smoke) {
             if (failure != null) updater.rollback(changed)
             updater.commit()
@@ -358,12 +342,37 @@ internal class FilterListController(
         if (strict && !strictRuns) {
             markStrictBuildFailed(failure.text)
             Log.i(TAG, "rebuild: Standard on its own")
-            if (publish(selection()) == null) restored = emptyList()
+            if (publishWithOwnLists(selection(tryOwnLists = true)) == null) restored = emptyList()
         }
         updater.rollback(restored)
         updater.commit()
         Log.i(TAG, "rebuild: kept the downloaded lists ${changed - restored.toSet()}, restored $restored")
         return failure
+    }
+
+    /**
+     * [publish] that does not let a list the user added take the others down: when the engines fail, they are
+     * built without those lists, then with one more of them at a time, and each that makes them fail is rejected.
+     */
+    private fun publishWithOwnLists(next: ListSelection): Failure? {
+        val failure = publish(next)
+        var good = next
+        if (failure != null) {
+            if (next.ownIds.isEmpty()) return failure
+            good = next.keepingOwn(emptyList())
+            publish(good)?.let { return it }
+            for (id in next.ownIds) {
+                val tried = next.keepingOwn(good.ownIds + id)
+                if (publish(tried) == null) {
+                    good = tried
+                } else {
+                    Log.w(TAG, "$id: rejected")
+                    ownLists.setCheck(listOf(id), OwnListCheck.REJECTED)
+                }
+            }
+        }
+        ownLists.setCheck(good.ownIds, OwnListCheck.OK)
+        return null
     }
 
     /** Builds the engines of [selection] and, when they pass the smoke check, makes them live; nothing to do when they are. */

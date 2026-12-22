@@ -9,28 +9,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
-import com.jestk.browser.R
 import com.jestk.browser.domain.model.ProtectionLevel
 import com.jestk.browser.domain.model.SiteAllowlistEntry
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.adblock.ContentBlockingStatus
 import com.jestk.browser.engine.adblock.FilterLanguage
+import com.jestk.browser.engine.adblock.FilterListProblem
+import com.jestk.browser.engine.adblock.OwnFilterList
 import com.jestk.browser.testing.renderComposePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
+import com.jestk.browser.ui.viewmodel.AddOwnFilterList
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CancelStrictDownload
 import com.jestk.browser.ui.viewmodel.RemoveSiteAllowlistEntry
+import com.jestk.browser.ui.viewmodel.RemoveOwnFilterList
 import com.jestk.browser.ui.viewmodel.SetFilterLanguage
+import com.jestk.browser.ui.viewmodel.SetOwnFilterList
 import com.jestk.browser.ui.viewmodel.SetProtectionLevel
 import com.jestk.browser.ui.viewmodel.UpdateFilterListsNow
 import org.junit.Rule
@@ -173,9 +180,60 @@ class SettingsContentBlockingPreviewTest {
         composeRule.onNodeWithText("French, Russian").performClick()
         composeRule.onNodeWithText("Downloads when you are online.").assertExists()
         composeRule.onNodeWithText("Languages of India").assertExists()
-        composeRule.onNodeWithText("German").performClick()
+        composeRule.onNodeWithText("German").performScrollTo().performClick()
 
         assertThat(events).containsExactly(SetFilterLanguage("de", true))
+    }
+
+    private val ownLists = listOf(
+        OwnFilterList("own-1", "https://stanev.org/abp/adblock_bg.txt", "Bulgarian adblock list"),
+        OwnFilterList("own-2", "https://example.org/filters.txt", problem = FilterListProblem.NOT_A_LIST),
+    )
+
+    @Test
+    fun ownListsShowTheirProblemAndCanBeTurnedOffAndRemoved() {
+        val events = mutableListOf<BrowserUiEvent>()
+        show(BrowserUiState(contentBlocking = ContentBlockingStatus(languages = languages, ownLists = ownLists))) { events += it }
+
+        composeRule.onNodeWithText("French, Russian, Bulgarian adblock list, example.org/filters.txt").performClick()
+        composeRule.onNodeWithText("This is not a filter list. You need the link to the file itself.").assertExists()
+        composeRule.onNodeWithText("Always on").assertExists()
+        composeRule.onNodeWithText("Bulgarian adblock list").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Remove example.org/filters.txt").performScrollTo().performClick()
+
+        assertThat(events).containsExactly(SetOwnFilterList("own-1", false), RemoveOwnFilterList("own-2")).inOrder()
+    }
+
+    @Test
+    fun aListWithoutATitleIsCalledByItsSiteAndFile() {
+        fun name(url: String) = OwnFilterList("own-1", url).displayName
+
+        assertThat(name("https://example.org/a/b/filters.txt")).isEqualTo("example.org/…/filters.txt")
+        assertThat(name("https://example.org/filters.txt")).isEqualTo("example.org/filters.txt")
+        assertThat(name("https://small.oisd.nl/")).isEqualTo("small.oisd.nl")
+    }
+
+    @Test
+    fun theFormAddsACompleteAddressAndRefusesABadOrKnownOne() {
+        val events = mutableListOf<BrowserUiEvent>()
+        show(BrowserUiState(contentBlocking = ContentBlockingStatus(languages = languages, ownLists = ownLists))) { events += it }
+        composeRule.onNodeWithText("Filters").performClick()
+        composeRule.onNodeWithText("Add your own list").performClick()
+        val field = composeRule.onNode(hasSetTextAction())
+
+        field.performTextInput("http://a.example/l.txt")
+        composeRule.onNodeWithText("Add").performClick()
+        composeRule.onNodeWithText("Enter an address that starts with https://").assertExists()
+        field.performTextReplacement("example.org/filters.txt")
+        composeRule.onNodeWithText("Add").performClick()
+        composeRule.onNodeWithText("You have already added this list.").assertExists()
+        assertThat(events).isEmpty()
+
+        field.performTextReplacement("a.example/l.txt")
+        composeRule.onNodeWithText("Add").performClick()
+
+        assertThat(events).containsExactly(AddOwnFilterList("https://a.example/l.txt"))
+        composeRule.onNodeWithText("Your lists").assertExists()
     }
 
     @Test
@@ -188,21 +246,18 @@ class SettingsContentBlockingPreviewTest {
         renderComposePreview(
             fileName = fileName,
             width = 440,
-            height = 1000,
+            height = 1500,
             content = {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                     JestkBrowserTheme(themeMode = mode) {
-                        val status = ContentBlockingStatus(languages = languages, isUpdating = true)
+                        val status = ContentBlockingStatus(languages = languages, ownLists = ownLists, isUpdating = true)
                         Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer).padding(20.dp)) {
-                            SettingsGroup { row { LanguageFiltersRow(status) { _, _ -> } } }
+                            SettingsGroup { row { LanguageFiltersRow(status) {} } }
                             Spacer(Modifier.height(20.dp))
-                            SettingsDialogCard(
-                                title = stringResource(R.string.cb_languages_title),
-                                summary = stringResource(R.string.cb_languages_summary),
-                                buttonText = stringResource(R.string.cb_languages_done),
-                                onButtonClick = {},
-                            ) { LanguageFiltersList(status, { _, _ -> }) }
+                            AddFilterListCard(existing = emptyList(), onAdd = {}, onCancel = {})
+                            Spacer(Modifier.height(20.dp))
+                            FiltersCard(status, onEvent = {}, onAdd = {}, onDone = {})
                         }
                     }
                 }

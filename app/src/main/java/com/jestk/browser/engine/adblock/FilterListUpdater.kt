@@ -33,7 +33,8 @@ internal class UpdateResult(
  * Downloads filter lists into `<dir>/<id>.txt` (+ `<id>.meta` with the validators) using conditional
  * GETs. HTTPS only, no cross-scheme redirects, size capped, body must look like a filter list.
  * A changed list keeps its previous copy as `.prev` until [commit]; [rollback] restores it, so a
- * list that fails the engine smoke check never stays installed.
+ * list that fails the engine smoke check never stays installed. A list the user added ([ListEntry.isOwn])
+ * has a lower size cap ([maxOwnBytes]) and may start with a rule instead of a header.
  * [requireHttps] is only turned off by tests that talk to a plain-HTTP mock server.
  */
 internal class FilterListUpdater(
@@ -42,6 +43,7 @@ internal class FilterListUpdater(
     private val clock: () -> Long = System::currentTimeMillis,
     private val maxBytes: Int = MAX_BYTES,
     private val requireHttps: Boolean = true,
+    private val maxOwnBytes: Int = MAX_OWN_BYTES,
 ) {
     private val client = client.newBuilder().followSslRedirects(false).build()
 
@@ -89,6 +91,10 @@ internal class FilterListUpdater(
     }
 
     fun has(id: String): Boolean = file(id).exists()
+
+    /** The stored copies of the lists whose id starts with [prefix]. */
+    fun storedIds(prefix: String): List<String> =
+        dir.listFiles().orEmpty().map { it.name }.filter { it.startsWith(prefix) && it.endsWith(LIST_SUFFIX) }.map { it.removeSuffix(LIST_SUFFIX) }
 
     fun read(id: String): StoredList? {
         val file = file(id)
@@ -148,17 +154,29 @@ internal class FilterListUpdater(
             checkScheme(response)
             // A 304 covers the list's `!#include`s too: only uAssets has them, and its host derives the ETag of
             // every file from the time of the deployment, so a changed include changes the parent's ETag.
+            // For an own list with includes no validators are stored (below): it may be on any host.
             if (response.code == NOT_MODIFIED && existing != null) {
                 writeMeta(entry.id, existing.copy(fetchedAt = clock()))
                 return false
             }
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val body = response.body ?: throw IOException("empty body")
-            require(body.contentLength() <= maxBytes) { "list too large" }
+            val limit = if (entry.isOwn) maxOwnBytes else maxBytes
+            require(body.contentLength() <= limit) { TOO_LARGE }
             val tmp = File(dir, "${entry.id}.tmp")
             try {
-                val digest = writePreprocessed(body.source(), body.contentLength(), url, tmp, onPart)
-                val meta = ListMeta(response.header("ETag"), response.header("Last-Modified"), clock())
+                var hasIncludes = false
+                val preprocessor = FilterListPreprocessor(requireHttps) { include ->
+                    hasIncludes = true
+                    fetchInclude(include, limit)
+                }
+                val digest = writePreprocessed(body.source(), body.contentLength(), entry, limit, preprocessor, tmp, onPart)
+                val isConditional = !(entry.isOwn && hasIncludes)
+                val meta = ListMeta(
+                    etag = response.header("ETag").takeIf { isConditional },
+                    lastModified = response.header("Last-Modified").takeIf { isConditional },
+                    fetchedAt = clock(),
+                )
                 if (file(entry.id).exists() && sha256File(file(entry.id)) == digest) {
                     writeMeta(entry.id, meta)
                     return false
@@ -176,33 +194,41 @@ internal class FilterListUpdater(
      * sits in memory as one string (it did, three times over, and ran a 128 MB heap out: APP-590).
      * Returns the SHA-256 of what was written.
      */
-    private fun writePreprocessed(source: BufferedSource, declared: Long, baseUrl: String, target: File, onPart: (Float) -> Unit): String {
+    private fun writePreprocessed(
+        source: BufferedSource,
+        declared: Long,
+        entry: ListEntry,
+        limit: Int,
+        preprocessor: FilterListPreprocessor,
+        target: File,
+        onPart: (Float) -> Unit,
+    ): String {
         val digest = MessageDigest.getInstance("SHA-256")
         var raw = 0L
         var written = 0L
         var headerChecked = false
         val lines = generateSequence { source.readUtf8Line() }.onEach { line ->
             raw += line.utf8Size() + 1
-            require(raw <= maxBytes) { "list too large" }
+            require(raw <= limit) { TOO_LARGE }
             if (declared > 0) onPart((raw.toFloat() / declared).coerceAtMost(1f))
             if (!headerChecked && line.isNotBlank()) {
-                require(looksLikeFilterList(line)) { "response is not a filter list" }
+                require(looksLikeFilterList(line, entry.isOwn)) { NOT_A_LIST }
                 headerChecked = true
             }
         }
         OutputStreamWriter(DigestOutputStream(target.outputStream().buffered(BUFFER), digest), Charsets.UTF_8).use { out ->
-            FilterListPreprocessor(requireHttps) { include -> fetchInclude(include) }.preprocess(lines, baseUrl) { line ->
+            preprocessor.preprocess(lines, entry.url) { line ->
                 written += line.utf8Size() + 1
-                require(written <= maxBytes) { "list too large" }
+                require(written <= limit) { TOO_LARGE }
                 out.write(line)
                 out.write('\n'.code)
             }
-            require(headerChecked) { "response is not a filter list" }
+            require(headerChecked) { NOT_A_LIST }
         }
         return digest.digest().toHex()
     }
 
-    private fun fetchInclude(url: String): String {
+    private fun fetchInclude(url: String, limit: Int): String {
         val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
         val call = client.newCall(request)
         // The list that includes this one is still being read: cancel() must reach it again afterwards.
@@ -212,7 +238,7 @@ internal class FilterListUpdater(
             call.execute().use { response ->
                 checkScheme(response)
                 if (!response.isSuccessful) throw IOException("include $url: HTTP ${response.code}")
-                return readCapped(response)
+                return readCapped(response, limit)
             }
         } finally {
             activeCall = outer
@@ -223,10 +249,10 @@ internal class FilterListUpdater(
         require(!requireHttps || response.request.url.isHttps) { "redirected to a non-HTTPS URL" }
     }
 
-    private fun readCapped(response: Response): String {
+    private fun readCapped(response: Response, limit: Int): String {
         val body = response.body ?: throw IOException("empty body")
         val declared = body.contentLength()
-        require(declared <= maxBytes) { "list too large" }
+        require(declared <= limit) { TOO_LARGE }
         val out = java.io.ByteArrayOutputStream()
         val buffer = ByteArray(BUFFER)
         body.byteStream().use { stream ->
@@ -234,16 +260,17 @@ internal class FilterListUpdater(
                 val n = stream.read(buffer)
                 if (n < 0) break
                 out.write(buffer, 0, n)
-                require(out.size() <= maxBytes) { "list too large" }
+                require(out.size() <= limit) { TOO_LARGE }
             }
         }
         return String(out.toByteArray(), Charsets.UTF_8)
     }
 
     /** A filter list starts with a header or `!` comments; an HTML page does not. [first] is its first non-blank line. */
-    private fun looksLikeFilterList(first: String): Boolean {
-        val head = first.trim().take(HEAD_CHARS).lowercase()
+    private fun looksLikeFilterList(first: String, isOwn: Boolean): Boolean {
+        val head = first.removePrefix("\uFEFF").trim().take(HEAD_CHARS).lowercase()
         if (head.startsWith("<") || "<html" in head || "<!doctype" in head) return false
+        if (isOwn && RULE_STARTS.any(head::startsWith)) return true
         return head.startsWith("!") || head.startsWith("[adblock") || head.startsWith("[ublock")
     }
 
@@ -273,7 +300,7 @@ internal class FilterListUpdater(
             ListMeta(props.getProperty("etag"), props.getProperty("lastModified"), props.getProperty("fetchedAt").toLong())
         }.getOrNull()
 
-    private fun file(id: String) = File(dir, "$id.txt")
+    private fun file(id: String) = File(dir, "$id$LIST_SUFFIX")
 
     private fun metaFile(id: String) = File(dir, "$id$META_SUFFIX")
 
@@ -299,8 +326,15 @@ internal class FilterListUpdater(
     companion object {
         // tools/update_filterlists.py --check reads this and fails when a stored list passes half of it.
         const val MAX_BYTES = 48 * 1024 * 1024
+        const val MAX_OWN_BYTES = 10 * 1024 * 1024
+        const val NOT_A_LIST = "response is not a filter list"
+        const val TOO_LARGE = "list too large"
+
+        /** Also what OkHttp says of a call that was canceled, but for the case. */
+        const val CANCELED = "canceled"
+        private val RULE_STARTS = listOf("||", "@@", "##", "[adguard")
+        private const val LIST_SUFFIX = ".txt"
         private const val USER_AGENT = "Prosto/filter-list-updater"
-        private const val CANCELED = "canceled"
         private const val NOT_MODIFIED = 304
         private const val META_SUFFIX = ".meta"
         private const val PREV_SUFFIX = ".prev"

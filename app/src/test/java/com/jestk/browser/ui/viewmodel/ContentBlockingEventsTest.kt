@@ -34,6 +34,18 @@ class ContentBlockingEventsTest {
             calls += "setLanguage:$id:$isOn"
         }
 
+        override suspend fun addOwnList(url: String) {
+            calls += "add:$url"
+        }
+
+        override suspend fun setOwnList(id: String, isOn: Boolean) {
+            calls += "setOwn:$id:$isOn"
+        }
+
+        override suspend fun removeOwnList(id: String) {
+            calls += "remove:$id"
+        }
+
         override fun updateNow() {
             calls += "updateNow"
         }
@@ -69,6 +81,19 @@ class ContentBlockingEventsTest {
         advanceUntilIdle()
 
         assertThat(controls.calls).containsExactly("setLanguage:de:true", "updateNow", "setLanguage:ru:false").inOrder()
+    }
+
+    @Test
+    fun anOwnListIsDownloadedWhenAddedOrTurnedOn_notWhenTurnedOffOrRemoved() = runTest(dispatcher) {
+        val controls = FakeControls()
+        val events = listOf(AddOwnFilterList("https://a.example/l"), SetOwnFilterList("x", true), SetOwnFilterList("x", false), RemoveOwnFilterList("x"))
+        for (event in events) {
+            handler(controls).handle(event)
+            advanceUntilIdle()
+        }
+
+        assertThat(controls.calls)
+            .containsExactly("add:https://a.example/l", "updateNow", "setOwn:x:true", "updateNow", "setOwn:x:false", "remove:x").inOrder()
     }
 
     @Test

@@ -17,6 +17,15 @@ internal class ListSelection(val preset: String, val extras: Map<String, List<Ex
             "$engine=" + lists.sortedBy { it.id }.joinToString(",") { "${it.id}:${it.digest}" }
         }
 
+    /** The ids of the lists the user added. */
+    val ownIds: List<String> = extras.values.flatten().map { it.id }.filter(::isOwn).distinct()
+
+    /** This selection with only [ids] of the lists the user added. */
+    fun keepingOwn(ids: Collection<String>) =
+        ListSelection(preset, extras.mapValues { (_, lists) -> lists.filter { !isOwn(it.id) || it.id in ids } }.filterValues { it.isNotEmpty() })
+
+    private fun isOwn(id: String) = id.startsWith(OwnFilterLists.PREFIX)
+
     companion object {
         fun bundled(preset: String = EngineStore.DEFAULT_PRESET) = ListSelection(preset)
     }

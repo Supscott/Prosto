@@ -509,7 +509,7 @@
     <string name="cb_strict_failed">Sıkı listeler indirilemedi. Standart koruma etkin kalıyor.</string>
     <string name="cb_retry">Yeniden dene</string>
     <string name="cb_network_only_notice">WebView’in yalnızca ağ engellemeyi destekliyor. Sayfa öğelerini gizlemek için daha yeni bir Android System WebView gerekir.</string>
-    <string name="cb_languages_title">Dil filtreleri</string>
+    <string name="cb_languages_title">Filtreler</string>
     <string name="cb_languages_none">Kapalı. İngilizce siteler her zaman kapsanır.</string>
     <string name="cb_languages_summary">Bu dillerdeki siteler kendi filtrelerine ihtiyaç duyar. Ziyaret ettiklerini aç: her biri en fazla 1,5 MB yer kaplar ve kendiliğinden güncellenir.</string>
     <string name="cb_languages_done">Bitti</string>
@@ -517,6 +517,18 @@
     <string name="cb_language_failed">İndirilemedi. Yeniden denenecek.</string>
     <string name="cb_language_waiting">Çevrimiçi olduğunda indirilecek.</string>
     <string name="cb_language_indic">Hindistan dilleri</string>
+    <string name="cb_language_always_on">Her zaman açık</string>
+    <string name="cb_own_lists_title">Kendi listelerin</string>
+    <string name="cb_own_lists_languages">Diller</string>
+    <string name="cb_own_list_add">Kendi listeni ekle</string>
+    <string name="cb_own_list_summary">uBlock Origin veya AdGuard için hazırlanmış bir filtre listesinin adresini yapıştır. Kendiliğinden güncellenir.</string>
+    <string name="cb_own_list_warning">Başkalarının kuralları siteleri bozabilir. Böyle olursa listeyi kapat.</string>
+    <string name="cb_own_list_bad_address">https:// ile başlayan bir adres gir</string>
+    <string name="cb_own_list_duplicate">Bu listeyi zaten ekledin.</string>
+    <string name="cb_own_list_not_a_list">Bu bir filtre listesi değil. Dosyanın kendi bağlantısı gerekli.</string>
+    <string name="cb_own_list_too_large">Bu liste 10 MB’tan büyük.</string>
+    <string name="cb_own_list_rejected">Bu listeyle engelleme çalışmıyor, bu yüzden kullanılmıyor.</string>
+    <string name="cb_own_list_remove">%1$s listesini kaldır</string>
     <string name="cb_update_now_title">Filtre listelerini şimdi güncelle</string>
     <string name="cb_updating">Filtre listeleri güncelleniyor…</string>
     <string name="cb_last_updated">Son güncelleme: %1$s</string>
