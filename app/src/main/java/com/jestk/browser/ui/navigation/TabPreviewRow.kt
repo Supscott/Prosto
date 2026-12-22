@@ -62,7 +62,7 @@ private val EdgeFade = 28.dp
 internal const val ASPECT = 16f / 9f
 
 /** How much the capsule grows to take the cards in. */
-private val PreviewRoom = PreviewWidth * ASPECT - CardFoot + CardHeadroom
+internal val PreviewRoom = PreviewWidth * ASPECT - CardFoot + CardHeadroom
 
 /** The capsule's extra height right now; nothing with the previews off. */
 internal fun Density.previewRoomPx(sheet: DockSheetState, showPreviews: Boolean): Float =

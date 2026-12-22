@@ -1,8 +1,8 @@
 package com.jestk.browser.ui.festive
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -20,14 +20,18 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -52,31 +56,60 @@ private const val TWIG_ANGLE = PI.toFloat() / 3f
 /**
  * The dock "freezes over" while the New Year theme is visible (PRO-434): its top-right and
  * bottom-left corners get a pale haze, fine frost dust, crystals growing inward from the edge and a
- * bright rim. Put it after the capsule's background: the frost stays under the tabs. [corner] is the
- * capsule's corner radius, which shrinks as the capsule grows around the tab previews.
+ * bright rim. Put it after the capsule's background: the frost stays under the tabs.
+ *
+ * The capsule grows by [room] around the tab previews, [grown] of the way (`0..1`), and its corners
+ * go from [restCorner] to [grownCorner]. The frost of either end is drawn once and kept; on the way
+ * between them the two are crossfaded, since a new one on every frame cost the raise its frames.
  */
 @Composable
-fun Modifier.festiveDockFrost(corner: () -> Dp): Modifier {
+fun Modifier.festiveDockFrost(grown: () -> Float, room: Dp, restCorner: Dp, grownCorner: Dp): Modifier {
     if (!LocalFestiveState.current.visible) return this
     val isDark = LocalIsDarkTheme.current
     val fade = LocalFestiveFade.current
+    val frosts = remember(isDark, LocalDensity.current) { HashMap<Size, ImageBitmap>() }
     return drawWithCache {
-        // Thousands of grains: drawn once into a bitmap, so a frame costs a single image.
-        val frost = frostBitmap(isDark, corner().toPx())
-        onDrawFadedBehind(fade) { drawImage(frost) }
+        val roomPx = room.toPx()
+        onDrawFadedBehind(fade) {
+            val progress = grown()
+            // Rounded as the capsule's layout rounds its extra height, so either end is one size on every frame.
+            val restHeight = size.height - (roomPx * progress).roundToInt()
+
+            fun frost(height: Float, corner: Dp) =
+                Size(size.width, height).let { area -> frosts.getOrPut(area) { frostBitmap(area, corner.toPx(), isDark) } }
+
+            fun rest() = frost(restHeight, restCorner)
+
+            fun whole() = frost(restHeight + roomPx.roundToInt(), grownCorner)
+            when (progress) {
+                0f -> drawImage(rest())
+                1f -> drawImage(whole())
+                else -> {
+                    val alpha = progress.coerceIn(0f, 1f)
+                    val radius = CornerRadius(lerp(restCorner, grownCorner, alpha).toPx().coerceAtMost(size.height / 2f))
+                    clipPath(Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, radius), Path.Direction.Clockwise) }) {
+                        // Stretched to the capsule as it is now, so the rim and the crystals stay on its edges.
+                        val now = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                        drawImage(rest(), dstSize = now, alpha = 1f - alpha)
+                        drawImage(whole(), dstSize = now, alpha = alpha)
+                    }
+                }
+            }
+        }
     }
 }
 
-private fun CacheDrawScope.frostBitmap(isDark: Boolean, cornerRadius: Float): ImageBitmap {
-    val bitmap = ImageBitmap(ceil(size.width).toInt().coerceAtLeast(1), ceil(size.height).toInt().coerceAtLeast(1))
-    val radius = cornerRadius.coerceAtMost(size.height / 2f)
+/** Thousands of grains, drawn into an image of the capsule of [area]. */
+private fun DrawScope.frostBitmap(area: Size, cornerRadius: Float, isDark: Boolean): ImageBitmap {
+    val bitmap = ImageBitmap(ceil(area.width).toInt().coerceAtLeast(1), ceil(area.height).toInt().coerceAtLeast(1))
+    val radius = cornerRadius.coerceAtMost(area.height / 2f)
     val diagonal = radius * cos(PI.toFloat() / 4f)
-    val capsule = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius)), Path.Direction.Clockwise) }
+    val capsule = Path().apply { addRoundRect(RoundRect(0f, 0f, area.width, area.height, CornerRadius(radius)), Path.Direction.Clockwise) }
     val random = Random(434)
-    CanvasDrawScope().draw(this, layoutDirection, Canvas(bitmap), Size(size.width, size.height)) {
+    CanvasDrawScope().draw(this, layoutDirection, Canvas(bitmap), area) {
         clipPath(capsule) {
-            drawFrostCorner(capsule, radius, Offset(size.width - radius + diagonal, radius - diagonal), isDark, random)
-            drawFrostCorner(capsule, radius, Offset(radius - diagonal, size.height - radius + diagonal), isDark, random)
+            drawFrostCorner(capsule, radius, Offset(area.width - radius + diagonal, radius - diagonal), isDark, random)
+            drawFrostCorner(capsule, radius, Offset(radius - diagonal, area.height - radius + diagonal), isDark, random)
         }
     }
     return bitmap

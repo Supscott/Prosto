@@ -70,7 +70,7 @@ internal fun DockCapsule(
                 scaleY = 1f + DOCK_PULL_STRETCH * stretch
             }
             .drawBehind { drawRoundRect(color, cornerRadius = CornerRadius(corner().toPx())) }
-            .festiveDockFrost(corner)
+            .festiveDockFrost(grown, PreviewRoom, DockCapsuleHeight / 2, GrownCorner)
             .systemGestureExclusion(),
     ) {
         if (!atTop) room()
