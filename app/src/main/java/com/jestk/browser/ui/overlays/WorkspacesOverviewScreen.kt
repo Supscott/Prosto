@@ -55,6 +55,7 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.tabs.tabOfWorkspace
 import kotlinx.coroutines.launch
 
 private const val PAGE_SPACING_DP = 16
@@ -360,9 +361,7 @@ fun WorkspacesOverviewScreen(
                         val activeTab = if (isActive) {
                             uiState.activeTab ?: wsTabs.find { it.id == uiState.activeTabId } ?: wsTabs.firstOrNull()
                         } else {
-                            wsTabs.find { it.isActive }
-                                ?: wsTabs.maxByOrNull { it.lastActiveTimestamp }
-                                ?: wsTabs.firstOrNull()
+                            uiState.tabOfWorkspace(workspace.id)
                         }
                         val activeTabIndex = activeTab?.let { tab ->
                             wsTabs.indexOfFirst { it.id == tab.id }.coerceAtLeast(0)

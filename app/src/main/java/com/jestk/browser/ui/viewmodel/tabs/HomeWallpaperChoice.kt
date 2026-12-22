@@ -1,11 +1,22 @@
 package com.jestk.browser.ui.viewmodel.tabs
 
+import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /** Where in [Workspace.wallpapers] the next Home tab takes its photo; null without photos. */
 private val Workspace.nextWallpaperIndex: Int?
     get() = if (wallpapers.isEmpty()) null else wallpaperCursor.mod(wallpapers.size)
+
+/** The tab a workspace that is not active shows on its card, and opens with. */
+internal fun BrowserUiState.tabOfWorkspace(workspaceId: String): Tab? {
+    val tabs = allTabs.ifEmpty { tabs }.filter { it.workspaceId == workspaceId }
+    return tabs.find { it.isActive } ?: tabs.maxByOrNull { it.lastActiveTimestamp }
+}
+
+/** The photo a Home tab of the workspace opens with: the one it [has], if the workspace still holds it, else the next. */
+internal fun Workspace.homePhoto(has: String?): String? =
+    has?.takeIf { it in wallpapers } ?: nextWallpaperIndex?.let { wallpapers[it] }
 
 /**
  * The state with a photo for the active tab if it shows Home and has none its workspace still holds. A new Home tab, and one
@@ -44,15 +55,17 @@ internal fun withHomeWallpaperChoice(
 
 /**
  * The photos worth keeping decoded, most needed first: the one on screen, the one "+" takes next, those of the other Home
- * tabs of the workspace.
+ * tabs of the workspace, those on the cards of the other workspaces.
  */
 internal fun BrowserUiState.wallpapersToKeepReady(limit: Int): List<String> {
     val workspace = activeWorkspace ?: return emptyList()
     val next = workspace.nextWallpaperIndex?.let { workspace.wallpapers[it] }
     val ofOtherTabs = tabs.filter { it.isHomeTab }.mapNotNull { homeWallpapers[it.id] }
-    return (listOf(activeHomeWallpaper, next) + ofOtherTabs)
-        .filterNotNull()
-        .filter { it in workspace.wallpapers }
-        .distinct()
-        .take(limit)
+    val ofWorkspace = (listOf(activeHomeWallpaper, next) + ofOtherTabs).filterNotNull().filter { it in workspace.wallpapers }
+    val ofOtherWorkspaces =
+        workspaces.filter { it.id != workspace.id }.mapNotNull { other ->
+            val tab = tabOfWorkspace(other.id)
+            if (tab == null || tab.isHomeTab) other.homePhoto(homeWallpapers[tab?.id]) else null
+        }
+    return (ofWorkspace + ofOtherWorkspaces).distinct().take(limit)
 }

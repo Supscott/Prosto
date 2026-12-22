@@ -4,6 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.Workspace
+import com.jestk.browser.domain.model.WorkspaceHomeData
+import com.jestk.browser.ui.overlays.homePreviewState
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Test
 
@@ -113,4 +115,41 @@ class HomeWallpaperChoiceTest {
         assertThat(shown.wallpapersToKeepReady(limit = 2)).containsExactly("0.webp", "2.webp").inOrder()
         assertThat(state.wallpapersToKeepReady(limit = 4)).containsExactly("a.dark.webp")
     }
+
+    @Test
+    fun thePhotosOnTheCardsOfOtherWorkspacesAreKeptReadyLast() {
+        val work = Workspace.DEFAULT_WORK.copy(wallpapers = listOf("w0.webp", "w1.webp"), wallpaperCursor = 1)
+        val shown = state.copy(workspaces = listOf(workspace, work)).showingHome("h1").withHomeWallpaper()
+
+        assertThat(shown.wallpapersToKeepReady(limit = 4)).containsExactly("a.dark.webp", "b.light.webp", "w1.webp").inOrder()
+
+        val withPage = shown.copy(allTabs = shown.tabs + page.copy(id = "w", workspaceId = work.id))
+        assertThat(withPage.wallpapersToKeepReady(limit = 4)).doesNotContain("w1.webp")
+    }
+
+    /** APP-616: what the card of a workspace shows before it is opened is what opening it shows. */
+    @Test
+    fun theCardOfAWorkspaceShowsThePhotoItsHomeOpensWith() {
+        val work = Workspace.DEFAULT_WORK.copy(wallpapers = listOf("w0.dark.webp", "w1.light.webp"), wallpaperCursor = 1)
+        val home = Tab(id = "w", url = "", workspaceId = work.id)
+        val before =
+            state.copy(
+                workspaces = listOf(workspace, work),
+                allTabs = listOf(page, home),
+                frequentSites = listOf("personal.example"),
+                workspaceHomeData = mapOf(work.id to WorkspaceHomeData(frequentSites = listOf("work.example"))),
+            )
+
+        val card = before.homePreviewState(work.id)
+        val opened = before.copy(activeWorkspaceId = work.id, tabs = listOf(home), allTabs = listOf(page, home)).showingWork().withHomeWallpaper()
+
+        assertThat(card.activeHomeWallpaper).isEqualTo("w1.light.webp")
+        assertThat(opened.activeHomeWallpaper).isEqualTo(card.activeHomeWallpaper)
+        assertThat(card.frequentSites).containsExactly("work.example")
+
+        // Once it had a photo, the card keeps it; the cursor has moved on.
+        assertThat(opened.copy(activeWorkspaceId = workspace.id).homePreviewState(work.id).activeHomeWallpaper).isEqualTo("w1.light.webp")
+    }
+
+    private fun BrowserUiState.showingWork() = copy(activeTabId = "w", currentUrl = "", activeOverlay = OverlayType.HOME)
 }

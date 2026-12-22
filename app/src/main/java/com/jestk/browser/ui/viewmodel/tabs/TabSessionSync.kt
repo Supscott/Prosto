@@ -336,8 +336,9 @@ internal class TabSessionSync(
                 .flatMapLatest { wsList ->
                     val effective = if (wsList.isNotEmpty()) wsList else Workspace.DEFAULT_WORKSPACES
                     val perWorkspace = effective.map { ws ->
-                        favoriteRepository.getFavorites(ws.id).map { favorites ->
-                            ws.id to WorkspaceHomeData(favorites)
+                        val frequentSites = ctx.frequentSitesRepository?.getRow(ws.id) ?: flowOf(emptyList())
+                        combine(favoriteRepository.getFavorites(ws.id), frequentSites) { favorites, row ->
+                            ws.id to WorkspaceHomeData(favorites, row)
                         }
                     }
                     if (perWorkspace.isEmpty()) {

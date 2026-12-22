@@ -18,21 +18,30 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.tabs.homePhoto
+import com.jestk.browser.ui.viewmodel.tabs.tabOfWorkspace
 import com.jestk.browser.ui.views.HomeScreen
 
 /**
  * Builds a home-page-scoped copy of [uiState] for [workspaceId]:
- * per-workspace favorites, current-url cleared (no active page),
- * workspace resolved through [BrowserUiState.workspaces].
+ * per-workspace favorites and frequent sites, current-url cleared (no active page), the photo its Home
+ * opens with (APP-616), workspace resolved through [BrowserUiState.workspaces].
  *
  * The active workspace returns [uiState] unchanged.
  */
 internal fun BrowserUiState.homePreviewState(workspaceId: String): BrowserUiState {
     if (workspaceId == activeWorkspaceId) return this
     val data = workspaceHomeData[workspaceId]
+    val tab = tabOfWorkspace(workspaceId)
+    val tabId = tab?.id.orEmpty()
+    val photo = workspaces.find { it.id == workspaceId }?.homePhoto(homeWallpapers[tabId])
     return copy(
         activeWorkspaceId = workspaceId,
+        tabs = listOfNotNull(tab),
+        activeTabId = tabId,
+        homeWallpapers = if (photo == null) emptyMap() else mapOf(tabId to photo),
         favorites = data?.favorites ?: emptyList(),
+        frequentSites = data?.frequentSites ?: emptyList(),
         currentUrl = "",
     )
 }
@@ -66,6 +75,11 @@ fun HomePreview(
         uiState.blockedAdsCount,
         uiState.blockedTrackersCount,
         uiState.workspaces,
+        uiState.favorites,
+        uiState.frequentSites,
+        uiState.homeWallpapers,
+        uiState.activeTabId,
+        uiState.allTabs,
     ) { uiState.homePreviewState(workspaceId) }
 
     BoxWithConstraints(
