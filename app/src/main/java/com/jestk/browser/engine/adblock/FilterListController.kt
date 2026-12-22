@@ -138,6 +138,7 @@ internal class FilterListController(
      * The lists the engines should be built from now. Strict applies only once all its lists are on
      * disk and, unless [retryFailedStrict], its engines did not fail to build before (a refresh retries
      * them; the startup load does not, so one failed build is not repeated at every start).
+     * A download counts only while it is newer than the copy in the APK: an app update can bring a newer one.
      */
     fun selection(retryFailedStrict: Boolean = false): ListSelection {
         val strict = preset() == ProtectionPreset.STRICT && isStrictReady() && (retryFailedStrict || !strictBuildFailed())
@@ -145,6 +146,7 @@ internal class FilterListController(
         val texts = HashMap<String, StoredList?>()
         val extras = HashMap<String, MutableList<ExtraList>>()
         for (entry in catalog.forPreset(effective)) {
+            if (!isNewerThanBundled(entry)) continue
             val stored = texts.getOrPut(entry.id) { updater.read(entry.id) } ?: continue
             for (engine in entry.engines) {
                 extras.getOrPut(engine) { ArrayList() } += ExtraList(entry.id, stored.digest) { stored.text }
@@ -157,6 +159,9 @@ internal class FilterListController(
         }
         return ListSelection(effective.id, extras)
     }
+
+    private fun isNewerThanBundled(entry: ListEntry): Boolean =
+        entry.bundledAt == null || (updater.fetchedAt(entry.id) ?: 0L) > entry.bundledAt
 
     /**
      * Debug builds only (PRO-56): installs the single extra list [DEBUG_LIST_ID] from [url] (replacing

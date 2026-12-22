@@ -107,6 +107,9 @@ internal class FilterListUpdater(
         }
     }
 
+    /** When the stored copy was last known to be what the server has (epoch ms); null when nothing says so. */
+    fun fetchedAt(id: String): Long? = meta(id)?.fetchedAt
+
     /** True when the list was never downloaded, or last checked at least [maxAgeMs] ago (or "in the future": the clock was wrong). */
     fun isOlderThan(id: String, maxAgeMs: Long): Boolean {
         val fetchedAt = meta(id)?.fetchedAt ?: return true

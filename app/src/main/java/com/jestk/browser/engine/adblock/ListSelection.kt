@@ -11,7 +11,7 @@ internal class ExtraList(val id: String, val digest: String, textSource: () -> S
 /**
  * What an engine set is built from: the preset label (part of the cache key) and, per engine, the
  * downloaded lists. Bundled Standard lists are always the base; an extra with the same id replaces
- * the bundled copy, any other id is added (the Strict lists).
+ * the bundled copy (the controller passes only newer ones), any other id is added (the Strict lists).
  */
 internal class ListSelection(val preset: String, val extras: Map<String, List<ExtraList>> = emptyMap()) {
     /** Identifies the list contents; two selections with the same fingerprint build the same engines. */

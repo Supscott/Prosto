@@ -10,7 +10,8 @@
       "url": "https://easylist.to/easylist/easylist.txt",
       "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
       "homepage": "https://easylist.to/",
-      "sha256": "b4f5728bcce5c25e4072e139eb9aca4212939b443efea7cb49ab9eede38f751d"
+      "sha256": "b4f5728bcce5c25e4072e139eb9aca4212939b443efea7cb49ab9eede38f751d",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "ru-adlist",
@@ -22,7 +23,8 @@
       "url": "https://easylist-downloads.adblockplus.org/advblock.txt",
       "licence": "CC-BY-3.0 (per list header)",
       "homepage": "https://forums.lanik.us/viewforum.php?f=102",
-      "sha256": "5b34510d48e116139ef4a53a3acdd46cac20cf8b1c4ce21271a5526379b50ce9"
+      "sha256": "5b34510d48e116139ef4a53a3acdd46cac20cf8b1c4ce21271a5526379b50ce9",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "ubo-filters",
@@ -35,7 +37,8 @@
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "trusted": true,
-      "sha256": "2987d2098b917421b42c90233eb98a518ec199bf84e3397cab96b22a1eee2e1e"
+      "sha256": "2987d2098b917421b42c90233eb98a518ec199bf84e3397cab96b22a1eee2e1e",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "ubo-quick-fixes",
@@ -48,7 +51,8 @@
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "trusted": true,
-      "sha256": "10c49da761e8c62107ae5255b422d248127f883d35d1e6c2e1481eec22e25840"
+      "sha256": "10c49da761e8c62107ae5255b422d248127f883d35d1e6c2e1481eec22e25840",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "ubo-badware",
@@ -61,7 +65,8 @@
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "trusted": true,
-      "sha256": "6f7b4a88ee34503d904b428d583671abede4d584ba942cbee382425077d22147"
+      "sha256": "6f7b4a88ee34503d904b428d583671abede4d584ba942cbee382425077d22147",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "ubo-unbreak",
@@ -75,7 +80,8 @@
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "trusted": true,
-      "sha256": "a5cddf05c1ef8d0487919cda3d4a5a6f2c0ae77ebe6f6638554c9e8582ce82d6"
+      "sha256": "a5cddf05c1ef8d0487919cda3d4a5a6f2c0ae77ebe6f6638554c9e8582ce82d6",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "easyprivacy",
@@ -87,7 +93,8 @@
       "url": "https://easylist.to/easylist/easyprivacy.txt",
       "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
       "homepage": "https://easylist.to/",
-      "sha256": "152f583efe8715cd3dacc479d4af0363b3450c7c6a9bfc26bcb154c05f743d5d"
+      "sha256": "152f583efe8715cd3dacc479d4af0363b3450c7c6a9bfc26bcb154c05f743d5d",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "ubo-privacy",
@@ -100,7 +107,8 @@
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "trusted": true,
-      "sha256": "faf62adf9ed10f05f6396845174797b7114e5caa6e1b0a84aceb95492e67b2bc"
+      "sha256": "faf62adf9ed10f05f6396845174797b7114e5caa6e1b0a84aceb95492e67b2bc",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "ubo-annoyances",
@@ -113,7 +121,8 @@
       "licence": "GPL-3.0",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "trusted": true,
-      "sha256": "e26bbb218d74789b4242866591d7853fbb4825e79072a961259b0544308a49bf"
+      "sha256": "e26bbb218d74789b4242866591d7853fbb4825e79072a961259b0544308a49bf",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "easylist-cookie",
@@ -125,7 +134,8 @@
       "url": "https://secure.fanboy.co.nz/fanboy-cookiemonster.txt",
       "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
       "homepage": "https://easylist.to/",
-      "sha256": "22d4c20295daf36e45728d21835c14ec7e0acbbc045929d02d12b4bf160040e5"
+      "sha256": "22d4c20295daf36e45728d21835c14ec7e0acbbc045929d02d12b4bf160040e5",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "adguard-mobile-ads",
@@ -137,7 +147,8 @@
       "url": "https://filters.adtidy.org/extension/ublock/filters/11.txt",
       "licence": "GPL-3.0",
       "homepage": "https://github.com/AdguardTeam/AdguardFilters",
-      "sha256": "80541220f3d2ec18d421d71eea84d237202f4ea794c03e93f973a3ab7a780d4f"
+      "sha256": "80541220f3d2ec18d421d71eea84d237202f4ea794c03e93f973a3ab7a780d4f",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "adguard-tracking",
@@ -149,7 +160,8 @@
       "url": "https://filters.adtidy.org/extension/ublock/filters/3.txt",
       "licence": "GPL-3.0",
       "homepage": "https://github.com/AdguardTeam/AdguardFilters",
-      "sha256": "f5e7c7396f49470284a2a58a65ba8099ac3adce9cf94eb6cf944913a67d98176"
+      "sha256": "f5e7c7396f49470284a2a58a65ba8099ac3adce9cf94eb6cf944913a67d98176",
+      "fetched": "2026-12-21T21:33:05Z"
     },
     {
       "id": "prosto",

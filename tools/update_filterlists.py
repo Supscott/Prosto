@@ -19,6 +19,9 @@ A list marked `"trusted": true` may use `trusted-*` scriptlets, which can run an
 uBlock Origin, that is for its own lists (uBlockOrigin/uAssets) and for Prosto's site fixes only;
 `--check` refuses the mark on any other list.
 
+`"fetched"` is the time (UTC) of the download that a list comes from. The app gets it as `bundledAt` and uses
+a copy it downloaded itself only when that one is newer.
+
 Usage:
     python3 tools/update_filterlists.py            # download, update sha256, refresh assets
     python3 tools/update_filterlists.py --offline  # no download: refresh assets and sha256 from tools/filterlists
@@ -33,6 +36,7 @@ import re
 import shutil
 import sys
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -50,6 +54,7 @@ KNOWN_FLAGS = TRUE_FLAGS | {
 }
 USER_AGENT = "ProstoFilterListUpdater/1.0"
 TRUSTED_URL = "https://ublockorigin.github.io/uAssets/"
+TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def load_manifest() -> list:
@@ -103,10 +108,24 @@ def preprocess(text: str, base_url: str, depth: int = 0) -> str:
 
 
 def catalog_text(lists: list) -> str:
-    """The metadata the app needs (CB-13): id, engines, preset and URL of every list, and the trusted ids."""
-    entries = [{k: e[k] for k in ("id", "engine", "preset", "url")} for e in lists if not e.get("local")]
+    """The metadata the app needs (CB-13): id, engines, preset and URL of every list, when the bundled copy was
+    downloaded, and the trusted ids."""
+    entries = []
+    for e in lists:
+        if e.get("local"):
+            continue
+        entries.append({k: e[k] for k in ("id", "engine", "preset", "url")})
+        if e["preset"] == "standard":
+            entries[-1]["bundledAt"] = e.get("fetched")
     trusted = [e["id"] for e in lists if e.get("trusted")]
     return json.dumps({"lists": entries, "trusted": trusted}, indent=2, ensure_ascii=False) + "\n"
+
+
+def is_time(text) -> bool:
+    try:
+        return datetime.strptime(text or "", TIME_FORMAT).strftime(TIME_FORMAT) == text
+    except ValueError:
+        return False
 
 
 def sha256(path: Path) -> str:
@@ -128,12 +147,14 @@ def update(offline: bool = False) -> int:
         if offline or entry.get("local"):
             continue
         print(f"fetching {entry['id']} <- {entry['url']}")
+        started = datetime.now(timezone.utc).strftime(TIME_FORMAT)
         text = preprocess(fetch(entry["url"]), entry["url"])
         head = text.lstrip()[:200]
         if "<html" in head.lower() or "<!doctype" in head.lower() or len(text) < 1000:
             print(f"  {entry['id']}: response does not look like a filter list")
             return 1
         (LISTS_DIR / f"{entry['id']}.txt").write_text(text, encoding="utf-8")
+        entry["fetched"] = started
     shutil.rmtree(ASSETS, ignore_errors=True)
     for entry in lists:
         source = LISTS_DIR / f"{entry['id']}.txt"
@@ -174,6 +195,8 @@ def check() -> int:
             )
         if not entry.get("local") and not entry["url"].startswith("https://"):
             errors.append(f"{entry['id']}: url is not HTTPS")
+        if not entry.get("local") and not is_time(entry.get("fetched")):
+            errors.append(f"{entry['id']}: \"fetched\" is not a time like 2026-01-31T12:00:00Z")
         if entry.get("trusted") and not (entry.get("local") or entry["url"].startswith(TRUSTED_URL)):
             errors.append(f"{entry['id']}: only a local list or one from {TRUSTED_URL} may be trusted")
         for target in asset_paths(entry):

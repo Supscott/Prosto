@@ -2,6 +2,7 @@ package com.jestk.browser.engine.adblock
 
 import android.content.res.AssetManager
 import org.json.JSONObject
+import java.time.Instant
 
 /** Protection level. Standard lists ship in the APK; Strict adds lists that are downloaded on demand. */
 internal enum class ProtectionPreset(val id: String) {
@@ -20,6 +21,8 @@ internal data class ListEntry(
     val engines: List<String>,
     val preset: ProtectionPreset,
     val url: String,
+    /** When the copy in the APK was downloaded (epoch ms); null for a list that is not bundled. */
+    val bundledAt: Long? = null,
 )
 
 /**
@@ -62,6 +65,7 @@ internal class FilterListCatalog(
                     engines = (0 until engines.length()).map { engines.getString(it) },
                     preset = ProtectionPreset.fromId(item.getString("preset")),
                     url = item.getString("url"),
+                    bundledAt = if (item.has("bundledAt")) Instant.parse(item.getString("bundledAt")).toEpochMilli() else null,
                 )
             }
             return FilterListCatalog(entries, (0 until trusted.length()).map { trusted.getString(it) }.toSet())
