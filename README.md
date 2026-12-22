@@ -29,7 +29,7 @@
 
 </div>
 
-**Prosto is for people who keep many tabs open.** The dock at the bottom of the screen shows them all, so you switch with one tap or swipe, with one hand. Ads and trackers are blocked by a real engine with standard filter lists, and the app sends no telemetry.
+**Prosto is for people who keep many tabs open.** The dock at the bottom of the screen shows them all, so you switch with one tap or swipe, with one hand. Ads and trackers are blocked by a real engine with standard filter lists, and the app sends no telemetry. It has no AI features.
 
 ❄️ **The New Year theme is on through 10 January.** Snow falls on the home page and behind the dock, a garland hangs under the active tab, and your other tabs become ornaments. Tap the snowflake on the home page to turn it off or back on.
 
@@ -44,6 +44,7 @@
 | **Interface**           | Jetpack Compose, Material 3, light and dark themes, colour per workspace or from the wallpaper |
 | **Ad & tracker blocking** | [adblock-rust](https://github.com/brave/adblock-rust) with EasyList, EasyPrivacy, uBlock Origin, AdGuard and RU AdList |
 | **Telemetry**           | None                                                                          |
+| **AI**                  | None                                                                          |
 | **Languages**           | English, Russian                                                              |
 | **Price and license**   | Free, GPL-3.0                                                                 |
 
@@ -109,7 +110,7 @@
 
 ### And also
 
-- **Tab menu:** long-press a tab to close or reload it from the top row, copy or share its link, find text in the page, add it to favorites or to your home screen, freeze it in the background, change its site settings, put it in a folder, move it to another workspace or mute it. A tab with sound shows a mini-player with play, pause and track buttons.
+- **Tab menu:** long-press a tab to close or reload it from the top row, copy or share its link, find text in the page, add it to favorites or to your home screen, freeze it in the background, change its site settings, put it in a folder, move it to another workspace or mute it. When a tab plays sound, a button appears next to “+” on the dock: it opens a mini-player with play, pause, track buttons and a seek bar.
 - **Camera and microphone:** Prosto asks before a site can use them. Allow once, always or block, and revoke access in Settings.
 - **History:** open it from the dock menu, by day or by site. Each workspace keeps its own.
 - **Certificate errors:** a page with an invalid certificate is not opened. Prosto says why the certificate was refused and who issued it, offers a way back, and can reload on another network or point you to Android's Private DNS setting.
@@ -161,7 +162,7 @@ The same steps are on one page you can share: [prostobrowser.com/testers](https:
 
 ## Privacy
 
-Prosto has no analytics and no telemetry. Your tabs, history, favorites and settings stay on your phone. These are the network requests Prosto makes besides loading the pages you open:
+Prosto has no analytics and no telemetry, and no AI features: the pages you read are not sent to an AI service. Your tabs, history, favorites and settings stay on your phone. These are the network requests Prosto makes besides loading the pages you open:
 
 | What         | Goes to                                                                                                                                                   | When                                                                                                                                                                                                                                                                                                                            |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
