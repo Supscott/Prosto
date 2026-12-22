@@ -29,12 +29,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
+import com.jestk.browser.ui.components.DockTabSize
 import com.jestk.browser.ui.components.FloatingMenuElevation
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.util.displayTitle
 
-/** The card's outline; [TabPreviewRow] clips to it in the layer that moves the card. */
-internal val PreviewCardShape = RoundedCornerShape(8.dp)
+/** The card's outline, ends as round as a circle tab; [TabPreviewRow] clips to it in the layer that moves the card. */
+internal val PreviewCardShape = RoundedCornerShape(DockTabSize / 2)
 
 @Composable
 internal fun TabPreviewCard(tab: Tab, isActive: Boolean) {

@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -136,56 +137,59 @@ fun UnifiedBottomBar(
     }
     val engineSwitcher: @Composable () -> Unit = {
         // 2. Quick Search Engine Switcher (visible on search results page)
-        val searchMatch = uiState.searchPageMatch
-        val isEditExpanded = uiState.isSearchEngineSwitcherEditExpanded
-        AnimatedVisibility(
-            visible = uiState.isSearchEngineSwitcherShown,
-            enter = Motion.HintEnter,
-            exit = Motion.HintExit,
-            modifier = Modifier.padding(vertical = 4.dp)
-        ) {
-            if (searchMatch != null) {
-                val (selectedEngine, query) = searchMatch
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.End
-                ) {
-                    val popup: @Composable () -> Unit = {
-                        SearchEngineSwitcherEditPopup(
-                            expanded = isEditExpanded,
-                            engines = uiState.searchEngines,
-                            hiddenEngineIds = uiState.settings.hiddenSearchPageEngineIds,
-                            isDark = isDark,
-                            onToggleEngine = { engineId, isVisible ->
-                                onEvent(BrowserUiEvent.ToggleSearchPageEngineVisibility(engineId, isVisible))
-                            },
-                            onDismiss = {
-                                onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
-                            },
-                            modifier = Modifier.padding(vertical = 4.dp).padding(end = 12.dp)
-                        )
-                    }
-                    val row: @Composable () -> Unit = {
-                        SearchEngineSwitcherRow(
-                            selectedEngine = selectedEngine,
-                            engines = uiState.visibleSearchPageEngines,
-                            onSelectEngine = { engine ->
-                                onEvent(BrowserUiEvent.SwitchSearchEngineForQuery(engine, query))
-                            },
-                            isDark = isDark,
-                            elevation = 3.dp,
-                            isEditActive = isEditExpanded,
-                            onEditClick = {
-                                onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(!isEditExpanded))
-                            }
-                        )
-                    }
-                    if (dockAtTop) {
-                        row()
-                        popup()
-                    } else {
-                        popup()
-                        row()
+        // The wrapper stays when the switcher leaves, so the dock's card learns that the room is free.
+        Box(Modifier.onSizeChanged { sheet.aboveDockPx = it.height.toFloat() }) {
+            val searchMatch = uiState.searchPageMatch
+            val isEditExpanded = uiState.isSearchEngineSwitcherEditExpanded
+            AnimatedVisibility(
+                visible = uiState.isSearchEngineSwitcherShown,
+                enter = Motion.HintEnter,
+                exit = Motion.HintExit,
+                modifier = Modifier.padding(vertical = 4.dp)
+            ) {
+                if (searchMatch != null) {
+                    val (selectedEngine, query) = searchMatch
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        val popup: @Composable () -> Unit = {
+                            SearchEngineSwitcherEditPopup(
+                                expanded = isEditExpanded,
+                                engines = uiState.searchEngines,
+                                hiddenEngineIds = uiState.settings.hiddenSearchPageEngineIds,
+                                isDark = isDark,
+                                onToggleEngine = { engineId, isVisible ->
+                                    onEvent(BrowserUiEvent.ToggleSearchPageEngineVisibility(engineId, isVisible))
+                                },
+                                onDismiss = {
+                                    onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
+                                },
+                                modifier = Modifier.padding(vertical = 4.dp).padding(end = 12.dp)
+                            )
+                        }
+                        val row: @Composable () -> Unit = {
+                            SearchEngineSwitcherRow(
+                                selectedEngine = selectedEngine,
+                                engines = uiState.visibleSearchPageEngines,
+                                onSelectEngine = { engine ->
+                                    onEvent(BrowserUiEvent.SwitchSearchEngineForQuery(engine, query))
+                                },
+                                isDark = isDark,
+                                elevation = 3.dp,
+                                isEditActive = isEditExpanded,
+                                onEditClick = {
+                                    onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(!isEditExpanded))
+                                }
+                            )
+                        }
+                        if (dockAtTop) {
+                            row()
+                            popup()
+                        } else {
+                            popup()
+                            row()
+                        }
                     }
                 }
             }
@@ -193,13 +197,11 @@ fun UnifiedBottomBar(
     }
     val showPreviews = uiState.settings.dockOptions.showPreviews
     val menuLabel = stringResource(R.string.dock_menu)
-    val panelColor = MaterialTheme.colorScheme.surfaceContainer
     val dock: @Composable () -> Unit = {
         // 3. The dock and, under it (over it for a top dock), the menu it uncovers
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .dockSheetPanel(sheet, panelColor, dockAtTop) { previewRoomPx(sheet, showPreviews) }
                 .then(
                     if (dockAtTop) {
                         Modifier.statusBarsPadding().padding(top = DockBottomMargin)

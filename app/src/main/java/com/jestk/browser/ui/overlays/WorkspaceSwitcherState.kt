@@ -13,6 +13,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.TransformOrigin
@@ -31,9 +37,11 @@ internal const val WORKSPACE_CARD_CORNER_RADIUS_DP = 32f
 private const val FULL_DRAG_HEIGHT_FRACTION = 0.32f
 private const val FALLBACK_CARD_SCALE = 0.62f
 
-/** How the page looks once the dock's pull reaches the workspaces threshold. */
-private const val PULLED_PAGE_SHRINK = 0.09f
-private val PulledPageCorner = 36.dp
+/** The ring of the card the dock holds, the same as of the active workspace's card. */
+private val HeldCardBorder = 3.dp
+
+/** Where the raised dock holds the page: [rect] in root coordinates, [fraction] `0..1` of the way there. */
+class PageCard(val rect: Rect, val fraction: Float)
 
 /**
  * Shared, frame-exact state of the Android Recents-like workspace switcher transition.
@@ -67,10 +75,17 @@ class WorkspaceSwitcherState {
     var liveAlphaOverride by mutableStateOf<(() -> Float)?>(null)
 
     /**
-     * How far the dock had pulled the page when the switcher took over, `0..1`: the card starts from
-     * that size, not from full screen. Spent once the switcher is open.
+     * The card the dock held when the switcher took over: the page starts from there, not from full screen.
+     * [entryWeight] is how much of it is left, `0..1`; spent once the switcher is open.
      */
-    var entryPull by mutableFloatStateOf(0f)
+    private var entry by mutableStateOf<Rect?>(null)
+    var entryWeight by mutableFloatStateOf(0f)
+        private set
+
+    fun takeOver(card: PageCard?) {
+        entry = card?.rect
+        entryWeight = if (card == null) 0f else 1f
+    }
 
     val rootRect: Rect
         get() = Rect(0f, 0f, rootSize.width.toFloat(), rootSize.height.toFloat())
@@ -81,14 +96,11 @@ class WorkspaceSwitcherState {
 
     /** Where the live content is drawn at the current [progress]. */
     val liveRect: Rect
-        get() = liveRect(entryPull)
+        get() = liveRect(held = null)
 
-    /** [liveRect] for a page that starts [pull] of the way shrunk, around its center. */
-    fun liveRect(pull: Float): Rect {
-        val root = rootRect
-        val inset = PULLED_PAGE_SHRINK * pull / 2f
-        val start =
-            Rect(root.width * inset, root.height * inset, root.width * (1f - inset), root.height * (1f - inset))
+    /** [liveRect] for a page the dock holds at [held]; the card taken over stands for it once the switcher has it. */
+    fun liveRect(held: Rect?): Rect {
+        val start = entry?.let { lerp(rootRect, it, entryWeight) } ?: held ?: rootRect
         return lerp(start, activeCardRect, progress.value.coerceIn(0f, 1f))
     }
 
@@ -112,14 +124,14 @@ class WorkspaceSwitcherState {
 
     suspend fun animateOpen() {
         progress.animateTo(1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
-        entryPull = 0f
+        takeOver(null)
     }
 
     suspend fun animateClose() {
         val spec = Motion.standard<Float>(Motion.MEDIUM2)
         coroutineScope {
-            // An open interrupted halfway still carries the pull: let it go along the way.
-            if (entryPull > 0f) launch { animate(entryPull, 0f, animationSpec = spec) { value, _ -> entryPull = value } }
+            // An open interrupted halfway still carries the dock's card: let it go along the way.
+            if (entryWeight > 0f) launch { animate(entryWeight, 0f, animationSpec = spec) { value, _ -> entryWeight = value } }
             progress.animateTo(0f, spec)
         }
     }
@@ -127,7 +139,7 @@ class WorkspaceSwitcherState {
     /** Resets every transform so the live app is plain full screen again. */
     suspend fun reset() {
         liveAlphaOverride = null
-        entryPull = 0f
+        takeOver(null)
         progress.snapTo(0f)
     }
 }
@@ -136,21 +148,22 @@ class WorkspaceSwitcherState {
 fun rememberWorkspaceSwitcherState(): WorkspaceSwitcherState = remember { WorkspaceSwitcherState() }
 
 /**
- * Draws the live app content (WebView / Home) as the active workspace card: scaled into
- * [WorkspaceSwitcherState.liveRect] with rounded corners. [dockPull] shrinks it while the dock is
- * pulled towards the workspaces, in the same layer, so the hand-over to the switcher cannot jump.
- * Identity when both are idle.
+ * Draws the live app content (WebView / Home) as a card: the one the raised dock holds it in ([dockCard], with a
+ * ring of [ringColor]), then the active workspace card, scaled into [WorkspaceSwitcherState.liveRect] with rounded
+ * corners. One layer for both, so the hand-over to the switcher cannot jump. Identity when both are idle.
  */
 fun Modifier.workspaceSwitcherLiveContent(
     state: WorkspaceSwitcherState,
     cornerRadiusPx: Float,
     shadowElevationPx: Float,
-    dockPull: () -> Float = { 0f },
+    ringColor: Color = Color.Unspecified,
+    dockCard: () -> PageCard? = { null },
 ): Modifier = graphicsLayer {
-    val pull = maxOf(state.entryPull, dockPull())
-    if ((!state.isTransforming && pull <= 0f) || state.rootSize.width == 0) return@graphicsLayer
+    val card = dockCard()
+    val taken = state.entryWeight
+    if ((!state.isTransforming && card == null && taken <= 0f) || state.rootSize.width == 0) return@graphicsLayer
     val p = state.progress.value.coerceIn(0f, 1f)
-    val rect = state.liveRect(pull)
+    val rect = state.liveRect(card?.rect)
     val scale = rect.width / state.rootSize.width
     transformOrigin = TransformOrigin(0f, 0f)
     scaleX = scale
@@ -159,8 +172,28 @@ fun Modifier.workspaceSwitcherLiveContent(
     translationY = rect.top
     alpha = state.liveAlpha
     // The shape is laid out before scaling, so the radius is divided by the scale.
-    val radius = lerp(PulledPageCorner.toPx() * pull, cornerRadiusPx, p) / scale.coerceAtLeast(0.01f)
+    val held = if (taken > 0f) taken else card?.fraction ?: 0f
+    val radius = lerp(cornerRadiusPx * held, cornerRadiusPx, p) / scale.coerceAtLeast(0.01f)
     shape = RoundedCornerShape(radius)
     clip = true
     shadowElevation = shadowElevationPx * p
+}.drawWithContent {
+    drawContent()
+    val card = dockCard()
+    val taken = state.entryWeight
+    val held = if (taken > 0f) taken else card?.fraction ?: 0f
+    // The carousel fades its own ring in over the same card.
+    val alpha = held * (1f - chromeAlphaFor(state.progress.value))
+    if (alpha <= 0f || state.rootSize.width == 0) return@drawWithContent
+    val scale = (state.liveRect(card?.rect).width / state.rootSize.width).coerceAtLeast(0.01f)
+    val width = HeldCardBorder.toPx() / scale
+    val radius = lerp(cornerRadiusPx * held, cornerRadiusPx, state.progress.value.coerceIn(0f, 1f)) / scale
+    drawRoundRect(
+        color = ringColor,
+        topLeft = Offset(width / 2f, width / 2f),
+        size = Size(size.width - width, size.height - width),
+        cornerRadius = CornerRadius((radius - width / 2f).coerceAtLeast(0f)),
+        style = Stroke(width),
+        alpha = alpha,
+    )
 }

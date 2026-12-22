@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.IntSize
 import com.google.common.truth.Truth.assertThat
@@ -17,29 +18,30 @@ class WorkspaceSwitcherEntryTest {
     val rule = createComposeRule()
 
     private val state = WorkspaceSwitcherState().apply { rootSize = IntSize(1000, 2000) }
+    private val held = PageCard(Rect(200f, 100f, 800f, 1300f), fraction = 1f)
 
     @Test
-    fun takingOverAPulledPageStartsAtThePulledSize() {
-        state.entryPull = 1f
+    fun takingOverStartsAtTheCardTheDockHeld() {
+        state.takeOver(held)
 
-        assertThat(state.liveRect.width).isWithin(0.5f).of(910f)
-        assertThat(state.liveRect.center).isEqualTo(state.rootRect.center)
+        assertThat(state.liveRect).isEqualTo(held.rect)
+        assertThat(state.entryWeight).isEqualTo(1f)
     }
 
     @Test
-    fun thePullIsSpentOnceTheSwitcherIsOpen() {
-        state.entryPull = 1f
+    fun theDocksCardIsSpentOnceTheSwitcherIsOpen() {
+        state.takeOver(held)
 
         rule.setContent { LaunchedEffect(Unit) { state.animateOpen() } }
         rule.waitForIdle()
 
         assertThat(state.progress.value).isEqualTo(1f)
-        assertThat(state.entryPull).isEqualTo(0f)
+        assertThat(state.entryWeight).isEqualTo(0f)
     }
 
     @Test
     fun closingBeforeTheSwitcherOpenedReturnsTheFullPage() {
-        state.entryPull = 1f
+        state.takeOver(held)
 
         rule.setContent { LaunchedEffect(Unit) { state.animateClose() } }
         rule.waitForIdle()

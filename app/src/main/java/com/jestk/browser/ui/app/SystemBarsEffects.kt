@@ -36,6 +36,8 @@ internal fun rememberSystemBarsEffects(
     uiState: BrowserUiState,
     isDark: Boolean,
     isHomeHeld: () -> Boolean = { false },
+    /** The icons' tone over the backdrop of a carded page (true for dark icons), null with the page under the bars. */
+    backdropBarsLight: Boolean? = null,
 ): () -> ResolvedBarColors {
     val context = LocalContext.current
     val currentTab = uiState.tabs.find { it.id == uiState.activeTabId }
@@ -83,8 +85,8 @@ internal fun rememberSystemBarsEffects(
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                 // Under the held picture of Home the icons stay as Home had them.
                 if (!isHomeHeld()) {
-                    insetsController.isAppearanceLightStatusBars = homeStatusBarLight ?: isStatusBarLight
-                    insetsController.isAppearanceLightNavigationBars = isNavigationBarLight
+                    insetsController.isAppearanceLightStatusBars = backdropBarsLight ?: homeStatusBarLight ?: isStatusBarLight
+                    insetsController.isAppearanceLightNavigationBars = backdropBarsLight ?: isNavigationBarLight
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

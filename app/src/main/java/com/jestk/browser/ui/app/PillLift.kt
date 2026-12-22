@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.navigation.DockSheetState
 import com.jestk.browser.ui.navigation.previewRoomPx
 
-/** Added to the gap over a raised dock, whose panel reaches past the capsule. */
+/** Added to the gap over a raised dock. */
 private val RaisedGap = 8.dp
 
 /**

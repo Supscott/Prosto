@@ -1,6 +1,5 @@
 package com.jestk.browser.ui
 
-import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -29,6 +27,10 @@ import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.app.backKeyToHandlers
+import com.jestk.browser.ui.app.CardBackdrop
+import com.jestk.browser.ui.app.backdropBarsLight
+import com.jestk.browser.ui.app.dockCardAccent
+import com.jestk.browser.ui.app.rememberDockPageCard
 import com.jestk.browser.ui.app.pillLiftPx
 import com.jestk.browser.ui.app.AppDialogs
 import com.jestk.browser.ui.app.AppNotificationPills
@@ -127,7 +129,14 @@ fun JestkApp(
         val homeLayer = rememberGraphicsLayer()
         val tabSwitch = remember { TabSwitchPageTransitionState() }
 
-        val barColors = rememberSystemBarsEffects(uiState, isDark, isHomeHeld = { tabSwitch.heldHomeTabId != null })
+        val dockSheet = rememberDockSheetState()
+        val barColors =
+            rememberSystemBarsEffects(
+                uiState,
+                isDark,
+                isHomeHeld = { tabSwitch.heldHomeTabId != null },
+                backdropBarsLight = backdropBarsLight(uiState, dockSheet, isDark),
+            )
 
         val workspaceSwitcher = rememberWorkspaceSwitcherState()
         LaunchedEffect(uiState.isWorkspacesOverviewVisible) {
@@ -136,15 +145,16 @@ fun JestkApp(
                 workspaceSwitcher.reset()
             }
         }
-        val dockSheet = rememberDockSheetState()
+        val dockCard = rememberDockPageCard(uiState, dockSheet, workspaceSwitcher)
+        val cardAccent = dockCardAccent(uiState)
         val switcherCornerRadiusPx = with(LocalDensity.current) { WORKSPACE_CARD_CORNER_RADIUS_DP.dp.toPx() }
         val switcherShadowPx = with(LocalDensity.current) { 8.dp.toPx() }
 
         val handleUiEvent: (BrowserUiEvent) -> Unit =
-            remember(viewModel, dockSheet) {
+            remember(viewModel, dockCard) {
                 { event ->
-                    // Read before the dock settles back: the switcher carries the pulled page on.
-                    if (event is BrowserUiEvent.OpenWorkspacesOverview) workspaceSwitcher.entryPull = dockSheet.pull
+                    // Read before the dock settles back: the switcher carries its card on.
+                    if (event is BrowserUiEvent.OpenWorkspacesOverview) workspaceSwitcher.takeOver(dockCard())
                     viewModel.onEvent(event)
                 }
             }
@@ -163,23 +173,10 @@ fun JestkApp(
             ) {
                 PageStripsBackground(uiState, barColors)
 
-                // Workspace switcher backdrop: revealed around the live app as it shrinks into a card.
-                // The same backdrop shows around the page while the dock is pulled towards the workspaces.
-                if (uiState.isWorkspacesOverviewVisible || dockSheet.isPulled || workspaceSwitcher.entryPull > 0f) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    val progress = workspaceSwitcher.progress.value
-                                    alpha = maxOf(progress, dockSheet.pull, workspaceSwitcher.entryPull).coerceIn(0f, 1f)
-                                }
-                                .background(MaterialTheme.colorScheme.surface),
-                    )
-                }
+                CardBackdrop(uiState, dockSheet, workspaceSwitcher)
 
                 // Main Viewport: WebView Container and Home Screen (NO BLUR).
-                // It is the active workspace card itself while the workspace switcher is open.
+                // It is the card itself while the dock is raised or the workspace switcher is open.
                 Box(
                     modifier =
                         Modifier
@@ -189,7 +186,8 @@ fun JestkApp(
                                 state = workspaceSwitcher,
                                 cornerRadiusPx = switcherCornerRadiusPx,
                                 shadowElevationPx = switcherShadowPx,
-                                dockPull = { dockSheet.pull },
+                                ringColor = cardAccent,
+                                dockCard = dockCard,
                             ),
                 ) {
                     // Painted again inside the card: the strips shrink with the app.
@@ -230,34 +228,25 @@ fun JestkApp(
                     PageCrashLayer(uiState, handleUiEvent)
 
                     // Card animation of a tab switch, above both the WebView container and Home.
-                    TabSwitchPageHost(tabSwitch, uiState, webViewPool, homeLayer, barColors)
+                    TabSwitchPageHost(tabSwitch, uiState, webViewPool, homeLayer, barColors, isPageCarded = dockSheet.isRaised)
                 }
 
-                // Outside dim scrim to close expanded menu or edit popup when tapping on webpage.
-                // Under the menu it darkens with the swipe.
-                val isScrimTappable = uiState.isMenuExpanded || uiState.isSearchEngineSwitcherEditExpanded
-                if (isScrimTappable || dockSheet.isRaised) {
+                // Closes the expanded menu or edit popup on a tap outside the dock. The edit popup also dims the page.
+                if (uiState.isMenuExpanded || uiState.isSearchEngineSwitcherEditExpanded) {
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxSize()
                                 .drawBehind {
-                                    val dim = if (uiState.isSearchEngineSwitcherEditExpanded) 1f else dockSheet.menuFraction
-                                    drawRect(Color.Black, alpha = 0.25f * dim)
+                                    if (uiState.isSearchEngineSwitcherEditExpanded) drawRect(Color.Black, alpha = 0.25f)
                                 }
-                                .then(
-                                    if (isScrimTappable) {
-                                        Modifier.clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null,
-                                        ) {
-                                            if (uiState.isMenuExpanded) viewModel.onEvent(BrowserUiEvent.SetMenuExpanded(false))
-                                            if (uiState.isSearchEngineSwitcherEditExpanded) viewModel.onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
-                                        }
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    if (uiState.isMenuExpanded) viewModel.onEvent(BrowserUiEvent.SetMenuExpanded(false))
+                                    if (uiState.isSearchEngineSwitcherEditExpanded) viewModel.onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
+                                },
                     )
                 }
 

@@ -42,15 +42,16 @@ import com.jestk.browser.ui.components.FloatingMenuElevation
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import kotlin.math.roundToInt
 
-/** Between two cards, at rest and magnified. */
-private val CardGap = 2.dp
+/** Between two cards, at rest and magnified: that of the tabs, so the cards keep the strip's pace. */
+private val CardGap = TabSpacing
 
-/** Every card is as wide as a circle tab and its spacing less a 2dp gap, so their top edges stand level; the wide active pill gets no wider one. */
-internal val PreviewWidth = DockTabSize + TabSpacing - CardGap
+/** Every card is as wide as a circle tab, whose outline its rounded ends repeat; the wide active pill gets no wider one. */
+internal val PreviewWidth = DockTabSize
 
 /** How far the cards' foot reaches below the strip's top edge, and the capsule's room over (under) the cards. */
 private val CardFoot = 4.dp
-private val CardHeadroom = 12.dp
+/** The same as from the capsule's side to the first card, so the card's end and the grown capsule's corner share a centre. */
+private val CardHeadroom = 8.dp
 private val EdgeFade = 28.dp
 internal const val ASPECT = 16f / 9f
 

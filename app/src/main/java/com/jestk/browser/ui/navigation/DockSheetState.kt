@@ -45,6 +45,9 @@ class DockSheetState(density: Density) {
     /** Height of the menu row, reported by its layout. */
     var menuHeightPx by mutableFloatStateOf(with(density) { DefaultMenuHeight.toPx() })
 
+    /** What stands on the dock's inner side and stays while it is raised: the search engine switcher. */
+    var aboveDockPx by mutableFloatStateOf(0f)
+
     var isDragging by mutableStateOf(false)
         private set
 

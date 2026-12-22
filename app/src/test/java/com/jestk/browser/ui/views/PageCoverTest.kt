@@ -88,6 +88,11 @@ class PageCoverTest {
     }
 
     @Test
+    fun aPageShrunkIntoTheDocksCardIsCovered() {
+        assertThat(pageCover(page, isOldPageShown = false, isPageCarded = true)).isEqualTo(PageCover.Full)
+    }
+
+    @Test
     fun everyLayerCountsAsItsOwnCover() {
         PageLayer.entries.forEach { layer ->
             val state = stateShowing(layer)

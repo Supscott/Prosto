@@ -31,6 +31,7 @@ internal fun TabSwitchPageHost(
     homeLayer: GraphicsLayer,
     barColors: () -> ResolvedBarColors,
     modifier: Modifier = Modifier,
+    isPageCarded: Boolean = false,
 ) {
     rememberTabSwitchPageTransition(
         state = transition,
@@ -39,7 +40,7 @@ internal fun TabSwitchPageHost(
         homeLayer = homeLayer,
         barColors = barColors,
     )
-    PageCoverEffect(uiState, isOldPageShown = transition.isOldPageShown)
+    PageCoverEffect(uiState, isOldPageShown = transition.isOldPageShown, isPageCarded = isPageCarded)
     HeldHomePage(transition, homeLayer)
     val viewportPadding = rememberPageViewportPadding(uiState)
     var viewportOffset by remember { mutableStateOf(Offset.Zero) }

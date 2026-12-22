@@ -32,10 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
@@ -46,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
@@ -57,39 +54,6 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.OpenHistory
 import kotlin.math.roundToInt
-
-private val PanelCorner = 36.dp
-
-/** How far the panel reaches past the dock's inner side. */
-private val PanelLip = 18.dp
-
-/** The panel is fully opaque after this much travel. */
-private val PanelFadeTravel = 30.dp
-
-/** The tonal panel behind the lifted dock and its menu, reaching the screen's edge. */
-internal fun Modifier.dockSheetPanel(
-    state: DockSheetState,
-    color: Color,
-    atTop: Boolean,
-    /** The capsule's extra height towards the page; the panel stays where it was without it. */
-    previewRoom: Density.() -> Float = { 0f },
-): Modifier = drawBehind {
-    val alpha = (state.travelPx / PanelFadeTravel.toPx()).coerceIn(0f, 1f)
-    if (alpha <= 0f) return@drawBehind
-    val corner = PanelCorner.toPx()
-    val lip = PanelLip.toPx()
-    // The corners on the screen's edge are drawn past it, so only the inner ones show.
-    val room = previewRoom()
-    val start = if (atTop) -corner else room - lip
-    val end = if (atTop) size.height + lip - room else size.height + corner
-    drawRoundRect(
-        color = color,
-        topLeft = Offset(0f, start),
-        size = Size(size.width, end - start),
-        cornerRadius = CornerRadius(corner),
-        alpha = alpha,
-    )
-}
 
 /**
  * The room the lifted dock leaves towards its screen edge, with the menu in it. The menu exists only

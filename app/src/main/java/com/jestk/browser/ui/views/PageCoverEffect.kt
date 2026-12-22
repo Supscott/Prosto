@@ -49,10 +49,11 @@ internal enum class PageLayer(val cover: PageCover, val isShown: (BrowserUiState
 
 /**
  * What of ours is drawn over the page viewport: the most of the [PageLayer]s shown, or all of it while
- * the page before is ([TabSwitchPageTransitionState.isOldPageShown]).
+ * the page before is ([TabSwitchPageTransitionState.isOldPageShown]) or while the page is shrunk into the raised
+ * dock's card ([isPageCarded]): a screen copy of its place would take the backdrop too.
  */
-internal fun pageCover(uiState: BrowserUiState, isOldPageShown: Boolean): PageCover {
-    if (isOldPageShown) return PageCover.Full
+internal fun pageCover(uiState: BrowserUiState, isOldPageShown: Boolean, isPageCarded: Boolean = false): PageCover {
+    if (isOldPageShown || isPageCarded) return PageCover.Full
     return PageLayer.entries.filter { it.isShown(uiState) }.maxOfOrNull { it.cover } ?: PageCover.None
 }
 
@@ -62,9 +63,9 @@ internal fun pageCover(uiState: BrowserUiState, isOldPageShown: Boolean): PageCo
  * therefore sees what was on the screen before it.
  */
 @Composable
-internal fun PageCoverEffect(uiState: BrowserUiState, isOldPageShown: Boolean) {
+internal fun PageCoverEffect(uiState: BrowserUiState, isOldPageShown: Boolean, isPageCarded: Boolean = false) {
     val view = LocalView.current
-    val cover = pageCover(uiState, isOldPageShown)
+    val cover = pageCover(uiState, isOldPageShown, isPageCarded)
     SideEffect {
         if (cover > WebViewCapture.pageCover(view.rootView)) WebViewCapture.setPageCover(view.rootView, cover)
     }

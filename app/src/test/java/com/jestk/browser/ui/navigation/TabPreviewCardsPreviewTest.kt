@@ -139,7 +139,8 @@ class TabPreviewCardsPreviewTest {
         val card = composeRule.onNodeWithTag("tab_preview_wiki").getUnclippedBoundsInRoot()
         val active = composeRule.onNodeWithTag("tab_wiki").getUnclippedBoundsInRoot()
 
-        assertThat((card.top - room.top).value).isWithin(0.7f).of(12f)
+        assertThat((card.top - room.top).value).isWithin(0.7f).of(8f)
+        assertThat((card.right - card.left).value).isWithin(0.7f).of(40f)
         assertThat((active.right - active.left).value).isWithin(0.7f).of(40f)
     }
 

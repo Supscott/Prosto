@@ -67,7 +67,7 @@ private const val DISMISS_FLING_VELOCITY_PX_PER_S = 1000f
 private const val SELECT_FULL_DRAG_DP = 240
 
 /** Header and card chrome appear over the last part of the open transition. */
-private fun chromeAlphaFor(progress: Float): Float = ((progress - 0.45f) / 0.55f).coerceIn(0f, 1f)
+internal fun chromeAlphaFor(progress: Float): Float = ((progress - 0.45f) / 0.55f).coerceIn(0f, 1f)
 
 /** Neighbour cards slide in with the live card; they only fade at the very start. */
 private fun neighbourAlphaFor(progress: Float): Float = (progress * 2.5f).coerceIn(0f, 1f)
