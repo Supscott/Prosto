@@ -127,7 +127,7 @@ internal fun BoxScope.DockHost(
     // An incognito tab gets the dark violet dock whatever the app theme is.
     DockTheme(isIncognito = uiState.activeTab?.isIncognito == true) {
         // Before the dock: the dock's context menus open over the bar. Home has none.
-        if (uiState.settings.dockLayout.hasAddressBar && !uiState.isHome) {
+        if (uiState.settings.dockLayout.hasAddressBar && !uiState.isHomeDrawn) {
             val edge =
                 if (dockAtTop) {
                     Modifier.navigationBarsPadding().padding(bottom = DockBottomMargin)

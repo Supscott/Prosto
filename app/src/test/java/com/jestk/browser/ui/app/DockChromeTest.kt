@@ -6,6 +6,7 @@ import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
+import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.components.AddressBarAreaHeight
 import com.jestk.browser.ui.components.DockTopAboveNavBar
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -46,5 +47,20 @@ class DockChromeTest {
         val home = home(DockLayout.ADDRESS_TOP)
         assertThat(home.drawnChrome()).isEqualTo(DockChrome(0.dp, DockTopAboveNavBar))
         assertThat(home.pageChrome().top).isEqualTo(AddressBarAreaHeight)
+    }
+
+    @Test
+    fun `Home held for a load submitted from it draws no bar over its head`() {
+        val tab = Tab(id = "a", url = "https://example.com", title = "")
+        val held =
+            state(DockLayout.ADDRESS_TOP).copy(
+                tabs = listOf(tab),
+                activeTabId = tab.id,
+                isLoading = true,
+                awaitingFirstPaintTabIds = setOf(tab.id),
+                homeHoldTabIds = setOf(tab.id),
+            )
+        assertThat(held.isHomeDrawn).isTrue()
+        assertThat(held.drawnChrome().top).isEqualTo(0.dp)
     }
 }

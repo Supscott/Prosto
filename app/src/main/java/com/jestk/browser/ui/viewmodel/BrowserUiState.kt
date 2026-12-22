@@ -207,6 +207,10 @@ data class BrowserUiState(
                 (currentUrl.isEmpty() || currentUrl == "about:blank") &&
                 (activeTab?.url.isNullOrEmpty() || activeTab?.url == "about:blank")
 
+    /** Home is on screen, which [isHome] alone does not tell: a load submitted from Home keeps it until first paint. */
+    val isHomeDrawn: Boolean
+        get() = isHomeContentVisible || isHomeBehindSearch
+
     /** The certificate error screen on show: the active tab has one and Home is not drawn instead. */
     val shownCertificateError: CertificateError?
         get() = activeTabId?.let { certificateErrorsByTab[it] }?.takeUnless { isHomeContentVisible }

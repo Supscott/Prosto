@@ -116,7 +116,7 @@ fun JestkApp(
             webViewPool.updateThemeMode(isDark)
         }
 
-        val showHomeScreen = uiState.isHomeContentVisible || uiState.isHomeBehindSearch
+        val showHomeScreen = uiState.isHomeDrawn
         val (festiveState, festiveFade) =
             rememberFestiveFade(rememberFestiveState(uiState.settings.festiveThemeChoice, uiState.settings.isLoaded), uiState.settings.isLoaded)
         // The one festive clock of the app: dock snow, home snow and the garland all read it; it idles under Settings and Downloads.

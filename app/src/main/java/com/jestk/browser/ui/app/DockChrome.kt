@@ -21,7 +21,7 @@ internal data class DockChrome(val top: Dp, val bottom: Dp) {
 internal fun BrowserUiState.pageChrome(): DockChrome = chrome(hasBar = settings.dockLayout.hasAddressBar)
 
 /** The chrome that is drawn now: Home has no address bar. */
-internal fun BrowserUiState.drawnChrome(): DockChrome = chrome(hasBar = settings.dockLayout.hasAddressBar && !isHome)
+internal fun BrowserUiState.drawnChrome(): DockChrome = chrome(hasBar = settings.dockLayout.hasAddressBar && !isHomeDrawn)
 
 private fun BrowserUiState.chrome(hasBar: Boolean): DockChrome {
     val bar = if (hasBar) AddressBarAreaHeight else 0.dp
