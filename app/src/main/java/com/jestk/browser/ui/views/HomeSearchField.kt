@@ -1,6 +1,9 @@
 package com.jestk.browser.ui.views
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +48,7 @@ private val HomeSearchFieldHeight = 72.dp
 /**
  * The entry point to search on Home. It is not an input: a tap opens the search overlay, so there
  * is one place that takes a query. A tap leaves the field's bounds in [LocalSearchOpenOrigin] so the
- * overlay can fly it into its pill; a null [onClick] makes an inert copy, the ghost of that flight.
+ * overlay can fly it into its pill, and a finger coming down already lets the overlay compose; a null [onClick] makes an inert copy, the ghost of that flight.
  * [toPill] is how far that ghost has come: at 0 the paddings, icons and hint are Home's, at 1 those
  * of `HeroSearchInputField`, so nothing jumps when the real pill takes its place.
  */
@@ -59,6 +63,17 @@ fun HomeSearchField(
     val iconSize = lerp(24.dp, 20.dp, toPill)
     val origin = LocalSearchOpenOrigin.current
     var bounds by remember { mutableStateOf(Rect.Zero) }
+    val presses = remember { MutableInteractionSource() }
+    if (onClick != null && origin != null) {
+        LaunchedEffect(presses, origin) {
+            presses.interactions.collect {
+                when (it) {
+                    is PressInteraction.Press -> origin.expect(bounds)
+                    is PressInteraction.Cancel -> origin.stopExpecting()
+                }
+            }
+        }
+    }
     Surface(
         shape = CircleShape,
         color = containerColor,
@@ -70,7 +85,7 @@ fun HomeSearchField(
                     if (onClick == null) {
                         Modifier
                     } else {
-                        Modifier.clickable(role = Role.Button) {
+                        Modifier.clickable(presses, LocalIndication.current, role = Role.Button) {
                             origin?.publish(bounds)
                             onClick()
                         }

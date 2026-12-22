@@ -8,12 +8,13 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 /** Opens the keyboard with the Search screen, unless it opens on the full history list. */
 @Composable
 internal fun OpenKeyboardEffect(
+    isShown: Boolean,
     isHistoryExpanded: Boolean,
     focusRequester: FocusRequester,
     keyboardController: SoftwareKeyboardController?,
 ) {
-    LaunchedEffect(Unit) {
-        if (isHistoryExpanded) return@LaunchedEffect
+    LaunchedEffect(isShown) {
+        if (!isShown || isHistoryExpanded) return@LaunchedEffect
         focusRequester.requestFocus()
         keyboardController?.show()
     }

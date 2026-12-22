@@ -69,6 +69,7 @@ import kotlinx.coroutines.flow.filter
  * - upward-expanding paginated history ([InsetGroupedHistoryCard]) and favorites ([SearchFavoritesSection]);
  * - the bottom capsule with the engine picker ([SearchEngineSelectorButton], whose menu is
  *   [SearchEngineDropdownCard]) and the input field ([HeroSearchInputField]);
+ * - before [isShown] it only composes, unseen: no keyboard, no focus, no touches;
  * - expanded, the history has a large title ([HistoryScreenHeader]) and the capsule holds a back
  *   button and the history filter, which is the same search query.
  */
@@ -81,6 +82,7 @@ fun SearchOverlay(
     initialDropdownOpen: Boolean = false,
     isImeVisible: Boolean? = null,
     nestedScrollDispatcher: NestedScrollDispatcher? = null,
+    isShown: Boolean = true,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -91,7 +93,7 @@ fun SearchOverlay(
     val coroutineScope = rememberCoroutineScope()
     var isDropdownOpen by remember { mutableStateOf(initialDropdownOpen) }
     val effectiveIsImeVisible = isImeVisible ?: WindowInsets.isImeVisible
-    val open = rememberSearchOpenAnimation()
+    val open = rememberSearchOpenAnimation(isShown)
 
     val carouselState =
         rememberSearchEngineCarouselState(
@@ -145,12 +147,12 @@ fun SearchOverlay(
         autocompleteMatcher.findMatchingOpenTabs(activeQuery, inactiveTabs)
     }
 
-    OpenKeyboardEffect(uiState.isSearchHistoryExpanded, focusRequester, keyboardController)
+    OpenKeyboardEffect(isShown, uiState.isSearchHistoryExpanded, focusRequester, keyboardController)
 
     Box(
         modifier =
             modifier
-                .fillMaxSize()
+                .fillMaxSize().searchOpenRoot(open, isShown)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
