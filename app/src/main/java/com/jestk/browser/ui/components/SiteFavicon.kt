@@ -17,11 +17,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.imageLoader
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.SiteIconModel
+import com.jestk.browser.engine.memoryCacheKey
+import com.jestk.browser.engine.siteIconRequest
 import com.jestk.browser.ui.theme.DarkOnSurface
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 
@@ -54,9 +60,15 @@ fun SiteFavicon(
     darkIconBackdrop: Color? = DarkOnSurface.takeIf { LocalIsDarkTheme.current },
     placeholder: @Composable () -> Unit,
 ) {
-    val imageModel = remember(faviconUrl) { FaviconManager.toImageModel(faviconUrl) }
+    val context = LocalContext.current
+    val imagePx = with(LocalDensity.current) { imageSize.roundToPx() }
+    val icon = remember(faviconUrl) { FaviconManager.toImageModel(faviconUrl) }
+    val imageModel = remember(icon, imagePx) { if (icon is SiteIconModel) siteIconRequest(context, icon, imagePx) else icon }
     val isCachedLocalFile = remember(faviconUrl) { FaviconManager.isLocalFaviconPath(faviconUrl) }
-    var isLoaded by remember(faviconUrl) { mutableStateOf(false) }
+    // An icon that is already in memory is in the first frame too: no letter for one frame under it (APP-617).
+    var isLoaded by remember(faviconUrl) {
+        mutableStateOf(icon is SiteIconModel && context.imageLoader.memoryCache?.get(icon.memoryCacheKey) != null)
+    }
     var hasFailed by remember(faviconUrl) { mutableStateOf(false) }
     var loadedIcon by remember(faviconUrl) { mutableStateOf<Drawable?>(null) }
     // Derived from the kept drawable: a backdrop can be asked for after the icon loaded, with no new

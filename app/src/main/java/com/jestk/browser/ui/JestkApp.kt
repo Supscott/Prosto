@@ -65,6 +65,7 @@ import com.jestk.browser.ui.viewmodel.captureUncoveredThumbnail
 import com.jestk.browser.ui.views.CertificateErrorLayer
 import com.jestk.browser.ui.views.PageCrashLayer
 import com.jestk.browser.ui.views.HomeScreen
+import com.jestk.browser.ui.views.KeepHomeIconsReady
 import com.jestk.browser.ui.views.KeepHomeWallpapersReady
 import com.jestk.browser.ui.navigation.onPagePress
 import com.jestk.browser.ui.navigation.rememberDockSheetState
@@ -107,6 +108,7 @@ fun JestkApp(
     NavigationCommandEffect(viewModel, webViewPool)
 
     KeepHomeWallpapersReady(uiState)
+    KeepHomeIconsReady(uiState)
 
     JestkBrowserTheme(
         themeMode = uiState.settings.themeMode,
