@@ -27,7 +27,7 @@ Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists
 
 ## After the work
 - A non-obvious trap goes to `LESSONS.md` (`python3 tools/harness_reflect.py add`; at most 12 are active, so `graduate` one when it is full); better, make it an invariant or a test.
-- Anything else you found goes to the tracker: search first (`tix --workspace ../swiler2 search <words>`), then `tix --workspace ../swiler2 new "<title>" --project app|landing --tag feat|improvement|bug --tag agent[,harness]` and write `## Description` and `## Acceptance criteria` into the file. Status *backlog* (the `new` default); `harness` for scripts, invariants, docs and prompts; `verif` only on a `bug` with evidence; `desktop` tickets are the user's.
+- Anything else you found goes to the tracker: search first (`tix --workspace ../swiler2 search <words>`), then `tix --workspace ../swiler2 new "<title>" --project app|landing --tag feat|improvement|bug --tag agent[,harness]` and write `## Description` and `## Acceptance criteria` into the file. Status *backlog* (the `new` default); `harness` (scripts, invariants, docs and prompts) only when a tool is broken, gave a wrong result or stopped work on the app, not for ideas to improve it; `verif` only on a `bug` with evidence; `desktop` tickets are the user's.
 
 ## Architecture invariants
 
