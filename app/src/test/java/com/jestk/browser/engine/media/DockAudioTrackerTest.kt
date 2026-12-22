@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.TimeUnit
 
-/** Which tab the dock's player button belongs to: a playing one, kept while paused, and no scripts on silent pages. */
+/** Which tab the dock's player button belongs to: a playing one, kept paused for 30 s, and no scripts on silent pages. */
 @RunWith(RobolectricTestRunner::class)
 class DockAudioTrackerTest {
     private class FakeWebView(context: Context) : WebView(context) {
@@ -33,6 +33,7 @@ class DockAudioTrackerTest {
     private var hidden = emptySet<String>()
     private var hiddenPlayback = true
     private var deviceAudio = false
+    private var playerOpen = false
     private lateinit var tracker: DockAudioTracker
 
     @Before
@@ -46,6 +47,7 @@ class DockAudioTrackerTest {
                 hiddenPlayingTabIds = { hidden },
                 isHiddenPlaybackEnabled = { hiddenPlayback },
                 isDeviceAudioActive = { deviceAudio },
+                isPlayerOpen = { playerOpen },
             )
     }
 
@@ -73,14 +75,61 @@ class DockAudioTrackerTest {
     }
 
     @Test
-    fun playingTab_getsTheButton_andKeepsItPaused() {
+    fun playingTab_getsTheButton_andKeepsItThroughAShortPause() {
         tracker.start()
         play("a")
         advance(2)
         assertThat(tracker.audio.value).isEqualTo(DockAudio("a", isPlaying = true))
 
         pause("a")
+        advance(25)
+        assertThat(tracker.audio.value).isEqualTo(DockAudio("a", isPlaying = false))
+    }
+
+    @Test
+    fun quietForThirtySeconds_takesTheButtonAway_untilItPlaysAgain() {
+        tracker.start()
+        play("a")
+        advance(2)
+        pause("a")
+        advance(32)
+
+        assertThat(tracker.audio.value).isNull()
+        val probes = page("a").probes
+        advance(5)
+        assertThat(page("a").probes).isEqualTo(probes)
+
+        play("a")
+        advance(2)
+        assertThat(tracker.audio.value).isEqualTo(DockAudio("a", isPlaying = true))
+    }
+
+    @Test
+    fun openPlayer_keepsTheButton_andTheCountStartsWhenItCloses() {
+        tracker.start()
+        play("a")
+        advance(2)
+        pause("a")
+        playerOpen = true
         advance(60)
+        assertThat(tracker.audio.value).isEqualTo(DockAudio("a", isPlaying = false))
+
+        playerOpen = false
+        advance(25)
+        assertThat(tracker.audio.value).isNotNull()
+        advance(7)
+        assertThat(tracker.audio.value).isNull()
+    }
+
+    @Test
+    fun playedWhileTheAppWasAway_thirtySecondsCountFromTheReturn() {
+        play("a")
+        tracker.start()
+        tracker.stop()
+        advance(120)
+        pause("a")
+        tracker.start()
+
         assertThat(tracker.audio.value).isEqualTo(DockAudio("a", isPlaying = false))
     }
 
@@ -138,6 +187,12 @@ class DockAudioTrackerTest {
         active = "a"
         advance(2)
         assertThat(tracker.audio.value).isEqualTo(DockAudio("a", isPlaying = false))
+
+        active = "b"
+        advance(40)
+        active = "a"
+        advance(2)
+        assertThat(tracker.audio.value).isNull()
     }
 
     @Test

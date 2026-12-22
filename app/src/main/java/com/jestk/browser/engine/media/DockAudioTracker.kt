@@ -2,6 +2,7 @@ package com.jestk.browser.engine.media
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.webkit.WebView
 import com.jestk.browser.domain.model.DockAudio
@@ -11,11 +12,13 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Says which tab the dock's player button belongs to (APP-621). While the app is on screen ([start] until [stop]) it
  * looks every [INTERVAL_MS]. A tab whose audio is playing gets the button: the active one first, then the one that has
- * it, then the hidden tab kept playing last. A paused tab keeps the button until its media is gone or another tab plays.
+ * it, then the hidden tab kept playing last. A paused tab keeps the button until its media is gone, another tab plays or
+ * it has not been heard for [QUIET_LIMIT_MS]; playing again brings the button back. The count waits while the player is
+ * open.
  *
  * A page is probed ([MediaPageScripts.PROBE]) only while the device plays audio or the tab has the button already, so
  * silent pages get no script. With Background playback off a hidden tab has no button: its media is paused, and the
- * button comes back with the tab. All methods run on the main thread.
+ * button comes back with the tab if it is back in time. All methods run on the main thread.
  */
 internal class DockAudioTracker(
     private val webViewOf: (String) -> WebView?,
@@ -23,6 +26,8 @@ internal class DockAudioTracker(
     private val hiddenPlayingTabIds: () -> Set<String>,
     private val isHiddenPlaybackEnabled: () -> Boolean,
     private val isDeviceAudioActive: () -> Boolean,
+    private val isPlayerOpen: () -> Boolean = { false },
+    private val now: () -> Long = SystemClock::elapsedRealtime,
     private val handler: Handler = Handler(Looper.getMainLooper()),
 ) {
     private val _audio = MutableStateFlow<DockAudio?>(null)
@@ -30,6 +35,9 @@ internal class DockAudioTracker(
 
     /** The tab that had the button last. */
     private var owner: String? = null
+
+    /** When [owner] was last heard playing. */
+    private var heardAt = 0L
     private var running = false
     private var generation = 0
     private val look = Runnable { look() }
@@ -37,6 +45,9 @@ internal class DockAudioTracker(
     fun start() {
         if (running) return
         running = true
+        // It may have played while nobody looked, so its quiet time counts from now. With Background playback off it
+        // could not.
+        if (_audio.value?.isPlaying == true && isHiddenPlaybackEnabled()) heardAt = now()
         look()
     }
 
@@ -68,9 +79,12 @@ internal class DockAudioTracker(
         fun answer(state: MediaPageState) {
             if (current != generation) return
             when {
-                state == MediaPageState.PLAYING -> publish(DockAudio(tabId, isPlaying = true))
+                state == MediaPageState.PLAYING -> {
+                    heardAt = now()
+                    publish(DockAudio(tabId, isPlaying = true))
+                }
                 tabId != owner -> probeFrom(candidates, index + 1, current, ownerPaused)
-                state == MediaPageState.PAUSED -> probeFrom(candidates, index + 1, current, tabId)
+                state == MediaPageState.PAUSED && !isQuietTooLong() -> probeFrom(candidates, index + 1, current, tabId)
                 else -> {
                     owner = null
                     probeFrom(candidates, index + 1, current, ownerPaused)
@@ -85,6 +99,12 @@ internal class DockAudioTracker(
             Log.w(TAG, "Media probe failed", t)
             answer(MediaPageState.NONE)
         }
+    }
+
+    private fun isQuietTooLong(): Boolean {
+        // The open player is not taken from under the finger: the count starts again when it closes.
+        if (isPlayerOpen()) heardAt = now()
+        return now() - heardAt >= QUIET_LIMIT_MS
     }
 
     private fun publish(audio: DockAudio?) {
@@ -102,5 +122,6 @@ internal class DockAudioTracker(
         const val TAG = "DockAudioTracker"
         const val INTERVAL_MS = 1_000L
         const val STALL_MS = 5_000L
+        const val QUIET_LIMIT_MS = 30_000L
     }
 }

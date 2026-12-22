@@ -204,6 +204,7 @@ class WebViewPool(
         hiddenPlayingTabIds = { hiddenMedia.playingTabIds.value },
         isHiddenPlaybackEnabled = { hiddenMedia.isEnabled() },
         isDeviceAudioActive = { applicationContext.getSystemService(AudioManager::class.java)?.isMusicActive != false },
+        isPlayerOpen = { tabMedia.isOpen },
     )
     private var currentIsDark: Boolean? = null
     internal var textZoomPercent = PageTextZoom.DEFAULT

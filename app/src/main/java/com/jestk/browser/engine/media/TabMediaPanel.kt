@@ -45,6 +45,9 @@ internal class TabMediaPanel(
 
     private var watched: String? = null
 
+    /** A menu or the dock's player is open, for whichever tab. */
+    val isOpen: Boolean get() = watched != null
+
     /** The menu of [tabId] is open. */
     fun isWatching(tabId: String): Boolean = watched == tabId
 
