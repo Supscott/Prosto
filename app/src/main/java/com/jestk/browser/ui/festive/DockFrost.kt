@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import kotlin.math.PI
@@ -51,36 +52,37 @@ private const val TWIG_ANGLE = PI.toFloat() / 3f
 /**
  * The dock "freezes over" while the New Year theme is visible (PRO-434): its top-right and
  * bottom-left corners get a pale haze, fine frost dust, crystals growing inward from the edge and a
- * bright rim. Put it after the capsule's background: the frost stays under the tabs.
+ * bright rim. Put it after the capsule's background: the frost stays under the tabs. [corner] is the
+ * capsule's corner radius, which shrinks as the capsule grows around the tab previews.
  */
 @Composable
-fun Modifier.festiveDockFrost(): Modifier {
+fun Modifier.festiveDockFrost(corner: () -> Dp): Modifier {
     if (!LocalFestiveState.current.visible) return this
     val isDark = LocalIsDarkTheme.current
     val fade = LocalFestiveFade.current
     return drawWithCache {
         // Thousands of grains: drawn once into a bitmap, so a frame costs a single image.
-        val frost = frostBitmap(isDark)
+        val frost = frostBitmap(isDark, corner().toPx())
         onDrawFadedBehind(fade) { drawImage(frost) }
     }
 }
 
-private fun CacheDrawScope.frostBitmap(isDark: Boolean): ImageBitmap {
+private fun CacheDrawScope.frostBitmap(isDark: Boolean, cornerRadius: Float): ImageBitmap {
     val bitmap = ImageBitmap(ceil(size.width).toInt().coerceAtLeast(1), ceil(size.height).toInt().coerceAtLeast(1))
-    val radius = size.height / 2f
+    val radius = cornerRadius.coerceAtMost(size.height / 2f)
     val diagonal = radius * cos(PI.toFloat() / 4f)
     val capsule = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius)), Path.Direction.Clockwise) }
     val random = Random(434)
     CanvasDrawScope().draw(this, layoutDirection, Canvas(bitmap), Size(size.width, size.height)) {
         clipPath(capsule) {
-            drawFrostCorner(capsule, Offset(size.width - radius + diagonal, radius - diagonal), isDark, random)
-            drawFrostCorner(capsule, Offset(radius - diagonal, radius + diagonal), isDark, random)
+            drawFrostCorner(capsule, radius, Offset(size.width - radius + diagonal, radius - diagonal), isDark, random)
+            drawFrostCorner(capsule, radius, Offset(radius - diagonal, size.height - radius + diagonal), isDark, random)
         }
     }
     return bitmap
 }
 
-private fun DrawScope.drawFrostCorner(capsule: Path, corner: Offset, isDark: Boolean, random: Random) {
+private fun DrawScope.drawFrostCorner(capsule: Path, radius: Float, corner: Offset, isDark: Boolean, random: Random) {
     val reach = FrostReach.toPx()
     val color = Color.White
 
@@ -93,13 +95,13 @@ private fun DrawScope.drawFrostCorner(capsule: Path, corner: Offset, isDark: Boo
             radius = reach,
         )
     drawRect(glow(if (isDark) HAZE_ALPHA else HAZE_ALPHA_LIGHT))
-    drawDust(corner, reach, color, random)
+    drawDust(radius, corner, reach, color, random)
     drawCrystals(capsule, corner, reach, color, random)
     // The clip keeps the inner half of the stroke.
     drawPath(capsule, glow(RIM_ALPHA), style = Stroke(2.dp.toPx()))
 }
 
-private fun DrawScope.drawDust(corner: Offset, reach: Float, color: Color, random: Random) {
+private fun DrawScope.drawDust(radius: Float, corner: Offset, reach: Float, color: Color, random: Random) {
     val fine = FrostAlphas.map { mutableListOf<Offset>() }
     val coarse = FrostAlphas.map { mutableListOf<Offset>() }
     repeat(GRAINS_PER_CORNER) { index ->
@@ -108,7 +110,7 @@ private fun DrawScope.drawDust(corner: Offset, reach: Float, color: Color, rando
         val angle = random.nextFloat() * 2f * PI.toFloat()
         val point = corner + Offset(cos(angle), sin(angle)) * (reach * spread)
         val band = frostBand(spread + (random.nextFloat() - 0.5f) * 0.3f)
-        if (insideCapsule(point, size.width, size.height / 2f)) (if (index % 6 == 0) coarse else fine)[band] += point
+        if (insideCapsule(point, size, radius)) (if (index % 6 == 0) coarse else fine)[band] += point
     }
     FrostAlphas.forEachIndexed { band, alpha ->
         drawPoints(fine[band], PointMode.Points, color.copy(alpha = alpha), 0.5.dp.toPx(), StrokeCap.Round)
@@ -180,8 +182,9 @@ private fun Offset.rotated(angle: Float): Offset =
 /** The [FrostAlphas] index for a [spread] of 0 (the corner) to 1 (the end of the reach). */
 private fun frostBand(spread: Float): Int = (spread * FrostAlphas.size).toInt().coerceIn(FrostAlphas.indices)
 
-/** Whether [point] lies in a capsule [width] wide whose ends are half circles of [radius]. */
-internal fun insideCapsule(point: Offset, width: Float, radius: Float): Boolean {
-    val nearestX = point.x.coerceIn(radius, maxOf(radius, width - radius))
-    return hypot(point.x - nearestX, point.y - radius) <= radius
+/** Whether [point] lies in a capsule of [size] with corners of [radius]. */
+internal fun insideCapsule(point: Offset, size: Size, radius: Float): Boolean {
+    val nearestX = point.x.coerceIn(radius, maxOf(radius, size.width - radius))
+    val nearestY = point.y.coerceIn(radius, maxOf(radius, size.height - radius))
+    return hypot(point.x - nearestX, point.y - nearestY) <= radius
 }

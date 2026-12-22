@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.zIndex
@@ -100,9 +101,11 @@ private fun Modifier.chromeSlide(
     .graphicsLayer {
         val offset = slide.currentOffset.toPx()
         translationY = if (towardsTop) -offset else offset
-        val switcherFade = (1f - workspaceSwitcher.progress.value * 3f).coerceIn(0f, 1f)
-        alpha = slide.currentAlpha * switcherFade
+        alpha = slide.currentAlpha * switcherFade(workspaceSwitcher)
     }
+
+/** The dock is gone in the first third of the way to the workspaces. */
+private fun switcherFade(switcher: WorkspaceSwitcherState): Float = (1f - switcher.progress.value * 3f).coerceIn(0f, 1f)
 
 /** The dock and, in the layouts that have one, the address bar. */
 @Composable
@@ -169,7 +172,14 @@ internal fun BoxScope.DockHost(
                     stripState,
                     previewAnchor,
                     atTop = dockAtTop,
-                    modifier = Modifier.zIndex(2f),
+                    modifier =
+                        Modifier
+                            .zIndex(2f)
+                            // The cards stay through the pull, so they leave with the dock as the workspaces open.
+                            .graphicsLayer {
+                                compositingStrategy = CompositingStrategy.ModulateAlpha
+                                alpha = switcherFade(workspaceSwitcher)
+                            },
                     onEvent = onEvent,
                     onTurnOff = {
                         onEvent(SetDockOptions(dockOptions.copy(showPreviews = false)))

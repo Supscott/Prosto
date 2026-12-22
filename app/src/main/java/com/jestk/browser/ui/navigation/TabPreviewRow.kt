@@ -60,7 +60,7 @@ private val PreviewRoom = PreviewWidth * ASPECT - CardFoot + CardHeadroom
 
 /** The capsule's extra height right now; nothing with the previews off. */
 internal fun Density.previewRoomPx(sheet: DockSheetState, showPreviews: Boolean): Float =
-    if (showPreviews) PreviewRoom.toPx() * sheet.previewReveal else 0f
+    if (showPreviews) PreviewRoom.toPx() * sheet.menuFraction else 0f
 
 private val CloseDragDistance = 48.dp
 
@@ -200,7 +200,7 @@ internal fun TabPreviewRow(
                 }
                 .graphicsLayer {
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                    alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - sheet.pull) * (1f - magnify.value)
+                    alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - magnify.value)
                 }
                 .testTag("tab_previews_off"),
         )
@@ -289,7 +289,7 @@ internal fun TabPreviewRow(
                                 val tuck = previewTuck(sheet.menuFraction) * cardHeightPx
                                 translationY = if (atTop) -tuck else tuck
                                 translationX = shiftOf(itemKey)
-                                alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f) * (1f - sheet.pull)
+                                alpha = (sheet.menuFraction * 1.5f).coerceIn(0f, 1f)
                             }
                             .previewEdgeFade { edgeFade }
                             .previewGestures(itemKey, if (atTop) -1f else 1f, closePx) {
@@ -344,7 +344,7 @@ internal fun TabPreviewRow(
                     .graphicsLayer {
                         // Through an offscreen buffer the label's shadow would be cut to a rectangle while it fades.
                         compositingStrategy = CompositingStrategy.ModulateAlpha
-                        alpha = magnify.value * (1f - sheet.pull)
+                        alpha = magnify.value
                     }
                     .testTag("tab_preview_label"),
             )

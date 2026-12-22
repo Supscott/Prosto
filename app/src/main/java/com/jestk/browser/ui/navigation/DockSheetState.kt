@@ -65,9 +65,6 @@ class DockSheetState(density: Density) {
     /** How far the pull past the menu has gone towards the threshold, `0..1`. */
     val pull: Float get() = ((travelPx - menuHeightPx) / pullPx).coerceIn(0f, 1f)
 
-    /** How far the tab previews are out, `0..1`: with the menu, and back in as the pull goes to the workspaces. */
-    val previewReveal: Float get() = menuFraction * (1f - pull)
-
     val isRaised: Boolean by derivedStateOf { travelPx > 0f }
     val isPulled: Boolean by derivedStateOf { pull > 0f }
     val isPastThreshold: Boolean by derivedStateOf { pull >= 1f }

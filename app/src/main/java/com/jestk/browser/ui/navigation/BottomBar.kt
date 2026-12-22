@@ -254,7 +254,7 @@ fun UnifiedBottomBar(
                                 isDark = isDark,
                                 pagePressCount = pagePressCount,
                                 lazyListState = stripState,
-                                collapse = { if (showPreviews) sheet.previewReveal else 0f },
+                                collapse = { if (showPreviews) sheet.menuFraction else 0f },
                             )
                         }
 

@@ -40,6 +40,7 @@ import com.jestk.browser.ui.viewmodel.SetDockOptions
 import com.jestk.browser.ui.viewmodel.SetPreviewsOffNotice
 import com.jestk.browser.util.LocalVibrationFeedback
 import com.jestk.browser.util.VibrationFeedback
+import com.jestk.browser.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -142,6 +143,23 @@ class TabPreviewCardsPreviewTest {
         assertThat((card.top - room.top).value).isWithin(0.7f).of(8f)
         assertThat((card.right - card.left).value).isWithin(0.7f).of(40f)
         assertThat((active.right - active.left).value).isWithin(0.7f).of(40f)
+    }
+
+    @Test
+    fun pulledTowardsTheWorkspaces_theCardsStayOut() {
+        show(state())
+        fun roomHeight() =
+            composeRule.onNodeWithTag("dock_preview_room").getUnclippedBoundsInRoot().let { (it.bottom - it.top).value }
+        val atMenu = roomHeight()
+
+        composeRule.onNodeWithTag("dock_bar").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, -12.dp.toPx())) }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dock_pull_more)).assertIsDisplayed()
+        assertThat(roomHeight()).isWithin(0.7f).of(atMenu)
     }
 
     @Test

@@ -42,6 +42,8 @@ internal fun DockCapsule(
     row: @Composable ColumnScope.() -> Unit,
 ) {
     val color = MaterialTheme.colorScheme.primaryContainer
+    val grown = { if (showPreviews) sheet.menuFraction else 0f }
+    val corner = { lerp(DockCapsuleHeight / 2, GrownCorner, grown()) }
     val room: @Composable () -> Unit = {
         Spacer(
             Modifier
@@ -62,15 +64,13 @@ internal fun DockCapsule(
             // Outside the stretch, so the finger is measured in unscaled pixels.
             .then(swipe)
             .graphicsLayer {
-                scaleX = 1f - DOCK_PULL_SQUEEZE * sheet.pull
-                scaleY = 1f + DOCK_PULL_STRETCH * sheet.pull
+                // Not around the previews: their cards are a layer of their own and would not stretch with it.
+                val stretch = sheet.pull * (1f - grown())
+                scaleX = 1f - DOCK_PULL_SQUEEZE * stretch
+                scaleY = 1f + DOCK_PULL_STRETCH * stretch
             }
-            .drawBehind {
-                val grown = if (showPreviews) sheet.previewReveal else 0f
-                val corner = lerp(DockCapsuleHeight / 2, GrownCorner, grown).toPx()
-                drawRoundRect(color, cornerRadius = CornerRadius(corner))
-            }
-            .festiveDockFrost()
+            .drawBehind { drawRoundRect(color, cornerRadius = CornerRadius(corner().toPx())) }
+            .festiveDockFrost(corner)
             .systemGestureExclusion(),
     ) {
         if (!atTop) room()
