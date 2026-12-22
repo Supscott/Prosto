@@ -134,7 +134,7 @@ class PageCoverTest {
             favorites frequentSites workspaceHomeData favoriteNotice downloads lastDownloadNotification
             showDownloadSnackbar downloadFailure duplicateDownloadPrompt downloadConfirmPrompt activeDownloadIds
             downloadProgressMap settings isPreviewsOffNoticeShown isBottomBarVisible activeThemeColor activeBottomThemeColor
-            isMenuExpanded isVideoPlaying playingTabIds tabMedia isFullscreenCustomView fullscreenCustomView
+            isMenuExpanded isVideoPlaying playingTabIds dockAudio tabMedia isFullscreenCustomView fullscreenCustomView
             linkContextMenuUrl selectedImageUrl imageContextMenuLinkUrl contextMenuAnchor isDefaultBrowser
             isFeedbackCardVisible isFeedbackSheetVisible isTutorialVisible isFolderSheetVisible folderSheetTargetTabId
             folderSheetEditingFolderId showAddFavoritePrompt showClearHistoryPrompt searchEngines
