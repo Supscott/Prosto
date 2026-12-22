@@ -26,7 +26,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -47,8 +47,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.toSize
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.workspaceDisplayName
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
@@ -147,8 +146,8 @@ fun WorkspacesOverviewScreen(
     // Selecting another workspace: its snapshot scales from its own center to full screen.
     var selectingWorkspaceId by remember { mutableStateOf<String?>(null) }
     val selectProgress = remember { Animatable(0f) }
-    var selectionTranslation by remember { mutableStateOf(Offset.Zero) }
-    val cardCenters = remember { mutableStateMapOf<String, Offset>() }
+    val cardRects = remember { mutableMapOf<String, Rect>() }
+    val growingPicture = rememberGraphicsLayer()
     // Not under a picked card: the switch moves the active page while that card still covers the screen.
     LaunchedEffect(activeWorkspaceIndex) {
         val isPicking = selectingWorkspaceId != null
@@ -173,8 +172,6 @@ fun WorkspacesOverviewScreen(
     }
     val beginSelection: (String) -> Unit = { targetId ->
         selectingWorkspaceId = targetId
-        val rootCenter = Offset(overviewSize.width / 2f, overviewSize.height / 2f)
-        selectionTranslation = rootCenter - (cardCenters[targetId] ?: rootCenter)
         switcher.liveAlphaOverride = { 1f - selectProgress.value }
     }
     val completeSelection: (String) -> Unit = { targetId ->
@@ -235,6 +232,12 @@ fun WorkspacesOverviewScreen(
                 overviewSize = it
                 if (switcher.rootSize == androidx.compose.ui.unit.IntSize.Zero) switcher.rootSize = it
             }
+            .drawGrowingCard(
+                picture = growingPicture,
+                from = { selectingWorkspaceId?.let { cardRects[it] } },
+                progress = { selectProgress.value },
+                cornerRadiusPx = with(density) { WORKSPACE_CARD_CORNER_RADIUS_DP.dp.toPx() },
+            )
             // Blocks touches from reaching the (faded) dock and page underneath.
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
             .statusBarsPadding()
@@ -367,19 +370,8 @@ fun WorkspacesOverviewScreen(
                             wsTabs.indexOfFirst { it.id == tab.id }.coerceAtLeast(0)
                         } ?: 0
 
-                        val fullScale = if (overviewSize.width > 0) {
-                            maxOf(overviewSize.width / cardWidthPx, overviewSize.height / cardHeightPx)
-                        } else 1f
-                        val cardScale = when {
-                            isSelected -> lerp(1f, fullScale, selectionEase)
-                            isActive -> 1f
-                            else -> 1f - selectionEase * 0.1f
-                        }
-                        val cardCornerRadius = if (isSelected) {
-                            (WORKSPACE_CARD_CORNER_RADIUS_DP * (1f - selectionEase)).dp
-                        } else WORKSPACE_CARD_CORNER_RADIUS_DP.dp
+                        val cardScale = if (isSelected || isActive) 1f else 1f - selectionEase * 0.1f
                         val selectionFade = if (isSelected) 1f else 1f - selectionEase
-                        val cardTranslation = if (isSelected) selectionTranslation * selectionEase else Offset.Zero
 
                         WorkspaceOverviewCard(
                             workspace = workspace,
@@ -389,7 +381,8 @@ fun WorkspacesOverviewScreen(
                             activeTab = activeTab,
                             activeTabIndex = activeTabIndex,
                             uiState = uiState,
-                            cornerRadiusDp = cardCornerRadius,
+                            // The growing picture has corners of its own.
+                            cornerRadiusDp = if (isSelected) 0.dp else WORKSPACE_CARD_CORNER_RADIUS_DP.dp,
                             isLiveCard = isActive,
                             onSelect = { selectWorkspace(workspace) },
                             onEdit = { if (!selectionActive && !isClosing) editingWorkspace = workspace },
@@ -399,7 +392,6 @@ fun WorkspacesOverviewScreen(
                             },
                             modifier = Modifier.size(cardWidthDp, itemHeightDp),
                             previewModifier = Modifier
-                                .zIndex(if (isSelected) 1f else 0f)
                                 .graphicsLayer {
                                     scaleX = cardScale
                                     scaleY = cardScale
@@ -407,17 +399,14 @@ fun WorkspacesOverviewScreen(
                                         isSelected || isActive -> 1f
                                         else -> neighbourAlphaFor(switcher.progress.value) * selectionFade
                                     }
-                                    translationX = cardTranslation.x
-                                    translationY = cardTranslation.y
                                     transformOrigin = TransformOrigin.Center
                                 }
+                                .then(if (isSelected) Modifier.recordCard(growingPicture) else Modifier)
                                 .onGloballyPositioned { coords ->
                                     val root = coordinates.root
                                     if (!selectionActive && root != null) {
-                                        cardCenters[workspace.id] = root.localPositionOf(
-                                            coords,
-                                            Offset(coords.size.width / 2f, coords.size.height / 2f),
-                                        )
+                                        cardRects[workspace.id] =
+                                            Rect(root.localPositionOf(coords, Offset.Zero), coords.size.toSize())
                                     }
                                 },
                         )

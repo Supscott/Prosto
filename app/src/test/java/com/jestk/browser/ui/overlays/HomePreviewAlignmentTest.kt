@@ -1,14 +1,21 @@
 package com.jestk.browser.ui.overlays
 
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -22,6 +29,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.ThemeMode
@@ -30,6 +41,7 @@ import com.jestk.browser.ui.festive.FestiveState
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.views.HomeScreen
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,6 +121,42 @@ class HomePreviewAlignmentTest {
         val page = rule.onNodeWithTag("home_preview_page", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val oneDp = rule.activity.resources.displayMetrics.density
         assertThat(page.bottom).isWithin(oneDp).of(slot.bottom)
+    }
+
+    /** APP-615: a card that grew to full screen lies exactly on the real Home under it. */
+    @Test
+    fun aMiniatureTheSizeOfTheScreenPutsTheTitleWhereHomeDoes() {
+        rule.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(rule.activity.window, false) }
+        var isMiniature by mutableStateOf(false)
+        rule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                if (isMiniature) {
+                    // The overview keeps its cards clear of the bars; the miniature leaves room for them all the same.
+                    Box(Modifier.consumeWindowInsets(WindowInsets.systemBars).size(360.dp, 800.dp)) {
+                        HomePreview(uiState = BrowserUiState(), workspaceId = BrowserUiState().activeWorkspaceId)
+                    }
+                } else {
+                    HomeScreen(uiState = BrowserUiState(), onEvent = {}, modifier = Modifier.size(360.dp, 800.dp))
+                }
+            }
+        }
+        val bars = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0)).build()
+        fun titleTop(): Float {
+            rule.waitForIdle()
+            rule.runOnUiThread {
+                val content = rule.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+                ViewCompat.dispatchApplyWindowInsets(content, bars)
+            }
+            rule.waitForIdle()
+            return rule.onNodeWithTag("workspace_title", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        }
+
+        val inHome = titleTop()
+        isMiniature = true
+        val inMiniature = titleTop()
+
+        assertThat(inHome).isAtLeast(48f)
+        assertThat(inMiniature).isWithin(1f).of(inHome)
     }
 
     @Test

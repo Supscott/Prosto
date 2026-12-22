@@ -21,6 +21,8 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.tabs.homePhoto
 import com.jestk.browser.ui.viewmodel.tabs.tabOfWorkspace
 import com.jestk.browser.ui.views.HomeScreen
+import com.jestk.browser.ui.views.LocalHomeBars
+import com.jestk.browser.ui.views.windowHomeBars
 
 /**
  * Builds a home-page-scoped copy of [uiState] for [workspaceId]:
@@ -82,6 +84,9 @@ fun HomePreview(
         uiState.allTabs,
     ) { uiState.homePreviewState(workspaceId) }
 
+    // The real bars, although the caller may already have kept clear of them: Home leaves room for them (APP-615).
+    val bars = windowHomeBars()
+
     BoxWithConstraints(
         modifier = modifier.clipToBounds(),
         contentAlignment = Alignment.TopStart,
@@ -93,6 +98,7 @@ fun HomePreview(
         val fitScale = constraints.maxWidth.toFloat() / screenWidthPx
         CompositionLocalProvider(
             LocalDensity provides Density(baseDensity.density * fitScale, baseDensity.fontScale),
+            LocalHomeBars provides bars,
         ) {
             // On wide screens the scaled screen is shorter than the slot, so the page grows to fill it.
             val slotHeightDp = if (constraints.hasBoundedHeight) {

@@ -5,14 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -116,7 +112,8 @@ private fun HomeScreenContent(
             settings.isDockSwipeHintDue() -> DockTopAboveNavBar + density.dockSwipeHintRoom()
             else -> DockTopAboveNavBar + 14.dp
         }
-    val bottomRoom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + dockRoom
+    val bars = homeBars()
+    val bottomRoom = bars.bottom + dockRoom
 
     val head: @Composable () -> Unit = {
         HomeHead(
@@ -132,7 +129,7 @@ private fun HomeScreenContent(
             blockedTrackers = uiState.blockedTrackersCount,
             ink = ink,
             onTitleClick = { onEvent(BrowserUiEvent.OpenWorkspacesOverview) },
-            modifier = Modifier.statusBarsPadding().padding(top = if (dockAtTop) DockTopAboveNavBar + 40.dp else 12.dp),
+            modifier = Modifier.padding(top = bars.top + if (dockAtTop) DockTopAboveNavBar + 40.dp else 12.dp),
         )
     }
     val stageContent: @Composable () -> Unit = { HomeStageContent(stage, uiState, onEvent) }
@@ -217,8 +214,7 @@ private fun HomeScreenContent(
             onEvent = onEvent,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(top = if (dockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp),
+                .padding(top = bars.top + if (dockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp),
         )
     }
 }
