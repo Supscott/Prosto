@@ -21,8 +21,10 @@
 #   tools/device.sh orient          "orientation=portrait|landscape rotation=<n>" from the input service
 #                                   (rotation 0 and 2 are portrait, 1 and 3 landscape); for the phone as it is
 #   tools/device.sh install [--force]  build and install the debug app (retries once); records the
-#                                   build in build/device/installed.txt, which later commands check.
-#                                   Skipped when that stamp matches the tree and the app is installed;
+#                                   build in build/device/installed-<device>.txt, which later commands
+#                                   check. Skipped when that stamp matches the tree and the install time
+#                                   on the device (one stamp per device, a phone's is the same over USB
+#                                   and Wi-Fi; APP-589);
 #                                   --force builds anyway
 #   tools/device.sh start | stop    launch from the launcher | force-stop
 #   tools/device.sh kill            kill the process in the background (simulates process death); with the
@@ -596,11 +598,7 @@ scroll_js() {
 # adb serial. With no device to ask (a dropped phone), the one folder that holds a hold is taken.
 device_state_select() {
     local key dir held=()
-    key="$(adb get-serialno </dev/null 2>/dev/null || true)"
-    if [[ "$key" != emulator-* ]]; then
-        key="$(adb shell getprop ro.serialno </dev/null 2>/dev/null | tr -d '\r[:space:]' || true)"
-    fi
-    key="${key//[^A-Za-z0-9._-]/_}"
+    key="$(device_key "$(adb get-serialno </dev/null 2>/dev/null || true)" "$(adb shell getprop ro.serialno </dev/null 2>/dev/null | tr -d '\r[:space:]' || true)")"
     if [[ -n "$key" ]]; then
         STATE_DIR="$STATE_DIR/$key"
         return 0
@@ -717,7 +715,7 @@ case "$cmd" in
     tap|taps|tapui|type|enter|swipe|back|ui|dock|shot|record) refuse_main_app ;;
 esac
 case "$cmd" in
-    open|tap|tapui|eval|js|ui|log|visible|pages) install_stamp_check "$ROOT" ;;
+    open|tap|tapui|eval|js|ui|log|visible|pages) install_stamp_check "$ROOT" "$SHOT_DIR" "$PKG" ;;
 esac
 case "$cmd" in
     wake)
@@ -840,15 +838,16 @@ case "$cmd" in
             *) die "usage: device.sh install [--force]" ;;
         esac
         state="$(install_stamp_state "$ROOT" 2>/dev/null || true)"
-        # Skip Gradle only when the stamp matches the working tree AND the app is on the phone.
-        if [[ "$force" == 0 ]] && install_stamp_matches "$ROOT" "$state" \
-            && [[ -n "$(adb shell pm path "$PKG" 2>/dev/null | tr -d '\r')" ]]; then
+        # Skip Gradle only when this device's stamp matches the working tree and its installed app.
+        install_stamp_ask_device "$PKG"
+        if [[ "$force" == 0 ]] && install_stamp_matches "$SHOT_DIR" "$state"; then
             echo "installed build is current; skipping (use --force)" >&2
             exit 0
         fi
         # shellcheck source=tools/gradle_lock.sh
         (cd "$ROOT" && source tools/gradle_lock.sh && gradle_lock install && { ./gradlew -q :app:installDebug || { echo "install failed, retrying once" >&2; ./gradlew -q :app:installDebug; }; })
-        install_stamp_write "$ROOT" "$state"
+        install_stamp_ask_device "$PKG"
+        install_stamp_write "$SHOT_DIR" "$state"
         echo "installed $PKG"
         ;;
     start)

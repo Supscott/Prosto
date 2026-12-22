@@ -71,6 +71,10 @@ case "$c" in
     "settings get global animator_duration_scale") cat_or_null "$F/settings/anim" ;;
     "settings get global low_power") echo 0 ;;
     "getprop ro.serialno") cat "$F/serialno_${ANDROID_SERIAL:-}" 2>/dev/null ;;
+    # updated_<serial>: the install time of the debug app there (no file = not installed).
+    "getprop ro.serialno; dumpsys package"*)
+        cat "$F/serialno_${ANDROID_SERIAL:-}" 2>/dev/null || echo EMULATOR
+        if [[ -f "$F/updated_${ANDROID_SERIAL:-}" ]]; then echo "    lastUpdateTime=$(cat "$F/updated_${ANDROID_SERIAL:-}")"; fi ;;
     "settings get system screen_off_timeout") cat_or_null "$F/settings/timeout" ;;
     "settings put system screen_off_timeout "*) echo "${c##* }" >"$F/settings/timeout" ;;
     "settings delete system screen_off_timeout") rm -f "$F/settings/timeout" ;;
@@ -566,6 +570,26 @@ ANDROID_SERIAL=USB123 run sleep
 check "sleep on another device restores nothing saved by the emulator" '[[ $RC -eq 0 && "$OUT" == "no saved screen timeout"* && "$(cat "$FAKE/settings/timeout")" == 600000 && -s "$T/state/emulator-5580/screen_timeout" ]]'
 ANDROID_SERIAL=emulator-5580 run sleep
 check "sleep on the emulator restores its own value" '[[ $RC -eq 0 && "$(cat "$FAKE/settings/timeout")" == 15000 && ! -e "$T/state/emulator-5580/screen_timeout" ]]'
+
+# 23. The install stamp belongs to one device and one install (APP-589).
+fresh ""
+wifi="adb-X1._adb-tls-connect._tcp"
+echo X1 | tee "$FAKE/serialno_USB123" >"$FAKE/serialno_$wifi"
+echo "2026-12-22 10:00:00" | tee "$FAKE/updated_USB123" "$FAKE/updated_$wifi" >"$FAKE/updated_emulator-5580"
+stamp="$(source "$HERE/lib/install_stamp.sh" && install_stamp_state "$HERE/..")"
+printf '%s\ninstalled=2026-12-22 10:00:00\n' "$stamp" >"$T/shots/installed-emulator-5580.txt"
+ANDROID_SERIAL=emulator-5580 run install
+check "install skips the device that has the build" '[[ $RC -eq 0 && "$ERR" == *"is current; skipping"* ]]'
+ANDROID_SERIAL=USB123 run visible
+check "the emulator's stamp does not speak for the phone" '[[ "$ERR" == *"no install recorded for X1"* ]]'
+mv "$T/shots/installed-emulator-5580.txt" "$T/shots/installed-X1.txt"
+ANDROID_SERIAL=USB123 run install
+check "install over USB finds the phone's stamp" '[[ $RC -eq 0 && "$ERR" == *"is current; skipping"* ]]'
+ANDROID_SERIAL=$wifi run install
+check "install over Wi-Fi finds the same stamp" '[[ $RC -eq 0 && "$ERR" == *"is current; skipping"* ]]'
+echo "2026-12-22 11:00:00" >"$FAKE/updated_USB123"
+ANDROID_SERIAL=USB123 run visible
+check "a build installed by something else is not taken for this checkout's" '[[ "$ERR" == *"not the build this checkout installed"* ]]'
 
 if [[ $fails -eq 0 ]]; then
     echo "==> device_guard: all checks passed"
