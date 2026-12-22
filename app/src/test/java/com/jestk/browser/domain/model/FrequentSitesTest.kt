@@ -42,8 +42,8 @@ class FrequentSitesTest {
 
     @Test
     fun appendIfFree_neverReplacesAndSkipsKnownOrExcludedDomains() {
-        val full = listOf("a.com", "b.com", "c.com", "d.com")
-        assertThat(FrequentSites.appendIfFree(full, "e.com", emptySet())).isEqualTo(full)
+        val full = listOf("a.com", "b.com", "c.com", "d.com", "e.com", "f.com", "g.com", "h.com")
+        assertThat(FrequentSites.appendIfFree(full, "i.com", emptySet())).isEqualTo(full)
         assertThat(FrequentSites.appendIfFree(listOf("a.com"), "a.com", emptySet())).containsExactly("a.com")
         assertThat(FrequentSites.appendIfFree(listOf("a.com"), "b.com", setOf("b.com"))).containsExactly("a.com")
     }
@@ -58,12 +58,18 @@ class FrequentSitesTest {
 
     @Test
     fun reshuffle_aNewDomainNeedsStrictlyMoreVisitsThanTheLastTile() {
-        val row = listOf("a.com", "b.com", "c.com", "d.com")
-        val counts = listOf(count("a.com", 8), count("b.com", 7), count("c.com", 6), count("d.com", 5), count("new.com", 5, last = 99))
-        assertThat(FrequentSites.reshuffle(row, counts, emptySet())).containsExactly("a.com", "b.com", "c.com", "d.com").inOrder()
+        val row = listOf("a.com", "b.com", "c.com", "d.com", "e.com", "f.com", "g.com", "h.com")
+        val counts =
+            listOf(
+                count("a.com", 8), count("b.com", 7), count("c.com", 6), count("d.com", 5),
+                count("e.com", 4), count("f.com", 3), count("g.com", 2), count("h.com", 1),
+                count("new.com", 1, last = 99),
+            )
+        assertThat(FrequentSites.reshuffle(row, counts, emptySet())).containsExactlyElementsIn(row).inOrder()
 
-        val more = counts.dropLast(1) + count("new.com", 6)
-        assertThat(FrequentSites.reshuffle(row, more, emptySet())).containsExactly("a.com", "b.com", "c.com", "new.com").inOrder()
+        val more = counts.dropLast(1) + count("new.com", 2)
+        assertThat(FrequentSites.reshuffle(row, more, emptySet()))
+            .containsExactly("a.com", "b.com", "c.com", "d.com", "e.com", "f.com", "g.com", "new.com").inOrder()
     }
 
     @Test

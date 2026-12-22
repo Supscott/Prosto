@@ -54,29 +54,30 @@ class FrequentSitesRepositoryTest {
     @Test
     fun aFullRowIsNotChangedByANewVisitBeforeTheDailyPass() =
         runTest {
-            listOf("a.com", "b.com", "c.com", "d.com").forEachIndexed { i, d -> repository.recordVisit(ws, d, i.toLong()) }
-            repeat(5) { repository.recordVisit(ws, "e.com", 10L + it) }
+            val eight = listOf("a.com", "b.com", "c.com", "d.com", "e.com", "f.com", "g.com", "h.com")
+            eight.forEachIndexed { i, d -> repository.recordVisit(ws, d, i.toLong()) }
+            repeat(5) { repository.recordVisit(ws, "i.com", 10L + it) }
 
-            assertThat(row()).containsExactly("a.com", "b.com", "c.com", "d.com").inOrder()
+            assertThat(row()).containsExactlyElementsIn(eight).inOrder()
         }
 
     @Test
     fun theDailyPassRunsOncePerDayAndLetsAMoreVisitedDomainIn() =
         runTest {
             val t0 = 10 * day
-            listOf("a.com", "b.com", "c.com", "d.com").forEach { repository.recordVisit(ws, it, t0) }
-            repeat(3) { repository.recordVisit(ws, "e.com", t0 + it) }
+            listOf("a.com", "b.com", "c.com", "d.com", "e.com", "f.com", "g.com", "h.com").forEach { repository.recordVisit(ws, it, t0) }
+            repeat(3) { repository.recordVisit(ws, "i.com", t0 + it) }
             assertThat(repository.reshuffleIfDue(ws, t0 + 100)).isTrue()
-            assertThat(row()).contains("e.com")
-            assertThat(row()).hasSize(4)
+            assertThat(row()).contains("i.com")
+            assertThat(row()).hasSize(FrequentSites.SLOTS)
 
             // The same day again does nothing, even with a new leader.
-            repeat(9) { repository.recordVisit(ws, "f.com", t0 + 200L + it) }
+            repeat(9) { repository.recordVisit(ws, "j.com", t0 + 200L + it) }
             assertThat(repository.reshuffleIfDue(ws, t0 + 300)).isFalse()
-            assertThat(row()).doesNotContain("f.com")
+            assertThat(row()).doesNotContain("j.com")
 
             assertThat(repository.reshuffleIfDue(ws, t0 + day + 5)).isTrue()
-            assertThat(row().first()).isEqualTo("f.com")
+            assertThat(row().first()).isEqualTo("j.com")
         }
 
     @Test

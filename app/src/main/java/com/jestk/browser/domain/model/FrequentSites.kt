@@ -15,7 +15,7 @@ data class DomainVisitCount(
  */
 object FrequentSites {
     /** Tiles in the row. */
-    const val SLOTS = 4
+    const val SLOTS = 8
 
     /** Visits older than this do not count. */
     const val WINDOW_DAYS = 30
