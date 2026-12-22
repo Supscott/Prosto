@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.animation.core.TargetBasedAnimation
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
@@ -63,6 +66,21 @@ class SearchOpenTransitionTest {
         assertThat(capsuleAlpha(0.45f)).isWithin(1e-4f).of(0.5f)
         assertThat(capsuleAlpha(0.75f)).isEqualTo(1f)
         assertThat(capsuleAlpha(1f)).isEqualTo(1f)
+    }
+
+    @Test
+    fun shrinkFirstStep_continuesTheSameSpringOneFrameLater() {
+        val spec = spring(dampingRatio = 0.8f, stiffness = 300f, visibilityThreshold = 0.002f)
+        val (value, velocity) = shrinkFirstStep()
+        val whole = TargetBasedAnimation(spec, Float.VectorConverter, 0f, 1f)
+        val continued = TargetBasedAnimation(spec, Float.VectorConverter, value, 1f, velocity)
+
+        assertThat(value).isGreaterThan(0.01f)
+        assertThat(value).isLessThan(0.1f)
+        for (frame in 0..40) {
+            val nanos = frame * 16_000_000L
+            assertThat(continued.getValueFromNanos(nanos)).isWithin(1e-3f).of(whole.getValueFromNanos(nanos + 16_000_000L))
+        }
     }
 
     // The overlay's capsule rests at the bottom (80 px tall) and holds a 48 px field 12 px below its top.

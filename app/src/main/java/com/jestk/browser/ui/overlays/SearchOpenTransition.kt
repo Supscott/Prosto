@@ -4,6 +4,8 @@ import android.os.SystemClock
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.TargetBasedAnimation
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -55,6 +57,20 @@ private const val FreshMillis = 1500L
 
 /** Both springs stop this close to their end (a fraction of the way): under a pixel, so no jump on landing. */
 private const val LandingThreshold = 0.002f
+
+private val ShrinkSpec = spring(dampingRatio = 0.8f, stiffness = 300f, visibilityThreshold = LandingThreshold)
+
+/** A frame at 60 Hz, in the whole milliseconds springs count in. */
+private const val FirstStepNanos = 16_000_000L
+
+/**
+ * Value and velocity of the field's shrinking one frame in. The overlay's first frame, a long one, already shows the field
+ * at rest; an animation started after it spends its own first frame at rest too, so it starts from here instead (APP-588).
+ */
+internal fun shrinkFirstStep(): Pair<Float, Float> =
+    TargetBasedAnimation(ShrinkSpec, Float.VectorConverter, 0f, 1f).run {
+        getValueFromNanos(FirstStepNanos) to getVelocityVectorFromNanos(FirstStepNanos).value
+    }
 
 /** How long the move waits for the keyboard before it goes on its own (no keyboard comes with a hardware one). */
 private const val KeyboardWaitMillis = 600L
@@ -151,7 +167,9 @@ internal fun rememberSearchOpenAnimation(): SearchOpenAnimation? {
     val imeEnd = WindowInsets.imeAnimationTarget
     LaunchedEffect(open) {
         launch {
-            open.shrink.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 300f))
+            val (value, velocity) = shrinkFirstStep()
+            open.shrink.snapTo(value)
+            open.shrink.animateTo(1f, ShrinkSpec, velocity)
             open.shrunk = true
         }
         launch {
