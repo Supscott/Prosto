@@ -141,8 +141,15 @@ impl Engine {
 
     /// `None` when `url` has no host. With `force_exceptions` the result names a matching exception
     /// even when no blocking rule matched.
-    pub fn check(&self, url: &str, source: &str, request_type: &str, force_exceptions: bool) -> Option<BlockerResult> {
-        let mut request = self.hosts.request(url, source, request_type)?;
+    pub fn check(
+        &self,
+        url: &str,
+        source: &str,
+        request_type: &str,
+        method: &str,
+        force_exceptions: bool,
+    ) -> Option<BlockerResult> {
+        let mut request = self.hosts.request(url, source, request_type, method)?;
         self.gates.open(&mut request);
         let result = self.inner.check_network_request_subset(&request, false, force_exceptions);
         if result.filter.is_none() && result.exception.is_none() && result.redirect.is_none() {

@@ -81,13 +81,13 @@ impl Hosts {
 
     /// `None` when `url` has no host. An empty or unreadable `source` makes a third-party request
     /// without a page.
-    pub fn request(&self, url: &str, source: &str, request_type: &str) -> Option<Request> {
+    pub fn request(&self, url: &str, source: &str, request_type: &str, method: &str) -> Option<Request> {
         let target = parse_url(url)?;
         let page = parse_url(source);
         let third_party = page.as_ref().is_none_or(|p| p.domain() != target.domain());
         let page_host = page.as_ref().map_or("", RequestUrl::hostname);
         let mut request =
-            Request::preparsed(&target.url, target.hostname(), page_host, request_type, third_party, "GET");
+            Request::preparsed(&target.url, target.hostname(), page_host, request_type, third_party, method);
         if let Some(hashes) = &mut request.hostname_hashes {
             for i in 0..hashes.len() {
                 hashes.extend(self.broad.get(&hashes[i]).copied());

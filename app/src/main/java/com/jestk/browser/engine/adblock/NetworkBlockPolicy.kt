@@ -54,13 +54,13 @@ object NetworkBlockPolicy {
         if (host.isEmpty() || AuthDomainAllowlist.isAllowlistedAuthDomain(host)) return NetworkVerdict.Allow
 
         if (request.isForMainFrame) {
-            return if (isSiteAllowlisted(url)) NetworkVerdict.Allow else documentVerdict(url, adsEnabled, isDocumentAllowed)
+            return if (isSiteAllowlisted(url)) NetworkVerdict.Allow else documentVerdict(request, adsEnabled, isDocumentAllowed)
         }
 
         val type = RequestClassifier.type(url, isForMainFrame = false, request.headers, request.method)
         val source = RequestClassifier.sourceUrl(url, isForMainFrame = false, request.headers, tabUrl)
         if (isSiteAllowlisted(tabUrl?.takeIf { it.isNotBlank() } ?: source)) return NetworkVerdict.Allow
-        val decision = AdBlockerEngine.decide(url, source, type, adsEnabled, trackersEnabled)
+        val decision = AdBlockerEngine.decide(url, source, type, adsEnabled, trackersEnabled, request.method)
         if (!decision.block) return NetworkVerdict.Allow
         val redirect = decision.redirectDataUrl
         return if (redirect != null) {
@@ -73,10 +73,12 @@ object NetworkBlockPolicy {
         }
     }
 
-    private fun documentVerdict(url: String, adsEnabled: Boolean, isDocumentAllowed: (String) -> Boolean): NetworkVerdict {
+    private fun documentVerdict(request: NetworkRequest, adsEnabled: Boolean, isDocumentAllowed: (String) -> Boolean): NetworkVerdict {
+        val url = request.url
         if (!adsEnabled || !AdBlockerEngine.isNativeReady()) return NetworkVerdict.Allow
         if (isDocumentAllowed(url)) return NetworkVerdict.Allow
-        val decision = AdBlockerEngine.decide(url, url, RequestType.DOCUMENT, adsEnabled = true, trackersEnabled = false)
+        val decision =
+            AdBlockerEngine.decide(url, url, RequestType.DOCUMENT, adsEnabled = true, trackersEnabled = false, request.method)
         return if (decision.block) NetworkVerdict.BlockDocument(url) else NetworkVerdict.Allow
     }
 }

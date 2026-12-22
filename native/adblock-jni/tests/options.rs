@@ -122,3 +122,29 @@ fn a_negated_document_never_widens_a_rule() {
     assert_eq!(text("||a.com^$~document,~ping"), "||a.com^$~ping");
     assert_eq!(rule("||a.com^$all,~doc"), Verdict::Drop);
 }
+
+#[test]
+fn a_rule_with_a_method_matches_only_that_method() {
+    let url = "https://www.perplexity.ai/rest/metrics/collect";
+    let page = "https://www.perplexity.ai/";
+    let e = engine(&bundled("ubo-privacy", "perplexity.ai/rest/metrics/collect"));
+    assert!(blocks(&e, url, page, XHR | POST));
+    assert!(!blocks(&e, url, page, XHR));
+    assert!(!blocks(&e, url, page, XHR | HEAD));
+
+    let e = engine("||a.example^$xhr,method=get\n||b.example^$xhr,method=head|post\n||c.example^\n@@||c.example^$xhr,method=head");
+    let answers = |url: &str| [0, POST, HEAD, POST | HEAD].map(|method| blocks(&e, url, page, XHR | method));
+    assert_eq!(answers("https://a.example/"), [true, false, false, true], "both bits together are a GET");
+    assert_eq!(answers("https://b.example/"), [false, true, true, false]);
+    assert_eq!(answers("https://c.example/"), [true, true, false, true]);
+    let reported = check(&e, "https://c.example/", page, XHR | HEAD | REPORT_EXCEPTIONS);
+    assert_eq!(reported & EXCEPTION, EXCEPTION, "the bits combine");
+    assert_eq!(check(&e, "https://c.example/", page, 0x800 | XHR), 0, "an unknown bit is no request");
+}
+
+#[test]
+fn a_redirect_follows_the_method() {
+    let e = engine("||a.example^\n*$xhr,redirect-rule=nooptext,method=head");
+    assert!(redirect(&e, "https://a.example/", "https://p.example/", XHR | HEAD).is_some());
+    assert!(redirect(&e, "https://a.example/", "https://p.example/", XHR).is_none());
+}

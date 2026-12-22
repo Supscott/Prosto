@@ -43,7 +43,10 @@ class NativeEngineHandleTest {
             releaseCheck?.await(5, TimeUnit.SECONDS)
             return 1
         }
-        override fun checkRequestRedirect(handle: Long, url: String, sourceUrl: String, type: Int) = "data:x"
+        override fun checkRequestRedirect(handle: Long, url: String, sourceUrl: String, type: Int): String {
+            synchronized(checkedTypes) { checkedTypes += type }
+            return "data:x"
+        }
         override fun urlCosmeticResources(handle: Long, url: String) = """{"hide":[".a"]}"""
         override fun hiddenClassIdSelectors(
             handle: Long,
@@ -81,6 +84,21 @@ class NativeEngineHandleTest {
         matcher.check("u", "s", RequestType.SCRIPT)
         matcher.check("u", "s", RequestType.SCRIPT, alwaysReportException = true)
         assertEquals(listOf(5, 0x105), api.checkedTypes)
+    }
+
+    @Test fun theMethodIsABitAboveTheTypeCode() {
+        val api = FakeApi()
+        val matcher = NativeContentMatcher(NativeEngineHandle.fromLists(lists, null, api)!!)
+        fun codes(vararg methods: String): List<Int> {
+            api.checkedTypes.clear()
+            methods.forEach { matcher.check("u", "s", RequestType.XMLHTTPREQUEST, method = it) }
+            return api.checkedTypes.toList()
+        }
+        assertEquals(listOf(8, 0x208, 0x408), codes("GET", "POST", "HEAD"))
+        assertEquals("the rest is checked as a GET", listOf(8, 8, 8, 8), codes("", "PUT", "OPTIONS", "x"))
+        matcher.check("u", "s", RequestType.XMLHTTPREQUEST, alwaysReportException = true, method = "POST")
+        matcher.redirectFor("u", "s", RequestType.XMLHTTPREQUEST, "HEAD")
+        assertEquals(listOf(0x308, 0x408), api.checkedTypes.takeLast(2))
     }
 
     @Test fun openHandleDelegates() {

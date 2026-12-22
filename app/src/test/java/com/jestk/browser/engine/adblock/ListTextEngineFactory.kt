@@ -28,13 +28,19 @@ internal class ListTextEngineFactory(private val compileError: Throwable? = null
         var closed = false
             private set
 
-        override fun check(url: String, sourceUrl: String, type: RequestType, alwaysReportException: Boolean): MatchResult {
+        override fun check(
+            url: String,
+            sourceUrl: String,
+            type: RequestType,
+            alwaysReportException: Boolean,
+            method: String,
+        ): MatchResult {
             if (closed) return MatchResult.ALLOW
             val host = runCatching { URI(url).host }.getOrNull() ?: return MatchResult.ALLOW
             return if (text.contains("||$host^")) MatchResult(MatchResult.BLOCK) else MatchResult.ALLOW
         }
 
-        override fun redirectFor(url: String, sourceUrl: String, type: RequestType): String? = null
+        override fun redirectFor(url: String, sourceUrl: String, type: RequestType, method: String): String? = null
 
         override fun cosmeticResources(url: String): CosmeticResources = CosmeticResources.EMPTY
 

@@ -19,10 +19,15 @@ pub const MATCHED: i32 = 16;
 /// ([`EXCEPTION`]) even when no blocking rule matched.
 pub const REPORT_EXCEPTIONS: i32 = 0x100;
 
+/// Bits of the `type` argument for the method of the request, for rules with `$method`. Without one, or
+/// with both, it is a GET; that is also how the caller passes a method it does not know.
+pub const POST: i32 = 0x200;
+pub const HEAD: i32 = 0x400;
+
 /// The [`request_type`] code of a page.
 const DOCUMENT: i32 = 1;
 
-pub const VERSION: &str = concat!("4-adblock-", "0.13.9");
+pub const VERSION: &str = concat!("5-adblock-", "0.13.9");
 
 const _: fn() = || {
     fn assert_send_sync<T: Send + Sync>() {}
@@ -130,11 +135,22 @@ pub fn load_resources(engine: &mut Engine, json: &str) -> bool {
     .unwrap_or(false)
 }
 
-/// `type_code` is a [`request_type`] code, optionally with [`REPORT_EXCEPTIONS`].
+/// The type and the method in a `type` argument.
+fn type_and_method(type_code: i32) -> Option<(&'static str, &'static str)> {
+    let method = match type_code & (POST | HEAD) {
+        POST => "POST",
+        HEAD => "HEAD",
+        _ => "GET",
+    };
+    Some((request_type(type_code & !(REPORT_EXCEPTIONS | POST | HEAD))?, method))
+}
+
+/// `type_code` is a [`request_type`] code, optionally with [`REPORT_EXCEPTIONS`] and [`POST`] or [`HEAD`].
 pub fn check(engine: &Engine, url: &str, source: &str, type_code: i32) -> i32 {
     guard(|| {
         let force_exceptions = type_code & REPORT_EXCEPTIONS != 0;
-        let r = engine.check(url, source, request_type(type_code & !REPORT_EXCEPTIONS)?, force_exceptions)?;
+        let (request_type, method) = type_and_method(type_code)?;
+        let r = engine.check(url, source, request_type, method, force_exceptions)?;
         let mut flags = 0;
         if r.should_block() {
             flags |= BLOCK;
@@ -157,7 +173,10 @@ pub fn check(engine: &Engine, url: &str, source: &str, type_code: i32) -> i32 {
 }
 
 pub fn redirect(engine: &Engine, url: &str, source: &str, type_code: i32) -> Option<String> {
-    guard(|| engine.check(url, source, request_type(type_code & !REPORT_EXCEPTIONS)?, false)?.redirect)
+    guard(|| {
+        let (request_type, method) = type_and_method(type_code)?;
+        engine.check(url, source, request_type, method, false)?.redirect
+    })
 }
 
 #[derive(Serialize, Default)]

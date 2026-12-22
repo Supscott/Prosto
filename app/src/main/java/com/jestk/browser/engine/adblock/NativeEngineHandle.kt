@@ -20,8 +20,8 @@ internal class NativeEngineHandle private constructor(
         if (handle == 0L) MatchResult.ALLOW else MatchResult(api.checkRequest(handle, url, sourceUrl, type.code or checkFlags))
     }
 
-    fun redirectFor(url: String, sourceUrl: String, type: RequestType): String? = lock.read {
-        if (handle == 0L) null else api.checkRequestRedirect(handle, url, sourceUrl, type.code)
+    fun redirectFor(url: String, sourceUrl: String, type: RequestType, checkFlags: Int = 0): String? = lock.read {
+        if (handle == 0L) null else api.checkRequestRedirect(handle, url, sourceUrl, type.code or checkFlags)
     }
 
     fun cosmeticResources(url: String): CosmeticResources = lock.read {

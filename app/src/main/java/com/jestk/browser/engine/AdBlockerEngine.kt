@@ -140,6 +140,7 @@ object AdBlockerEngine {
         type: RequestType,
         adsEnabled: Boolean,
         trackersEnabled: Boolean,
+        method: String = "GET",
     ): Decision {
         if (!adsEnabled && !trackersEnabled) return Decision.ALLOW
         if (!isHttpUrl(url)) return Decision.ALLOW
@@ -151,7 +152,7 @@ object AdBlockerEngine {
             if (parsed.host.isEmpty() || AuthDomainAllowlist.isAllowlistedAuthDomain(parsed.host)) return Decision.ALLOW
             val set = enginesForPage()
             if (set != null) {
-                return EngineDecider.decide(set, url, sourceUrl.ifEmpty { url }, type, adsEnabled, trackersEnabled)
+                return EngineDecider.decide(set, url, sourceUrl.ifEmpty { url }, type, adsEnabled, trackersEnabled, method)
             }
             return hostDecision(parsed, sourceUrl, adsEnabled, trackersEnabled)
         } finally {

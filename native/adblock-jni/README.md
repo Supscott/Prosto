@@ -27,7 +27,7 @@ builds need no Rust.
 `adblock =0.13.9` (features `embedded-domain-resolver`, `full-regex-handling`, `css-validation`; default features off,
 which drops `single-thread`), `jni =0.21.1`, `regex =1.13.1` (the version adblock-rust itself uses, so it
 adds no crate; move it together with adblock-rust), Rust as in `rust-toolchain.toml`, NDK r28 (`28.2.13676358`), platform 26.
-`nativeVersion()` returns `4-adblock-0.13.9`; the serialized engine format is only valid for the same
+`nativeVersion()` returns `5-adblock-0.13.9`; the serialized engine format is only valid for the same
 crate version and the same notes behind the blob, so cache file names must carry it. The blob goes through a file, never a Java byte
 array (`createFromSerializedFile`, `serializeToFile`): a Strict engine is 32 MB, which a small Java heap
 cannot hold next to the lists.
@@ -136,6 +136,9 @@ key, and a request carries it only when its host fits the pattern. The answer is
 blocks but an exception allows then answers `4` EXCEPTION, where it is `0` without the bit. It costs one more
 lookup, so set it only where an exception matters by itself.
 
+Bit `0x200` says that the request is a POST and `0x400` that it is a HEAD, for rules with `$method`; without
+them it is a GET. Rules know no other method, so the app sends any other one as a GET.
+
 `1` BLOCK, `2` IMPORTANT, `4` EXCEPTION, `8` REDIRECT, `16` MATCHED (a block filter matched, even if
 excepted). `0` = allow, also for every error (empty or unparseable URL, unknown type code).
 
@@ -188,9 +191,9 @@ the fallback before the engines are ready.
 
 | ABI | bytes |
 | --- | --- |
-| arm64-v8a | 3,518,168 |
-| armeabi-v7a | 2,412,796 |
-| x86_64 | 3,735,080 |
+| arm64-v8a | 3,527,448 |
+| armeabi-v7a | 2,418,892 |
+| x86_64 | 3,744,912 |
 
 `opt-level = 3` over `"z"`: on the phone a check takes p50 14 us vs 28 us (p99 20 vs 40 us), which
 halves the time each check holds the guard, for about 17% more library size (arm64 2.79 MB with `z`).

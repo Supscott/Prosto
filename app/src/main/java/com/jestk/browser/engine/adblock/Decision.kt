@@ -27,16 +27,17 @@ internal object EngineDecider {
         type: RequestType,
         adsEnabled: Boolean,
         trackersEnabled: Boolean,
+        method: String = "GET",
     ): Decision {
         val engines = listOfNotNull(set.privacy.takeIf { trackersEnabled }, set.ads.takeIf { adsEnabled })
         for (engine in engines) {
-            val result = engine.check(url, sourceUrl, type)
+            val result = engine.check(url, sourceUrl, type, method = method)
             if (!blocks(result)) continue
             val isExcepted = !result.isImportant && engines.any { other ->
-                other !== engine && isExcepted(other.check(url, sourceUrl, type, alwaysReportException = true))
+                other !== engine && isExcepted(other.check(url, sourceUrl, type, alwaysReportException = true, method))
             }
             if (isExcepted) return Decision.ALLOW
-            val redirect = if (result.hasRedirect) engine.redirectFor(url, sourceUrl, type) else null
+            val redirect = if (result.hasRedirect) engine.redirectFor(url, sourceUrl, type, method) else null
             return Decision(block = true, isTracker = engine === set.privacy, redirectDataUrl = redirect)
         }
         return Decision.ALLOW

@@ -25,10 +25,12 @@ class EngineDeciderTest {
         method: String = "GET",
         origin: String? = PAGE,
         trackers: Boolean = true,
+        isPage: Boolean = false,
     ): NetworkVerdict {
         AdBlockerEngine.engineStore.swap(EngineSet(ads, privacy, rulesCount = 1))
         val headers = mapOf("Accept" to "*/*", "Referer" to "$PAGE/") + listOfNotNull(origin?.let { "Origin" to it })
-        return NetworkBlockPolicy.evaluate(NetworkRequest(url, false, headers, method), "$PAGE/", adsEnabled = true, trackersEnabled = trackers)
+        val request = NetworkRequest(url, isPage, headers, method)
+        return NetworkBlockPolicy.evaluate(request, "$PAGE/", adsEnabled = true, trackersEnabled = trackers)
     }
 
     private fun typed(vararg rules: Pair<RequestType, Int>) =
@@ -42,6 +44,26 @@ class EngineDeciderTest {
         assertBlocked(verdict(ads = typed(RequestType.SCRIPT to block), origin = null))
         assertBlocked(verdict(ads = typed(RequestType.XMLHTTPREQUEST to block)))
         assertBlocked(verdict(privacy = typed(RequestType.XMLHTTPREQUEST to block), method = "POST"))
+    }
+
+    /** `$method=post`: every question to the engines names the method (APP-612). */
+    @Test
+    fun aRuleForOneMethod_leavesOtherMethodsAlone() {
+        fun rule(flags: Int = block) = FakeContentMatcher(blocked = mapOf("x.example" to flags), onlyMethod = "POST")
+        val redirecting = FakeContentMatcher(
+            blocked = mapOf("x.example" to (block or MatchResult.REDIRECT)),
+            redirects = mapOf("x.example" to "data:text/plain;base64,AAAA"),
+            onlyMethod = "POST",
+        )
+
+        assertBlocked(verdict(ads = rule(), method = "POST"))
+        assertBlocked(verdict(privacy = rule(), method = "POST"))
+        assertAllowed(verdict(ads = rule(), privacy = rule(), method = "GET"))
+        assertAllowed(verdict(ads = rule(), privacy = rule(), method = "HEAD"))
+        assertAllowed(verdict(ads = rule(exception), privacy = rule(), method = "POST"))
+        assertThat(verdict(ads = redirecting, method = "POST")).isInstanceOf(NetworkVerdict.Redirect::class.java)
+        assertThat(verdict(ads = rule(), method = "POST", isPage = true)).isEqualTo(NetworkVerdict.BlockDocument(URL))
+        assertAllowed(verdict(ads = rule(), method = "GET", isPage = true))
     }
 
     /** The lists block everything of one type on some sites, or all third-party pings everywhere. */
