@@ -17,3 +17,12 @@ mangadot.net##+js(nowoif, gotaku)
 ! rotates hosts under the wt. subdomain; the rule covers any subdomain of hattedfunaria.com, so a
 ! new host there needs no edit. Third-party only: nothing on readmanhwas.com itself is blocked.
 ||hattedfunaria.com^$third-party
+
+! m.youtube.com (APP-626): a video opened from its thumbnail showed a spinner for 8-13 s. When YouTube
+! plans an ad, its video server holds the first answer back for 80 % of the ad's length, also when
+! the ad was cut out of the page's data. The rule makes the page ask for the video as one opened from
+! a promoted card, for which YouTube plans no ad, so there is nothing to wait for. uBlock does the
+! same on www.youtube.com with other fields; measured on the mobile site, `clientScreen` and
+! `isInlinePlaybackNoAd` change nothing, `params: eAFgAQ` starts videos muted and `adType` loses the
+! pictures of the seek bar.
+m.youtube.com##+js(trusted-edit-inbound-object, JSON.stringify, 0, [?.watchNextRequest].playerRequest.playbackContext+={"adPlaybackContext":{"pyv":true}})
