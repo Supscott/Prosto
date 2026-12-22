@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +62,7 @@ fun GroupedRow(
     )
 }
 
-/** The 64 dp bottom capsule of the dock, search, history and the tabs overview. The caller sets its margins. */
+/** The 64 dp bottom capsule of the dock, search, history and the tabs overview. Its ends stay round at any height. The caller sets its margins. */
 @Composable
 fun BottomCapsule(
     modifier: Modifier = Modifier,
@@ -72,7 +73,7 @@ fun BottomCapsule(
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
-                .clip(RoundedCornerShape(32.dp))
+                .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primaryContainer)
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,

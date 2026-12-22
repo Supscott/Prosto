@@ -1,12 +1,22 @@
 package com.jestk.browser.ui.overlays
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.views.HomeSearchField
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -112,6 +122,35 @@ class SearchOpenTransitionTest {
         open.keyboard = 1f
 
         assertThat(open.pillRect()).isEqualTo(restingPill.translate(0f, -350f))
+    }
+
+    @Test
+    fun atTheEnd_theGhostsHintIsWhereTheRealOneIs() {
+        val engine = BrowserUiState().searchEngines.first()
+        composeRule.setContent {
+            Box {
+                HomeSearchField(engineName = engine.displayName, onClick = null, modifier = Modifier.size(300.dp, 48.dp), toPill = 1f)
+                HeroSearchInputField(
+                    textFieldValue = TextFieldValue(""),
+                    onValueChange = {},
+                    searchEngine = engine,
+                    focusRequester = remember { FocusRequester() },
+                    onSubmit = {},
+                    onClear = {},
+                    onVoiceResult = {},
+                    modifier = Modifier.size(300.dp, 48.dp),
+                )
+            }
+        }
+
+        val (ghost, real) =
+            composeRule
+                .onAllNodesWithText(engine.displayName, substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .map { it.boundsInRoot }
+
+        assertThat(ghost.left).isEqualTo(real.left)
+        assertThat(ghost.center.y).isWithin(1f).of(real.center.y)
     }
 
     @Test

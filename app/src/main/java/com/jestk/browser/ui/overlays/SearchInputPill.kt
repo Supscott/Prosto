@@ -74,8 +74,10 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.ui.theme.LocalProstoTypography
-import com.jestk.browser.ui.views.SearchPillHeight
 import kotlin.math.abs
+
+/** Height of the input on the search page: with the capsule's 8.dp around it, the capsule is 64.dp. The field on Home is taller. */
+internal val SearchPillHeight = 48.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

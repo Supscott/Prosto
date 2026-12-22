@@ -10,6 +10,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.HistoryItem
@@ -48,6 +50,15 @@ class SearchOverlayInputTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Test
+    fun theFieldIsAThinStrip_whateverTheHeightOfTheOneOnHome() {
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) { SearchOverlay(uiState = BrowserUiState(), onEvent = {}) }
+        }
+
+        composeTestRule.onNode(hasSetTextAction()).assertHeightIsEqualTo(48.dp)
+    }
 
     @Test
     fun searchOverlay_allHistory_takesFocusFromTheFieldSoTheKeyboardStaysDown() {

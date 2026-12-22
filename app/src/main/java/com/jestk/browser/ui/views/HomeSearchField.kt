@@ -34,29 +34,29 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import com.jestk.browser.R
 import com.jestk.browser.ui.theme.LocalProstoTypography
 
+/** Height of the field on Home. The overlay's pill is thinner: `SearchPillHeight`. */
+private val HomeSearchFieldHeight = 72.dp
+
 /**
  * The entry point to search on Home. It is not an input: a tap opens the search overlay, so there
- * is one place that takes a query. It copies the resting look of `HeroSearchInputField` (shape,
- * colour, height, paddings, icons, hint) so opening the overlay reads as the same field coming alive.
- * A tap leaves the field's bounds in [LocalSearchOpenOrigin] so the overlay can fly it into its pill;
- * a null [onClick] makes an inert copy, the ghost of that flight.
+ * is one place that takes a query. A tap leaves the field's bounds in [LocalSearchOpenOrigin] so the
+ * overlay can fly it into its pill; a null [onClick] makes an inert copy, the ghost of that flight.
+ * [toPill] is how far that ghost has come: at 0 the paddings, icons and hint are Home's, at 1 those
+ * of `HeroSearchInputField`, so nothing jumps when the real pill takes its place.
  */
-/**
- * Height of the search pill in the overlay and of its twin on Home (was 56.dp). Both use
- * `surfaceContainerHigh` by default; on the coloured scene of Home the field is `surfaceContainerLowest`.
- */
-internal val SearchPillHeight = 72.dp
-
 @Composable
 fun HomeSearchField(
     engineName: String,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    toPill: Float = 0f,
 ) {
+    val iconSize = lerp(24.dp, 20.dp, toPill)
     val origin = LocalSearchOpenOrigin.current
     var bounds by remember { mutableStateOf(Rect.Zero) }
     Surface(
@@ -78,30 +78,34 @@ fun HomeSearchField(
                 ),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = SearchPillHeight).padding(start = 20.dp, end = 20.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = HomeSearchFieldHeight)
+                    .padding(start = lerp(20.dp, 14.dp, toPill), end = lerp(20.dp, 10.dp, toPill)),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(lerp(16.dp, 4.dp, toPill)),
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(iconSize),
             )
             Text(
                 text = stringResource(R.string.search_with_engine, engineName),
-                style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.Medium),
+                style = LocalProstoTypography.current.bodyMd.let { if (toPill < 0.5f) it.copy(fontWeight = FontWeight.Medium) else it },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                modifier = Modifier.weight(1f).padding(vertical = lerp(12.dp, 0.dp, toPill)),
             )
             Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Mic,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }

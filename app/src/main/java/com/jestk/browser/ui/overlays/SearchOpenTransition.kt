@@ -217,12 +217,14 @@ internal fun SearchOpenGhost(
             }
         }
         GhostBox(rect = { open.pillRect() }, open = open) {
-            // Home's field is lighter than the overlay's: the colour changes along with the width.
+            // Home's field is taller and lighter than the overlay's: its look changes along with the width.
             val colors = MaterialTheme.colorScheme
+            val toPill = open.shrink.value.coerceIn(0f, 1f)
             HomeSearchField(
                 engineName = carouselState.currentEngine.displayName,
                 onClick = null,
-                containerColor = lerp(colors.surfaceContainerLowest, colors.surfaceContainerHigh, open.shrink.value.coerceIn(0f, 1f)),
+                containerColor = lerp(colors.surfaceContainerLowest, colors.surfaceContainerHigh, toPill),
+                toPill = toPill,
             )
         }
     }
