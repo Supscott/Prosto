@@ -1,5 +1,6 @@
 package com.jestk.browser.engine.adblock
 
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -23,8 +24,8 @@ class NativeEngineHandleTest {
 
         val created = mutableListOf<Pair<String, Boolean>>()
 
-        override fun createFromLists(lists: Array<String>, trusted: BooleanArray): Long {
-            created += lists.zip(trusted.toList())
+        override fun createFromListFiles(paths: Array<String>, trusted: BooleanArray): Long {
+            created += paths.asList().zip(trusted.toList())
             return handle
         }
         val savedTo = mutableListOf<String>()
@@ -59,28 +60,28 @@ class NativeEngineHandleTest {
         }
     }
 
-    private val lists = listOf(ListText("a", trusted = false), ListText("b", trusted = true))
+    private val lists = listOf(ListFile(File("a"), trusted = false), ListFile(File("b"), trusted = true))
 
     @Test fun listsAreCompiledWithTheirTrust() {
         val api = FakeApi()
-        NativeEngineHandle.fromLists(lists, null, api)
+        NativeEngineHandle.fromListFiles(lists, null, api)
         assertEquals(listOf("a" to false, "b" to true), api.created)
     }
 
     @Test fun zeroHandleReturnsNull() {
-        assertNull(NativeEngineHandle.fromLists(lists, null, FakeApi(0L)))
+        assertNull(NativeEngineHandle.fromListFiles(lists, null, FakeApi(0L)))
         assertNull(NativeEngineHandle.fromSerializedFile("blob.bin", null, FakeApi(0L)))
     }
 
     @Test fun resourcesAreInstalled() {
         val api = FakeApi()
-        NativeEngineHandle.fromLists(lists, "[]", api)!!
+        NativeEngineHandle.fromListFiles(lists, "[]", api)!!
         assertEquals(listOf("[]"), api.resources)
     }
 
     @Test fun theExceptionCheckIsABitAboveTheTypeCode() {
         val api = FakeApi()
-        val matcher = NativeContentMatcher(NativeEngineHandle.fromLists(lists, null, api)!!)
+        val matcher = NativeContentMatcher(NativeEngineHandle.fromListFiles(lists, null, api)!!)
         matcher.check("u", "s", RequestType.SCRIPT)
         matcher.check("u", "s", RequestType.SCRIPT, alwaysReportException = true)
         assertEquals(listOf(5, 0x105), api.checkedTypes)
@@ -88,7 +89,7 @@ class NativeEngineHandleTest {
 
     @Test fun theMethodIsABitAboveTheTypeCode() {
         val api = FakeApi()
-        val matcher = NativeContentMatcher(NativeEngineHandle.fromLists(lists, null, api)!!)
+        val matcher = NativeContentMatcher(NativeEngineHandle.fromListFiles(lists, null, api)!!)
         fun codes(vararg methods: String): List<Int> {
             api.checkedTypes.clear()
             methods.forEach { matcher.check("u", "s", RequestType.XMLHTTPREQUEST, method = it) }
@@ -103,7 +104,7 @@ class NativeEngineHandleTest {
 
     @Test fun openHandleDelegates() {
         val api = FakeApi()
-        val h = NativeEngineHandle.fromLists(lists, null, api)!!
+        val h = NativeEngineHandle.fromListFiles(lists, null, api)!!
         assertTrue(h.check("u", "s", RequestType.SCRIPT).shouldBlock)
         assertEquals("data:x", h.redirectFor("u", "s", RequestType.SCRIPT))
         assertEquals(listOf(".a"), h.cosmeticResources("u").hideSelectors)
@@ -113,7 +114,7 @@ class NativeEngineHandleTest {
     }
 
     @Test fun callsAfterCloseReturnSafeValues() {
-        val h = NativeEngineHandle.fromLists(lists, null, FakeApi())!!
+        val h = NativeEngineHandle.fromListFiles(lists, null, FakeApi())!!
         h.close()
         assertFalse(h.isOpen)
         assertEquals(MatchResult.ALLOW, h.check("u", "s", RequestType.OTHER))
@@ -125,7 +126,7 @@ class NativeEngineHandleTest {
 
     @Test fun doubleCloseDestroysOnce() {
         val api = FakeApi()
-        val h = NativeEngineHandle.fromLists(lists, null, api)!!
+        val h = NativeEngineHandle.fromListFiles(lists, null, api)!!
         h.close()
         h.close()
         assertEquals(1, api.destroyed.get())
@@ -136,7 +137,7 @@ class NativeEngineHandleTest {
             enterCheck = CountDownLatch(1)
             releaseCheck = CountDownLatch(1)
         }
-        val h = NativeEngineHandle.fromLists(lists, null, api)!!
+        val h = NativeEngineHandle.fromListFiles(lists, null, api)!!
         val reader = Thread { h.check("u", "s", RequestType.SCRIPT) }.also { it.start() }
         assertTrue(api.enterCheck!!.await(5, TimeUnit.SECONDS))
         val closed = AtomicBoolean(false)

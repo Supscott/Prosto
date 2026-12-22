@@ -18,14 +18,8 @@ import java.util.Properties
 /** HTTP validators and fetch time of a stored list. */
 internal data class ListMeta(val etag: String?, val lastModified: String?, val fetchedAt: Long)
 
-/**
- * A stored list: a content digest (part of the engine cache key) and its text. The text is read only
- * when asked for, so a start that finds the engines in the cache never holds a 19 MB list (APP-592);
- * it fails when the file no longer matches [digest].
- */
-internal class StoredList(val id: String, val digest: String, val meta: ListMeta, textSource: () -> String) {
-    val text: String by lazy(textSource)
-}
+/** A stored list: its file and the digest of its content (part of the engine cache key). */
+internal class StoredList(val id: String, val digest: String, val meta: ListMeta, val file: File)
 
 internal class UpdateResult(
     val changed: List<String>,
@@ -99,12 +93,7 @@ internal class FilterListUpdater(
     fun read(id: String): StoredList? {
         val file = file(id)
         if (!file.exists()) return null
-        val digest = sha256File(file).take(DIGEST_LENGTH)
-        return StoredList(id, digest, meta(id) ?: ListMeta(null, null, 0L)) {
-            val bytes = file.readBytes()
-            if (sha256(bytes) != digest) throw IOException("$id changed while it was being read")
-            String(bytes, Charsets.UTF_8)
-        }
+        return StoredList(id, sha256File(file).take(DIGEST_LENGTH), meta(id) ?: ListMeta(null, null, 0L), file)
     }
 
     /** When the stored copy was last known to be what the server has (epoch ms); null when nothing says so. */
@@ -294,8 +283,6 @@ internal class FilterListUpdater(
         Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 
-    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHex().take(DIGEST_LENGTH)
-
     private fun sha256File(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().buffered(BUFFER).use { input ->
@@ -308,8 +295,6 @@ internal class FilterListUpdater(
         }
         return digest.digest().toHex()
     }
-
-    private fun ByteArray.toHex() = joinToString("") { "%02x".format(it) }
 
     companion object {
         // tools/update_filterlists.py --check reads this and fails when a stored list passes half of it.

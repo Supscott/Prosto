@@ -21,7 +21,7 @@ internal class FakeEngineFactory(
     /** The trusted ones among [compiledLists]. */
     val trustedLists = mutableListOf<List<String>>()
 
-    override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine? {
+    override fun compile(lists: List<ListFile>, resourcesJson: String?): CompiledEngine? {
         beforeCompile()
         threads += Thread.currentThread()
         if (compiledLists.size < MAX_RECORDED) {

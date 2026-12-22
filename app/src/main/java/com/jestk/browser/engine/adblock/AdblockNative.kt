@@ -3,10 +3,11 @@ package com.jestk.browser.engine.adblock
 /** The handle-based native calls, extracted so the lock logic can be tested without the `.so`. */
 internal interface NativeApi {
     /**
-     * [trusted] says for each list whether its `trusted-*` scriptlets may run; an array of another
-     * length trusts none.
+     * Reads the lists in native memory: a 19 MB list does not pass through the Java heap (APP-593).
+     * [trusted] says for each one whether its `trusted-*` scriptlets may run; an array of another
+     * length trusts none. 0 when a file cannot be read.
      */
-    fun createFromLists(lists: Array<String>, trusted: BooleanArray): Long
+    fun createFromListFiles(paths: Array<String>, trusted: BooleanArray): Long
     /** Reads a blob in native memory: a 32 MB Strict engine does not pass through the Java heap (APP-592). */
     fun createFromSerializedFile(path: String): Long
     fun serializeToFile(handle: Long, path: String): Boolean
@@ -26,7 +27,7 @@ internal interface NativeApi {
 /** JNI bindings to libadblock_jni. Symbols: `Java_com_jestk_browser_engine_adblock_AdblockNative_*`. */
 internal object AdblockNative : NativeApi {
     external fun nativeVersion(): String
-    external override fun createFromLists(lists: Array<String>, trusted: BooleanArray): Long
+    external override fun createFromListFiles(paths: Array<String>, trusted: BooleanArray): Long
     external override fun createFromSerializedFile(path: String): Long
     external override fun serializeToFile(handle: Long, path: String): Boolean
     external override fun useResources(handle: Long, resourcesJson: String): Boolean

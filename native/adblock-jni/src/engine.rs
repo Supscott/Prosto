@@ -83,18 +83,18 @@ fn lookaround(line: &String) -> Option<Lookaround> {
 
 impl Engine {
     /// `trusted` says for each list whether it may use `trusted-*` scriptlets. When the lengths
-    /// differ, no list is trusted.
-    pub fn from_lists(lists: Vec<String>, trusted: &[bool]) -> Self {
+    /// differ, no list is trusted. The first list that is an error is the result.
+    pub fn from_lists<E>(lists: impl ExactSizeIterator<Item = Result<String, E>>, trusted: &[bool]) -> Result<Self, E> {
         let trusted = if trusted.len() == lists.len() { trusted } else { &[] };
         let mut set = FilterSet::new(false);
         let mut notes = Notes::default();
-        for (i, list) in lists.into_iter().enumerate() {
+        for (i, list) in lists.enumerate() {
             let bits = if trusted.get(i) == Some(&true) { TRUSTED } else { 0 };
             let options = ParseOptions { permissions: PermissionMask::from_bits(bits), ..ParseOptions::default() };
-            set.add_filter_list(rewrite::list(list, &mut notes), options);
+            set.add_filter_list(rewrite::list(list?, &mut notes), options);
         }
         notes.tidy();
-        Self::new(adblock::Engine::new_with_filter_set(set), notes)
+        Ok(Self::new(adblock::Engine::new_with_filter_set(set), notes))
     }
 
     /// adblock-rust compiles a regex filter on first use and, by default, drops it after 3 minutes

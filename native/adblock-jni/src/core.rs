@@ -27,7 +27,7 @@ pub const HEAD: i32 = 0x400;
 /// The [`request_type`] code of a page.
 const DOCUMENT: i32 = 1;
 
-pub const VERSION: &str = concat!("5-adblock-", "0.13.9");
+pub const VERSION: &str = concat!("6-adblock-", "0.13.9");
 
 const _: fn() = || {
     fn assert_send_sync<T: Send + Sync>() {}
@@ -102,7 +102,18 @@ pub fn request_type(code: i32) -> Option<&'static str> {
 
 /// See [`Engine::from_lists`].
 pub fn from_lists(lists: Vec<String>, trusted: &[bool]) -> Option<Engine> {
-    guard(|| Some(Engine::from_lists(lists, trusted)))
+    guard(|| Engine::from_lists(lists.into_iter().map(Ok::<_, std::io::Error>), trusted).ok())
+}
+
+/// [`from_lists`] with the lists read here, one after another, so that the Java heap never holds one:
+/// a 19 MB list takes 37 MB there (APP-593). `None` when a file cannot be read.
+pub fn from_list_files(paths: &[String], trusted: &[bool]) -> Option<Engine> {
+    guard(|| Engine::from_lists(paths.iter().map(|path| std::fs::read(path).map(text)), trusted).ok())
+}
+
+/// Malformed UTF-8 becomes U+FFFD, as when Java decodes the file: it costs the rules it stands in, not the list.
+fn text(bytes: Vec<u8>) -> String {
+    String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
 }
 
 pub fn from_serialized(bytes: &[u8]) -> Option<Engine> {

@@ -78,17 +78,17 @@ internal class EngineStore(
         // The APK update time joins the key: lists ship inside the APK, so a new build recompiles
         // once even when a list edit keeps the asset size (and so the lists hash) unchanged.
         val version = cacheVersion(context)
-        // Lists read for one engine are reused by an engine derived from them (popup from ads).
-        val readLists = HashMap<String, List<ListText>>()
-        val ads = loadEngine(dir, assets, resources, version, ENGINE_ADS, selection, readLists = readLists) ?: return null
-        val privacy = loadEngine(dir, assets, resources, version, ENGINE_PRIVACY, selection)
-        if (privacy == null) {
-            ads.matcher.close()
-            return null
+        ListFiles(dir, assets, selection).use { lists ->
+            val ads = loadEngine(dir, assets, resources, version, ENGINE_ADS, selection) { lists.of(ENGINE_ADS) } ?: return null
+            val privacy = loadEngine(dir, assets, resources, version, ENGINE_PRIVACY, selection) { lists.of(ENGINE_PRIVACY) }
+            if (privacy == null) {
+                ads.matcher.close()
+                return null
+            }
+            val popup = loadEngine(dir, assets, null, version, ENGINE_POPUP, selection, ENGINE_ADS) { lists.popupRules(ENGINE_ADS) }
+            log("engines ready in ${(System.nanoTime() - started) / NANOS_PER_MS} ms")
+            return EngineSet(ads.matcher, privacy.matcher, ads.rules + privacy.rules, popup?.matcher)
         }
-        val popup = loadEngine(dir, assets, null, version, ENGINE_POPUP, selection, ENGINE_ADS, PopupRules::extract, readLists)
-        log("engines ready in ${(System.nanoTime() - started) / NANOS_PER_MS} ms")
-        return EngineSet(ads.matcher, privacy.matcher, ads.rules + privacy.rules, popup?.matcher)
     }
 
     private class Loaded(val matcher: ContentMatcher, val rules: Int)
@@ -101,11 +101,9 @@ internal class EngineStore(
         engine: String,
         selection: ListSelection,
         source: String = engine,
-        transform: ((List<String>) -> List<String>)? = null,
-        readLists: MutableMap<String, List<ListText>> = HashMap(),
+        lists: () -> List<ListFile>,
     ): Loaded? {
-        val extras = selection.extras[source].orEmpty()
-        val base = cacheBase(engine, source, selection.preset, version, assets, extras)
+        val base = cacheBase(engine, source, selection.preset, version, assets, selection.extras[source].orEmpty())
         val bin = File(dir, "$base.bin")
         val rulesFile = File(dir, "$base.rules")
         if (bin.exists()) {
@@ -118,20 +116,21 @@ internal class EngineStore(
             bin.delete()
             rulesFile.delete()
         }
-        val sourceLists = readLists.getOrPut(source) {
-            val merged = assets.readById(source, skip = extras.map { it.id }.toSet()) + extras.associate { it.id to it.text }
-            // Trust goes by list id: the ids are the catalog's own, so no downloaded text can claim it.
-            merged.toSortedMap().map { (id, text) -> ListText(text, trusted = id in assets.trustedIds) }
-        }
-        // Rules derived from several lists have no scriptlets and no single source: not trusted.
-        val lists = transform?.invoke(sourceLists.map { it.text })?.map { ListText(it, trusted = false) } ?: sourceLists
-        if (lists.isEmpty()) return null
-        val compiled = runCatching { backend.factory.compile(lists, resources) }.onFailure { lastLoadFailure = it }.getOrNull() ?: return null
-        val rules = FilterAssets.countRules(lists.map { it.text })
-        compiled.save?.let { writeAtomically(bin, rulesFile, it, rules) }
+        val compiled = runCatching { compile(lists(), resources) }.onFailure { lastLoadFailure = it }.getOrNull() ?: return null
+        compiled.save?.let { writeAtomically(bin, rulesFile, it, compiled.rules) }
         deleteStale(dir, engine, selection.preset, version, base)
         log("$engine compiled")
-        return Loaded(compiled.matcher, rules)
+        return Loaded(compiled.matcher, compiled.rules)
+    }
+
+    private class Compiled(val matcher: ContentMatcher, val rules: Int, val save: ((File) -> Boolean)?)
+
+    private fun compile(lists: List<ListFile>, resources: String?): Compiled? {
+        if (lists.isEmpty()) return null
+        val engine = backend.factory.compile(lists, resources) ?: return null
+        // Counted last: it fails when a list was replaced since the compile, whose blob must not be cached under the old digest.
+        val rules = runCatching { lists.sumOf { it.countRules() } }.onFailure { engine.matcher.close() }.getOrThrow()
+        return Compiled(engine.matcher, rules, engine.save)
     }
 
     private fun writeAtomically(bin: File, rulesFile: File, save: (File) -> Boolean, rules: Int) {
@@ -194,7 +193,7 @@ internal class EngineStore(
             val digest = MessageDigest.getInstance("SHA-256")
             digest.update(bundledHash.toByteArray())
             extras.sortedBy { it.id }.forEach { digest.update("\n${it.id}:${it.digest}".toByteArray()) }
-            digest.digest().joinToString("") { "%02x".format(it) }.take(HASH_LENGTH)
+            digest.digest().toHex().take(HASH_LENGTH)
         }
         return "$engine-$presetId-$version-$hash"
     }

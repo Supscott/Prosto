@@ -1,5 +1,7 @@
 package com.jestk.browser.engine.adblock
 
+import java.io.Reader
+
 /**
  * adblock-rust has no popup request type, so `$popup` rules never match. They are compiled into a
  * separate small engine instead: every rule whose options name `popup` is rewritten to `$document`
@@ -17,20 +19,17 @@ internal object PopupRules {
     /** Modifiers that make no sense for a document check; such rules are left out. */
     private val UNSUPPORTED = listOf("redirect", "redirect-rule", "rewrite", "csp", "removeparam", "replace", "permissions", "header", "urltransform")
 
-    fun extract(lists: List<String>): List<String> {
-        val out = StringBuilder()
-        for (text in lists) {
-            // Jump between occurrences of "popup" and take only their lines: the lists are several
-            // MB, and splitting them into lines (lineSequence) took over a second on a phone.
-            var hit = text.indexOf("popup")
-            while (hit >= 0) {
-                val start = text.lastIndexOf('\n', hit) + 1
-                val end = text.indexOf('\n', hit).let { if (it < 0) text.length else it }
-                rewrite(text.substring(start, end).trim())?.let { out.append(it).append('\n') }
-                hit = text.indexOf("popup", end)
-            }
+    /** Appends the popup rules of [list], one per line, to [out]. Only lines with "popup" in them become strings. */
+    fun extract(list: Reader, out: Appendable) = scanLines(list) { chars, start, end ->
+        if (hasPopup(chars, start, end)) rewrite(String(chars, start, end - start).trim())?.let { out.append(it).append('\n') }
+    }
+
+    private fun hasPopup(chars: CharArray, start: Int, end: Int): Boolean {
+        // By the "u": the other letters are more common.
+        for (i in start + 3 until end - 1) {
+            if (chars[i] == 'u' && chars[i - 1] == 'p' && chars[i - 2] == 'o' && chars[i - 3] == 'p' && chars[i + 1] == 'p') return true
         }
-        return if (out.isEmpty()) emptyList() else listOf(out.toString())
+        return false
     }
 
     /** The `$document` form of one `$popup` rule, or null when the line is not a usable popup rule. */

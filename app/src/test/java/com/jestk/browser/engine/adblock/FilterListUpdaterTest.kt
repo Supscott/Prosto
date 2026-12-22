@@ -47,24 +47,26 @@ class FilterListUpdaterTest {
         assertThat(result.changed).containsExactly("easylist")
         assertThat(result.failures).isEmpty()
         val stored = updater().read("easylist")!!
-        assertThat(stored.text).isEqualTo(list)
+        assertThat(stored.file.readText()).isEqualTo(list)
         assertThat(stored.meta).isEqualTo(ListMeta("\"v1\"", "Mon, 01 Jan 2024 00:00:00 GMT", 1_000L))
     }
 
     @Test
-    fun read_givesTheDigestFirstAndTheTextOnlyWhenAsked() {
+    fun read_givesTheFileAndItsDigest_withWhichALaterChangeIsNoticed() {
         server.enqueue(MockResponse().setBody(list))
         val updater = updater()
         updater.update(listOf(entry()))
 
         val stored = updater.read("easylist")!!
-        java.io.File(dir, "easylist.txt").appendText("||changed.example^\n")
+        val listFile = ListFile(stored.file, trusted = false, stored.digest)
 
         assertThat(stored.digest).hasLength(16)
-        val failure = runCatching { stored.text }.exceptionOrNull()
+        assertThat(listFile.countRules()).isEqualTo(2)
+        stored.file.appendText("||changed.example^\n")
+        val failure = runCatching { listFile.countRules() }.exceptionOrNull()
         assertThat(failure).isInstanceOf(java.io.IOException::class.java)
         assertThat(failure).hasMessageThat().contains("changed while it was being read")
-        assertThat(updater.read("easylist")!!.text).endsWith("||changed.example^\n")
+        assertThat(updater.read("easylist")!!.digest).isNotEqualTo(stored.digest)
     }
 
     @Test
@@ -82,7 +84,7 @@ class FilterListUpdaterTest {
         assertThat(conditional.getHeader("If-Modified-Since")).isEqualTo("Mon, 01 Jan 2024 00:00:00 GMT")
         assertThat(result.changed).isEmpty()
         assertThat(result.unchanged).containsExactly("easylist")
-        assertThat(updater().read("easylist")!!.text).isEqualTo(list)
+        assertThat(updater().read("easylist")!!.file.readText()).isEqualTo(list)
         assertThat(updater().lastFetchedAt()).isEqualTo(2_000L)
     }
 
@@ -174,7 +176,7 @@ class FilterListUpdaterTest {
         val result = updater().update(listOf(entry()), force = true)
 
         assertThat(result.failures["easylist"]).isEqualTo("HTTP 500") // no "easylist: " prefix, PRO-358
-        assertThat(updater().read("easylist")!!.text).isEqualTo(list)
+        assertThat(updater().read("easylist")!!.file.readText()).isEqualTo(list)
     }
 
     @Test
@@ -190,8 +192,8 @@ class FilterListUpdaterTest {
 
         assertThat(result.changed).containsExactly("a")
         assertThat(result.failures.keys).containsExactly("b")
-        assertThat(updater().read("a")!!.text).isEqualTo(newer)
-        assertThat(updater().read("b")!!.text).isEqualTo(list)
+        assertThat(updater().read("a")!!.file.readText()).isEqualTo(newer)
+        assertThat(updater().read("b")!!.file.readText()).isEqualTo(list)
     }
 
     @Test
@@ -205,7 +207,7 @@ class FilterListUpdaterTest {
 
         updater().rollback(changed)
 
-        assertThat(updater().read("a")!!.text).isEqualTo(list)
+        assertThat(updater().read("a")!!.file.readText()).isEqualTo(list)
         assertThat(updater().has("fresh")).isFalse()
     }
 
@@ -229,7 +231,7 @@ class FilterListUpdaterTest {
 
         updater().update(listOf(entry()))
 
-        assertThat(updater().read("easylist")!!.text).isEqualTo("! Title: main\n||part.example^\n")
+        assertThat(updater().read("easylist")!!.file.readText()).isEqualTo("! Title: main\n||part.example^\n")
         assertThat(server.takeRequest().path).isEqualTo("/easylist.txt")
         assertThat(server.takeRequest().path).isEqualTo("/part.txt")
     }

@@ -30,7 +30,7 @@ class BundledListDateTest {
         context.getSharedPreferences(FilterListController.PREFS, Context.MODE_PRIVATE).edit().clear().commit()
         listsDir = File(context.filesDir, "adblock/lists").apply { mkdirs() }
         server = MockWebServer().apply { start() }
-        bundled = FilterAssets(context.assets, "standard").readById("ads").getValue("easylist")
+        bundled = bundledLists(context, "ads").getValue("easylist")
     }
 
     @After
@@ -42,7 +42,7 @@ class BundledListDateTest {
     private class RecordingFactory : EngineFactory {
         val compiled = mutableListOf<List<String>>()
 
-        override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine {
+        override fun compile(lists: List<ListFile>, resourcesJson: String?): CompiledEngine {
             compiled += lists.map { it.text }
             return CompiledEngine(FakeContentMatcher(mapOf("ad.example" to MatchResult.BLOCK)), save = null)
         }
@@ -135,16 +135,16 @@ class BundledListDateTest {
         assertThat(app.controller.refreshStale()).isEqualTo(RefreshOutcome.OK)
 
         assertThat(server.takeRequest(5, TimeUnit.SECONDS)?.getHeader("If-None-Match")).isEqualTo("\"a\"")
-        assertThat(app.controller.selection().extras.getValue("ads").single().text).isEqualTo(DOWNLOADED)
+        assertThat(app.controller.selection().extras.getValue("ads").single().file.readText()).isEqualTo(DOWNLOADED)
     }
 
     @Test
     fun theCatalogSaysWhenEachBundledListWasDownloaded() {
         val catalog = FilterListCatalog.load(context.assets)
-        val names = listOf("ads", "privacy").flatMap { FilterAssets(context.assets, "standard").names(it) }.toSet()
+        val bundled = listOf("ads", "privacy").flatMap { FilterAssets(context.assets, "standard").ids(it) }.toSet()
 
         for (entry in catalog.entries) {
-            assertThat(entry.bundledAt != null).isEqualTo("${entry.id}.txt" in names)
+            assertThat(entry.bundledAt != null).isEqualTo(entry.id in bundled)
         }
         assertThat(FilterListCatalog.parse(ONE_LIST).entries.single().bundledAt).isEqualTo(1_769_860_800_000L)
     }

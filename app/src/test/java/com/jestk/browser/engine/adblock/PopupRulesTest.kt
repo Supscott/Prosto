@@ -2,6 +2,7 @@ package com.jestk.browser.engine.adblock
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import java.io.File
 
 class PopupRulesTest {
     @Test
@@ -38,10 +39,22 @@ class PopupRulesTest {
         }
     }
 
+    private fun extract(vararg lists: String) = StringBuilder().also { out -> lists.forEach { PopupRules.extract(it.reader(), out) } }.toString()
+
     @Test
     fun extractJoinsThePopupRulesOfAllListsIntoOneList() {
-        val lists = listOf("||a.example^\$popup\n||b.example^\n", "! x\n@@||c.example^\$popup,domain=d.com\n")
-        assertThat(PopupRules.extract(lists)).containsExactly("||a.example^\$document\n@@||c.example^\$document,domain=d.com\n")
-        assertThat(PopupRules.extract(listOf("||b.example^"))).isEmpty()
+        assertThat(extract("||a.example^\$popup\n||b.example^\n", "! x\n@@||c.example^\$popup,domain=d.com\r\n"))
+            .isEqualTo("||a.example^\$document\n@@||c.example^\$document,domain=d.com\n")
+        assertThat(extract("||b.example^", "popup", "", "\n")).isEmpty()
+        assertThat(extract("||last.example^\$popup")).isEqualTo("||last.example^\$document\n")
+    }
+
+    @Test
+    fun extractTakesEveryPopupRuleOfTheBundledLists() {
+        val lists = File("src/main/assets/filters/standard/ads").listFiles()!!.sorted().map { it.readText() }
+        val expected = lists.flatMap { it.split('\n') }.filter { "popup" in it }.mapNotNull { PopupRules.rewrite(it.trim()) }
+
+        assertThat(expected.size).isGreaterThan(100)
+        assertThat(extract(*lists.toTypedArray()).lines().dropLast(1)).isEqualTo(expected)
     }
 }

@@ -126,7 +126,7 @@ class EngineStoreTest {
 
     /** Compiles fine, but writing the blob fails: with [fail] false, by returning false, else by throwing. */
     private class UnsavableFactory(private val fail: Boolean) : EngineFactory {
-        override fun compile(lists: List<ListText>, resourcesJson: String?) =
+        override fun compile(lists: List<ListFile>, resourcesJson: String?) =
             CompiledEngine(FakeContentMatcher()) { target ->
                 target.writeText("half a blob")
                 if (fail) throw java.io.IOException("disk full") else false
@@ -150,7 +150,7 @@ class EngineStoreTest {
 
     @Test
     fun aStartupLoadThatFails_asksForTheFallbackSelection() {
-        val strict = ListSelection("strict", mapOf("ads" to listOf(ExtraList("x", "! t\n||x.example^\n", "d1"))))
+        val strict = ListSelection("strict", mapOf("ads" to listOf(extraList(context, "x", "! t\n||x.example^\n"))))
         val factory = FakeEngineFactory(failAttempt = 1)
         val store = EngineStore(backend(factory))
         store.selectionProvider = { strict }
@@ -214,12 +214,5 @@ class EngineStoreTest {
         assertThat(assets.listsHash("ads")).hasLength(16)
         assertThat(assets.listsHash("ads")).isEqualTo(assets.listsHash("ads"))
         assertThat(assets.listsHash("ads")).isNotEqualTo(assets.listsHash("privacy"))
-    }
-
-    @Test
-    fun countRules_skipsCommentsHeadersAndBlankLines() {
-        val text = "[Adblock Plus 2.0]\n! comment\n\n||ads.example^\n##.banner\n"
-
-        assertThat(FilterAssets.countRules(listOf(text, "||x^"))).isEqualTo(3)
     }
 }

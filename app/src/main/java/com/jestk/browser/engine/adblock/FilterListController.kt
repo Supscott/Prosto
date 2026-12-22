@@ -148,18 +148,18 @@ internal class FilterListController(
     fun selection(retryFailedStrict: Boolean = false): ListSelection {
         val strict = preset() == ProtectionPreset.STRICT && isStrictReady() && (retryFailedStrict || !strictBuildFailed())
         val effective = if (strict) ProtectionPreset.STRICT else ProtectionPreset.STANDARD
-        val texts = HashMap<String, StoredList?>()
+        val lists = HashMap<String, StoredList?>()
         val extras = HashMap<String, MutableList<ExtraList>>()
         for (entry in catalog.forPreset(effective)) {
             if (!isNewerThanBundled(entry)) continue
-            val stored = texts.getOrPut(entry.id) { updater.read(entry.id) } ?: continue
+            val stored = lists.getOrPut(entry.id) { updater.read(entry.id) } ?: continue
             for (engine in entry.engines) {
-                extras.getOrPut(engine) { ArrayList() } += ExtraList(entry.id, stored.digest) { stored.text }
+                extras.getOrPut(engine) { ArrayList() } += ExtraList(entry.id, stored.digest, stored.file)
             }
         }
         updater.read(DEBUG_LIST_ID)?.let { stored ->
             for (engine in DEBUG_LIST_ENGINES) {
-                extras.getOrPut(engine) { ArrayList() } += ExtraList(DEBUG_LIST_ID, stored.digest) { stored.text }
+                extras.getOrPut(engine) { ArrayList() } += ExtraList(DEBUG_LIST_ID, stored.digest, stored.file)
             }
         }
         return ListSelection(effective.id, extras)
@@ -302,7 +302,6 @@ internal class FilterListController(
      */
     private fun rebuildIfNeeded(changed: List<String>): Failure? {
         val strict = preset() == ProtectionPreset.STRICT && isStrictReady()
-        // Never in a variable: a selection holds the texts of its lists, which must be free before Standard is built.
         val failure = publish(selection(retryFailedStrict = true))
         if (failure == null || failure.smoke) {
             if (failure != null) updater.rollback(changed)

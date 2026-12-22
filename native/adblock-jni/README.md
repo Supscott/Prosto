@@ -17,7 +17,8 @@ builds need no Rust.
 - `src/gates.rs`: an index by host for regex rules (see "Host gates").
 - `src/glue.rs`: the `Java_com_jestk_browser_engine_adblock_AdblockNative_*` exports. Every call
   returns its safe value (0, null, `{}`) on bad input or panic and never throws.
-- `tests/`: the `cargo test` suite. `engine.rs` loads `tools/filterlists/scriptlet_stubs.json`, so the
+- `tests/`: the `cargo test` suite. `files.rs` checks that the bundled lists give byte for byte the same engine
+  from files as from texts. `engine.rs` loads `tools/filterlists/scriptlet_stubs.json`, so the
   contract with `tools/build_scriptlets.mjs` is pinned by a test; `rewrite.rs` checks on the bundled lists
   that the crate indexes every rule we rewrite; `options.rs` has the options the crate takes in another way
   than uBlock. `tools/verify.sh` runs them when native code, lists or stubs changed.
@@ -27,10 +28,11 @@ builds need no Rust.
 `adblock =0.13.9` (features `embedded-domain-resolver`, `full-regex-handling`, `css-validation`; default features off,
 which drops `single-thread`), `jni =0.21.1`, `regex =1.13.1` (the version adblock-rust itself uses, so it
 adds no crate; move it together with adblock-rust), Rust as in `rust-toolchain.toml`, NDK r28 (`28.2.13676358`), platform 26.
-`nativeVersion()` returns `5-adblock-0.13.9`; the serialized engine format is only valid for the same
-crate version and the same notes behind the blob, so cache file names must carry it. The blob goes through a file, never a Java byte
-array (`createFromSerializedFile`, `serializeToFile`): a Strict engine is 32 MB, which a small Java heap
-cannot hold next to the lists.
+`nativeVersion()` returns `6-adblock-0.13.9`; the serialized engine format is only valid for the same
+crate version and the same notes behind the blob, so cache file names must carry it. Raise its first number when that format or the
+JNI surface changes. Lists and blobs go through files, never a Java string or byte array (`createFromListFiles`,
+`createFromSerializedFile`, `serializeToFile`): the largest list takes 37 MB as a Java string and a Strict engine is
+32 MB, which a small Java heap cannot hold.
 
 ## Rebuild
 
@@ -59,7 +61,11 @@ Rules for the Kotlin caller:
 - `useResources` takes `&mut Engine`: call it right after create/deserialize, before the handle is
   shared. `destroy` must not race with any other call (Kotlin holds a write lock).
 
-## Lists and trust (`createFromLists`)
+## Lists and trust (`createFromListFiles`)
+
+The first argument has the paths of the lists, UTF-8 files that are read here in this order. Malformed UTF-8 becomes
+U+FFFD and costs only the rules it stands in; a file that cannot be read gives no engine (0). Bundled lists are
+compressed in the APK, so Kotlin (`ListFiles`) copies them out for the time of the build.
 
 The second argument says for each list whether it may use `trusted-*` scriptlets, which can write any
 value or run any code in a page. A trusted list is parsed with permission bit 1, the one the stubs of
@@ -70,7 +76,7 @@ side trusts uBlock's own lists and `prosto.txt` (`"trusted"` in `tools/filterlis
 ## Rule rewrites (`src/rewrite.rs`)
 
 adblock-rust skips a rule with an option it does not know. These uBlock options have an equivalent, so
-`from_lists` rewrites them:
+the engine build rewrites them:
 
 | In the list | Becomes | Same meaning? |
 | --- | --- | --- |
@@ -191,9 +197,9 @@ the fallback before the engines are ready.
 
 | ABI | bytes |
 | --- | --- |
-| arm64-v8a | 3,527,448 |
-| armeabi-v7a | 2,418,892 |
-| x86_64 | 3,744,912 |
+| arm64-v8a | 3,527,688 |
+| armeabi-v7a | 2,419,196 |
+| x86_64 | 3,745,320 |
 
 `opt-level = 3` over `"z"`: on the phone a check takes p50 14 us vs 28 us (p99 20 vs 40 us), which
 halves the time each check holds the guard, for about 17% more library size (arm64 2.79 MB with `z`).

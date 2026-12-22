@@ -21,7 +21,7 @@ fn strings(env: &mut JNIEnv, arr: &JObjectArray) -> Option<Vec<String>> {
         .collect()
 }
 
-/// Empty on a null array or a JNI error, which [`core::from_lists`] reads as "nothing is trusted".
+/// Empty on a null array or a JNI error, which [`core::from_list_files`] reads as "nothing is trusted".
 fn booleans(env: &mut JNIEnv, arr: &JBooleanArray) -> Vec<bool> {
     let n = env.get_array_length(arr).unwrap_or(0);
     let mut buf = vec![JNI_FALSE; n as usize];
@@ -54,14 +54,14 @@ pub extern "system" fn Java_com_jestk_browser_engine_adblock_AdblockNative_nativ
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_jestk_browser_engine_adblock_AdblockNative_createFromLists(
+pub extern "system" fn Java_com_jestk_browser_engine_adblock_AdblockNative_createFromListFiles(
     mut env: JNIEnv,
     _: JClass,
-    lists: JObjectArray,
+    paths: JObjectArray,
     trusted: JBooleanArray,
 ) -> jlong {
     let trusted = booleans(&mut env, &trusted);
-    strings(&mut env, &lists).map_or(0, |l| to_handle(core::from_lists(l, &trusted)))
+    strings(&mut env, &paths).map_or(0, |p| to_handle(core::from_list_files(&p, &trusted)))
 }
 
 #[no_mangle]

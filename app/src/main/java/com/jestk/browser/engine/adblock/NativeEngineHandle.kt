@@ -56,14 +56,14 @@ internal class NativeEngineHandle private constructor(
     }
 
     companion object {
-        fun fromLists(
-            lists: List<ListText>,
+        fun fromListFiles(
+            lists: List<ListFile>,
             resourcesJson: String?,
             api: NativeApi = AdblockNative,
         ): NativeEngineHandle? {
-            val texts = Array(lists.size) { lists[it].text }
+            val paths = Array(lists.size) { lists[it].file.path }
             val trusted = BooleanArray(lists.size) { lists[it].trusted }
-            return wrap(api, api.createFromLists(texts, trusted), resourcesJson)
+            return wrap(api, api.createFromListFiles(paths, trusted), resourcesJson)
         }
 
         fun fromSerializedFile(

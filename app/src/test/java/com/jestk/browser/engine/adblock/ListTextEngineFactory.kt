@@ -13,7 +13,7 @@ internal class ListTextEngineFactory(@Volatile var compileError: Throwable? = nu
     val compiles = AtomicInteger()
     val matchers = mutableListOf<TextMatcher>()
 
-    override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine? {
+    override fun compile(lists: List<ListFile>, resourcesJson: String?): CompiledEngine? {
         compiles.incrementAndGet()
         compileError?.let { throw it }
         val text = lists.joinToString("\n") { it.text }

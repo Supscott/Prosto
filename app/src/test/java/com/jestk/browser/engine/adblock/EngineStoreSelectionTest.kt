@@ -24,7 +24,7 @@ class EngineStoreSelectionTest {
 
     private fun blobs() = cacheDir.listFiles().orEmpty().filter { it.name.endsWith(".bin") }.map { it.name }
 
-    private fun extra(id: String, text: String) = ExtraList(id, text, id + text.length)
+    private fun extra(id: String, text: String) = extraList(context, id, text)
 
     @Test
     fun downloadedList_overridesTheBundledCopyWithTheSameId() {
@@ -33,7 +33,7 @@ class EngineStoreSelectionTest {
 
         store(factory).load(context, ListSelection("standard", extras))!!
 
-        val bundled = FilterAssets(context.assets, "standard").readById("ads")
+        val bundled = bundledLists(context, "ads")
         val ads = factory.compiledLists.first()
         assertThat(ads).hasSize(bundled.size)
         assertThat(ads).contains("||replaced.example^\n")
@@ -54,12 +54,12 @@ class EngineStoreSelectionTest {
 
         store(factory).load(context, ListSelection("standard", extras))!!
 
-        val bundled = FilterAssets(context.assets, "standard").readById("ads")
+        val bundled = bundledLists(context, "ads")
         val (ads, privacy, popup) = factory.trustedLists
         val trusted = bundled.filterKeys { it == "prosto" || (it.startsWith("ubo-") && it != "ubo-filters") }.values
         assertThat(trusted).isNotEmpty()
         assertThat(ads).containsExactlyElementsIn(trusted + "||downloaded-ubo.example^\n")
-        assertThat(privacy).hasSize(FilterAssets(context.assets, "standard").names("privacy").count { it.startsWith("ubo-") })
+        assertThat(privacy).hasSize(bundledLists(context, "privacy").keys.count { it.startsWith("ubo-") })
         assertThat(popup).isEmpty()
     }
 
@@ -114,14 +114,60 @@ class EngineStoreSelectionTest {
     }
 
     @Test
-    fun cachedStrictBlob_doesNotReadTheListTexts() {
-        val extras = mapOf("ads" to listOf(extra("ubo-annoyances", "||a.example^\n")))
-        store(FakeEngineFactory()).load(context, ListSelection("strict", extras))
-        val unread = ExtraList("ubo-annoyances", "ubo-annoyances" + "||a.example^\n".length) { error("a cache hit must not read the list") }
+    fun cachedStrictBlob_doesNotReadTheLists() {
+        val list = extra("ubo-annoyances", "||a.example^\n")
+        val selection = ListSelection("strict", mapOf("ads" to listOf(list)))
+        store(FakeEngineFactory()).load(context, selection)
+        list.file.delete()
 
-        val set = store(FakeEngineFactory()).load(context, ListSelection("strict", mapOf("ads" to listOf(unread))))
+        assertThat(store(FakeEngineFactory()).load(context, selection)).isNotNull()
+    }
 
-        assertThat(set).isNotNull()
+    @Test
+    fun aDownloadedListIsCompiledFromItsOwnFile_andTheCopiesOfTheBundledOnesAreGoneAfterwards() {
+        val list = extra("easylist", "||replaced.example^\n||popup.example^\$popup\n")
+        val given = mutableListOf<List<File>>()
+        val factory = object : EngineFactory by FakeEngineFactory() {
+            override fun compile(lists: List<ListFile>, resourcesJson: String?): CompiledEngine {
+                given += lists.map { it.file }
+                assertThat(lists.all { it.file.isFile }).isTrue()
+                return CompiledEngine(FakeContentMatcher(), save = null)
+            }
+        }
+
+        store(factory).load(context, ListSelection("standard", mapOf("ads" to listOf(list))))!!
+
+        val (ads, privacy, popup) = given
+        assertThat(ads).contains(list.file)
+        assertThat(list.file.exists()).isTrue()
+        assertThat((ads - list.file + privacy + popup).filter { it.exists() }).isEmpty()
+        assertThat(copies()).isEmpty()
+    }
+
+    private fun copies() = cacheDir.listFiles().orEmpty().filter { it.isDirectory }.map { it.name }
+
+    @Test
+    fun copiesOfTheBundledLists_areDeletedAfterAFailedBuildAndAfterAKilledProcess() {
+        val killed = File(cacheDir, "build-${android.os.Process.myPid() + 1}-1").apply { mkdirs() }
+        File(killed, "ads-easylist.txt").writeText("left over")
+
+        assertThat(store(ListTextEngineFactory(OutOfMemoryError("compile"))).load(context, ListSelection.bundled())).isNull()
+
+        assertThat(copies()).isEmpty()
+    }
+
+    @Test
+    fun aListReplacedWhileItIsCompiled_givesNoEngineAndNoBlob() {
+        val list = extra("easylist", "||old.example^\n")
+        val matchers = mutableListOf<FakeContentMatcher>()
+        val factory = FakeEngineFactory(beforeCompile = { list.file.writeText("||new.example^\n") }) { FakeContentMatcher().also { matchers += it } }
+        val store = store(factory)
+
+        assertThat(store.load(context, ListSelection("standard", mapOf("ads" to listOf(list))))).isNull()
+
+        assertThat(store.lastLoadFailure).hasMessageThat().contains("changed while it was being read")
+        assertThat(matchers.single().closed).isTrue()
+        assertThat(blobs()).isEmpty()
     }
 
     @Test
@@ -148,7 +194,7 @@ class EngineStoreSelectionTest {
 
         for (engine in listOf("ads", "privacy")) {
             // Hand-edited lists ("local": true in tools/filterlists/lists.json) ship only in the APK.
-            val ids = assets.names(engine).map { it.removeSuffix(".txt") }.toSet() - LOCAL_LISTS
+            val ids = assets.ids(engine).toSet() - LOCAL_LISTS
             val cataloged = catalog.forPreset(ProtectionPreset.STANDARD).filter { engine in it.engines }.map { it.id }.toSet()
             assertThat(cataloged).isEqualTo(ids)
         }
