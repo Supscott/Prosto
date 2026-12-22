@@ -68,10 +68,14 @@ internal class EngineStore(
         }
     }
 
-    /** Blocking: reads the cache or compiles. Returns null unless both engines are available. */
+    /**
+     * Blocking: reads the cache or compiles. Returns null unless both engines are available. Loads the native
+     * library itself: the daily refresh mostly runs in a process without the Activity, which loads it at a start (APP-636).
+     */
     fun load(context: Context, selection: ListSelection): EngineSet? {
         val started = System.nanoTime()
         lastLoadFailure = null
+        if (!backend.load()) return null
         val assets = FilterAssets(context.assets, bundledPreset(selection))
         val resources = readResources(context)
         val dir = File(context.filesDir, "adblock").apply { mkdirs() }

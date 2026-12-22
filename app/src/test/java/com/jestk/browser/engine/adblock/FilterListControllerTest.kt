@@ -119,6 +119,24 @@ class FilterListControllerTest {
         assertThat(listsDir.listFiles().orEmpty().filter { it.name.endsWith(".prev") }).isEmpty()
     }
 
+    /** The daily job in a process that WorkManager started: no Activity has loaded the native library (APP-636). */
+    @Test
+    fun refreshInAProcessWithoutTheActivity_loadsTheNativeLibraryFirst() = runBlocking {
+        var loaded = false
+        val backend = NativeBackend(
+            load = { true.also { loaded = true } },
+            version = { if (loaded) "v1" else throw UnsatisfiedLinkError("nativeVersion") },
+            factory = factory,
+        )
+        store = EngineStore(backend)
+        controller = newController().also { it.attach(store) }
+
+        assertThat(controller.refresh()).isTrue()
+
+        assertThat(store.current()!!.blocks("https://ads.example/a.js")).isTrue()
+        assertThat(File(listsDir, "easylist.txt").exists()).isTrue()
+    }
+
     @Test
     fun secondRefreshWithNothingNew_doesNotRebuild() = runBlocking {
         publishBundled()
