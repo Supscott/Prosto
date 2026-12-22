@@ -29,8 +29,9 @@ internal class EngineStore(
     var selectionProvider: (() -> ListSelection)? = null
 
     /**
-     * Called when the startup [load] of a selection fails, with the selection and the cause (if known):
-     * returns the selection to start on instead (Strict that does not build falls back to Standard), or null.
+     * Called each time the startup [load] of a selection fails, with the selection and the cause (if known):
+     * returns the selection to start on instead (Strict that does not build falls back to Standard), or null
+     * to start without engines.
      */
     @Volatile
     var onLoadFailed: ((ListSelection, Throwable?) -> ListSelection?)? = null
@@ -58,12 +59,13 @@ internal class EngineStore(
         onSwap?.invoke(next)
     }
 
-    /** The startup load: the selection [selectionProvider] chooses, or what [onLoadFailed] names when that does not build. */
+    /** The startup load: the selection [selectionProvider] chooses, or what [onLoadFailed] names instead when one does not build. */
     fun load(context: Context): EngineSet? {
-        val selection = selectionProvider?.invoke() ?: ListSelection.bundled(preset)
-        runCatching { load(context, selection) }.onFailure { lastLoadFailure = it }.getOrNull()?.let { return it }
-        val fallback = onLoadFailed?.invoke(selection, lastLoadFailure) ?: return null
-        return load(context, fallback)
+        var selection = selectionProvider?.invoke() ?: ListSelection.bundled(preset)
+        while (true) {
+            runCatching { load(context, selection) }.onFailure { lastLoadFailure = it }.getOrNull()?.let { return it }
+            selection = onLoadFailed?.invoke(selection, lastLoadFailure) ?: return null
+        }
     }
 
     /** Blocking: reads the cache or compiles. Returns null unless both engines are available. */

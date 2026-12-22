@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * for its host. The serialized blob is the joined text, so restore can rebuild the same matcher.
  * [compileError], when set, is thrown by every compile (an engine that cannot be built).
  */
-internal class ListTextEngineFactory(private val compileError: Throwable? = null) : EngineFactory {
+internal class ListTextEngineFactory(@Volatile var compileError: Throwable? = null) : EngineFactory {
     val compiles = AtomicInteger()
     val matchers = mutableListOf<TextMatcher>()
 

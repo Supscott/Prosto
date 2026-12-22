@@ -122,12 +122,17 @@ internal class FilterListController(
     }
 
     /**
-     * The startup load of a Strict selection failed (the engines do not build on this phone): remember
-     * it, say why on the settings screen, and start on Standard instead of with no engines at all.
+     * The startup load of [failed] did not build, so nothing of it is published and the next refresh has
+     * to build even when no list changed (APP-595). A Strict selection: remember it, say why on the
+     * settings screen, and start on Standard instead of with no engines at all.
      */
     private fun fallbackAfterFailedStartupLoad(failed: ListSelection, cause: Throwable?): ListSelection? {
-        if (failed.preset != ProtectionPreset.STRICT.id) return null
+        publishedFingerprint = null
         val error = buildError(cause)
+        if (failed.preset != ProtectionPreset.STRICT.id) {
+            Log.w(TAG, "startup: $error", cause)
+            return null
+        }
         Log.w(TAG, "startup: $error, starting on Standard", cause)
         markStrictBuildFailed(error)
         publishState { it.copy(strictReady = false, lastError = error) }

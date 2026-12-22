@@ -426,6 +426,54 @@ class FilterListControllerTest {
         assertThat(controller.refreshOutcome()).isEqualTo(RefreshOutcome.FAILED)
     }
 
+    /** The app starts with the downloaded Standard lists, nothing in the cache and engines that do not build. */
+    private fun startThatDoesNotBuild(): ListTextEngineFactory = runBlocking {
+        controller.refresh()
+        File(context.filesDir, "adblock").listFiles().orEmpty().filter { it.isFile }.forEach { it.delete() }
+        val engines = ListTextEngineFactory(OutOfMemoryError("compile"))
+        useFactory(engines)
+        store.swap(store.load(context))
+        assertThat(store.current()).isNull()
+        engines
+    }
+
+    @Test
+    fun aFailedStandardLoadAtStartup_isRebuiltByTheNextRefreshWithNothingNew() = runBlocking<Unit> {
+        val engines = startThatDoesNotBuild()
+        engines.compileError = null
+        served.clear()
+
+        assertThat(controller.refresh()).isTrue()
+
+        assertThat(served).containsExactly("/easylist.txt 304", "/easyprivacy.txt 304").inOrder()
+        assertThat(store.current()?.blocks("https://ads.example/a.js")).isTrue()
+    }
+
+    @Test
+    fun afterAFailedStandardLoadAtStartup_aRefreshThatStillFailsSaysSoAndTheOneAfterItBuilds() = runBlocking<Unit> {
+        val engines = startThatDoesNotBuild()
+
+        assertThat(controller.refreshOutcome()).isEqualTo(RefreshOutcome.OUT_OF_MEMORY)
+        assertThat(controller.state.value.lastError).isEqualTo("engines failed to build (OutOfMemoryError)")
+        assertThat(File(listsDir, "easylist.txt").exists()).isTrue()
+        engines.compileError = null
+
+        assertThat(controller.refreshOutcome()).isEqualTo(RefreshOutcome.OK)
+        assertThat(store.current()?.blocks("https://ads.example/a.js")).isTrue()
+    }
+
+    @Test
+    fun whenNeitherStrictNorStandardBuildsAtStartup_theNextRefreshBuildsStrict() = runBlocking<Unit> {
+        controller.setPreset(ProtectionPreset.STRICT)
+        val engines = startThatDoesNotBuild()
+        engines.compileError = null
+
+        assertThat(controller.refresh()).isTrue()
+
+        assertThat(store.current()?.blocks("https://strict-ads.example/a.js")).isTrue()
+        assertThat(controller.state.value.strictReady).isTrue()
+    }
+
     /** Builds like [ListTextEngineFactory] but runs out of memory on any list set that holds a Strict list while [failing]. */
     private class StrictOomFactory(var failing: Boolean = true) : EngineFactory {
         private val inner = ListTextEngineFactory()
