@@ -6,7 +6,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -23,6 +26,12 @@ import com.jestk.browser.domain.model.ThemeMode
 
 val LocalIsDarkTheme = compositionLocalOf { false }
 val LocalWorkspaceColorValue = compositionLocalOf<Int?> { null }
+
+/** No overlay under a finger anywhere in the app; the focus, hover and drag layers keep M3's opacity. */
+private val NoPressRipple =
+    RippleConfiguration(
+        rippleAlpha = RippleAlpha(draggedAlpha = 0.16f, focusedAlpha = 0.1f, hoveredAlpha = 0.08f, pressedAlpha = 0f),
+    )
 
 @Composable
 fun isAppDarkTheme(themeMode: ThemeMode = ThemeMode.SYSTEM): Boolean =
@@ -49,6 +58,7 @@ fun JestkBrowserTheme(
         LocalIsDarkTheme provides darkTheme,
         LocalProstoTypography provides ProstoTextStyles,
         LocalWorkspaceColorValue provides workspaceColor,
+        LocalRippleConfiguration provides NoPressRipple,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
