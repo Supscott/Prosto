@@ -252,6 +252,10 @@ fun TabStripRow(
                         contextMenuTabId = key
                     }
                 },
+                onDragStart = {
+                    contextMenuTabId = null
+                    contextMenuFolderId = null
+                },
             )
 
         // Fail-safe drag cancellation on unmount or tab disposal during drag

@@ -43,7 +43,10 @@ internal fun rememberTabStripDragReorderModifier(
     rightPinnedOffsetPx: Float,
     edgeSlackPx: Float,
     removeThresholdPx: Float = with(LocalDensity.current) { 36.dp.toPx() },
+    /** The finger has rested on a tab: its menu opens under it, without waiting for the lift. */
     onLongPress: (String) -> Unit,
+    /** The rested finger started to move: the drag takes over from the menu. */
+    onDragStart: () -> Unit,
     /** A dock on top closes a tab by pulling it down: the drag state still counts "negative = close". */
     isDockAtTop: Boolean = false,
 ): Modifier {
@@ -51,6 +54,7 @@ internal fun rememberTabStripDragReorderModifier(
     val currentTabs by rememberUpdatedState(displayTabs)
     val currentActiveTabId by rememberUpdatedState(activeTabId)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
     val currentVibration by rememberUpdatedState(LocalVibrationFeedback.current)
     val density = LocalDensity.current
     val touchSlop = with(density) { 8.dp.toPx() }
@@ -95,6 +99,7 @@ internal fun rememberTabStripDragReorderModifier(
             if (!longPressTimedOut || cancelledBeforeLongPress) return@awaitEachGesture
 
             currentVibration.confirm()
+            currentOnLongPress(tabId)
             val pointerId = down.id
             var totalDragX = 0f
             var totalDragY = 0f
@@ -126,6 +131,7 @@ internal fun rememberTabStripDragReorderModifier(
 
                     if (!isDragging && (abs(totalDragX) > touchSlop || abs(totalDragY) > touchSlop)) {
                         isDragging = true
+                        currentOnDragStart()
                         val initialOffset =
                             lazyListState.layoutInfo.visibleItemsInfo
                                 .firstOrNull { it.key == tabId }
@@ -171,8 +177,6 @@ internal fun rememberTabStripDragReorderModifier(
                             originalTabs = currentTabs,
                         )
                     }
-                } else if (!cancelled) {
-                    currentOnLongPress(tabId)
                 }
             } finally {
                 if (isDragging && !completed) {

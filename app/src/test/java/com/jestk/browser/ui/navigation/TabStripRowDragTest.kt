@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -264,18 +266,41 @@ class TabStripRowDragTest {
     }
 
     @Test
-    fun longPressTab_opensContextMenu() {
+    fun longPressTab_opensContextMenuUnderTheRestingFinger() {
         render(tabs = fourTabs(activeIndex = 0), activeTabId = "tab1")
         val start = composeRule.onNodeWithTag("tab_tab2", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
 
-        composeRule.onRoot().performTouchInput { down(start) }
-        composeRule.mainClock.advanceTimeBy(700)
-        composeRule.onRoot().performTouchInput { up() }
-        // The menu waits up to 300 ms for the media probe, which nothing answers here.
-        composeRule.mainClock.advanceTimeBy(700)
+        strip().performTouchInput { down(start) }
+        // The long press, then up to 300 ms for the media probe, which nothing answers here.
+        composeRule.mainClock.advanceTimeBy(1_200)
 
         composeRule.onNodeWithTag("tab_context_close").assertExists()
+        strip().performTouchInput { up() }
+        composeRule.mainClock.advanceTimeBy(700)
+        composeRule.onNodeWithTag("tab_context_close").assertExists()
     }
+
+    @Test
+    fun movingTheRestingFingerClosesTheMenuAndDragsTheTab() {
+        render(tabs = fourTabs(activeIndex = 0), activeTabId = "tab1")
+        val start = composeRule.onNodeWithTag("tab_tab3", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+
+        strip().performTouchInput { down(start) }
+        composeRule.mainClock.advanceTimeBy(1_200)
+        composeRule.onNodeWithTag("tab_context_close").assertExists()
+        repeat(12) { step ->
+            strip().performTouchInput { moveTo(Offset(start.x + (4f - start.x) * (step + 1) / 12f, start.y)) }
+            composeRule.mainClock.advanceTimeBy(16)
+        }
+
+        composeRule.onNodeWithTag("tab_context_close").assertDoesNotExist()
+        strip().performTouchInput { up() }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        assertThat(lastReorderIds()).containsExactly("tab3", "tab1", "tab2", "tab4").inOrder()
+    }
+
+    /** The strip's window: an open menu has one of its own. */
+    private fun strip() = composeRule.onAllNodes(isRoot()).onFirst()
 
     @Test
     fun dragInactiveTabAboveDock_removesTabWithAnimation() {
