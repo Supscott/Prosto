@@ -19,7 +19,8 @@ builds need no Rust.
   returns its safe value (0, null, `{}`) on bad input or panic and never throws.
 - `tests/`: the `cargo test` suite. `engine.rs` loads `tools/filterlists/scriptlet_stubs.json`, so the
   contract with `tools/build_scriptlets.mjs` is pinned by a test; `rewrite.rs` checks on the bundled lists
-  that the crate indexes every rule we rewrite.
+  that the crate indexes every rule we rewrite; `options.rs` has the options the crate takes in another way
+  than uBlock.
 
 ## Pinned versions
 
@@ -78,6 +79,9 @@ adblock-rust skips a rule with an option it does not know. These uBlock options 
 | `strict3p` | `to=~same-host.invalid`; with `1p`, `to=other-host.invalid` | yes |
 | `to=com`, `to=cloudfront.net` | `to=com.broad.invalid` | yes |
 | only excluded hosts in `to=` | `any.invalid` added | yes |
+| `ghide` next to a type | two rules, one with `ghide` and one with the types | yes, the crate keeps only `ghide` |
+| `important` next to `redirect-rule` | the highest priority instead | yes: such a rule only picks the replacement, the crate would block |
+| `~document` | the other types by name, when the rule names none | yes, a plain `\|\|host^` would block the page of that host too |
 | `popup` next to another type | removed | yes, popups have their own engine, see "`$popup`" |
 | a regex with a lookahead or backreference | the regex without it | yes, see "Lookaheads" |
 | a regex that starts with a host pattern | `to=<number>.gate.invalid` | yes, see "Host gates" |

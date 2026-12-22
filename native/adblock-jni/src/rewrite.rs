@@ -8,6 +8,9 @@
 //! | `strict1p`, `strict3p` | `1p,to=same-host.invalid`, `to=~same-host.invalid` | yes |
 //! | `to=com`, `to=cloudfront.net` | `to=com.broad.invalid`, … | yes; the crate skips a rule with only public suffixes there |
 //! | only excluded hosts in `to=` | `any.invalid` added | yes; the crate skips such a rule when nothing else indexes it |
+//! | `ghide` next to a type | two rules, one with `ghide` and one with the types | yes; the crate keeps only `ghide` |
+//! | `important` next to `redirect-rule` | the highest priority instead | yes; the crate would block, in uBlock such a rule only picks the replacement |
+//! | `~document` | the other types by name, when no other type is named | yes |
 //! | `popup` next to another type | removed | yes, popups have an engine of their own (`PopupRules` in Kotlin) |
 //! | a regex with a lookahead or backreference | see [`crate::lookaround`] | yes |
 //! | a regex that starts with a host pattern | a made-up host in `to=`, see [`crate::gates`] | yes |
@@ -24,6 +27,7 @@ use crate::gates::{self, Gate};
 use crate::hosts;
 use crate::lookaround::{self, Skeleton};
 use adblock::utils::fast_hash;
+use std::borrow::Cow;
 
 /// What to do with one line of a list.
 #[derive(Debug, PartialEq)]
@@ -44,6 +48,18 @@ pub struct Rewritten {
     pub lookaround: Option<(Skeleton, String)>,
 }
 
+/// The types a rule can name.
+const TYPES: [&str; 18] = [
+    "all", "beacon", "css", "doc", "document", "font", "frame", "image", "media", "object", "other", "ping", "script",
+    "stylesheet", "subdocument", "websocket", "xhr", "xmlhttprequest",
+];
+
+/// What a rule without a type is for. Said in full it keeps `||host^` off the page of that host itself.
+const TYPES_BUT_DOCUMENT: &str = "css,font,frame,image,media,object,other,ping,script,websocket,xhr";
+
+/// Added to the priority of a `redirect-rule` with `important`; the lists use one or two digits.
+const FIRST_CHOICE: i32 = 1_000_000;
+
 /// Applies [`rule`] to every line it can change and notes what the engine has to know about it. Few
 /// lines are, so the rest is passed over quickly: calling it for each line costs a tenth of the whole
 /// engine build. Returns `text` itself, not a copy, when no line changes.
@@ -63,13 +79,20 @@ pub fn list(text: String, notes: &mut Notes) -> String {
             next = end;
             continue;
         }
-        let verdict = rule(text[start..end].trim());
-        if verdict != Verdict::Keep {
+        let lines = split(text[start..end].trim());
+        let verdicts: Vec<Verdict> = lines.iter().map(|line| rule(line)).collect();
+        if verdicts != [Verdict::Keep] {
             let out = out.get_or_insert_with(|| String::with_capacity(text.len() + text.len() / 32));
             out.push_str(&text[copied..start]);
-            if let Verdict::Replace(rule) = verdict {
-                out.push_str(&rule.text);
-                notes.add(text[start..end].trim(), rule);
+            for (line, verdict) in lines.iter().zip(verdicts) {
+                match verdict {
+                    Verdict::Keep => out.push_str(line),
+                    Verdict::Drop => continue,
+                    Verdict::Replace(rule) => {
+                        out.push_str(&rule.text);
+                        notes.add(line, rule);
+                    }
+                }
                 out.push('\n');
             }
             copied = end;
@@ -83,6 +106,21 @@ pub fn list(text: String, notes: &mut Notes) -> String {
         }
         None => text,
     }
+}
+
+/// The rules a line stands for: one, or two for an exception with both `ghide` and a type.
+pub fn split(line: &str) -> Vec<Cow<'_, str>> {
+    let is_ghide = |option: &str| matches!(option, "ghide" | "generichide");
+    let is_type = |option: &str| TYPES.contains(&option);
+    let halves = line.rsplit_once('$').filter(|(pattern, options)| {
+        pattern.starts_with("@@") && options.split(',').any(is_ghide) && options.split(',').any(is_type)
+    });
+    let Some((pattern, options)) = halves else { return vec![line.into()] };
+    let without = |left_out: &dyn Fn(&str) -> bool| {
+        let kept: Vec<&str> = options.split(',').filter(|option| !left_out(option)).collect();
+        format!("{pattern}${}", kept.join(",")).into()
+    };
+    vec![without(&is_type), without(&is_ghide)]
 }
 
 /// Appends the entities (`site.*`) that the options of a rule name, in lower case. Finds some that
@@ -103,14 +141,16 @@ fn entities(options: &str, found: &mut Vec<String>) {
 /// Looks at what follows the first `$` of a line: whether it may have an option that [`rule`]
 /// rewrites, and whether it may name an entity.
 fn scan(options: &[u8]) -> (bool, bool) {
-    const NAMES: [&[u8]; 9] =
-        [b"to", b"denyallow", b"strict1p", b"strict3p", b"reason", b"_", b"ghide", b"generichide", b"popup"];
+    const NAMES: [&[u8]; 10] = [
+        b"to", b"denyallow", b"strict1p", b"strict3p", b"reason", b"_", b"ghide", b"generichide", b"popup", b"redirect-rule",
+    ];
     let (mut may_change, mut entity, mut option_start) = (false, false, true);
     for (i, byte) in options.iter().enumerate() {
         entity |= *byte == b'*' && i > 0 && options[i - 1] == b'.';
         if option_start {
             may_change |= matches!(byte, b't' | b'd' | b's' | b'r' | b'_' | b'g' | b'p')
                 && NAMES.iter().any(|n| options[i..].starts_with(n));
+            may_change |= *byte == b'd' && options[..i].ends_with(b"~") && options[i..].starts_with(b"doc");
             if *byte == b'~' {
                 continue;
             }
@@ -148,7 +188,10 @@ pub fn rule(line: &str) -> Verdict {
         .filter(|r| may_look_around(r))
         .and_then(|r| Some((lookaround::skeleton(r)?, format!("{:x}{}", fast_hash(r), hosts::REGEX_OFF))));
     let popup = is_popup_and_more(options);
-    let changes = lookaround.is_some() || popup || options.split(',').any(|o| is_rewritten(split_option(o)));
+    let changes = lookaround.is_some()
+        || popup
+        || is_important_redirect_rule(options)
+        || options.split(',').any(|o| is_rewritten(split_option(o)));
     let host = regex.and_then(|r| gates::host_part(lookaround.as_ref().map_or(r, |(skeleton, _)| &skeleton.regex)));
     if (!changes && host.is_none()) || line.starts_with('!') || is_cosmetic(line) {
         return Verdict::Keep;
@@ -199,7 +242,7 @@ pub fn rule(line: &str) -> Verdict {
     }
     let pattern = match &lookaround {
         Some((skeleton, _)) => {
-            let flag = if options.kept.contains(&"match-case") { "" } else { "(?i)" };
+            let flag = if options.kept.iter().any(|o| o == "match-case") { "" } else { "(?i)" };
             format!("{at}/{flag}{}/", skeleton.regex)
         }
         None => pattern.to_string(),
@@ -219,11 +262,11 @@ fn split_option(option: &str) -> (bool, &str, Option<&str>) {
 }
 
 fn is_popup_and_more(options: &str) -> bool {
-    const TYPES: [&str; 18] = [
-        "all", "beacon", "css", "doc", "document", "font", "frame", "image", "media", "object", "other", "ping", "script",
-        "stylesheet", "subdocument", "websocket", "xhr", "xmlhttprequest",
-    ];
     options.split(',').any(|o| o == "popup") && options.split(',').any(|o| TYPES.contains(&o))
+}
+
+fn is_important_redirect_rule(options: &str) -> bool {
+    options.split(',').any(|o| o == "important") && options.split(',').any(|o| o.starts_with("redirect-rule="))
 }
 
 fn is_note((negated, name, value): (bool, &str, Option<&str>)) -> bool {
@@ -231,7 +274,9 @@ fn is_note((negated, name, value): (bool, &str, Option<&str>)) -> bool {
 }
 
 fn is_rewritten(option: (bool, &str, Option<&str>)) -> bool {
-    matches!(option.1, "to" | "denyallow" | "strict1p" | "strict3p") || is_note(option)
+    matches!(option.1, "to" | "denyallow" | "strict1p" | "strict3p")
+        || matches!(option, (true, "document" | "doc", None))
+        || is_note(option)
 }
 
 /// The options of the rule that stands for `@@*$ghide,…` when its `domain=` names an entity.
@@ -263,7 +308,7 @@ fn is_cosmetic(line: &str) -> bool {
 /// The options of a rule, with what goes into `to=` taken out.
 #[derive(Default)]
 struct Options<'a> {
-    kept: Vec<&'a str>,
+    kept: Vec<Cow<'a, str>>,
     /// The hosts of `to=`, and the excluded ones without their `~`.
     included: Vec<String>,
     excluded: Vec<String>,
@@ -307,6 +352,8 @@ impl<'a> Options<'a> {
     fn parse(options: &'a str, drop_popup: bool) -> Option<Self> {
         let mut parsed = Self::default();
         let mut has_to = false;
+        let mut not_document = false;
+        let first_choice = is_important_redirect_rule(options);
         let (mut strict_first, mut strict_third) = (false, false);
         for raw in options.split(',') {
             let option = split_option(raw);
@@ -342,6 +389,14 @@ impl<'a> Options<'a> {
                     }
                 }
                 "popup" if drop_popup => {}
+                "document" | "doc" if negated && value.is_none() => not_document = true,
+                "important" if first_choice => {}
+                "redirect-rule" if first_choice => {
+                    let value = value?;
+                    let numbered = value.rsplit_once(':').and_then(|(name, n)| Some((name, n.parse::<i32>().ok()?)));
+                    let (name, priority) = numbered.unwrap_or((value, 0));
+                    parsed.kept.push(format!("redirect-rule={name}:{}", FIRST_CHOICE.saturating_add(priority)).into());
+                }
                 _ if is_note(option) => {}
                 _ => {
                     if matches!(name, "domain" | "from") {
@@ -352,15 +407,24 @@ impl<'a> Options<'a> {
                         parsed.pages = hosts.split('|').filter(|h| !h.starts_with(['~', '/'])).count();
                     }
                     parsed.first_party |= matches!(raw, "1p" | "first-party" | "~3p" | "~third-party");
-                    parsed.kept.push(raw);
+                    parsed.kept.push(raw.into());
                 }
+            }
+        }
+        if not_document {
+            // `all` has the document in it.
+            if parsed.kept.iter().any(|o| o == "all") {
+                return None;
+            }
+            if !parsed.kept.iter().any(|o| TYPES.contains(&o.trim_start_matches('~'))) {
+                parsed.kept.push(TYPES_BUT_DOCUMENT.into());
             }
         }
         // Both together set no limit, as in uBlock.
         if strict_first != strict_third {
             parsed.strict = Some(if strict_first { Strict::First } else { Strict::Third });
             if strict_first && !parsed.first_party {
-                parsed.kept.push("1p");
+                parsed.kept.push("1p".into());
             }
         }
         Some(parsed)
