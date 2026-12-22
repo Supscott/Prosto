@@ -34,6 +34,9 @@ internal enum class TabSwitchStep {
 
     /** The previous pill cannot collapse (gone, or the switch is structural): open the new pill at once. */
     Adopt,
+
+    /** A new tab from "+": collapse the previous pill, then give the new one its full width at once. */
+    CollapseThenPlace,
 }
 
 /**
@@ -41,15 +44,18 @@ internal enum class TabSwitchStep {
  *
  * The collapse phase only makes sense when both the pill's tab and the new active tab are drawn in the
  * strip and the new tab is not a fresh one (a new tab inserts itself, so only its bump-expand is shown).
+ * The tab a shot from "+" flies to ([isShotTarget]) does not expand: the flying backdrop needs its final place.
  */
 internal fun resolveTabSwitchStep(
     pillTabId: String?,
     activeTabId: String?,
     stripTabIds: Set<String>,
     activeTabIsNew: Boolean,
+    isShotTarget: Boolean = false,
 ): TabSwitchStep =
     when {
         pillTabId == activeTabId -> TabSwitchStep.Settle
+        isShotTarget -> TabSwitchStep.CollapseThenPlace
         pillTabId == null || activeTabId == null -> TabSwitchStep.Adopt
         activeTabIsNew -> TabSwitchStep.Adopt
         pillTabId !in stripTabIds || activeTabId !in stripTabIds -> TabSwitchStep.Adopt
@@ -99,16 +105,15 @@ internal class TabSwitchAnimationState(initialPillTabId: String?, initialWidth: 
                 isSequencing = false
             }
             TabSwitchStep.CollapseThenAdopt -> {
-                isSequencing = true
-                isCompact = true
-                val collapsed = TabSwitchAnimationSpecs.CollapsedWidth.value
-                if (width.value > collapsed + 0.5f) {
-                    width.animateTo(
-                        collapsed,
-                        tween(TabSwitchAnimationSpecs.CollapseMillis, easing = FastOutSlowInEasing),
-                    )
-                }
+                collapsePill()
                 adopt(activeTabId, activeWidth, sequencing = true)
+            }
+            TabSwitchStep.CollapseThenPlace -> {
+                collapsePill()
+                pillTabId = activeTabId
+                width.snapTo(activeWidth.value)
+                isCompact = false
+                isSequencing = false
             }
             TabSwitchStep.Adopt -> adopt(activeTabId, activeWidth, sequencing = false)
         }
@@ -120,6 +125,15 @@ internal class TabSwitchAnimationState(initialPillTabId: String?, initialWidth: 
         isCompact = false
         isSequencing = false
         widths.collect { width.snapTo(it.value) }
+    }
+
+    private suspend fun collapsePill() {
+        isSequencing = true
+        isCompact = true
+        val collapsed = TabSwitchAnimationSpecs.CollapsedWidth.value
+        if (width.value > collapsed + 0.5f) {
+            width.animateTo(collapsed, tween(TabSwitchAnimationSpecs.CollapseMillis, easing = FastOutSlowInEasing))
+        }
     }
 
     private suspend fun adopt(activeTabId: String?, activeWidth: Dp, sequencing: Boolean) {
@@ -147,6 +161,7 @@ internal fun rememberTabSwitchAnimation(
     activeWidth: Dp,
     bypass: Boolean,
     draggedWidth: Dp,
+    isShotTarget: Boolean = false,
 ): TabSwitchAnimationState {
     val stripTabIds = remember(dockItems) { dockItems.mapNotNullTo(HashSet()) { (it as? DockItem.TabItem)?.tab?.id } }
     val state = remember { TabSwitchAnimationState(activeTabId, activeWidth) }
@@ -161,7 +176,7 @@ internal fun rememberTabSwitchAnimation(
         if (bypass) {
             state.follow(activeTabId, snapshotFlow { currentDraggedWidth.value })
         } else {
-            val step = resolveTabSwitchStep(state.pillTabId, activeTabId, stripTabIds, activeTabIsNew)
+            val step = resolveTabSwitchStep(state.pillTabId, activeTabId, stripTabIds, activeTabIsNew, isShotTarget)
             state.switchTo(step, activeTabId, activeWidth)
         }
     }

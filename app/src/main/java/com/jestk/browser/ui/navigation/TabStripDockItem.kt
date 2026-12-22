@@ -49,6 +49,7 @@ internal fun LazyItemScope.TabStripDockItem(
     contextMenuTabIdState: MutableState<String?>,
     contextMenuFolderIdState: MutableState<String?>,
     folderToRevealIdState: MutableState<String?>,
+    shot: NewTabShot?,
 ) {
     val isHome = uiState.isHome
     val circlesOnly = uiState.settings.dockLayout.hasAddressBar
@@ -148,6 +149,9 @@ internal fun LazyItemScope.TabStripDockItem(
                     )
                 }
 
+            // The flying backdrop is this tab's background until it has landed.
+            val isShotTarget = shot?.isTarget(tab) == true
+
             // Only built while this tab's menu is open: it scans the favorites list.
             val menuSiteActions =
                 if (contextMenuTabId == tab.id) tabMenuSiteActions(tab, uiState, onEvent) else TabMenuSiteActions.None
@@ -156,6 +160,7 @@ internal fun LazyItemScope.TabStripDockItem(
                 modifier = Modifier
                     .fillMaxHeight()
                     .then(itemPlacementModifier)
+                    .graphicsLayer { if (isShotTarget) alpha = shot?.reveal?.value ?: 1f }
                     .drawBehind {
                         if (folder != null) {
                             val lineY = size.height - FolderLineInset.toPx()
@@ -192,6 +197,7 @@ internal fun LazyItemScope.TabStripDockItem(
                         menuExpanded = contextMenuTabId == tab.id,
                         onMenuDismiss = { contextMenuTabId = null },
                         isCompact = tabSwitch.isCompact || isCollapsed,
+                        isBackgroundHidden = isShotTarget,
                     )
                 } else {
                     // With an address bar the active tab is a circle too, and carries the pill's tap.

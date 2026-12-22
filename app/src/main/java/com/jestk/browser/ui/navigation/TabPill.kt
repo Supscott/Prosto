@@ -1,7 +1,9 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.jestk.browser.R
@@ -47,6 +49,7 @@ internal fun TabPill(
     modifier: Modifier = Modifier,
     isCompact: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    isBackgroundHidden: Boolean = false,
 ) {
     val context = LocalContext.current
     val displayInfo = tabDisplayInfo(tab, uiState)
@@ -59,6 +62,7 @@ internal fun TabPill(
         isHome = tabIsHome,
         isIncognito = tab.isIncognito,
         isDark = isDark,
+        backgroundColor = if (isBackgroundHidden) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLowest,
         isLoading = uiState.isLoading,
         loadingProgress = uiState.loadingProgress,
         isIndeterminate = uiState.isAwaitingResponse,

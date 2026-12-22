@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.navigation
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.jestk.browser.ui.festive.festivePillLift
 import com.jestk.browser.ui.components.DockCapsuleHeight
 import com.jestk.browser.ui.components.DockTabSize
 import com.jestk.browser.ui.overlays.NewTabKindHost
@@ -291,8 +292,10 @@ fun TabStripRow(
             ),
             label = "ActiveTabDragWidth",
         )
+        val shots = rememberNewTabShot(uiState.activeWorkspaceId, uiState.activeTabId)
         val tabSwitch = rememberTabSwitchAnimation(
             activeTabId = uiState.activeTabId,
+            isShotTarget = shots.shot?.isTarget(activeTab) == true,
             dockItems = dockItems,
             activeWidth = activeTabWidth,
             // Circles do not change width on a tab switch: nothing to sequence.
@@ -316,6 +319,11 @@ fun TabStripRow(
         TabStripPageTouchCentering(pagePressCount, uiState.activeTabId, currentDockItemsState, lazyListState, scrollMutex, activeTabWidthPx, inactiveTabWidthPx)
         TabStripFolderReveal(folderToRevealIdState, currentDockItemsState, uiState.activeTabId, lazyListState, scrollMutex, inactiveTabWidthPx, tabSpacingPx)
         TabStripBackgroundTabReveal(uiState, currentDockItemsState, lazyListState, scrollMutex, activeTabWidthPx, inactiveTabWidthPx, tabSpacingPx)
+
+        shots.shot?.let { shot ->
+            val lift = if (circlesOnly) Modifier else Modifier.festivePillLift()
+            NewTabShotBackdrop(shot, isCircle = circlesOnly, modifier = Modifier.matchParentSize().then(lift))
+        }
 
         LazyRow(
             state = lazyListState,
@@ -364,18 +372,46 @@ fun TabStripRow(
                     contextMenuTabIdState = contextMenuTabIdState,
                     contextMenuFolderIdState = contextMenuFolderIdState,
                     folderToRevealIdState = folderToRevealIdState,
+                    shot = shots.shot,
                 )
             }
         }
 
+        val shotWidthPx by rememberUpdatedState(activeTabWidthPx)
+        val shotStripWidthPx by rememberUpdatedState(totalChipWidthPx)
+        val shotLanding = remember(dragState, lazyListState, tabSwitch) {
+            NewTabShotLanding(
+                stripWidthPx = { shotStripWidthPx },
+                pinnedWidthPx = rightPinnedOffsetPx,
+                targetWidthPx = { shotWidthPx },
+                tabs = { dragState.currentTabs },
+                pillOwner = { tabSwitch.pillTabId },
+                itemStartPx = { id -> lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == id }?.offset },
+            )
+        }
+        // The "+" and its menu's regular tab; the menu's incognito tab comes with its own event.
+        val onAddTab: (BrowserUiEvent) -> Unit = { event ->
+            // Over the raised dock the pill is a circle and the row is busy with the previews.
+            if (event is BrowserUiEvent.OpenNewTab && collapse() == 0f) {
+                shots.fire(
+                    tabsBefore = uiState.tabs.mapTo(HashSet()) { it.id },
+                    activeBefore = uiState.activeTabId,
+                    landing = shotLanding,
+                    tabSizePx = inactiveTabWidthPx,
+                    revealDistancePx = with(density) { NewTabShotRevealDistance.toPx() },
+                )
+            }
+            onEvent(event)
+        }
+
         // Pinned New Tab Button (absolute right-0 over tab strip)
         NewTabKindHost(
-            onEvent = onEvent,
+            onEvent = onAddTab,
             modifier = Modifier.align(Alignment.CenterEnd),
         ) { onLongClick ->
             AddTabDockButton(
                 onClick = {
-                    onEvent(BrowserUiEvent.OpenNewTab(""))
+                    onAddTab(BrowserUiEvent.OpenNewTab(""))
                 },
                 modifier = Modifier.testTag("dock_add_tab_button"),
                 onLongClick = onLongClick,

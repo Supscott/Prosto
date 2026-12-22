@@ -49,6 +49,13 @@ class TabSwitchAnimationTest {
     }
 
     @Test
+    fun newTabFromPlusCollapsesTheOldPillAndTakesItsPlaceAtOnce() {
+        val step = resolveTabSwitchStep("a", "e", strip + "e", activeTabIsNew = true, isShotTarget = true)
+
+        assertEquals(TabSwitchStep.CollapseThenPlace, step)
+    }
+
+    @Test
     fun noPillYetAdopts() {
         assertEquals(TabSwitchStep.Adopt, resolveTabSwitchStep(null, "a", strip, activeTabIsNew = false))
         assertEquals(TabSwitchStep.Adopt, resolveTabSwitchStep("a", null, strip, activeTabIsNew = false))
