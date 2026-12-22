@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.app.backKeyToHandlers
 import com.jestk.browser.ui.app.pillLiftPx
 import com.jestk.browser.ui.app.AppDialogs
 import com.jestk.browser.ui.app.AppNotificationPills
@@ -155,6 +156,7 @@ fun JestkApp(
                 modifier =
                     modifier
                         .fillMaxSize()
+                        .backKeyToHandlers()
                         .onSizeChanged { workspaceSwitcher.rootSize = it },
             ) {
                 PageStripsBackground(uiState, barColors)
