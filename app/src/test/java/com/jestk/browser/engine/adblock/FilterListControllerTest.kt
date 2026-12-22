@@ -640,20 +640,79 @@ class FilterListControllerTest {
         assertThat(leftovers()).isEmpty()
     }
 
-    @Test
-    fun aStandardListThatChangedWithAFailedStrictBuild_goesBackToItsPreviousCopy() = runBlocking {
-        val engines = StrictOomFactory()
-        useFactory(engines)
+    /** Standard is live and Strict is chosen, but its engines do not build; easylist changes to [easylist] in the same refresh. */
+    private fun standardUpdateWithAFailedStrictBuild(easylist: String, factory: EngineFactory = StrictOomFactory()) = runBlocking {
+        useFactory(factory)
         controller.refresh()
         controller.setPreset(ProtectionPreset.STRICT)
-        bodies["/easylist.txt"] = list("ads.example", "ads-new.example")
-
-        val ok = controller.refresh()
-
-        assertThat(ok).isFalse()
-        assertThat(File(listsDir, "easylist.txt").readText()).doesNotContain("ads-new.example")
+        bodies["/easylist.txt"] = easylist
+        assertThat(controller.refreshOutcome()).isEqualTo(RefreshOutcome.OUT_OF_MEMORY)
+        assertThat(controller.state.value.lastError).isEqualTo("engines failed to build (OutOfMemoryError)")
+        assertThat(controller.state.value.strictReady).isFalse()
         assertThat(File(listsDir, "strict-ads.txt").exists()).isTrue()
         assertThat(leftovers()).isEmpty()
+    }
+
+    @Test
+    fun aStandardListThatChangedWithAFailedStrictBuild_isUsedAtOnceAndNotFetchedAgainByARetry() = runBlocking<Unit> {
+        val engines = StrictOomFactory()
+        standardUpdateWithAFailedStrictBuild(list("ads.example", "ads-new.example"), engines)
+
+        assertThat(File(listsDir, "easylist.txt").readText()).contains("ads-new.example")
+        assertThat(store.current()!!.blocks("https://ads-new.example/a.js")).isTrue()
+        assertThat(store.current()!!.blocks("https://strict-ads.example/a.js")).isFalse()
+        val live = store.current()!!
+        served.clear()
+
+        assertThat(controller.refresh()).isFalse()
+
+        assertThat(served).hasSize(4)
+        assertThat(served.filterNot { it.endsWith(" 304") }).isEmpty()
+        assertThat(store.current()).isSameInstanceAs(live)
+        engines.failing = false
+        assertThat(controller.refresh()).isTrue()
+        assertThat(store.current()!!.blocks("https://strict-ads.example/a.js")).isTrue()
+        assertThat(store.current()!!.blocks("https://ads-new.example/a.js")).isTrue()
+    }
+
+    @Test
+    fun aStandardListThatFailsItsOwnSmokeCheckAfterAFailedStrictBuild_goesBackToItsPreviousCopy() {
+        standardUpdateWithAFailedStrictBuild(list("something-else.example"))
+
+        assertThat(logged()).contains("rebuild: smoke check failed")
+        assertThat(File(listsDir, "easylist.txt").readText()).contains("||ads.example^")
+        assertThat(store.current()!!.blocks("https://ads.example/a.js")).isTrue()
+        assertThat(store.current()!!.blocks("https://something-else.example/a.js")).isFalse()
+    }
+
+    @Test
+    fun aStandardListThatDoesNotBuildEitherAfterAFailedStrictBuild_goesBackToItsPreviousCopy() {
+        val inner = StrictOomFactory()
+        val engines = object : EngineFactory by inner {
+            override fun compile(lists: List<ListText>, resourcesJson: String?): CompiledEngine? {
+                if (lists.any { "too-big.example" in it.text }) throw OutOfMemoryError("compile")
+                return inner.compile(lists, resourcesJson)
+            }
+        }
+        standardUpdateWithAFailedStrictBuild(list("ads.example", "too-big.example"), engines)
+
+        assertThat(File(listsDir, "easylist.txt").readText()).doesNotContain("too-big.example")
+        assertThat(store.current()!!.blocks("https://ads.example/a.js")).isTrue()
+    }
+
+    @Test
+    fun theFirstStandardListsThatComeWithAFailedStrictBuild_areKeptAndLiveAfterARestartToo() = runBlocking<Unit> {
+        useFactory(StrictOomFactory())
+        controller.setPreset(ProtectionPreset.STRICT)
+
+        assertThat(controller.refresh()).isFalse()
+
+        assertThat(store.current()!!.blocks("https://track.example/t.js")).isTrue()
+        val engines = StrictOomFactory()
+        useFactory(engines)
+        val set = store.load(context)!!
+        assertThat(engines.strictAttempts.get()).isEqualTo(0)
+        assertThat(set.blocks("https://track.example/t.js")).isTrue()
     }
 
     @Test

@@ -74,8 +74,8 @@ internal class SmokeCheck(
  * Keeps the filter lists fresh and swaps the engines atomically. One refresh at a time. Per
  * refresh: conditional downloads, then (only if a list changed or the effective list set differs
  * from the published one) build a new [EngineSet] off the caller thread, run the [SmokeCheck],
- * publish it through [EngineStore.swap]. Any failure keeps the live engines and rolls the changed
- * files back. Resources and scriptlets are not updated remotely: they depend on the native
+ * publish it through [EngineStore.swap]. A failure keeps the live engines; [rebuildIfNeeded] says what
+ * happens to the changed files then. Resources and scriptlets are not updated remotely: they depend on the native
  * library and the app version, so they only change with an app update.
  */
 internal class FilterListController(
@@ -230,7 +230,8 @@ internal class FilterListController(
         return if (stale.isEmpty()) RefreshOutcome.OK else run(stale, force = false)
     }
 
-    private class Failure(val text: String, val outOfMemory: Boolean)
+    /** [smoke]: the engines were built but failed the [SmokeCheck]. */
+    private class Failure(val text: String, val outOfMemory: Boolean, val smoke: Boolean = false)
 
     private fun Throwable.isOutOfMemory() = generateSequence(this) { it.cause }.any { it is OutOfMemoryError }
 
@@ -288,52 +289,59 @@ internal class FilterListController(
     /**
      * Builds, verifies and publishes new engines when needed; returns what went wrong, or null.
      *
-     * A failed build keeps the lists it was given where that is safe (APP-592):
-     * - the engines did not build (out of memory, a native error): the lists are fine, a retry only
-     *   rebuilds. The downloaded Strict lists stay (21 MB; the engines are never built from them
-     *   until a retry works: [strictBuildFailed]) unless a Strict set already runs, which they would
-     *   replace by a set that does not build; the Standard lists go back to their previous copy, so
-     *   what is on disk still builds the engines that are live;
+     * A failed build keeps the lists it was given where that is safe (APP-592, APP-594):
+     * - the Strict engines did not build (out of memory, a native error): the lists are fine, a retry
+     *   only rebuilds. The downloaded Strict lists stay (21 MB; no engine is built from them until a
+     *   retry works: [strictBuildFailed]), and the Standard lists of the same run stay if engines of
+     *   their own build from them and pass the smoke check. But a Strict set that already runs stays
+     *   as it is, and every changed list goes back to the copy it was built from;
+     * - the Standard engines did not build: the Standard lists go back to their previous copy, so what
+     *   is on disk still builds the engines that are live;
      * - the engines build but fail the smoke check: the list content is suspect, every changed list
      *   goes back to its previous copy or is deleted.
      */
     private fun rebuildIfNeeded(changed: List<String>): Failure? {
-        val selection = selection(retryFailedStrict = true)
-        val strictCandidate = selection.preset == ProtectionPreset.STRICT.id
-        if (selection.fingerprint == publishedFingerprint) {
+        val strict = preset() == ProtectionPreset.STRICT && isStrictReady()
+        // Never in a variable: a selection holds the texts of its lists, which must be free before Standard is built.
+        val failure = publish(selection(retryFailedStrict = true))
+        if (failure == null || failure.smoke) {
+            if (failure != null) updater.rollback(changed)
             updater.commit()
-            if (strictCandidate) clearStrictBuildFailed()
-            return null
+            if (strict) clearStrictBuildFailed()
+            return failure
         }
+        val strictRuns = isStrictFingerprint(publishedFingerprint)
+        var restored = if (strictRuns) changed else changed - catalog.downloadOnly().map { it.id }.toSet()
+        if (strict && !strictRuns) {
+            markStrictBuildFailed(failure.text)
+            Log.i(TAG, "rebuild: Standard on its own")
+            if (publish(selection()) == null) restored = emptyList()
+        }
+        updater.rollback(restored)
+        updater.commit()
+        Log.i(TAG, "rebuild: kept the downloaded lists ${changed - restored.toSet()}, restored $restored")
+        return failure
+    }
+
+    /** Builds the engines of [selection] and, when they pass the smoke check, makes them live; nothing to do when they are. */
+    private fun publish(selection: ListSelection): Failure? {
+        if (selection.fingerprint == publishedFingerprint) return null
         val store = storeProvider()
         val built = runCatching { store.load(context, selection) }
         val set = built.getOrNull()
-        if (set == null || !smoke.passes(set)) {
-            set?.close()
-            val cause = built.exceptionOrNull() ?: store.lastLoadFailure.takeIf { set == null }
-            val error = when {
-                set != null -> "smoke check failed"
-                else -> buildError(cause)
-            }
-            if (set == null) {
-                val keepStrict = !isStrictFingerprint(publishedFingerprint)
-                val keep = if (keepStrict) catalog.downloadOnly().map { it.id }.toSet() else emptySet()
-                updater.rollback(changed.filterNot { it in keep })
-                updater.commit()
-                if (strictCandidate && keepStrict) markStrictBuildFailed(error)
-                Log.w(TAG, "rebuild: $error", cause)
-                Log.i(TAG, "rebuild: kept the downloaded lists ${changed.filter { it in keep }}, restored ${changed.filterNot { it in keep }}")
-            } else {
-                store.purge(context, selection)
-                updater.rollback(changed)
-                if (strictCandidate) clearStrictBuildFailed()
-                Log.w(TAG, "rebuild: $error", cause)
-            }
+        if (set == null) {
+            val cause = built.exceptionOrNull() ?: store.lastLoadFailure
+            val error = buildError(cause)
+            Log.w(TAG, "rebuild: $error", cause)
             return Failure(error, cause?.isOutOfMemory() == true)
         }
+        if (!smoke.passes(set)) {
+            set.close()
+            store.purge(context, selection)
+            Log.w(TAG, "rebuild: $SMOKE_FAILED")
+            return Failure(SMOKE_FAILED, outOfMemory = false, smoke = true)
+        }
         store.swap(set)
-        updater.commit()
-        if (strictCandidate) clearStrictBuildFailed()
         publishedFingerprint = selection.fingerprint
         mutableState.update { it.copy(ruleCount = set.rulesCount) }
         return null
@@ -372,6 +380,7 @@ internal class FilterListController(
         private const val KEY_ERROR = "last_error"
         private const val KEY_STRICT_BUILD_FAILED = "strict_build_failed"
         private const val BUILD_FAILED = "engines failed to build"
+        private const val SMOKE_FAILED = "smoke check failed"
         private const val MAX_REASON = 120
         val STALE_AFTER_MS = TimeUnit.DAYS.toMillis(4)
         const val PREFS = "adblock_lists"
