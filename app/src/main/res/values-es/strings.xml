@@ -36,6 +36,10 @@
     <string name="home_stage_blocked">Prosto ya ha bloqueado</string>
     <string name="home_stage_ads">anuncios</string>
     <string name="home_stage_trackers">rastreadores</string>
+    <string name="home_download_card_title">Descarga completada</string>
+    <string name="home_download_card_text">%1$s, %2$s</string>
+    <string name="home_update_card_title">Prosto se ha actualizado</string>
+    <string name="home_update_card_action">Novedades</string>
     <string name="home_stats_line">Anuncios %1$s, rastreadores %2$s</string>
     <string name="home_add_site_title">Añadir un sitio</string>
     <string name="home_add_site_desc">Los favoritos se abren con un toque</string>
@@ -99,6 +103,8 @@
     <string name="hint_tab_group_summary">Ofrecer agrupar en una carpeta las pestañas de un mismo sitio</string>
     <string name="hint_tutorial_card_title">Tarjeta del recorrido</string>
     <string name="hint_tutorial_card_summary">«Conoce Prosto» en Inicio</string>
+    <string name="hint_update_card_title">Tarjeta de actualización</string>
+    <string name="hint_update_card_summary">«Prosto se ha actualizado» en Inicio</string>
     <string name="hint_feedback_card_title">Tarjeta de opiniones</string>
     <string name="hint_feedback_card_summary">«¿Te gusta Prosto?» en Inicio</string>
     <string name="hint_open_in_app_title">Aviso «Abrir en la app»</string>

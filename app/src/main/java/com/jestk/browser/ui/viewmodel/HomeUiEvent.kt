@@ -12,6 +12,14 @@ sealed interface HomeUiEvent : SettingsUiEvent {
     /** The Home card was dismissed with its close button. */
     data object DismissTutorialCard : HomeUiEvent
 
+    /** Download [id] was opened, here or elsewhere, or its Home card was dismissed: the card does not come back. */
+    data class DownloadSeen(
+        val id: Long,
+    ) : HomeUiEvent
+
+    /** The "Prosto was updated" card was answered: it stays away until the next version. */
+    data object UpdateSeen : HomeUiEvent
+
     data class SetHomePrivacyCardEnabled(
         val enabled: Boolean,
     ) : HomeUiEvent

@@ -59,6 +59,7 @@ class SettingsHintsTest {
         R.string.hint_dock_swipe_title to Hint.DOCK_SWIPE,
         R.string.hint_tab_group_title to Hint.TAB_GROUP,
         R.string.hint_tutorial_card_title to Hint.TUTORIAL_CARD,
+        R.string.hint_update_card_title to Hint.UPDATE_CARD,
         R.string.hint_feedback_card_title to Hint.FEEDBACK_CARD,
         R.string.hint_open_in_app_question_title to Hint.OPEN_IN_APP_QUESTION,
         R.string.hint_fullscreen_exit_title to Hint.FULLSCREEN_EXIT,

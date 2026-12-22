@@ -2,6 +2,7 @@ package com.jestk.browser.ui.viewmodel
 
 import android.util.Log
 import com.jestk.browser.domain.model.FeedbackPromptState
+import com.jestk.browser.domain.model.InstalledVersion
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.repository.SearchEngineRepository
 import com.jestk.browser.domain.repository.SettingsRepository
@@ -32,6 +33,7 @@ internal suspend fun restoreSession(
     currentTimeProvider: () -> Long,
     sessionSync: TabSessionSync,
     userScriptRepository: UserScriptRepository? = null,
+    installedVersion: () -> InstalledVersion? = { null },
 ) {
     Log.d(TAG, "Restoring session")
     workspaceRepository?.ensureDefaultWorkspaces()
@@ -42,7 +44,13 @@ internal suspend fun restoreSession(
     val userScripts = userScriptRepository?.getAll().orEmpty()
     state.update { it.copy(userScripts = userScripts) }
     val initialSettings = settingsRepository.getCurrentSettings()
-    state.update { it.copy(isFeedbackCardVisible = calculateFeedbackCardVisible(initialSettings, currentTimeProvider)) }
+    val version = installedVersion()
+    state.update {
+        it.copy(
+            isFeedbackCardVisible = calculateFeedbackCardVisible(initialSettings, currentTimeProvider),
+            installedVersion = version,
+        )
+    }
     val currentEngines =
         if (searchEngineRepository != null) {
             searchEngineRepository.ensureDefaultEnginesSeeded()

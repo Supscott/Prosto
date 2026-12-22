@@ -48,6 +48,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.DismissPopupBlocked
 import com.jestk.browser.ui.viewmodel.ExternalAppDismissReason
+import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.RecordOpenInAppDismissal
 import com.jestk.browser.util.DownloadFileOpener
 
@@ -183,7 +184,10 @@ private fun BoxScope.NotificationPills(
             val action = if (isCompleted) R.string.download_action_open else R.string.download_action_details
             PillAction(stringResource(action)) {
                 if (isCompleted) {
-                    download?.let { DownloadFileOpener.openDownloadedFile(context, it) }
+                    download?.let {
+                        DownloadFileOpener.openDownloadedFile(context, it)
+                        onEvent(HomeUiEvent.DownloadSeen(it.id))
+                    }
                 } else {
                     onEvent(BrowserUiEvent.OpenDownloads)
                 }

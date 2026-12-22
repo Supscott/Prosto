@@ -10,6 +10,9 @@ enum class Hint {
     TUTORIAL_CARD,
     FEEDBACK_CARD,
 
+    /** "Prosto was updated" on Home. */
+    UPDATE_CARD,
+
     /** The passive "Open in app" banner; its own switch is [BrowserSettings.isOpenInAppsEnabled]. */
     OPEN_IN_APP,
 

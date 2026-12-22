@@ -70,6 +70,8 @@ internal val SERVICE_SETTINGS =
         SettingKeys.FEEDBACK_PROMPT_SNOOZED_UNTIL,
         SettingKeys.TUTORIAL_COMPLETED,
         SettingKeys.DOCK_SWIPE_COUNT,
+        SettingKeys.HOME_DOWNLOAD_ID,
+        SettingKeys.SEEN_VERSION,
     )
 
 /** Only web pages travel: a Home tab has nothing to restore, and other schemes are unsafe from a foreign file. */

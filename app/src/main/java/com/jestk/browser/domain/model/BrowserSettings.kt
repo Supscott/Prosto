@@ -32,6 +32,10 @@ data class BrowserSettings(
     val pageTextZoom: Int = PageTextZoom.DEFAULT,
     /** Times the menu or the workspaces were opened by swiping the dock, up to [SWIPES_TO_LEARN] (PRO-492). */
     val dockSwipeCount: Int = 0,
+    /** The finished download that Home still shows as a card; null once it was opened or dismissed (APP-598). */
+    val homeDownloadId: Long? = null,
+    /** The version whose "Prosto was updated" card was answered (APP-598). */
+    val seenVersion: String? = null,
     /** False for the in-memory default; true once the stored settings were read from the database. */
     val isLoaded: Boolean = false,
 ) {

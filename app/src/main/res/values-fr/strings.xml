@@ -36,6 +36,10 @@
     <string name="home_stage_blocked">Prosto a déjà bloqué</string>
     <string name="home_stage_ads">pubs</string>
     <string name="home_stage_trackers">traceurs</string>
+    <string name="home_download_card_title">Téléchargement terminé</string>
+    <string name="home_download_card_text">%1$s, %2$s</string>
+    <string name="home_update_card_title">Prosto a été mis à jour</string>
+    <string name="home_update_card_action">Nouveautés</string>
     <string name="home_stats_line">Pubs %1$s, traceurs %2$s</string>
     <string name="home_add_site_title">Ajouter un site</string>
     <string name="home_add_site_desc">Les favoris s’ouvrent d’un seul geste</string>
@@ -99,6 +103,8 @@
     <string name="hint_tab_group_summary">Proposer de regrouper les onglets d’un même site dans un dossier</string>
     <string name="hint_tutorial_card_title">Carte de la visite guidée</string>
     <string name="hint_tutorial_card_summary">« Découvrir Prosto » sur l’accueil</string>
+    <string name="hint_update_card_title">Carte de mise à jour</string>
+    <string name="hint_update_card_summary">« Prosto a été mis à jour » sur l’accueil</string>
     <string name="hint_feedback_card_title">Carte d’avis</string>
     <string name="hint_feedback_card_summary">« Vous aimez Prosto ? » sur l’accueil</string>
     <string name="hint_open_in_app_title">Bannière « Ouvrir dans l’appli »</string>

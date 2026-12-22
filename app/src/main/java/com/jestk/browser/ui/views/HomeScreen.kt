@@ -96,6 +96,8 @@ private fun HomeScreenContent(
     val stage =
         homeStage(
             showTutorial = !settings.isTutorialCompleted && settings.hints.isShown(Hint.TUTORIAL_CARD),
+            showDownload = uiState.homeDownload() != null,
+            showUpdate = uiState.isUpdateCardDue(),
             showFeedback = uiState.isFeedbackCardVisible && settings.hints.isShown(Hint.FEEDBACK_CARD),
             hasBlockerStats = hasStats,
             hasWallpaper = hasWallpaper,
@@ -230,6 +232,15 @@ private fun HomeStageContent(stage: HomeStage, uiState: BrowserUiState, onEvent:
                     onDismissClick = { onEvent(HomeUiEvent.DismissTutorialCard) },
                     turn = turn,
                     modifier = cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 1),
+                )
+            HomeStage.DOWNLOAD ->
+                DownloadDoneCard(uiState.homeDownload(), onEvent, turn, cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 4))
+            HomeStage.UPDATE ->
+                AppUpdatedCard(
+                    version = uiState.installedVersion?.name.orEmpty(),
+                    onEvent = onEvent,
+                    turn = turn,
+                    modifier = cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 5),
                 )
             HomeStage.FEEDBACK ->
                 FeedbackPromptCard(

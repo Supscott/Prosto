@@ -35,6 +35,10 @@
     <string name="home_stage_blocked">Prosto hat bereits blockiert</string>
     <string name="home_stage_ads">Werbung</string>
     <string name="home_stage_trackers">Tracker</string>
+    <string name="home_download_card_title">Download abgeschlossen</string>
+    <string name="home_download_card_text">%1$s, %2$s</string>
+    <string name="home_update_card_title">Prosto wurde aktualisiert</string>
+    <string name="home_update_card_action">Neuigkeiten</string>
     <string name="home_stats_line">Werbung %1$s, Tracker %2$s</string>
     <string name="home_add_site_title">Website hinzufügen</string>
     <string name="home_add_site_desc">Favoriten öffnen sich mit einem Tippen</string>
@@ -98,6 +102,8 @@
     <string name="hint_tab_group_summary">Vorschlagen, die Tabs einer Website in einem Ordner zu gruppieren</string>
     <string name="hint_tutorial_card_title">Rundgang-Karte</string>
     <string name="hint_tutorial_card_summary">„Prosto kennenlernen“ auf der Startseite</string>
+    <string name="hint_update_card_title">Update-Karte</string>
+    <string name="hint_update_card_summary">„Prosto wurde aktualisiert“ auf der Startseite</string>
     <string name="hint_feedback_card_title">Feedback-Karte</string>
     <string name="hint_feedback_card_summary">„Gefällt dir Prosto?“ auf der Startseite</string>
     <string name="hint_open_in_app_title">Banner „In App öffnen“</string>

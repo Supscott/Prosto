@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwipeUp
 import androidx.compose.runtime.Composable
@@ -66,6 +67,7 @@ internal fun SettingsHintsSection(
         toggle(Hint.DOCK_SWIPE, Icons.Default.SwipeUp, R.string.hint_dock_swipe_title, R.string.hint_dock_swipe_summary)
         toggle(Hint.TAB_GROUP, Icons.Default.CreateNewFolder, R.string.hint_tab_group_title, R.string.hint_tab_group_summary)
         toggle(Hint.TUTORIAL_CARD, Icons.Default.School, R.string.hint_tutorial_card_title, R.string.hint_tutorial_card_summary)
+        toggle(Hint.UPDATE_CARD, Icons.Default.Star, R.string.hint_update_card_title, R.string.hint_update_card_summary)
         toggle(Hint.FEEDBACK_CARD, Icons.Default.RateReview, R.string.hint_feedback_card_title, R.string.hint_feedback_card_summary)
         // The banner already has its switch: link to it instead of adding a second one.
         row {

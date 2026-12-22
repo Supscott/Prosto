@@ -49,6 +49,7 @@ import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.util.DownloadFileOpener
 
 /** Statuses of the "In progress" section; every other download is listed under "Completed". */
@@ -142,6 +143,7 @@ fun DownloadsScreen(
                                 Toast.makeText(context, R.string.downloads_failed_retry_hint, Toast.LENGTH_SHORT).show()
                             } else if (currentStatus != DownloadStatus.CANCELLED) {
                                 DownloadFileOpener.openDownloadedFile(context, item)
+                                onEvent(HomeUiEvent.DownloadSeen(item.id))
                             }
                         },
                         onPause = { onEvent(BrowserUiEvent.PauseDownload(item.id)) },

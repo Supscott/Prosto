@@ -36,6 +36,10 @@
     <string name="home_stage_blocked">O Prosto já bloqueou</string>
     <string name="home_stage_ads">anúncios</string>
     <string name="home_stage_trackers">rastreadores</string>
+    <string name="home_download_card_title">Download concluído</string>
+    <string name="home_download_card_text">%1$s, %2$s</string>
+    <string name="home_update_card_title">O Prosto foi atualizado</string>
+    <string name="home_update_card_action">Novidades</string>
     <string name="home_stats_line">Anúncios %1$s, rastreadores %2$s</string>
     <string name="home_add_site_title">Adicionar um site</string>
     <string name="home_add_site_desc">Os favoritos abrem com um toque</string>
@@ -99,6 +103,8 @@
     <string name="hint_tab_group_summary">Oferecer agrupar em uma pasta as abas de um mesmo site</string>
     <string name="hint_tutorial_card_title">Cartão do tour</string>
     <string name="hint_tutorial_card_summary">“Conheça o Prosto” no Início</string>
+    <string name="hint_update_card_title">Cartão de atualização</string>
+    <string name="hint_update_card_summary">“O Prosto foi atualizado” no Início</string>
     <string name="hint_feedback_card_title">Cartão de feedback</string>
     <string name="hint_feedback_card_summary">“Está gostando do Prosto?” no Início</string>
     <string name="hint_open_in_app_title">Banner “Abrir no app”</string>

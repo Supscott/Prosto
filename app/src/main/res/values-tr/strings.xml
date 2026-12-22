@@ -35,6 +35,10 @@
     <string name="home_stage_blocked">Prosto şimdiye kadar engelledi</string>
     <string name="home_stage_ads">reklam</string>
     <string name="home_stage_trackers">izleyici</string>
+    <string name="home_download_card_title">İndirme tamamlandı</string>
+    <string name="home_download_card_text">%1$s, %2$s</string>
+    <string name="home_update_card_title">Prosto güncellendi</string>
+    <string name="home_update_card_action">Yenilikler</string>
     <string name="home_stats_line">Reklam %1$s, izleyici %2$s</string>
     <string name="home_add_site_title">Site ekle</string>
     <string name="home_add_site_desc">Sık kullanılanlar tek dokunuşla açılır</string>
@@ -98,6 +102,8 @@
     <string name="hint_tab_group_summary">Aynı sitenin sekmelerini bir klasörde gruplamayı önerir</string>
     <string name="hint_tutorial_card_title">Tur kartı</string>
     <string name="hint_tutorial_card_summary">Ana sayfada “Prosto’yu tanı”</string>
+    <string name="hint_update_card_title">Güncelleme kartı</string>
+    <string name="hint_update_card_summary">Ana sayfada “Prosto güncellendi”</string>
     <string name="hint_feedback_card_title">Geri bildirim kartı</string>
     <string name="hint_feedback_card_summary">Ana sayfada “Prosto’yu beğeniyor musun?”</string>
     <string name="hint_open_in_app_title">“Uygulamada aç” bannerı</string>

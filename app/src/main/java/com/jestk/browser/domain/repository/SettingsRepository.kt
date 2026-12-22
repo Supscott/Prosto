@@ -70,6 +70,10 @@ interface SettingsRepository {
 
     suspend fun setHintSettings(hints: HintSettings) {}
 
+    suspend fun setHomeDownload(id: Long?) {}
+
+    suspend fun setSeenVersion(version: String) {}
+
     fun getBlockedAdsCount(): Flow<Long>
 
     fun getBlockedTrackersCount(): Flow<Long>

@@ -6,12 +6,20 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class HomeStageTest {
-    private fun stage(tutorial: Boolean = false, feedback: Boolean = false, stats: Boolean = true, wallpaper: Boolean = false) =
-        homeStage(showTutorial = tutorial, showFeedback = feedback, hasBlockerStats = stats, hasWallpaper = wallpaper)
+    private fun stage(
+        tutorial: Boolean = false,
+        download: Boolean = false,
+        update: Boolean = false,
+        feedback: Boolean = false,
+        stats: Boolean = true,
+        wallpaper: Boolean = false,
+    ) = homeStage(tutorial, download, update, feedback, hasBlockerStats = stats, hasWallpaper = wallpaper)
 
     @Test
-    fun oneEventAtATimeAndTheTourFirst() {
-        assertThat(stage(tutorial = true, feedback = true)).isEqualTo(HomeStage.TUTORIAL)
+    fun oneEventAtATimeInOrder() {
+        assertThat(stage(tutorial = true, download = true, update = true, feedback = true)).isEqualTo(HomeStage.TUTORIAL)
+        assertThat(stage(download = true, update = true, feedback = true)).isEqualTo(HomeStage.DOWNLOAD)
+        assertThat(stage(update = true, feedback = true)).isEqualTo(HomeStage.UPDATE)
         assertThat(stage(feedback = true)).isEqualTo(HomeStage.FEEDBACK)
         assertThat(stage()).isEqualTo(HomeStage.BLOCKER)
     }

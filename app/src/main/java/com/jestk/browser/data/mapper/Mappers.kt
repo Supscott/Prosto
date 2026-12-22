@@ -233,6 +233,8 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
             ),
         pageTextZoom = PageTextZoom.parse(map[SettingKeys.PAGE_TEXT_ZOOM]),
         dockSwipeCount = map[SettingKeys.DOCK_SWIPE_COUNT]?.toIntOrNull() ?: 0,
+        homeDownloadId = map[SettingKeys.HOME_DOWNLOAD_ID]?.toLongOrNull(),
+        seenVersion = map[SettingKeys.SEEN_VERSION],
         hints =
             HintSettings(
                 isEnabled = map[SettingKeys.HINTS_ENABLED]?.toBooleanStrictOrNull() ?: true,

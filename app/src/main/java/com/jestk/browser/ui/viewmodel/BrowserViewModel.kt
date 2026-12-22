@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.jestk.browser.domain.model.DownloadConfirmRequest
 import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.FeedbackPromptState
+import com.jestk.browser.domain.model.InstalledVersion
 import com.jestk.browser.domain.model.InsecureNavigationTarget
 import com.jestk.browser.domain.repository.BackupRepository
 import com.jestk.browser.domain.repository.DomainGroupDismissalStore
@@ -80,6 +81,7 @@ class BrowserViewModel(
     frequentSitesRepository: FrequentSitesRepository? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val currentTimeProvider: () -> Long = { System.currentTimeMillis() },
+    private val installedVersion: () -> InstalledVersion? = { null },
 ) : ViewModel() {
     private val tabOperationMutex = Mutex()
     private val tabThemeColors = ConcurrentHashMap<String, Int>()
@@ -210,6 +212,7 @@ class BrowserViewModel(
             searchCoordinator = searchCoordinator,
             downloadCoordinator = downloadCoordinator,
             settingsRepository = settingsRepository,
+            getCurrentState = { _uiState.value },
             updateUiState = { transform -> _uiState.update(transform) },
             scope = viewModelScope,
             ioDispatcher = ioDispatcher,
@@ -293,6 +296,7 @@ class BrowserViewModel(
                 currentTimeProvider,
                 tabCoordinator.sessionSync,
                 userScriptRepository,
+                installedVersion,
             )
             observeDatabaseFlows()
         }

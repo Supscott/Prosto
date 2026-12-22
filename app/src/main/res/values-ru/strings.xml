@@ -37,6 +37,10 @@
     <string name="home_stage_blocked">Prosto уже заблокировал</string>
     <string name="home_stage_ads">реклама</string>
     <string name="home_stage_trackers">трекеры</string>
+    <string name="home_download_card_title">Загрузка готова</string>
+    <string name="home_download_card_text">%1$s, %2$s</string>
+    <string name="home_update_card_title">Prosto обновлён</string>
+    <string name="home_update_card_action">Что нового</string>
     <string name="home_stats_line">Реклама %1$s, трекеры %2$s</string>
     <string name="home_add_site_title">Добавить сайт</string>
     <string name="home_add_site_desc">Избранное открывается одним касанием</string>
@@ -100,6 +104,8 @@
     <string name="hint_tab_group_summary">Предложение собрать вкладки одного сайта в папку</string>
     <string name="hint_tutorial_card_title">Карточка тура</string>
     <string name="hint_tutorial_card_summary">«Знакомство с Prosto» на главной</string>
+    <string name="hint_update_card_title">Карточка обновления</string>
+    <string name="hint_update_card_summary">«Prosto обновлён» на главной</string>
     <string name="hint_feedback_card_title">Карточка отзыва</string>
     <string name="hint_feedback_card_summary">«Поделитесь впечатлениями» на главной</string>
     <string name="hint_open_in_app_title">Баннер «Открыть в приложении»</string>

@@ -188,6 +188,16 @@ class SettingsRepositoryImpl(
             settingDao.setSetting(SettingEntity(SettingKeys.HIDDEN_HINTS, hints.off.joinToString(",") { it.name }))
         }
 
+    override suspend fun setHomeDownload(id: Long?) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.HOME_DOWNLOAD_ID, id?.toString().orEmpty()))
+        }
+
+    override suspend fun setSeenVersion(version: String) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.SEEN_VERSION, version))
+        }
+
     override fun getBlockedAdsCount(): Flow<Long> =
         settingDao
             .getSettingFlow(SettingKeys.KEY_BLOCKED_ADS_COUNT)

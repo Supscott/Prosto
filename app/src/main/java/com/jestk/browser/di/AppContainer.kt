@@ -41,6 +41,12 @@ import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.download.DownloadLocations
 import com.jestk.browser.engine.download.HoriDownloadManager
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
+import com.jestk.browser.util.installedVersion
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 interface AppContainer {
     val database: AppDatabase
@@ -71,6 +77,9 @@ interface AppContainer {
 class DefaultAppContainer(
     private val context: Context,
 ) : AppContainer {
+    /** For the life of the process, as the download manager itself. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     init {
         SnapshotEngine.init(context.applicationContext)
         FaviconManager.init(context.applicationContext)
@@ -86,7 +95,12 @@ class DefaultAppContainer(
     }
 
     override val downloadManager: HoriDownloadManager by lazy {
-        HoriDownloadManager.getInstance(context, downloadRepository)
+        HoriDownloadManager.getInstance(context, downloadRepository).also { manager ->
+            // Not in the view model: a download may finish after the app was swiped away (APP-598).
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                manager.completedDownloads.collect { settingsRepository.setHomeDownload(it.id) }
+            }
+        }
     }
 
     private val webViewPoolDelegate =
@@ -165,6 +179,7 @@ class DefaultAppContainer(
                     downloadManager = downloadManager,
                     searchEngineRepository = searchEngineRepository,
                     webViewPool = webViewPool,
+                    installedVersion = context::installedVersion,
                 )
             }
         }

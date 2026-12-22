@@ -123,6 +123,7 @@ data class BrowserUiState(
     val contextMenuAnchor: Offset? = null,
     val isDefaultBrowser: Boolean = true,
     val isFeedbackCardVisible: Boolean = true,
+    val installedVersion: com.jestk.browser.domain.model.InstalledVersion? = null,
     val isFeedbackSheetVisible: Boolean = false,
     val isTutorialVisible: Boolean = false,
     val isFolderSheetVisible: Boolean = false,

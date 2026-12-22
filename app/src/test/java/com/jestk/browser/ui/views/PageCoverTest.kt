@@ -136,7 +136,7 @@ class PageCoverTest {
             downloadProgressMap settings isPreviewsOffNoticeShown isBottomBarVisible activeThemeColor activeBottomThemeColor
             isMenuExpanded isVideoPlaying playingTabIds dockAudio tabMedia isFullscreenCustomView fullscreenCustomView
             linkContextMenuUrl selectedImageUrl imageContextMenuLinkUrl contextMenuAnchor isDefaultBrowser
-            isFeedbackCardVisible isFeedbackSheetVisible isTutorialVisible isFolderSheetVisible folderSheetTargetTabId
+            isFeedbackCardVisible installedVersion isFeedbackSheetVisible isTutorialVisible isFolderSheetVisible folderSheetTargetTabId
             folderSheetEditingFolderId showAddFavoritePrompt showClearHistoryPrompt searchEngines
             showAddEditSearchEnginePrompt editingSearchEngine isSearchEngineSwitcherEditExpanded blockedAdsCount
             blockedTrackersCount cleanPlayerVideoId cleanPlayerOriginalUrl cleanPlayerStartSeconds insecureHttpPrompt

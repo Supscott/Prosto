@@ -13,6 +13,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.ConfirmDuplicateDownload
 import com.jestk.browser.ui.viewmodel.DismissDuplicateDownload
+import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.util.DownloadFileOpener
 
 /** Asks what to do with a file that was already downloaded: open it, download it again or cancel. */
@@ -45,6 +46,7 @@ internal fun DuplicateDownloadHost(uiState: BrowserUiState, onEvent: (BrowserUiE
         fileName = existing.fileName,
         onOpen = {
             DownloadFileOpener.openDownloadedFile(context, existing)
+            onEvent(HomeUiEvent.DownloadSeen(existing.id))
             onEvent(DismissDuplicateDownload)
         },
         onDownloadAgain = { onEvent(ConfirmDuplicateDownload) },

@@ -35,6 +35,10 @@
     <string name="home_stage_blocked">Prosto has already blocked</string>
     <string name="home_stage_ads">ads</string>
     <string name="home_stage_trackers">trackers</string>
+    <string name="home_download_card_title">Download finished</string>
+    <string name="home_download_card_text">%1$s, %2$s</string>
+    <string name="home_update_card_title">Prosto was updated</string>
+    <string name="home_update_card_action">What’s new</string>
     <string name="home_stats_line">Ads %1$s, trackers %2$s</string>
     <string name="home_add_site_title">Add a site</string>
     <string name="home_add_site_desc">Favorites open with one tap</string>
@@ -98,6 +102,8 @@
     <string name="hint_tab_group_summary">Offer to group the tabs of one site into a folder</string>
     <string name="hint_tutorial_card_title">Tour card</string>
     <string name="hint_tutorial_card_summary">“Get to know Prosto” on Home</string>
+    <string name="hint_update_card_title">Update card</string>
+    <string name="hint_update_card_summary">“Prosto was updated” on Home</string>
     <string name="hint_feedback_card_title">Feedback card</string>
     <string name="hint_feedback_card_summary">“Enjoying Prosto?” on Home</string>
     <string name="hint_open_in_app_title">“Open in app” banner</string>

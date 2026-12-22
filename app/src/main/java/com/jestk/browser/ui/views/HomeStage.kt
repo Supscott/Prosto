@@ -54,17 +54,21 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** The one thing the scene of Home shows: an event, or the blocker while there is none. */
-internal enum class HomeStage { TUTORIAL, FEEDBACK, BLOCKER, NONE }
+internal enum class HomeStage { TUTORIAL, DOWNLOAD, UPDATE, FEEDBACK, BLOCKER, NONE }
 
-/** The tour comes first and holds the feedback card back. Over a wallpaper the blocker is only a line, so the photo stays clear. */
+/** The first event in this order holds the later ones back. Over a wallpaper the blocker is only a line, so the photo stays clear. */
 internal fun homeStage(
     showTutorial: Boolean,
+    showDownload: Boolean,
+    showUpdate: Boolean,
     showFeedback: Boolean,
     hasBlockerStats: Boolean,
     hasWallpaper: Boolean,
 ): HomeStage =
     when {
         showTutorial -> HomeStage.TUTORIAL
+        showDownload -> HomeStage.DOWNLOAD
+        showUpdate -> HomeStage.UPDATE
         showFeedback -> HomeStage.FEEDBACK
         hasBlockerStats && !hasWallpaper -> HomeStage.BLOCKER
         else -> HomeStage.NONE

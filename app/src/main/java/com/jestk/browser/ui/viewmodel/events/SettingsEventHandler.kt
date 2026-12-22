@@ -43,6 +43,7 @@ internal class SettingsEventHandler(
     private val searchCoordinator: SearchCoordinator,
     private val downloadCoordinator: DownloadCoordinator,
     private val settingsRepository: SettingsRepository,
+    private val getCurrentState: () -> BrowserUiState,
     private val updateUiState: ((BrowserUiState) -> BrowserUiState) -> Unit,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
@@ -283,6 +284,20 @@ internal class SettingsEventHandler(
             HomeUiEvent.DismissTutorialCard -> {
                 updateUiState { it.copy(settings = it.settings.copy(isTutorialCompleted = true)) }
                 scope.launch(ioDispatcher) { settingsRepository.setTutorialCompleted(true) }
+            }
+
+            is HomeUiEvent.DownloadSeen -> {
+                if (getCurrentState().settings.homeDownloadId == event.id) {
+                    updateUiState { it.copy(settings = it.settings.copy(homeDownloadId = null)) }
+                    scope.launch(ioDispatcher) { settingsRepository.setHomeDownload(null) }
+                }
+            }
+
+            HomeUiEvent.UpdateSeen -> {
+                getCurrentState().installedVersion?.name?.let { version ->
+                    updateUiState { it.copy(settings = it.settings.copy(seenVersion = version)) }
+                    scope.launch(ioDispatcher) { settingsRepository.setSeenVersion(version) }
+                }
             }
 
             is HomeUiEvent.SetHomePrivacyCardEnabled -> {

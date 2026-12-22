@@ -17,8 +17,10 @@ import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockLayout
+import com.jestk.browser.domain.model.DownloadItem
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.HistoryItem
+import com.jestk.browser.domain.model.InstalledVersion
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.model.Workspace
@@ -133,6 +135,29 @@ class SearchHomeMaterialPreviewTest {
                         isFeedbackCardVisible = true,
                         currentUrl = "https://example.com",
                         favorites = favorites + favorites.map { it.copy(id = it.id + 10) },
+                    ),
+                onEvent = {},
+            )
+        }
+
+    @Test
+    fun homeScreenWithFinishedDownload() =
+        render("m3_home_download.png") {
+            val file = DownloadItem(id = 7, fileName = "Отчёт за четвёртый квартал 2026 года, окончательный.pdf", totalBytes = 4_404_019)
+            HomeScreen(
+                uiState = home.copy(downloads = listOf(file), settings = home.settings.copy(homeDownloadId = file.id)),
+                onEvent = {},
+            )
+        }
+
+    @Test
+    fun homeScreenAfterAnUpdate() =
+        render("m3_home_update.png") {
+            HomeScreen(
+                uiState =
+                    home.copy(
+                        installedVersion = InstalledVersion("0.21.0", isUpdate = true),
+                        settings = home.settings.copy(isLoaded = true),
                     ),
                 onEvent = {},
             )
