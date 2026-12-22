@@ -21,6 +21,7 @@ RULES = [
     (ASSETS + r"adblock/resources\.json$", "run `python3 tools/build_adblock_resources.py`"),
     (ASSETS + r"scripts/scriptlets\.js$", "run `node tools/build_scriptlets.mjs`"),
     (r"tools/filterlists/scriptlet_stubs\.json$", "run `node tools/build_scriptlets.mjs`"),
+    (r"app/src/main/baseline-prof\.txt$", "run `tools/baseline_profile.sh` with the emulator"),
     (r"app/schemas/.+\.json$",
      "Room exports this schema at build time: change the entity/migration and build"),
 ]

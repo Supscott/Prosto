@@ -21,6 +21,7 @@ Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists
 - Large files: map with `python3 tools/outline.py <file>`, read by offset/limit. A move-only refactoring moves bodies verbatim, keeps public API, tests and log tags, and is checked with `python3 tools/move_check.py <base> [--sub OLD=NEW]`.
 - Gradle builds take a repo-wide lock (`tools/gradle_lock.sh`), so a second build waits. On a Kotlin `OutOfMemoryError` rerun `verify.sh` or `preview.sh` with `LOW_MEM=1`.
 - A fresh worktree lacks `local.properties`: `tools/ensure_worktree_files.sh`. `CLAUDE.md` is a symlink the Edit tool refuses: edit `AGENTS.md`.
+- `app/src/main/baseline-prof.txt` names the classes Android compiles ahead (start, Home, dock, menus). `tools/baseline_profile.sh` makes it on the emulator in 3 minutes: run it after adding a screen and before a release.
 - Debug-only code and intent filters go in `src/debug`, never `src/main`.
 - Subagents: independent tickets (different files, or the landing repo) go to parallel subagents in worktrees by default, without a separate request from the user; tickets that share files run one after another. At most two run Gradle at once: the user's MacBook is weak and gets hot. Use fewer when it is hot, and tell the user. Also use one when output would swamp your context; for a lookup with a checkable answer pass `model: "haiku"`.
 
