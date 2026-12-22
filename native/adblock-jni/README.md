@@ -20,7 +20,7 @@ builds need no Rust.
 - `tests/`: the `cargo test` suite. `engine.rs` loads `tools/filterlists/scriptlet_stubs.json`, so the
   contract with `tools/build_scriptlets.mjs` is pinned by a test; `rewrite.rs` checks on the bundled lists
   that the crate indexes every rule we rewrite; `options.rs` has the options the crate takes in another way
-  than uBlock.
+  than uBlock. `tools/verify.sh` runs them when native code, lists or stubs changed.
 
 ## Pinned versions
 

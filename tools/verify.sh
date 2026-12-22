@@ -63,6 +63,11 @@ assets_changed() {
     [[ "$MODE" == --all ]] || any_changed 'app/src/main/assets/*' 'tools/filterlists/*' 'tools/build_*' \
         'tools/update_filterlists.py' 'tools/*.test.mjs'
 }
+# What the native engine's Rust tests read: its sources, the lists, the resources and the scriptlet stubs.
+native_changed() {
+    [[ "$MODE" == --all ]] || any_changed 'native/adblock-jni/*' 'tools/filterlists/*' 'tools/fixtures/adblock/*' \
+        'app/src/main/assets/filters/*' 'app/src/main/assets/adblock/*'
+}
 # The phone guard keeps device.sh off the user's own install.
 device_tool_changed() {
     [[ "$MODE" == --all ]] || any_changed 'tools/device.sh' 'tools/device_*' 'tools/lib/*'
@@ -158,6 +163,7 @@ if [[ -z "$MODE" && $DRY_RUN -eq 1 ]]; then
         echo "(no related test classes: no Gradle run)"
     fi
     if assets_changed; then echo "assets: generator checks and Node tests"; fi
+    if native_changed; then echo "native: cargo test"; fi
     if device_tool_changed; then echo "device: tools/device_guard_test.sh"; fi
     exit 0
 fi
@@ -209,6 +215,26 @@ if [[ "${LOW_MEM:-}" == "1" ]]; then
   LOW_MEM_ARGS=(-Pkotlin.compiler.execution.strategy=in-process -Pkotlin.daemon.jvmargs=-Xmx3g --max-workers=2)
 fi
 run_tests() { quiet_unless_failed run_with_timeout ./gradlew -q testDebugUnitTest ${LOW_MEM_ARGS[@]+"${LOW_MEM_ARGS[@]}"} "$@"; }
+
+# A subshell, so that the build lock is held for this step only. cargo is looked for where
+# tools/build_native.sh has it, and keeps its target folder: a second run compiles only what changed.
+run_cargo_tests() (
+    PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
+    if ! command -v cargo >/dev/null 2>&1; then
+        echo "==> cargo not found: skipping the native engine tests"
+        exit 0
+    fi
+    gradle_lock cargo test
+    echo "==> Testing the native engine..."
+    cd native/adblock-jni
+    cargo_out=$(run_with_timeout cargo test --locked 2>&1) || { printf '%s\n' "$cargo_out" | tail -40; exit 1; }
+    awk '/^test result: ok/ { passed += $4 } END { print "    " passed " passed" }' <<<"$cargo_out"
+)
+if native_changed; then
+    run_cargo_tests
+else
+    echo "==> Native code, lists and stubs unchanged: skipping the native engine tests"
+fi
 
 test_args=()
 if [[ "$MODE" != --all ]]; then
