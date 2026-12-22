@@ -6,15 +6,15 @@ import org.junit.Test
 
 class HomeLookTest {
     @Test
-    fun aLightPhotoInTheDarkThemeKeepsHomeDarkUnderADarkVeil() {
-        assertThat(homeLook(WallpaperTone.LIGHT, appIsDark = true)).isEqualTo(HomeLook(isDark = true, veil = 0.5f))
+    fun aLightPhotoInTheDarkThemeKeepsTheTextLightOverADarkVeil() {
+        assertThat(homeLook(WallpaperTone.LIGHT, appIsDark = true)).isEqualTo(HomeLook(isBackdropDark = true, veil = 0.5f))
     }
 
     @Test
-    fun aDecidedPhotoSetsTheSchemeWithoutAVeil() {
-        assertThat(homeLook(WallpaperTone.LIGHT, appIsDark = false)).isEqualTo(HomeLook(isDark = false, veil = 0f))
-        assertThat(homeLook(WallpaperTone.DARK, appIsDark = false)).isEqualTo(HomeLook(isDark = true, veil = 0f))
-        assertThat(homeLook(WallpaperTone.DARK, appIsDark = true)).isEqualTo(HomeLook(isDark = true, veil = 0f))
+    fun aDecidedPhotoSetsTheTextWithoutAVeil() {
+        assertThat(homeLook(WallpaperTone.LIGHT, appIsDark = false)).isEqualTo(HomeLook(isBackdropDark = false, veil = 0f))
+        assertThat(homeLook(WallpaperTone.DARK, appIsDark = false)).isEqualTo(HomeLook(isBackdropDark = true, veil = 0f))
+        assertThat(homeLook(WallpaperTone.DARK, appIsDark = true)).isEqualTo(HomeLook(isBackdropDark = true, veil = 0f))
     }
 
     @Test

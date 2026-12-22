@@ -10,6 +10,7 @@ import androidx.core.view.WindowCompat
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import org.junit.Rule
@@ -45,5 +46,26 @@ class SystemBarIconsTest {
 
         composeRule.runOnIdle { uiState = page(Color.BLACK) }
         assertThat(areStatusIconsDark()).isFalse()
+    }
+
+    @Test
+    fun overADarkPhotoInTheLightThemeOnlyTheStatusIconsTurnLight() {
+        val home =
+            BrowserUiState(
+                workspaces = listOf(Workspace(id = "p", name = "Personal", color = 0xFF6750A4.toInt(), position = 0, wallpapers = listOf("a.dark.webp"))),
+                activeWorkspaceId = "p",
+                tabs = listOf(Tab(id = "h", url = "", title = "")),
+                activeTabId = "h",
+                homeWallpapers = mapOf("h" to "a.dark.webp"),
+            )
+        composeRule.setContent { JestkBrowserTheme(ThemeMode.LIGHT) { rememberSystemBarsEffects(home, isDark = false) } }
+
+        assertThat(areStatusIconsDark()).isFalse()
+        val areNavigationIconsDark =
+            composeRule.runOnIdle {
+                val window = composeRule.activity.window
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars
+            }
+        assertThat(areNavigationIconsDark).isTrue()
     }
 }

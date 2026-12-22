@@ -61,13 +61,14 @@ internal fun rememberSystemBarsEffects(
     val isStatusBarLight = remember { derivedStateOf { colors().isAppearanceLightStatusBars } }.value
     val isNavigationBarLight = remember { derivedStateOf { colors().isAppearanceLightNavigationBars } }.value
 
-    // Over a Home wallpaper of known tone the icons of the bars follow the photo, as Home itself does.
-    val homeBarsLight =
+    // Over a Home wallpaper of known tone the status bar's icons follow the photo, as the text on it does. The bottom bar
+    // lies on the sheet with the favourites, which keeps the app's theme.
+    val homeStatusBarLight =
         uiState.activeHomeWallpaper
             .takeIf { uiState.isHomeContentVisible && currentTab?.isIncognito != true }
             ?.let { WallpaperTone.of(it) }
             ?.takeIf { it == WallpaperTone.LIGHT || it == WallpaperTone.DARK }
-            ?.let { tone -> !homeLook(tone, isDark).isDark }
+            ?.let { tone -> !homeLook(tone, isDark).isBackdropDark }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -82,8 +83,8 @@ internal fun rememberSystemBarsEffects(
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                 // Under the held picture of Home the icons stay as Home had them.
                 if (!isHomeHeld()) {
-                    insetsController.isAppearanceLightStatusBars = homeBarsLight ?: isStatusBarLight
-                    insetsController.isAppearanceLightNavigationBars = homeBarsLight ?: isNavigationBarLight
+                    insetsController.isAppearanceLightStatusBars = homeStatusBarLight ?: isStatusBarLight
+                    insetsController.isAppearanceLightNavigationBars = isNavigationBarLight
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

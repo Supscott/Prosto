@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -65,19 +66,17 @@ fun HomeScreen(
     }
     val wallpaper = uiState.activeHomeWallpaper
     val appIsDark = LocalIsDarkTheme.current
-    // A decided photo sets the colours of Home itself; incognito keeps its own violet.
+    // Incognito keeps its own violet.
     val tone = if (wallpaper == null || uiState.activeTab?.isIncognito == true) WallpaperTone.UNKNOWN else WallpaperTone.of(wallpaper)
-    val (isDark, veil) = homeLook(tone, appIsDark)
-    if (isDark == appIsDark) {
-        HomeScreenContent(uiState, onEvent, modifier, isPreview, wallpaper, veil)
-    } else {
-        val scheme = rememberWorkspaceColorScheme(uiState.activeWorkspace?.color, isDark)
-        CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
-            MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography) {
-                HomeScreenContent(uiState, onEvent, modifier, isPreview, wallpaper, veil)
-            }
+    val look = homeLook(tone, appIsDark)
+    // Only what lies right on the photo takes its colours from here; what has a surface of its own keeps the app's theme.
+    val photoColors =
+        if (look.isBackdropDark == appIsDark) {
+            MaterialTheme.colorScheme
+        } else {
+            rememberWorkspaceColorScheme(uiState.activeWorkspace?.color, look.isBackdropDark)
         }
-    }
+    HomeScreenContent(uiState, onEvent, modifier, isPreview, wallpaper, look, photoColors)
 }
 
 @Composable
@@ -87,7 +86,8 @@ private fun HomeScreenContent(
     modifier: Modifier,
     isPreview: Boolean,
     wallpaper: String?,
-    veil: Float,
+    look: HomeLook,
+    photoColors: ColorScheme,
 ) {
     val activeWorkspace = uiState.activeWorkspace
     val settings = uiState.settings
@@ -105,7 +105,7 @@ private fun HomeScreenContent(
     val frequentSites = FrequentSites.visibleRow(uiState.frequentSites, uiState.favorites.map { it.url })
     val isNewcomer = frequentSites.isEmpty() && uiState.favorites.isEmpty()
     val dockAtTop = settings.dockLayout.isDockAtTop
-    val ink = if (hasWallpaper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
+    val ink = if (hasWallpaper) photoColors.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
     val sheetState = rememberHomeSheetState(uiState.activeTabId to uiState.activeWorkspaceId)
     val density = LocalDensity.current
     val dockRoom =
@@ -177,10 +177,10 @@ private fun HomeScreenContent(
         sheetState.moveTo(false)
     }
 
-    val sceneColor = if (hasWallpaper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer
+    val sceneColor = if (hasWallpaper) photoColors.surface else MaterialTheme.colorScheme.primaryContainer
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(sceneColor)) {
-        if (wallpaper != null) HomeWallpaper(wallpaper, veil)
-        FestiveHomeSnow(isPreview = isPreview)
+        if (wallpaper != null) HomeWallpaper(wallpaper, look.veil)
+        CompositionLocalProvider(LocalIsDarkTheme provides look.isBackdropDark) { FestiveHomeSnow(isPreview = isPreview) }
 
         if (maxHeight >= SceneMinHeight + SceneMinHeightPerFontScale * density.fontScale) {
             val hasGrid = uiState.favorites.isNotEmpty() || canBookmark
@@ -212,12 +212,14 @@ private fun HomeScreenContent(
             }
         }
 
-        FestiveThemeToggle(
-            onEvent = onEvent,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = bars.top + if (dockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp),
-        )
+        CompositionLocalProvider(LocalIsDarkTheme provides look.isBackdropDark) {
+            FestiveThemeToggle(
+                onEvent = onEvent,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = bars.top + if (dockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp),
+            )
+        }
     }
 }
 

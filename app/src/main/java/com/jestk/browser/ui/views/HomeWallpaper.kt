@@ -78,22 +78,25 @@ internal fun KeepHomeWallpapersReady(uiState: BrowserUiState) {
     }
 }
 
-/** What Home looks like over a wallpaper: its colour scheme and the opacity of the veil of that scheme's surface colour. */
-internal data class HomeLook(val isDark: Boolean, val veil: Float)
+/**
+ * What Home looks like over a wallpaper: whether what is behind it is dark, so that the text right on the photo is light,
+ * and the opacity of the veil. The cards, the search field and the sheet keep the app's theme (APP-627).
+ */
+internal data class HomeLook(val isBackdropDark: Boolean, val veil: Float)
 
 private const val VEIL_LIGHT = 0.2f
 private const val VEIL_DARK = 0.5f
 private const val VEIL_MID = 0.2f
 
 /**
- * A photo of known tone sets the scheme and needs no veil, except a light photo in the dark app theme: Home stays dark,
- * and a dark veil takes the glare off. A middling or unmeasured photo keeps the app's scheme under a veil.
+ * A photo of known tone sets the text's colour and needs no veil, except a light photo in the dark app theme: the text
+ * stays light, and a dark veil takes the glare off. A middling or unmeasured photo keeps the theme's text under a veil.
  */
 internal fun homeLook(tone: WallpaperTone, appIsDark: Boolean): HomeLook =
     when {
-        tone == WallpaperTone.DARK -> HomeLook(isDark = true, veil = 0f)
-        tone == WallpaperTone.LIGHT && appIsDark -> HomeLook(isDark = true, veil = VEIL_DARK)
-        tone == WallpaperTone.LIGHT -> HomeLook(isDark = false, veil = 0f)
+        tone == WallpaperTone.DARK -> HomeLook(isBackdropDark = true, veil = 0f)
+        tone == WallpaperTone.LIGHT && appIsDark -> HomeLook(isBackdropDark = true, veil = VEIL_DARK)
+        tone == WallpaperTone.LIGHT -> HomeLook(isBackdropDark = false, veil = 0f)
         tone == WallpaperTone.MID -> HomeLook(appIsDark, VEIL_MID)
         else -> HomeLook(appIsDark, if (appIsDark) VEIL_DARK else VEIL_LIGHT)
     }
