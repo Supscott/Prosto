@@ -2,17 +2,16 @@ package com.jestk.browser.engine
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ViewConfiguration
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputConnection
+import android.view.WindowInsets
 import android.webkit.WebView
 import androidx.core.view.NestedScrollingChild3
 import androidx.core.view.NestedScrollingChildHelper
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
 import com.jestk.browser.engine.adblock.BlockedUrlLog
 import kotlin.math.abs
@@ -41,13 +40,17 @@ class NestedWebView @JvmOverloads constructor(
     internal val blockedUrls = BlockedUrlLog() // what the network hook blocked in this tab; any thread
 
     /**
-     * A text field of the page took the keyboard (moving from one field to another counts too): the
-     * system asks the page for a new input connection each time. Main thread only.
+     * WebView 139+ shrinks its visual viewport by the part of it the keyboard covers, as Chrome does, and
+     * works that part out itself: its bottom in the window less where the keyboard starts, read from the
+     * keyboard inset as a distance from the window's bottom. Compose hands an AndroidView insets already
+     * cut to the view's own bounds, which WebView would cut a second time (a third of the overlap on a
+     * page that ends above the dock), so the keyboard inset is put back as the window has it.
      */
-    var onInputFocused: (() -> Unit)? = null
-
-    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? =
-        super.onCreateInputConnection(outAttrs).also { onInputFocused?.invoke() }
+    override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return super.onApplyWindowInsets(insets)
+        val ime = rootWindowInsets?.getInsets(WindowInsets.Type.ime()) ?: return super.onApplyWindowInsets(insets)
+        return super.onApplyWindowInsets(WindowInsets.Builder(insets).setInsets(WindowInsets.Type.ime(), ime).build())
+    }
 
     /** True for a WebView in the incognito profile (a profile cannot change). Main thread only. */
     val isIncognito: Boolean by lazy {
@@ -208,12 +211,6 @@ class NestedWebView @JvmOverloads constructor(
 
     private var viewportMovedAt = -VIEWPORT_ECHO_MS
 
-    /** Where the view's top edge was on the screen when the finger went down, as `rawY - y`. */
-    private var screenTopAtDown = 0f
-
-    private fun isKeyboardShown(): Boolean =
-        ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
-
     /** How far [followViewportTop] has moved this view down since the finger went down. */
     private var movedSinceDown = 0
 
@@ -276,12 +273,7 @@ class NestedWebView @JvmOverloads constructor(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            movedSinceDown = 0
-            screenTopAtDown = event.rawY - event.y
-        }
-        // The page rising above the keyboard moves the view's layer under a still finger.
-        if (isKeyboardShown()) event.offsetLocation(0f, (event.rawY - event.y) - screenTopAtDown)
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) movedSinceDown = 0
         // The view moving under a still finger is not the finger moving.
         event.offsetLocation(0f, movedSinceDown.toFloat())
         scrollSettle.onTouch(event)

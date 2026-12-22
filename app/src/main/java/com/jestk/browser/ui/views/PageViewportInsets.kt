@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -17,10 +18,12 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.engine.NestedWebView
+import com.jestk.browser.engine.WebViewKeyboard
 import com.jestk.browser.ui.app.DockChrome
 import com.jestk.browser.ui.app.FindBarAreaHeight
 import com.jestk.browser.ui.app.pageChrome
@@ -32,15 +35,19 @@ private const val DOCK_RETURN_MS = 260
 /**
  * Space between the system bars and the page viewport: [pageChrome], so the page starts and ends next
  * to the dock and the address bar. Zero while they are hidden or a video is fullscreen.
- * The keyboard never resizes the page (a WebView has no visual-viewport resizing like Chrome's, it would
- * reflow the page): it slides over it. The bottom edge stays where it was while the keyboard is up,
- * so the page is the same size from the first frame of the keyboard to the last.
+ * The keyboard slides over the page: the bottom edge stays where it was while the keyboard is up, so
+ * nothing reflows, and WebView shrinks only the visible part as Chrome does ([WebViewKeyboard]). An older
+ * WebView cannot, so there the page ends above the keyboard and reflows once.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
     val isFullscreen = uiState.isFullscreenCustomView
-    val isKeyboardUp = WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
+    val density = LocalDensity.current
+    val keyboardPx = WindowInsets.imeAnimationTarget.getBottom(density)
+    val isKeyboardUp = keyboardPx > 0
+    val context = LocalContext.current
+    val webViewSeesKeyboard = remember { WebViewKeyboard.resizesVisualViewport(context) }
     val isFinding = uiState.findInPageTabId != null
     val target = when {
         isFullscreen -> DockChrome.None
@@ -58,7 +65,13 @@ internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
         "WebViewBottomPadding",
     )
     val heldBottom = remember(isKeyboardUp) { animatedBottom }
-    val bottom = if (isFinding) target.bottom else if (isKeyboardUp) heldBottom else animatedBottom
+    val keyboardBottom = with(density) { (keyboardPx - WindowInsets.navigationBars.getBottom(density)).toDp() }
+    val bottom = when {
+        isFinding -> target.bottom
+        !isKeyboardUp -> animatedBottom
+        webViewSeesKeyboard -> heldBottom
+        else -> maxOf(heldBottom, keyboardBottom)
+    }
     return if (isFullscreen) DockChrome.None else DockChrome(animatedTop, bottom)
 }
 
