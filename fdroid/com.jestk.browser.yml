@@ -15,9 +15,9 @@ Repo: https://github.com/Supscott/Prosto.git
 Binaries: https://github.com/Supscott/Prosto/releases/download/v%v/prosto.apk
 
 Builds:
-  - versionName: 0.20.0
-    versionCode: 25
-    commit: v0.20.0
+  - versionName: 0.21.0
+    versionCode: 26
+    commit: v0.21.0
     subdir: app
     sudo:
       - apt-get update
@@ -43,5 +43,5 @@ AllowedAPKSigningKeys: d4ecfbd566cab4fb27dc6b1f4431f97549366781e394fa175157c53da
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 0.20.0
-CurrentVersionCode: 25
+CurrentVersion: 0.21.0
+CurrentVersionCode: 26
