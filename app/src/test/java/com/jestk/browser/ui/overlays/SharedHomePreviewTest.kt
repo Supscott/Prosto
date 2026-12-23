@@ -9,6 +9,7 @@ import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
+import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -49,8 +50,30 @@ class SharedHomePreviewTest {
         rule.mainClock.advanceTimeBy(500) // captures it
         rule.capturePreview("tab_overview_grid_home_tabs_preview.png") // cards draw the capture
 
-        val workspaceId = tabs.first().workspaceId
-        assertThat(previews.image(workspaceId)).isNotNull()
+        assertThat(previews.image(state.homeCardOf(tabs.first()))).isNotNull()
+    }
+
+    @Test
+    fun homeTabs_shareACardOnlyWhenTheirHomesLookTheSame() {
+        val workspace = Workspace(id = Workspace.DEFAULT_PERSONAL_ID, name = "Personal", color = 0, wallpapers = listOf("a.webp", "b.webp"), wallpaperCursor = 1)
+        val tabs = listOf(Tab(id = "a"), Tab(id = "b"), Tab(id = "a2"), Tab(id = "new"), Tab(id = "private", isIncognito = true))
+        val state = BrowserUiState(
+            tabs = tabs,
+            activeTabId = "a",
+            workspaces = listOf(workspace),
+            homeWallpapers = mapOf("a" to "a.webp", "b" to "b.webp", "a2" to "a.webp", "private" to "a.webp"),
+        )
+
+        val cards = tabs.map { state.homeCardOf(it) }
+
+        // A tab without a photo yet gets the next one of the workspace when it is opened.
+        assertThat(cards.map { it.photo }).containsExactly("a.webp", "b.webp", "a.webp", "b.webp", "a.webp").inOrder()
+        assertThat(cards.distinct()).hasSize(3)
+        for (tab in tabs) {
+            val rendered = state.homeCardState(tab)
+            assertThat(rendered.activeHomeWallpaper).isEqualTo(state.homeCardOf(tab).photo)
+            assertThat(rendered.activeTab).isEqualTo(tab)
+        }
     }
 
     @Test

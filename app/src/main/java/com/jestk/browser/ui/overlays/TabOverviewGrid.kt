@@ -161,9 +161,9 @@ fun TabOverviewGrid(
                         .fillMaxWidth()
                         .onSizeChanged { gridWidthPx = it.width },
             ) {
-                val homeWorkspaceIds = remember(activeTabs) { activeTabs.filter { it.isHomeTab }.map { it.workspaceId }.toSet() }
-                if (gridWidthPx > 0 && homeWorkspaceIds.isNotEmpty()) {
-                    SharedHomePreviewRecorders(uiState, homeWorkspaceIds, homePreviewSize(gridWidthPx, density), homePreviews)
+                val homeTabs = remember(activeTabs) { activeTabs.filter { it.isHomeTab } }
+                if (gridWidthPx > 0 && homeTabs.isNotEmpty()) {
+                    SharedHomePreviewRecorders(uiState, homeTabs, homePreviewSize(gridWidthPx, density), homePreviews)
                 }
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
@@ -251,7 +251,7 @@ fun TabOverviewGrid(
                                         onClose = {
                                             onEvent(BrowserUiEvent.CloseTab(item.tab.id))
                                         },
-                                        homePreview = { SharedHomePreviewImage(homePreviews, item.tab.workspaceId) },
+                                        homePreview = { SharedHomePreviewImage(homePreviews, uiState.homeCardOf(item.tab)) },
                                     )
                                 }
                                 is OverviewGridItem.FolderCard -> {
@@ -293,7 +293,7 @@ fun TabOverviewGrid(
                                         onClose = {
                                             onEvent(BrowserUiEvent.CloseTab(item.tab.id))
                                         },
-                                        homePreview = { SharedHomePreviewImage(homePreviews, item.tab.workspaceId) },
+                                        homePreview = { SharedHomePreviewImage(homePreviews, uiState.homeCardOf(item.tab)) },
                                     )
                                 }
                                 is OverviewGridItem.FolderSpacer -> {
