@@ -320,7 +320,7 @@ fun TabStripRow(
             density = density,
             scrollMutex = scrollMutex,
         )
-        TabStripPageTouchCentering(pagePressCount, uiState.activeTabId, currentDockItemsState, lazyListState, scrollMutex, activeTabWidthPx, inactiveTabWidthPx)
+        TabStripPageTouchCentering(pagePressCount, uiState.activeTabId, currentDockItemsState, lazyListState, scrollMutex, activeTabWidthPx, inactiveTabWidthPx) { dragState.isDragging || dragState.isSettling }
         TabStripFolderReveal(folderToRevealIdState, currentDockItemsState, uiState.activeTabId, lazyListState, scrollMutex, inactiveTabWidthPx, tabSpacingPx)
         TabStripBackgroundTabReveal(uiState, currentDockItemsState, lazyListState, scrollMutex, activeTabWidthPx, inactiveTabWidthPx, tabSpacingPx)
 
