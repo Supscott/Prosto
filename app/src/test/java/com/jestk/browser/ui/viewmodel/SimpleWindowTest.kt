@@ -137,6 +137,20 @@ class SimpleWindowTest {
     }
 
     @Test
+    fun aWindowOpensWithoutTheNoticesTheBrowserHadLeft() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        send(BrowserUiEvent.OpenNewTab("https://mine.example.org/"))
+        send(BrowserUiEvent.OpenNewTab("https://link.example.com/", openedByExternalApp = true))
+        send(BrowserUiEvent.HandleBackPress)
+        assertThat(state.showUndoTabCloseSnackbar).isTrue()
+
+        viewModel.onEvent(OpenSimpleWindow("https://site.example.net/", fromShortcut = true))
+
+        assertThat(state.showUndoTabCloseSnackbar).isFalse()
+        assertThat(state.recentlyClosedTab).isNull()
+    }
+
+    @Test
     fun openInTheBrowserKeepsThePageAsAnOrdinaryTab() = runTest(testDispatcher) {
         val (_, window) = openOverOwnTab()
 

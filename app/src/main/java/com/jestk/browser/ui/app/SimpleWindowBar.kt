@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,6 +75,9 @@ import com.jestk.browser.ui.viewmodel.ReloadTab
 /** What stands in place of the dock for a window opened by another app or a shortcut (APP-650). */
 @Composable
 internal fun SimpleWindowLayer(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit) {
+    val root = LocalView.current.rootView
+    // What [holdDrawingForSimpleWindow] waits for.
+    SideEffect { root.setTag(R.id.simple_window_composed, uiState.isSimpleWindow) }
     if (uiState.isSimpleWindowCoverShown) {
         // Nothing of the browser shows between the link and its page, and nothing of it takes a touch.
         Box(

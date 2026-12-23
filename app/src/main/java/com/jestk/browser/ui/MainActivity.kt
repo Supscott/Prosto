@@ -30,6 +30,7 @@ import com.jestk.browser.ui.viewmodel.BackgroundStamp
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.viewmodel.KeepSimpleWindowAsTab
+import com.jestk.browser.ui.viewmodel.OpenSimpleWindow
 import com.jestk.browser.ui.viewmodel.captureShownTabThumbnail
 import com.jestk.browser.ui.views.FullscreenViewHost
 import com.jestk.browser.ui.views.FullscreenViewHostOwner
@@ -277,7 +278,9 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
             linkOpenedSinceStop = true
             // Our own links (Settings "About", feedback) reach us here too; they are not external.
             val openedByExternalApp = referrer?.host != packageName
-            viewModel.onEvent(incomingLinkEvent(intent, data, openedByExternalApp))
+            val event = incomingLinkEvent(intent, data, openedByExternalApp)
+            if (event is OpenSimpleWindow) window.decorView.holdDrawingForSimpleWindow()
+            viewModel.onEvent(event)
         }
     }
 

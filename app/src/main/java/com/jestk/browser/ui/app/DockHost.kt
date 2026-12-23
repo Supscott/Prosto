@@ -54,11 +54,11 @@ private val HiddenOffset = 120.dp
 private class ChromeSlide(
     private val offset: State<Dp>,
     private val alpha: State<Float>,
-    private val isFullscreen: State<Boolean>,
+    private val isGoneAtOnce: State<Boolean>,
 ) {
-    // A video going fullscreen takes the screen at once.
-    val currentOffset: Dp get() = if (isFullscreen.value) HiddenOffset else offset.value
-    val currentAlpha: Float get() = if (isFullscreen.value) 0f else alpha.value
+    // A video going fullscreen and a window without a dock take the screen at once.
+    val currentOffset: Dp get() = if (isGoneAtOnce.value) HiddenOffset else offset.value
+    val currentAlpha: Float get() = if (isGoneAtOnce.value) 0f else alpha.value
     val isVisible: Boolean by derivedStateOf { currentAlpha > 0f }
 }
 
@@ -67,7 +67,7 @@ internal fun <T> dockSlideSpec(isShown: Boolean): TweenSpec<T> =
     tween(durationMillis = if (isShown) 260 else 220, easing = FastOutSlowInEasing)
 
 @Composable
-private fun rememberChromeSlide(isShown: Boolean, isFullscreen: Boolean): ChromeSlide {
+private fun rememberChromeSlide(isShown: Boolean, isGoneAtOnce: Boolean): ChromeSlide {
     val offset = animateDpAsState(
         targetValue = if (isShown) 0.dp else HiddenOffset,
         animationSpec = dockSlideSpec(isShown),
@@ -78,8 +78,8 @@ private fun rememberChromeSlide(isShown: Boolean, isFullscreen: Boolean): Chrome
         animationSpec = tween(durationMillis = if (isShown) 220 else 180, easing = FastOutSlowInEasing),
         label = "DockAlpha",
     )
-    val fullscreen = rememberUpdatedState(isFullscreen)
-    return remember { ChromeSlide(offset, alpha, fullscreen) }
+    val gone = rememberUpdatedState(isGoneAtOnce)
+    return remember { ChromeSlide(offset, alpha, gone) }
 }
 
 /**
@@ -119,7 +119,7 @@ internal fun BoxScope.DockHost(
     /** True as the dock starts to leave its place, while the page is still uncovered; false once it is back. */
     onRaisedChange: (Boolean) -> Unit = {},
 ) {
-    val slide = rememberChromeSlide(isShown, uiState.isFullscreenCustomView)
+    val slide = rememberChromeSlide(isShown, uiState.isFullscreenCustomView || uiState.isSimpleWindow)
     val dockAtTop = uiState.settings.dockLayout.isDockAtTop
     val stripState = rememberLazyListState()
     val previewAnchor = remember { TabPreviewAnchor() }

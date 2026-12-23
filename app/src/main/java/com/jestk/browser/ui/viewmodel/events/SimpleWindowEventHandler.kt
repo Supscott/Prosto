@@ -44,7 +44,9 @@ internal class SimpleWindowEventHandler(
         // The same shortcut tapped again finds its window as it was left.
         if (getCurrentState().simpleWindow?.url == event.url) return
         val window = SimpleWindow(event.url, ownSite = if (event.fromShortcut) siteName(event.url) else null)
-        updateUiState { it.copy(isSimpleWindowOpening = true) }
+        // What the browser still had to say belongs to it, not to the window that opens now.
+        tabCoordinator.closing.clearRecentlyClosedTab()
+        updateUiState { it.withoutNotices().copy(isSimpleWindowOpening = true) }
         if (shouldWarnForInsecureUrl(event.url)) {
             dispatch(
                 BrowserUiEvent.ShowInsecureHttpWarning(
@@ -70,6 +72,19 @@ internal class SimpleWindowEventHandler(
         emitNavigation(NavigationCommand.ReturnToCallerApp)
     }
 }
+
+private fun BrowserUiState.withoutNotices() =
+    copy(
+        showDownloadSnackbar = false,
+        downloadFailure = null,
+        favoriteNotice = null,
+        isPreviewsOffNoticeShown = false,
+        externalAppPrompt = null,
+        openInAppExclusionPrompt = null,
+        popupBlocked = null,
+        blockedAdNavigation = null,
+        lastTabPrompt = null,
+    )
 
 /** At most one window at a time: the one before it closes once the new one is on screen. */
 internal fun TabCoordinator.openSimpleWindow(window: SimpleWindow, getCurrentState: () -> BrowserUiState) {

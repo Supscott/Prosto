@@ -275,7 +275,8 @@ fun JestkApp(
 
                 FindInPageHost(uiState, handleUiEvent, webViewPool, Modifier.align(Alignment.BottomCenter))
 
-                if (!hasDockPrompt(uiState)) {
+                // Over the blank surface of a window that is opening, a pill would be the browser showing through.
+                if (!hasDockPrompt(uiState) && !uiState.isSimpleWindowCoverShown) {
                     val pillDensity = LocalDensity.current
                     AppNotificationPills(uiState, handleUiEvent, isDockShown) {
                         if (uiState.settings.dockLayout.isDockAtTop) {
