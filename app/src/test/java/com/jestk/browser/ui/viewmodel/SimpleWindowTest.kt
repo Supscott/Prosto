@@ -125,6 +125,18 @@ class SimpleWindowTest {
     }
 
     @Test
+    fun aWindowNeverTakesOrClosesATabOpenAtTheSameAddress() = runTest(testDispatcher) {
+        val (own, window) = openOverOwnTab("https://mine.example.org/")
+
+        assertThat(window).isNotEqualTo(own)
+
+        send(CloseSimpleWindow)
+
+        assertThat(state.activeTabId).isEqualTo(own)
+        assertThat(state.tabs.map { it.id }).contains(own)
+    }
+
+    @Test
     fun openInTheBrowserKeepsThePageAsAnOrdinaryTab() = runTest(testDispatcher) {
         val (_, window) = openOverOwnTab()
 

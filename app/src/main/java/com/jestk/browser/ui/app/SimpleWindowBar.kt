@@ -73,7 +73,7 @@ import com.jestk.browser.ui.viewmodel.ReloadTab
 /** What stands in place of the dock for a window opened by another app or a shortcut (APP-650). */
 @Composable
 internal fun SimpleWindowLayer(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit) {
-    if (uiState.isSimpleWindowOpening && uiState.simpleWindow == null) {
+    if (uiState.isSimpleWindowCoverShown) {
         // Nothing of the browser shows between the link and its page, and nothing of it takes a touch.
         Box(
             Modifier

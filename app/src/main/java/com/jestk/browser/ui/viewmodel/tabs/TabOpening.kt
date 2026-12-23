@@ -204,7 +204,15 @@ internal class TabOpening(
                     ?: (!isHome && !openedByExternalApp && getCurrentState().activeTab?.isIncognito == true)
                 val cachedFavicon = if (!isHome) FaviconManager.getCachedFaviconForUrl(url) else null
                 val activeWorkspaceId = getCurrentState().activeWorkspaceId
-                val created = tabRepository.createTab(url = url, title = title, isIncognito = incognito, workspaceId = activeWorkspaceId)
+                val created =
+                    tabRepository.createTab(
+                        url = url,
+                        title = title,
+                        isIncognito = incognito,
+                        workspaceId = activeWorkspaceId,
+                        // A window closes its tab, so it never takes one that is already open at this address.
+                        reuseExisting = simpleWindow == null,
+                    )
                 Log.d(TAG, "Created tab ${created.id} for ${UrlForLog.redact(url)}")
                 val isWebLoading = !isHome && url.isNotEmpty()
                 activateNewTabState(created, url, title, cachedFavicon, isWebLoading, isHome, { state ->

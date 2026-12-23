@@ -147,7 +147,7 @@ class PageCoverTest {
             blockedTrackersCount cleanPlayerVideoId cleanPlayerOriginalUrl cleanPlayerStartSeconds insecureHttpPrompts
             blockedAdNavigation allowedAdNavigationUrls documentAllowedHostsByTab certificateErrorsByTab crashedTabIds popupBlocked
             allowedInsecureHosts siteAllowlist contentBlocking siteBlockingPromptHost siteBlockingPromptWorkspaceId userScripts
-            backupStatus siteData homeWallpapers
+            backupStatus siteData homeWallpapers simpleWindows isSimpleWindowOpening
         """.trim().split(Regex("\\s+"))
         val fields = BrowserUiState::class.java.declaredFields
             .filterNot { Modifier.isStatic(it.modifiers) }

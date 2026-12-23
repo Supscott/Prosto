@@ -190,6 +190,10 @@ data class BrowserUiState(
     val isSimpleWindow: Boolean
         get() = simpleWindow != null || isSimpleWindowOpening
 
+    /** The blank surface between a link and its window covers the whole screen. */
+    val isSimpleWindowCoverShown: Boolean
+        get() = isSimpleWindowOpening && simpleWindow == null
+
     /** A shortcut's window has no bar while its page stays on the shortcut's own site. */
     val hasSimpleBar: Boolean
         get() {
