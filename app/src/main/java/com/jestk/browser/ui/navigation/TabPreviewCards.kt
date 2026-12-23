@@ -87,7 +87,6 @@ internal fun PreviewsOffButton(onClick: () -> Unit, modifier: Modifier = Modifie
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        shadowElevation = FloatingMenuElevation,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(PreviewsOffIcon, stringResource(R.string.dock_previews_turn_off), Modifier.size(18.dp))
