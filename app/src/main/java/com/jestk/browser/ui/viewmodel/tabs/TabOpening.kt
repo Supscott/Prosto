@@ -210,8 +210,8 @@ internal class TabOpening(
                         title = title,
                         isIncognito = incognito,
                         workspaceId = activeWorkspaceId,
-                        // A window closes its tab, so it never takes one that is already open at this address.
-                        reuseExisting = simpleWindow == null,
+                        // Back closes the tab of another app's link, so it never takes one already open at this address.
+                        reuseExisting = !openedByExternalApp,
                     )
                 Log.d(TAG, "Created tab ${created.id} for ${UrlForLog.redact(url)}")
                 val isWebLoading = !isHome && url.isNotEmpty()

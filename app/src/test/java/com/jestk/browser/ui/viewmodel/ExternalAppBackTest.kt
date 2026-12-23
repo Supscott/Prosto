@@ -89,6 +89,24 @@ class ExternalAppBackTest {
     }
 
     @Test
+    fun anExternalLinkToAnOpenAddress_getsItsOwnTab_andBackLeavesTheOldOne() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://mine.example.com"))
+        advanceUntilIdle()
+        val ownTabId = viewModel.uiState.value.activeTabId!!
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://mine.example.com", openedByExternalApp = true))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.activeTabId).isNotEqualTo(ownTabId)
+
+        viewModel.onEvent(BrowserUiEvent.HandleBackPress)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.tabs.map { it.id }).contains(ownTabId)
+        assertThat(state.activeTabId).isEqualTo(ownTabId)
+    }
+
+    @Test
     fun aCleartextExternalLink_stillReturnsToTheCallerAfterContinue() = runTest(testDispatcher) {
         advanceUntilIdle()
         viewModel.onEvent(BrowserUiEvent.OpenNewTab("http://link.insecure.org", openedByExternalApp = true))
