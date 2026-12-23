@@ -150,8 +150,9 @@ if [[ $title_shown -eq 1 ]]; then pass "7. dock shows '$TITLE_A' after Back"; el
 
 "$D" eval "$URL_A" "window.__smokeMark = 1, 'ok'" >/dev/null
 read -r width height < <(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1 \2/')
-# The pull must start within the top 120 dp of the page (NestedWebView.MAX_PTR_INITIAL_DOWN_Y_DP).
-"$D" swipe $((width / 2)) $((height / 11)) $((width / 2)) $((height * 3 / 5)) 600
+# The pull must start within the top 120 dp of the page (NestedWebView.MAX_PTR_INITIAL_DOWN_Y_DP), below the
+# address bar that a narrow screen has on top.
+"$D" swipe $((width / 2)) $((height / 7)) $((width / 2)) $((height * 3 / 5)) 600
 reloaded=0
 for _ in $(seq "$PAGE_TIMEOUT_S"); do
     sleep 1
