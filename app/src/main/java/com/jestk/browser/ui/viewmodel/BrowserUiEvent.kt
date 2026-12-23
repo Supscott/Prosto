@@ -364,6 +364,7 @@ sealed interface BrowserUiEvent {
         val tabId: String? = null,
         val target: InsecureNavigationTarget = InsecureNavigationTarget.ACTIVE_TAB,
         val hasGesture: Boolean = true,
+        val openedByExternalApp: Boolean = false,
     ) : SafetyUiEvent
 
     data object ConfirmInsecureHttpNavigation : SafetyUiEvent

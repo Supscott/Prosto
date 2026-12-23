@@ -41,6 +41,7 @@ internal class TabEventHandler(
                         BrowserUiEvent.ShowInsecureHttpWarning(
                             url = event.url,
                             target = InsecureNavigationTarget.NEW_TAB,
+                            openedByExternalApp = event.openedByExternalApp,
                         )
                     )
                 } else {

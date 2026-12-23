@@ -89,6 +89,23 @@ class ExternalAppBackTest {
     }
 
     @Test
+    fun aCleartextExternalLink_stillReturnsToTheCallerAfterContinue() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("http://link.insecure.org", openedByExternalApp = true))
+        advanceUntilIdle()
+        viewModel.onEvent(BrowserUiEvent.ConfirmInsecureHttpNavigation)
+        advanceUntilIdle()
+        val externalTabId = viewModel.uiState.value.activeTabId!!
+        val commands = collectCommands()
+
+        viewModel.onEvent(BrowserUiEvent.HandleBackPress)
+        advanceUntilIdle()
+
+        assertThat(commands).contains(NavigationCommand.ReturnToCallerApp)
+        assertThat(viewModel.uiState.value.tabs.map { it.id }).doesNotContain(externalTabId)
+    }
+
+    @Test
     fun externalLink_closesSettingsAndDownloads() = runTest(testDispatcher) {
         advanceUntilIdle()
         listOf(BrowserUiEvent.OpenSettings, BrowserUiEvent.OpenDownloads).forEach { openScreen ->

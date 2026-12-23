@@ -55,7 +55,7 @@ internal class SafetyEventHandler(
                 Log.d(TAG, "Showing insecure HTTP warning for ${UrlForLog.redact(event.url)}")
                 updateUiState {
                     val owner = event.tabId ?: it.activeTabId.orEmpty()
-                    val prompt = InsecureHttpPrompt(event.url, event.tabId, event.target, event.hasGesture)
+                    val prompt = InsecureHttpPrompt(event.url, event.tabId, event.target, event.hasGesture, event.openedByExternalApp)
                     val waiting = it.copy(insecureHttpPrompts = it.insecureHttpPrompts + (owner to prompt))
                     // A background tab's warning waits for its tab and leaves what the user looks at alone.
                     if (owner != it.activeTabId.orEmpty()) waiting else waiting.copy(activeOverlay = OverlayType.NONE, isMenuExpanded = false)
@@ -74,7 +74,7 @@ internal class SafetyEventHandler(
                         )
                     }
                     when (prompt.target) {
-                        InsecureNavigationTarget.NEW_TAB -> tabCoordinator.opening.openNewTab(url)
+                        InsecureNavigationTarget.NEW_TAB -> tabCoordinator.opening.openNewTab(url, openedByExternalApp = prompt.openedByExternalApp)
                         InsecureNavigationTarget.BACKGROUND_TAB -> tabCoordinator.opening.openTabInBackground(url)
                         InsecureNavigationTarget.ACTIVE_TAB -> loadUrl(url)
                     }
