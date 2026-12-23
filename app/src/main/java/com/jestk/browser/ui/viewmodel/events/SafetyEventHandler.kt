@@ -180,6 +180,10 @@ internal class SafetyEventHandler(
     // acts as Back in its tab, the one on screen: only its card is shown.
     // A popup stopped at its first load has no page at all: it closes, back to its opener.
     private fun leaveSelfRedirectingPage(prompt: InsecureHttpPrompt) {
+        // A link from another app that was never opened: "Go back" goes back to that app.
+        if (prompt.target == InsecureNavigationTarget.NEW_TAB && prompt.openedByExternalApp) {
+            emitNavigation(NavigationCommand.ReturnToCallerApp)
+        }
         if (prompt.target != InsecureNavigationTarget.ACTIVE_TAB) return
         val state = getCurrentState()
         val tab = state.tabs.find { it.id == prompt.tabId } ?: state.allTabs.find { it.id == prompt.tabId } ?: return
@@ -189,6 +193,13 @@ internal class SafetyEventHandler(
             return
         }
         if (prompt.hasGesture) return
-        if (tab.canGoBack) emitNavigation(NavigationCommand.GoBack) else tabCoordinator.pageEvents.resetToHome(tab.id)
+        when {
+            tab.canGoBack -> emitNavigation(NavigationCommand.GoBack)
+            tab.id in state.externalAppTabIds -> {
+                tabCoordinator.closing.closeTab(tab.id)
+                emitNavigation(NavigationCommand.ReturnToCallerApp)
+            }
+            else -> tabCoordinator.pageEvents.resetToHome(tab.id)
+        }
     }
 }
