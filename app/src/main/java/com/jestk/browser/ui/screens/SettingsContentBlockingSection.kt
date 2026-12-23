@@ -237,7 +237,7 @@ private fun UpdateListsRow(status: ContentBlockingStatus, onClick: () -> Unit) {
             SettingsRowNote(stringResource(R.string.cb_rules_count, rules))
             if (status.hasError && !status.isUpdating && !status.isStrictPending) {
                 Text(
-                    text = stringResource(R.string.cb_update_failed),
+                    text = stringResource(if (status.loadFailed) R.string.cb_load_failed else R.string.cb_update_failed),
                     style = LocalProstoTypography.current.bodySm,
                     color = MaterialTheme.colorScheme.error,
                 )

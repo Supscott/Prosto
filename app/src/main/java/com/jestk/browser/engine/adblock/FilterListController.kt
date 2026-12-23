@@ -74,7 +74,8 @@ internal class FilterListController(
         }
         publishPacks()
         if (mutableState.value.pendingPacks.isNotEmpty() || hasPendingOwnLists()) requestMissing()
-        return selection().also { publishedFingerprint = it.fingerprint }
+        // A refresh that was quicker than the startup load has published already: its name stays.
+        return selection().also { if (storeProvider().current() == null) publishedFingerprint = it.fingerprint }
     }
 
     private fun activeLists(preset: ProtectionPreset = preset()) =
@@ -148,6 +149,7 @@ internal class FilterListController(
         }
         if (failed.preset != ProtectionPreset.STRICT.id) {
             Log.w(TAG, "startup: $error", cause)
+            publishState { it.copy(lastError = error, loadFailed = true) }
             return null
         }
         Log.w(TAG, "startup: $error, starting on Standard", cause)
@@ -243,10 +245,12 @@ internal class FilterListController(
     /**
      * Refreshes only the active lists nothing has refreshed for [STALE_AFTER_MS]. For any network: fresh
      * lists cost no mobile data, and one list whose server is gone does not make the others download again.
+     * After a startup that built no engines it rebuilds them, stale lists or not.
      */
     suspend fun refreshStale(): RefreshOutcome {
         val stale = withContext(dispatcher) { activeLists().filter { updater.isOlderThan(it.id, STALE_AFTER_MS) } }
-        return if (stale.isEmpty() && !hasPendingOwnLists()) RefreshOutcome.OK else run(stale, force = false)
+        val nothingToDo = stale.isEmpty() && !hasPendingOwnLists() && !mutableState.value.loadFailed
+        return if (nothingToDo) RefreshOutcome.OK else run(stale, force = false)
     }
 
     /** [smoke]: the engines were built but failed the [SmokeCheck]. */
@@ -395,7 +399,7 @@ internal class FilterListController(
         }
         store.swap(set)
         publishedFingerprint = selection.fingerprint
-        mutableState.update { it.copy(ruleCount = set.rulesCount) }
+        mutableState.update { it.copy(ruleCount = set.rulesCount, loadFailed = false) }
         return null
     }
 

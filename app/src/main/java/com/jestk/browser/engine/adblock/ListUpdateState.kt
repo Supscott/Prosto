@@ -6,6 +6,8 @@ internal data class ListUpdateState(
     val ruleCount: Int = 0,
     val isUpdating: Boolean = false,
     val lastError: String? = null,
+    /** The startup built no engines, so only the host list blocks, until a refresh builds them. */
+    val loadFailed: Boolean = false,
     val preset: ProtectionPreset = ProtectionPreset.STANDARD,
     /** All Strict lists are on disk and their engines build; false after a failed build until a retry works. */
     val strictReady: Boolean = false,

@@ -13,6 +13,8 @@ data class ContentBlockingStatus(
     val ruleCount: Int = 0,
     val isUpdating: Boolean = false,
     val hasError: Boolean = false,
+    /** The filters did not load at startup: only the host list blocks until an update builds them. */
+    val loadFailed: Boolean = false,
     /** Which lists failed and why ("id: reason", joined), for the settings screen and bug reports. */
     val errorDetail: String? = null,
     val strictReady: Boolean = false,
@@ -90,6 +92,7 @@ internal class FilterListControls(
                 ruleCount = state.ruleCount.takeIf { it > 0 } ?: fallbackRuleCount(),
                 isUpdating = state.isUpdating,
                 hasError = state.lastError != null,
+                loadFailed = state.loadFailed,
                 errorDetail = state.lastError,
                 strictReady = state.strictReady,
                 cosmeticSupported = cosmeticSupported(),

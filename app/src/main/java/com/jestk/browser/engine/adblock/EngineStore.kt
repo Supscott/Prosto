@@ -50,7 +50,12 @@ internal class EngineStore(
 
     /** Loads or compiles the engines on [dispatcher] and publishes them. Never runs on the caller. */
     fun initialize(context: Context, scope: CoroutineScope, dispatcher: CoroutineDispatcher): Job =
-        scope.launch(dispatcher) { swap(load(context)) }
+        scope.launch(dispatcher) { publishStartup(load(context)) }
+
+    /** A startup load that ends after a [swap] (a filter refresh) is out of date: its engines are dropped (APP-624). */
+    private fun publishStartup(set: EngineSet?) {
+        if (current.compareAndSet(null, set)) onSwap?.invoke(set) else set?.close()
+    }
 
     /** Publishes [next] and closes the previous set (handles close under their write lock). */
     fun swap(next: EngineSet?) {
@@ -64,6 +69,8 @@ internal class EngineStore(
         var selection = selectionProvider?.invoke() ?: ListSelection.bundled(preset)
         while (true) {
             runCatching { load(context, selection) }.onFailure { lastLoadFailure = it }.getOrNull()?.let { return it }
+            // Engines published while this load ran leave nothing to fall back from.
+            if (current.get() != null) return null
             selection = onLoadFailed?.invoke(selection, lastLoadFailure) ?: return null
         }
     }
