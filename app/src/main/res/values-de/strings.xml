@@ -657,4 +657,8 @@
     <string name="backup_count_filter_lists">Filterlisten: %1$d</string>
     <string name="backup_running">In Bearbeitung…</string>
     <string name="backup_close">Schließen</string>
+    <string name="simple_window_close">Schließen</string>
+    <string name="simple_window_open">In Prosto öffnen</string>
+    <string name="simple_window_open_short">In Prosto</string>
+    <string name="simple_window_menu">Mehr</string>
 </resources>

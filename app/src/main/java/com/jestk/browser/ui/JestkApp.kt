@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.engine.SnapshotEngine
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.app.SimpleWindowLayer
 import com.jestk.browser.ui.app.backKeyToHandlers
 import com.jestk.browser.ui.app.CardBackdrop
 import com.jestk.browser.ui.app.backdropBarsLight
@@ -264,6 +265,8 @@ fun JestkApp(
                         },
                     )
                 }
+
+                SimpleWindowLayer(uiState, handleUiEvent)
 
                 // The Home miniatures of the tab grid and the workspace switcher follow the festive theme too.
                 CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {

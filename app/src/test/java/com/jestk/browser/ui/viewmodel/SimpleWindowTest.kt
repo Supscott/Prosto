@@ -1,0 +1,205 @@
+package com.jestk.browser.ui.viewmodel
+
+import android.content.Context
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.data.local.AppDatabase
+import com.jestk.browser.data.repository.FavoriteRepositoryImpl
+import com.jestk.browser.data.repository.HistoryRepositoryImpl
+import com.jestk.browser.data.repository.SettingsRepositoryImpl
+import com.jestk.browser.data.repository.TabRepositoryImpl
+import com.jestk.browser.ui.app.SimpleBarHeight
+import com.jestk.browser.ui.app.SimpleBarSlimHeight
+import com.jestk.browser.ui.app.isDockShown
+import com.jestk.browser.ui.app.pageChrome
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** The window without a dock for links of apps that ask for one and for home-screen shortcuts (APP-650). */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class SimpleWindowTest {
+
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private val testDispatcher = StandardTestDispatcher()
+    private lateinit var db: AppDatabase
+    private lateinit var viewModel: BrowserViewModel
+
+    private val state get() = viewModel.uiState.value
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        db = AppDatabase.createInMemory(ApplicationProvider.getApplicationContext<Context>())
+        viewModel = BrowserViewModel(
+            tabRepository = TabRepositoryImpl(db.tabDao(), testDispatcher),
+            historyRepository = HistoryRepositoryImpl(db.historyDao(), testDispatcher),
+            favoriteRepository = FavoriteRepositoryImpl(db.favoriteDao(), testDispatcher),
+            settingsRepository = SettingsRepositoryImpl(db.settingDao(), testDispatcher),
+            ioDispatcher = testDispatcher,
+        )
+    }
+
+    @After
+    fun teardown() {
+        Dispatchers.resetMain()
+        db.close()
+    }
+
+    private fun TestScope.send(event: BrowserUiEvent) {
+        viewModel.onEvent(event)
+        advanceUntilIdle()
+    }
+
+    private fun TestScope.collectCommands(): List<NavigationCommand> {
+        val commands = mutableListOf<NavigationCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.navigationCommands.collect { commands += it }
+        }
+        return commands
+    }
+
+    /** A tab of the user's own, then a window over it. Returns both ids. */
+    private fun TestScope.openOverOwnTab(url: String = "https://link.example.com/", fromShortcut: Boolean = false): Pair<String, String> {
+        advanceUntilIdle()
+        send(BrowserUiEvent.OpenNewTab("https://mine.example.org/"))
+        val own = state.activeTabId!!
+        send(OpenSimpleWindow(url, fromShortcut))
+        return own to state.activeTabId!!
+    }
+
+    @Test
+    fun aWindowHidesTheDockAndHasItsBar() = runTest(testDispatcher) {
+        openOverOwnTab()
+
+        assertThat(state.isSimpleWindow).isTrue()
+        assertThat(state.isDockShown()).isFalse()
+        assertThat(state.pageChrome().top).isEqualTo(SimpleBarHeight)
+
+        send(BrowserUiEvent.SetBottomBarVisibility(false))
+
+        assertThat(state.pageChrome().top).isEqualTo(SimpleBarSlimHeight)
+    }
+
+    @Test
+    fun closingTheWindowShowsTheTabFromBeforeAndReturnsToTheCaller() = runTest(testDispatcher) {
+        val (own, window) = openOverOwnTab()
+        val commands = collectCommands()
+
+        send(CloseSimpleWindow)
+
+        assertThat(commands).contains(NavigationCommand.ReturnToCallerApp)
+        assertThat(state.activeTabId).isEqualTo(own)
+        assertThat(state.tabs.map { it.id }).doesNotContain(window)
+        assertThat(state.recentlyClosedTab).isNull()
+        assertThat(state.isSimpleWindow).isFalse()
+    }
+
+    @Test
+    fun backAtTheStartOfTheWindowClosesIt() = runTest(testDispatcher) {
+        val (own, window) = openOverOwnTab()
+        val commands = collectCommands()
+
+        send(BrowserUiEvent.HandleBackPress)
+
+        assertThat(commands).contains(NavigationCommand.ReturnToCallerApp)
+        assertThat(state.activeTabId).isEqualTo(own)
+        assertThat(state.tabs.map { it.id }).doesNotContain(window)
+    }
+
+    @Test
+    fun openInTheBrowserKeepsThePageAsAnOrdinaryTab() = runTest(testDispatcher) {
+        val (_, window) = openOverOwnTab()
+
+        send(KeepSimpleWindowAsTab)
+
+        assertThat(state.activeTabId).isEqualTo(window)
+        assertThat(state.isSimpleWindow).isFalse()
+        assertThat(state.isDockShown()).isTrue()
+        assertThat(state.externalAppTabIds).doesNotContain(window)
+    }
+
+    @Test
+    fun aPlainLinkLeavesTheWindowsPageInTheDock() = runTest(testDispatcher) {
+        val (_, window) = openOverOwnTab()
+
+        send(BrowserUiEvent.OpenNewTab("https://plain.example.net/", openedByExternalApp = true))
+
+        assertThat(state.isSimpleWindow).isFalse()
+        assertThat(state.tabs.map { it.id }).contains(window)
+    }
+
+    @Test
+    fun aSecondWindowReplacesTheFirstAndReturnsToTheSameTab() = runTest(testDispatcher) {
+        val (own, first) = openOverOwnTab()
+
+        send(OpenSimpleWindow("https://other.example.net/"))
+
+        assertThat(state.tabs.map { it.id }).doesNotContain(first)
+        assertThat(state.simpleWindows.keys).containsExactly(state.activeTabId)
+        assertThat(state.simpleWindow?.returnTabId).isEqualTo(own)
+        assertThat(state.recentlyClosedTab).isNull()
+    }
+
+    @Test
+    fun theSameShortcutTappedAgainKeepsItsWindow() = runTest(testDispatcher) {
+        val (_, window) = openOverOwnTab("https://site.example.com/", fromShortcut = true)
+
+        send(OpenSimpleWindow("https://site.example.com/", fromShortcut = true))
+
+        assertThat(state.activeTabId).isEqualTo(window)
+    }
+
+    @Test
+    fun aShortcutHasNoBarOnItsOwnSiteOnly() = runTest(testDispatcher) {
+        openOverOwnTab("https://app.example.com/", fromShortcut = true)
+
+        assertThat(state.hasSimpleBar).isFalse()
+        assertThat(state.pageChrome().top.value).isEqualTo(0f)
+        assertThat(state.copy(currentUrl = "https://docs.example.com/x").hasSimpleBar).isFalse()
+        assertThat(state.copy(currentUrl = "https://elsewhere.net/").hasSimpleBar).isTrue()
+    }
+
+    @Test
+    fun aCleartextLinkAsksFirstWithNothingOfTheBrowserOnScreen() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        send(OpenSimpleWindow("http://plain.example.net/"))
+
+        assertThat(state.isSimpleWindow).isTrue()
+        assertThat(state.insecureHttpPrompt).isNotNull()
+
+        send(BrowserUiEvent.ConfirmInsecureHttpNavigation)
+
+        assertThat(state.simpleWindow?.url).isEqualTo("http://plain.example.net/")
+        assertThat(state.isSimpleWindowOpening).isFalse()
+    }
+
+    @Test
+    fun goingBackFromTheCleartextCardLeavesNoWindow() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        val commands = collectCommands()
+        send(OpenSimpleWindow("http://plain.example.net/"))
+
+        send(BrowserUiEvent.DismissInsecureHttpWarning)
+
+        assertThat(commands).contains(NavigationCommand.ReturnToCallerApp)
+        assertThat(state.isSimpleWindow).isFalse()
+    }
+}

@@ -29,6 +29,7 @@ import com.jestk.browser.engine.AdBlockerEngine
 import com.jestk.browser.ui.viewmodel.BackgroundStamp
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
+import com.jestk.browser.ui.viewmodel.KeepSimpleWindowAsTab
 import com.jestk.browser.ui.viewmodel.captureShownTabThumbnail
 import com.jestk.browser.ui.views.FullscreenViewHost
 import com.jestk.browser.ui.views.FullscreenViewHostOwner
@@ -269,12 +270,14 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
             return
         }
         if (DebugSecureWindowSwitch.handle(applicationContext, intent)) return
+        // The launcher icon asks for the browser itself: a page shown without the dock becomes its tab.
+        if (intent?.action == Intent.ACTION_MAIN) viewModel.onEvent(KeepSimpleWindowAsTab)
         val data = intent?.dataString
         if (!data.isNullOrEmpty()) {
             linkOpenedSinceStop = true
             // Our own links (Settings "About", feedback) reach us here too; they are not external.
             val openedByExternalApp = referrer?.host != packageName
-            viewModel.onEvent(BrowserUiEvent.OpenNewTab(data, openedByExternalApp = openedByExternalApp))
+            viewModel.onEvent(incomingLinkEvent(intent, data, openedByExternalApp))
         }
     }
 

@@ -165,6 +165,7 @@ class BrowserViewModel(
             shouldWarnForInsecureUrl = this::shouldWarnForInsecureUrl,
             domainGroupEvents = domainGroupEvents,
             lastTabs = lastTabs,
+            emitNavigation = this::emitNavigation,
         )
 
     private val overlayEvents =
@@ -388,7 +389,7 @@ class BrowserViewModel(
             tabCoordinator.frequentSites.countReturn(_uiState.value.activeTab, now)
         }
         tabCoordinator.frequentSites.reshuffleIfDue(now)
-        lastTabs.onReturnedToForeground(stamp, returnedWithLink, mediaActiveNow)
+        lastTabs.onReturnedToForeground(stamp, returnedWithLink || _uiState.value.isSimpleWindow, mediaActiveNow)
     }
 
     fun onAppResume() {

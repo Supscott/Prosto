@@ -657,4 +657,8 @@
     <string name="backup_count_filter_lists">Filtre listeleri: %1$d</string>
     <string name="backup_running">Devam ediyor…</string>
     <string name="backup_close">Kapat</string>
+    <string name="simple_window_close">Kapat</string>
+    <string name="simple_window_open">Prosto\'da aç</string>
+    <string name="simple_window_open_short">Prosto</string>
+    <string name="simple_window_menu">Diğer</string>
 </resources>

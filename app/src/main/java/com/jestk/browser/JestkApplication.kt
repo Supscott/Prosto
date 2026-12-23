@@ -14,6 +14,7 @@ import com.jestk.browser.engine.ProfileCleanup
 import com.jestk.browser.engine.onTrimMemory
 import com.jestk.browser.engine.adblock.FilterListServices
 import com.jestk.browser.engine.adblock.SiteAllowlistSync
+import com.jestk.browser.ui.markPinnedShortcuts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,7 @@ open class JestkApplication : Application(), ImageLoaderFactory {
         // OkHttp reads and unpacks its public suffix list on the first registrable-domain lookup and
         // makes the caller wait; do it here so the first composition of the domain-group chip does not.
         background.launch { registrableDomain("https://www.example.com/") }
+        background.launch { markPinnedShortcuts() }
         // Delete the incognito profiles and deleted-workspace profiles an earlier process left on disk.
         // No WebView uses them (neither kind is ever restored), so running after onCreate is soon enough.
         ProfileCleanup.start(applicationContext)

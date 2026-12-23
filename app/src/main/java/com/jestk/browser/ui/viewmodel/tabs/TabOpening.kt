@@ -3,6 +3,7 @@ package com.jestk.browser.ui.viewmodel.tabs
 import android.util.Log
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
+import com.jestk.browser.domain.model.SimpleWindow
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.IncognitoProfile
@@ -86,6 +87,7 @@ internal class TabOpening(
         cachedFavicon: String?,
         isWebLoading: Boolean,
         isHome: Boolean,
+        simpleWindows: (BrowserUiState) -> Map<String, SimpleWindow> = { emptyMap() },
         publishIf: (() -> Boolean)? = null,
     ): Boolean {
         tabRepository.setActiveTab(created.id)
@@ -98,7 +100,7 @@ internal class TabOpening(
         val fallbackTabs = loadFallbackTabs(created.id, getCurrentState().activeWorkspaceId)
         fun publish() {
             webViewPool?.onTabActivated(created.id, false)
-            publishActiveTab(created, url, pageTitle, cachedFavicon, isWebLoading, isHome, fallbackTabs)
+            publishActiveTab(created, url, pageTitle, cachedFavicon, isWebLoading, isHome, fallbackTabs, simpleWindows)
         }
         if (publishIf == null) {
             publish()
@@ -152,6 +154,7 @@ internal class TabOpening(
         isWebLoading: Boolean,
         isHome: Boolean,
         fallbackTabs: List<Tab>,
+        simpleWindows: (BrowserUiState) -> Map<String, SimpleWindow> = { emptyMap() },
     ) {
         tabLoadingProgress[created.id] = if (isWebLoading) 15 else 100
         val awaitingTabId = ctx.holdUntilFirstPaintIfRecreated(created.id, url)
@@ -174,6 +177,8 @@ internal class TabOpening(
                 linkContextMenuUrl = null,
                 selectedImageUrl = null,
                 isBottomBarVisible = true,
+                simpleWindows = simpleWindows(it),
+                isSimpleWindowOpening = false,
             )
         }
     }
@@ -181,8 +186,15 @@ internal class TabOpening(
     /**
      * Opens [url] in a new active tab. [isIncognito] null means a link opened from an incognito
      * tab stays incognito; an empty URL (the "+" button) and external-app links are regular.
+     * With [simpleWindow] the tab has no dock, and [onOpened] runs on the main thread once it is on screen.
      */
-    fun openNewTab(url: String, openedByExternalApp: Boolean = false, isIncognito: Boolean? = null) {
+    fun openNewTab(
+        url: String,
+        openedByExternalApp: Boolean = false,
+        isIncognito: Boolean? = null,
+        simpleWindow: SimpleWindow? = null,
+        onOpened: () -> Unit = {},
+    ) {
         scope.launch(ioDispatcher) {
             tabOperationMutex.withLock {
                 ctx.restoreLastWorkspace()
@@ -195,7 +207,14 @@ internal class TabOpening(
                 val created = tabRepository.createTab(url = url, title = title, isIncognito = incognito, workspaceId = activeWorkspaceId)
                 Log.d(TAG, "Created tab ${created.id} for ${UrlForLog.redact(url)}")
                 val isWebLoading = !isHome && url.isNotEmpty()
-                activateNewTabState(created, url, title, cachedFavicon, isWebLoading, isHome)
+                activateNewTabState(created, url, title, cachedFavicon, isWebLoading, isHome, { state ->
+                    // The windows before it stay listed until [onOpened] closes them, so that they leave no undo.
+                    simpleWindow?.let {
+                        val returnTabId = state.simpleWindow?.returnTabId ?: state.activeTabId
+                        state.simpleWindows + (created.id to it.copy(returnTabId = returnTabId))
+                    } ?: emptyMap()
+                })
+                scope.launch { onOpened() }
                 if (openedByExternalApp) {
                     updateUiState { it.copy(externalAppTabIds = it.externalAppTabIds + created.id) }
                 }
@@ -216,7 +235,13 @@ internal class TabOpening(
                 val incognito = IncognitoProfile.isIncognito(webViewPool?.getProfileForTab(tabId))
                 val created = tabRepository.createTab(url = "", title = "", isIncognito = incognito, id = tabId, workspaceId = activeWorkspaceId)
                 Log.d(TAG, "Created popup tab ${created.id}")
-                val published = activateNewTabState(created, "", "", null, isWebLoading = true, isHome = false) {
+                // A popup of a window without a dock has none either, and closes back to its opener.
+                val windows = { state: BrowserUiState ->
+                    openerTabId?.let { opener ->
+                        state.simpleWindows[opener]?.let { state.simpleWindows + (created.id to it.copy(url = "", returnTabId = opener)) }
+                    } ?: emptyMap()
+                }
+                val published = activateNewTabState(created, "", "", null, isWebLoading = true, isHome = false, windows) {
                     webViewPool?.getWebView(tabId) != null
                 }
                 if (!published) {

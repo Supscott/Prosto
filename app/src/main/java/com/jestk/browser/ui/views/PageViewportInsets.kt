@@ -53,6 +53,8 @@ internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
         isFullscreen -> DockChrome.None
         // The find bar stands under the page, over the keyboard or the navigation bar.
         isFinding -> DockChrome(top = 0.dp, bottom = FindBarAreaHeight)
+        // The bar of a window without a dock only shrinks on a scrolled page.
+        uiState.isSimpleWindow -> uiState.pageChrome()
         !uiState.isBottomBarVisible -> DockChrome.None
         else -> uiState.pageChrome()
     }

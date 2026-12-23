@@ -20,4 +20,6 @@ data class InsecureHttpPrompt(
     val hasGesture: Boolean = true,
     /** A link from another app: Back on the tab it opens returns there. */
     val openedByExternalApp: Boolean = false,
+    /** The link was to open in a window without the dock. */
+    val simpleWindow: SimpleWindow? = null,
 )

@@ -3,6 +3,7 @@ package com.jestk.browser.ui.viewmodel
 import com.jestk.browser.domain.model.InsecureNavigationTarget
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.SearchEngine
+import com.jestk.browser.domain.model.SimpleWindow
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.ThemeMode
@@ -365,6 +366,7 @@ sealed interface BrowserUiEvent {
         val target: InsecureNavigationTarget = InsecureNavigationTarget.ACTIVE_TAB,
         val hasGesture: Boolean = true,
         val openedByExternalApp: Boolean = false,
+        val simpleWindow: SimpleWindow? = null,
     ) : SafetyUiEvent
 
     data object ConfirmInsecureHttpNavigation : SafetyUiEvent

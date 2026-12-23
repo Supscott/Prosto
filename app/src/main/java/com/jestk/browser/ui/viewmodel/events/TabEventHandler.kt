@@ -10,8 +10,10 @@ import com.jestk.browser.ui.viewmodel.DomainGroupUiEvent
 import com.jestk.browser.ui.viewmodel.FreezeTab
 import com.jestk.browser.ui.viewmodel.LastTabCoordinator
 import com.jestk.browser.ui.viewmodel.LastTabUiEvent
+import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.ui.viewmodel.OpenIncognitoTab
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
+import com.jestk.browser.ui.viewmodel.SimpleWindowUiEvent
 import com.jestk.browser.ui.viewmodel.TabCoordinator
 import com.jestk.browser.ui.viewmodel.TabUiEvent
 import com.jestk.browser.util.UrlForLog
@@ -31,9 +33,15 @@ internal class TabEventHandler(
     private val shouldWarnForInsecureUrl: (String) -> Boolean,
     private val domainGroupEvents: DomainGroupEventHandler? = null,
     private val lastTabs: LastTabCoordinator? = null,
+    emitNavigation: (NavigationCommand) -> Unit = {},
 ) {
+    private val simpleWindows =
+        SimpleWindowEventHandler(tabCoordinator, getCurrentState, updateUiState, dispatch, shouldWarnForInsecureUrl, emitNavigation)
+
     fun handle(event: TabUiEvent) {
         when (event) {
+            is SimpleWindowUiEvent -> simpleWindows.handle(event)
+
             is BrowserUiEvent.OpenNewTab -> {
                 Log.d(TAG, "Navigation command: open new tab for ${UrlForLog.redact(event.url)}")
                 if (shouldWarnForInsecureUrl(event.url)) {

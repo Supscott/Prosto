@@ -675,4 +675,8 @@
     <string name="backup_count_filter_lists">Списки фильтров: %1$d</string>
     <string name="backup_running">Выполняется…</string>
     <string name="backup_close">Закрыть</string>
+    <string name="simple_window_close">Закрыть</string>
+    <string name="simple_window_open">Открыть в Prosto</string>
+    <string name="simple_window_open_short">В Prosto</string>
+    <string name="simple_window_menu">Ещё</string>
 </resources>

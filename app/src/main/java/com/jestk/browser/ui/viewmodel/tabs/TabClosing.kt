@@ -50,6 +50,9 @@ internal class TabClosing(
     /** [returnTo] is the tab to show next when [tabId] is the active one; its neighbour otherwise. */
     fun closeTab(tabId: String, returnTo: String? = null) {
         Log.d(TAG, "Closing tab $tabId")
+        // A window without a dock goes without a trace in the dock: no undo, and back to where it was opened from.
+        val window = getCurrentState().simpleWindows[tabId]
+        if (window != null) updateUiState { it.copy(simpleWindows = it.simpleWindows - tabId) }
         val neverPublished = WindowTransportHandler.isPopupPending(tabId) && getCurrentState().tabs.none { it.id == tabId }
         forgetTabCaches(tabId)
         val isIncognito = getCurrentState().allTabs.find { it.id == tabId }?.isIncognito == true
@@ -80,7 +83,7 @@ internal class TabClosing(
 
         val effectiveWorkspaceId = closingTab?.workspaceId ?: getCurrentState().activeWorkspaceId
         // An incognito tab leaves no trace: it cannot be undone or reopened from the recent list.
-        val undoTab = closingTab?.takeUnless { it.isIncognito }
+        val undoTab = closingTab?.takeUnless { it.isIncognito || window != null }
         if (undoTab != null) {
             recentlyClosedTabsByWorkspace[effectiveWorkspaceId] = undoTab
         }
@@ -101,7 +104,7 @@ internal class TabClosing(
                 SnapshotEngine.deleteTabSnapshot(tabId)
                 FaviconManager.deleteTabFavicons(tabId)
                 tabOperationMutex.withLock {
-                    val tabToSave = undoTab ?: tabRepository.getTabById(tabId)?.takeUnless { it.isIncognito }
+                    val tabToSave = undoTab ?: tabRepository.getTabById(tabId)?.takeUnless { it.isIncognito || window != null }
                     if (tabToSave != null) {
                         recentlyClosedTabsByWorkspace[effectiveWorkspaceId] = tabToSave
                     }
@@ -131,7 +134,7 @@ internal class TabClosing(
                 SnapshotEngine.deleteTabSnapshot(tabId)
                 FaviconManager.deleteTabFavicons(tabId)
                 tabOperationMutex.withLock {
-                    val tabToSave = undoTab ?: tabRepository.getTabById(tabId)?.takeUnless { it.isIncognito }
+                    val tabToSave = undoTab ?: tabRepository.getTabById(tabId)?.takeUnless { it.isIncognito || window != null }
                     if (tabToSave != null) {
                         recentlyClosedTabsByWorkspace[effectiveWorkspaceId] = tabToSave
                     }
@@ -163,7 +166,7 @@ internal class TabClosing(
             }
         } else {
             val nextActive =
-                remainingTabs.find { it.id == returnTo }
+                remainingTabs.find { it.id == (returnTo ?: window?.returnTabId) }
                     ?: if (closedIdx > 0) currentTabs[closedIdx - 1] else remainingTabs.first()
 
             activation.activateTabInternal(
@@ -177,7 +180,7 @@ internal class TabClosing(
                 SnapshotEngine.deleteTabSnapshot(tabId)
                 FaviconManager.deleteTabFavicons(tabId)
                 tabOperationMutex.withLock {
-                    val tabToSave = undoTab ?: tabRepository.getTabById(tabId)?.takeUnless { it.isIncognito }
+                    val tabToSave = undoTab ?: tabRepository.getTabById(tabId)?.takeUnless { it.isIncognito || window != null }
                     if (tabToSave != null) {
                         recentlyClosedTabsByWorkspace[effectiveWorkspaceId] = tabToSave
                     }

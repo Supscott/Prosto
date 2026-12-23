@@ -44,14 +44,18 @@ internal fun rememberSystemBarsEffects(
     val isHomeOrNeutral = uiState.isHomeContentVisible || uiState.isSettingsVisible || uiState.isDownloadsVisible ||
         uiState.isPageErrorShown
 
-    val resolvedColors = DynamicBarColors.resolve(
+    val surface = MaterialTheme.colorScheme.surface
+    val pageColors = DynamicBarColors.resolve(
         isDark = isDark,
         isHomeOrNeutralScreen = isHomeOrNeutral,
         isDockAtTop = uiState.settings.dockLayout.isDockAtTop,
         topThemeColor = uiState.activeTopThemeColor ?: currentTab?.topThemeColor,
         bottomThemeColor = uiState.activeBottomThemeColor ?: currentTab?.bottomThemeColor,
-        defaultBg = MaterialTheme.colorScheme.surface,
+        defaultBg = surface,
     )
+    // The status bar belongs to the bar of a window without a dock, not to the page below it.
+    val resolvedColors =
+        if (uiState.hasSimpleBar) pageColors.copy(topPageColor = surface, topScreenColor = surface) else pageColors
     val topPage = animatedBarColor(resolvedColors.topPageColor, "TopPageColor")
     val topScreen = animatedBarColor(resolvedColors.topScreenColor, "TopScreenColor")
     val bottomPage = animatedBarColor(resolvedColors.bottomPageColor, "BottomPageColor")

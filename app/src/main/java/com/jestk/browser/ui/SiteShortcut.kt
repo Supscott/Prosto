@@ -17,6 +17,8 @@ import coil.request.ImageRequest
 import com.jestk.browser.R
 import com.jestk.browser.engine.FaviconManager
 
+internal const val EXTRA_SITE_SHORTCUT = "com.jestk.browser.extra.SITE_SHORTCUT"
+
 /** Side of an adaptive icon bitmap, and of the site icon inside its always visible middle. */
 private const val ICON_CANVAS_PX = 216
 private const val ICON_SITE_PX = 108
@@ -34,9 +36,25 @@ internal suspend fun Context.pinSiteShortcut(url: String, title: String, favicon
     val shortcut = ShortcutInfoCompat.Builder(this, url)
         .setShortLabel(label)
         .setIcon(IconCompat.createWithAdaptiveBitmap(shortcutBitmap(siteIcon, label)))
-        .setIntent(Intent(Intent.ACTION_VIEW, Uri.parse(url), this, MainActivity::class.java))
+        .setIntent(shortcutIntent(url))
         .build()
     ShortcutManagerCompat.requestPinShortcut(this, shortcut, null)
+}
+
+/** Opens [url] in a window without the dock (APP-650). */
+private fun Context.shortcutIntent(url: String) =
+    Intent(Intent.ACTION_VIEW, Uri.parse(url), this, MainActivity::class.java).putExtra(EXTRA_SITE_SHORTCUT, true)
+
+/** Shortcuts pinned before APP-650 carry no mark and would open as ordinary tabs. Call off the main thread. */
+internal fun Context.markPinnedShortcuts() {
+    runCatching {
+        val pinned =
+            ShortcutManagerCompat.getShortcuts(this, ShortcutManagerCompat.FLAG_MATCH_PINNED)
+                // A site shortcut's id is its address.
+                .filter { it.id.startsWith("http") }
+                .map { ShortcutInfoCompat.Builder(this, it.id).setShortLabel(it.shortLabel).setIntent(shortcutIntent(it.id)).build() }
+        if (pinned.isNotEmpty()) ShortcutManagerCompat.updateShortcuts(this, pinned)
+    }
 }
 
 /** The site icon on white, or the first letter of [label] for a site without one. */

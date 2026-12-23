@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.viewmodel
 
 import androidx.compose.ui.geometry.Offset
+import com.jestk.browser.domain.model.SimpleWindow
 import com.jestk.browser.domain.model.SiteDataState
 import com.jestk.browser.domain.model.BlockedAdNavigationPrompt
 import com.jestk.browser.domain.model.PopupBlockedPrompt
@@ -17,6 +18,7 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.UserScript
 import com.jestk.browser.domain.model.Workspace
+import com.jestk.browser.domain.model.siteName
 import com.jestk.browser.engine.download.DownloadProgressInfo
 
 data class BrowserUiState(
@@ -48,6 +50,10 @@ data class BrowserUiState(
     val awaitingResponseTabIds: Set<String> = emptySet(),
     /** Tabs opened by a link from another app; Back at their history start returns to it. */
     val externalAppTabIds: Set<String> = emptySet(),
+    /** Tabs shown without the dock (APP-650); at most one window, popups of its page included. */
+    val simpleWindows: Map<String, SimpleWindow> = emptyMap(),
+    /** A window was asked for and its tab is not there yet: nothing of the browser shows meanwhile. */
+    val isSimpleWindowOpening: Boolean = false,
     /** The tab "Open in Background" added last; the dock strip scrolls once to show it. Not persisted. */
     val backgroundOpenedTabId: String? = null,
     /** The "Last tab" pill offered after the app opened a Home tab on return. Not persisted. */
@@ -177,6 +183,19 @@ data class BrowserUiState(
     /** The card of the tab in front: another tab's card waits for that tab. */
     val insecureHttpPrompt: InsecureHttpPrompt?
         get() = insecureHttpPrompts[activeTabId.orEmpty()] ?: insecureHttpPrompts[""]
+
+    val simpleWindow: SimpleWindow?
+        get() = simpleWindows[activeTabId]
+
+    val isSimpleWindow: Boolean
+        get() = simpleWindow != null || isSimpleWindowOpening
+
+    /** A shortcut's window has no bar while its page stays on the shortcut's own site. */
+    val hasSimpleBar: Boolean
+        get() {
+            val ownSite = (simpleWindow ?: return false).ownSite ?: return true
+            return (siteName(currentUrl) ?: return false) != ownSite
+        }
 
     val activeTabIndex: Int
         get() = if (tabs.isEmpty()) 0 else tabs.indexOfFirst { it.id == activeTabId }.coerceIn(0, tabs.lastIndex)
