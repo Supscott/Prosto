@@ -654,6 +654,7 @@
     <string name="backup_count_search_engines">Suchmaschinen: %1$d</string>
     <string name="backup_count_allowed_sites">Websites mit ausgeschalteter Blockierung: %1$d</string>
     <string name="backup_count_scripts">Benutzerskripte: %1$d</string>
+    <string name="backup_count_filter_lists">Filterlisten: %1$d</string>
     <string name="backup_running">In Bearbeitung…</string>
     <string name="backup_close">Schließen</string>
 </resources>

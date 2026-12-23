@@ -206,6 +206,7 @@ private fun importedText(result: ImportResult.Done): String {
             R.string.backup_count_search_engines to result.searchEngines,
             R.string.backup_count_allowed_sites to result.allowedSites,
             R.string.backup_count_scripts to result.userScripts,
+            R.string.backup_count_filter_lists to result.filterLists,
         ).filter { it.second > 0 }.map { (label, count) -> stringResource(label, count) }
     return listOfNotNull(
         if (result.addedNothing) stringResource(R.string.backup_import_nothing_new) else counts.joinToString("\n"),

@@ -672,6 +672,7 @@
     <string name="backup_count_search_engines">Поисковики: %1$d</string>
     <string name="backup_count_allowed_sites">Сайты с выключенной блокировкой: %1$d</string>
     <string name="backup_count_scripts">Скрипты: %1$d</string>
+    <string name="backup_count_filter_lists">Списки фильтров: %1$d</string>
     <string name="backup_running">Выполняется…</string>
     <string name="backup_close">Закрыть</string>
 </resources>

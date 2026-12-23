@@ -86,7 +86,7 @@ class BackupRepositoryImpl(
         // A photo of a workspace that was not added has no owner.
         val kept = (changes.added.workspaces + changes.updatedWorkspaces).flatMap { it.wallpapers.lines() }.toSet()
         WallpaperStore.delete(stored - kept)
-        val filtersChanged = applyContentBlocking(file)
+        val filters = applyContentBlocking(file)
         return changes.added.run {
             ImportResult.Done(
                 workspaces = workspaces.size,
@@ -96,7 +96,8 @@ class BackupRepositoryImpl(
                 searchEngines = searchEngines.size,
                 allowedSites = allowedSites.size,
                 userScripts = userScripts.size,
-                settingsApplied = settings.isNotEmpty() || protectionLevel != null || filtersChanged,
+                filterLists = filters.listsAdded,
+                settingsApplied = settings.isNotEmpty() || protectionLevel != null || filters.changed,
             )
         }
     }
@@ -130,10 +131,10 @@ class BackupRepositoryImpl(
 
     /**
      * The protection level and the filter languages of the [file] take over, its filter lists join the ones
-     * here, and what that leaves to download is asked for. Says whether the languages or lists changed.
+     * here, and what that leaves to download is asked for.
      */
-    private suspend fun applyContentBlocking(file: BackupData): Boolean {
-        val controls = contentBlocking ?: return false
+    private suspend fun applyContentBlocking(file: BackupData): FilterChanges {
+        val controls = contentBlocking ?: return FilterChanges()
         val before = controls.status.first()
         val level = file.protectionLevel?.takeIf { it != before.level }
         level?.let { controls.setLevel(it) }
@@ -144,13 +145,16 @@ class BackupRepositoryImpl(
             changed = true
         }
         val present = before.ownLists.mapTo(HashSet()) { it.url }
-        for (list in file.filterLists.filterNot { it.url in present }) {
+        val missing = file.filterLists.filterNot { it.url in present }.distinctBy { it.url }
+        for (list in missing) {
             controls.addOwnList(list.url, list.title, list.isOn)
             changed = true
         }
         if (changed || level == ProtectionLevel.STRICT) controls.updateNow()
-        return changed
+        return FilterChanges(changed, missing.size)
     }
+
+    private data class FilterChanges(val changed: Boolean = false, val listsAdded: Int = 0)
 
     /** The text of the file, or null when it is too big to be an export. */
     private fun read(location: String): String? {

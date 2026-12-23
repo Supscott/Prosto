@@ -654,6 +654,7 @@
     <string name="backup_count_search_engines">Arama motorları: %1$d</string>
     <string name="backup_count_allowed_sites">Engellemenin kapalı olduğu siteler: %1$d</string>
     <string name="backup_count_scripts">Kullanıcı betikleri: %1$d</string>
+    <string name="backup_count_filter_lists">Filtre listeleri: %1$d</string>
     <string name="backup_running">Devam ediyor…</string>
     <string name="backup_close">Kapat</string>
 </resources>

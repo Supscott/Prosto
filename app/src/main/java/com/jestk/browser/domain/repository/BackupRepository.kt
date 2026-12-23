@@ -19,10 +19,11 @@ sealed interface ImportResult {
         val searchEngines: Int = 0,
         val allowedSites: Int = 0,
         val userScripts: Int = 0,
+        val filterLists: Int = 0,
         val settingsApplied: Boolean = false,
     ) : ImportResult {
         val addedNothing: Boolean
-            get() = workspaces + tabs + favorites + history + searchEngines + allowedSites + userScripts == 0
+            get() = workspaces + tabs + favorites + history + searchEngines + allowedSites + userScripts + filterLists == 0
     }
 
     /** The file cannot be opened or read. */

@@ -284,6 +284,19 @@ class BackupRepositoryTest {
     }
 
     @Test
+    fun aFilterListThatComesBackIsCountedAsAdded() {
+        val list = JSONObject().put("url", "https://good.example/list.txt").put("title", "Good").put("on", true)
+        file.writeText(JSONObject().put("format", "prosto-backup").put("version", 1).put("filterLists", JSONArray().put(list)).toString())
+
+        val first = import() as ImportResult.Done
+        val second = import() as ImportResult.Done
+
+        assertThat(first.filterLists).isEqualTo(1)
+        assertThat(first.addedNothing).isFalse()
+        assertThat(second.addedNothing).isTrue()
+    }
+
+    @Test
     fun aFileWithoutFilterChoicesChangesNoFilters() {
         file.writeText(JSONObject().put("format", "prosto-backup").put("version", 1).toString())
         val before = ContentBlockingStatus(languages = offered, chosenLanguages = setOf("fr"))
