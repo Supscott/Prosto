@@ -3,6 +3,7 @@ package com.jestk.browser.ui.views
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.FrequentSites
@@ -117,7 +119,7 @@ private fun HomeScreenContent(
     val bars = homeBars()
     val bottomRoom = bars.bottom + dockRoom
 
-    val head: @Composable () -> Unit = {
+    val head: @Composable (statusBar: Dp) -> Unit = { statusBar ->
         HomeHead(
             title = activeWorkspace?.let { workspaceDisplayName(it) } ?: stringResource(R.string.home_greeting),
             line =
@@ -131,7 +133,7 @@ private fun HomeScreenContent(
             blockedTrackers = uiState.blockedTrackersCount,
             ink = ink,
             onTitleClick = { onEvent(BrowserUiEvent.OpenWorkspacesOverview) },
-            modifier = Modifier.padding(top = bars.top + if (dockAtTop) DockTopAboveNavBar + 40.dp else 12.dp),
+            modifier = Modifier.padding(top = statusBar + if (dockAtTop) DockTopAboveNavBar + 40.dp else 12.dp),
         )
     }
     val stageContent: @Composable () -> Unit = { HomeStageContent(stage, uiState, onEvent) }
@@ -172,6 +174,12 @@ private fun HomeScreenContent(
         )
     }
 
+    val themeToggle: @Composable (Modifier) -> Unit = { placed ->
+        CompositionLocalProvider(LocalIsDarkTheme provides look.isBackdropDark) {
+            FestiveThemeToggle(onEvent = onEvent, modifier = placed.padding(top = if (dockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp))
+        }
+    }
+
     // Back lowers the raised sheet first, but the raised dock over it goes before that.
     BackHandler(enabled = !isPreview && sheetState.isExpanded && uiState.isHomeContentVisible && !uiState.isMenuExpanded) {
         sheetState.moveTo(false)
@@ -189,37 +197,36 @@ private fun HomeScreenContent(
             HomeSceneLayout(
                 state = sheetState,
                 heights = heights,
-                head = head,
+                head = { head(bars.top) },
                 stage = stageContent,
                 lower = lower,
                 sheet = { sheet(sheetState.takeIf { heights?.isDraggable == true }) },
                 modifier = Modifier.fillMaxSize(),
             )
+            themeToggle(Modifier.align(Alignment.TopEnd).padding(top = bars.top))
         } else {
             // A landscape phone or a small window: no room for a scene, so the same blocks simply scroll.
             Column(
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        // Outside the scroll: what scrolls up is cut at the status bar instead of running under it.
+                        .padding(top = bars.top)
                         // A miniature does not scroll: measured without a height limit, it crops the bottom instead of squeezing.
                         .then(if (isPreview) Modifier.wrapContentHeight(Alignment.Top, unbounded = true) else Modifier.verticalScroll(rememberScrollState())),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                head()
+                // The theme button goes with the head: fixed in the corner, it would lie over what scrolls under it.
+                Box(Modifier.fillMaxWidth()) {
+                    head(0.dp)
+                    themeToggle(Modifier.align(Alignment.TopEnd))
+                }
                 stageContent()
                 lower()
                 sheet(null)
             }
         }
 
-        CompositionLocalProvider(LocalIsDarkTheme provides look.isBackdropDark) {
-            FestiveThemeToggle(
-                onEvent = onEvent,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = bars.top + if (dockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp),
-            )
-        }
     }
 }
 
