@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.FavoriteItem
@@ -36,12 +37,12 @@ class HomeLandscapeTest {
 
     private val statusBar = 40.dp
 
-    private fun render() {
+    private fun render(sideBar: Dp = 0.dp) {
         val favorites = (1..12).map { FavoriteItem(it.toLong(), "Site $it", "https://site$it.example") }
         composeRule.setContent {
             JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
                 CompositionLocalProvider(
-                    LocalHomeBars provides HomeBars(top = statusBar, bottom = 0.dp),
+                    LocalHomeBars provides HomeBars(top = statusBar, bottom = 0.dp, right = sideBar),
                     LocalFestiveState provides FestiveState(inSeason = true, enabled = true),
                 ) {
                     HomeScreen(uiState = BrowserUiState(favorites = favorites), onEvent = {})
@@ -69,6 +70,18 @@ class HomeLandscapeTest {
         // Bounds are clipped by the scrolling column, so what is above the bar would show here.
         assertThat(title().boundsInRoot.height).isGreaterThan(0f)
         assertThat(title().boundsInRoot.top).isAtLeast(statusBarPx - 1f)
+    }
+
+    @Test
+    fun nothingLiesUnderASideNavigationBar() {
+        val sideBar = 48.dp
+        render(sideBar)
+        val limit = composeRule.onRoot().fetchSemanticsNode().size.width - with(composeRule.density) { sideBar.toPx() }
+
+        for (tag in listOf("festive_theme_toggle", "home_search_field")) {
+            val right = composeRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.right
+            assertThat(right).isAtMost(limit + 1f)
+        }
     }
 
     @Test

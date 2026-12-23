@@ -2,6 +2,7 @@ package com.jestk.browser.ui.views
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -190,43 +191,46 @@ private fun HomeScreenContent(
         if (wallpaper != null) HomeWallpaper(wallpaper, look.veil)
         CompositionLocalProvider(LocalIsDarkTheme provides look.isBackdropDark) { FestiveHomeSnow(isPreview = isPreview) }
 
-        if (maxHeight >= SceneMinHeight + SceneMinHeightPerFontScale * density.fontScale) {
-            val hasGrid = uiState.favorites.isNotEmpty() || canBookmark
-            val heights =
-                if (hasGrid) density.homeSheetHeights(homeTileCount(uiState.favorites.size, canBookmark), bottomRoom) else null
-            HomeSceneLayout(
-                state = sheetState,
-                heights = heights,
-                head = { head(bars.top) },
-                stage = stageContent,
-                lower = lower,
-                sheet = { sheet(sheetState.takeIf { heights?.isDraggable == true }) },
-                modifier = Modifier.fillMaxSize(),
-            )
-            themeToggle(Modifier.align(Alignment.TopEnd).padding(top = bars.top))
-        } else {
-            // A landscape phone or a small window: no room for a scene, so the same blocks simply scroll.
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        // Outside the scroll: what scrolls up is cut at the status bar instead of running under it.
-                        .padding(top = bars.top)
-                        // A miniature does not scroll: measured without a height limit, it crops the bottom instead of squeezing.
-                        .then(if (isPreview) Modifier.wrapContentHeight(Alignment.Top, unbounded = true) else Modifier.verticalScroll(rememberScrollState())),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                // The theme button goes with the head: fixed in the corner, it would lie over what scrolls under it.
-                Box(Modifier.fillMaxWidth()) {
-                    head(0.dp)
-                    themeToggle(Modifier.align(Alignment.TopEnd))
+        val isScene = maxHeight >= SceneMinHeight + SceneMinHeightPerFontScale * density.fontScale
+        // The photo and the snow run to the screen's edges; what is read or tapped keeps clear of the bars there.
+        Box(Modifier.fillMaxSize().absolutePadding(left = bars.left, right = bars.right)) {
+            if (isScene) {
+                val hasGrid = uiState.favorites.isNotEmpty() || canBookmark
+                val heights =
+                    if (hasGrid) density.homeSheetHeights(homeTileCount(uiState.favorites.size, canBookmark), bottomRoom) else null
+                HomeSceneLayout(
+                    state = sheetState,
+                    heights = heights,
+                    head = { head(bars.top) },
+                    stage = stageContent,
+                    lower = lower,
+                    sheet = { sheet(sheetState.takeIf { heights?.isDraggable == true }) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                themeToggle(Modifier.align(Alignment.TopEnd).padding(top = bars.top))
+            } else {
+                // A landscape phone or a small window: no room for a scene, so the same blocks simply scroll.
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            // Outside the scroll: what scrolls up is cut at the status bar instead of running under it.
+                            .padding(top = bars.top)
+                            // A miniature does not scroll: measured without a height limit, it crops the bottom instead of squeezing.
+                            .then(if (isPreview) Modifier.wrapContentHeight(Alignment.Top, unbounded = true) else Modifier.verticalScroll(rememberScrollState())),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    // The theme button goes with the head: fixed in the corner, it would lie over what scrolls under it.
+                    Box(Modifier.fillMaxWidth()) {
+                        head(0.dp)
+                        themeToggle(Modifier.align(Alignment.TopEnd))
+                    }
+                    stageContent()
+                    lower()
+                    sheet(null)
                 }
-                stageContent()
-                lower()
-                sheet(null)
             }
         }
-
     }
 }
 
