@@ -65,6 +65,8 @@ class WebViewSiteData internal constructor(
         cache: Boolean,
         tabIds: List<String>,
     ) = withContext(Dispatchers.Main) {
+        // Pictures of pages the data showed go with it.
+        SiteSnapshots.deleteAll()
         val name = profileName.takeIf { isPerWorkspace }
         // A profile that was never made has nothing to clear.
         val store = storeOf(name) ?: return@withContext

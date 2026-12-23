@@ -7,6 +7,7 @@ import com.jestk.browser.domain.model.SimpleWindow
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.engine.IncognitoProfile
+import com.jestk.browser.engine.SiteSnapshots
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.NavigationCommand
@@ -215,7 +216,9 @@ internal class TabOpening(
                     )
                 Log.d(TAG, "Created tab ${created.id} for ${UrlForLog.redact(url)}")
                 val isWebLoading = !isHome && url.isNotEmpty()
-                activateNewTabState(created, url, title, cachedFavicon, isWebLoading, isHome, { state ->
+                // A shortcut shows what it showed last time until the page is painted.
+                val shown = simpleWindow?.takeIf { it.ownSite != null }?.let { withSitePicture(created, it.url) } ?: created
+                activateNewTabState(shown, url, title, cachedFavicon, isWebLoading, isHome, { state ->
                     // The windows before it stay listed until [onOpened] closes them, so that they leave no undo.
                     simpleWindow?.let {
                         val returnTabId = state.simpleWindow?.returnTabId ?: state.activeTabId
@@ -231,6 +234,14 @@ internal class TabOpening(
                 }
             }
         }
+    }
+
+    private suspend fun withSitePicture(tab: Tab, url: String): Tab {
+        val picture = SiteSnapshots.path(url, tab.workspaceId) ?: return tab
+        val topColor = SiteSnapshots.topColor(url, tab.workspaceId)
+        tabRepository.updateSnapshot(tab.id, picture)
+        tabRepository.updateThemeColor(tab.id, topColor)
+        return tab.copy(snapshotPath = picture, themeColor = topColor)
     }
 
     fun openPopupTab(tabId: String, openerTabId: String? = null) {

@@ -30,6 +30,9 @@ object SnapshotEngine {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var applicationContext: Context? = null
 
+    /** The app's own files, null before [init]. */
+    internal val filesDir: File? get() = applicationContext?.filesDir
+
     private val scopeLock = Any()
 
     /** Bumped when a snapshot file is rewritten: its path stays, so the image has to be told. Main thread. */

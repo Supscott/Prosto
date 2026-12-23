@@ -53,6 +53,8 @@ internal fun BrowserUiState.hasTransientPill(): Boolean =
 internal fun BrowserUiState.shouldShowDomainGroupChip(isBottomBarVisible: Boolean): Boolean {
     val suggestion = domainGroupSuggestion ?: return false
     return isBottomBarVisible &&
+        // A window without a dock has no chip either, and nothing to count as lying over its page.
+        !isSimpleWindow &&
         settings.hints.isShown(Hint.TAB_GROUP) &&
         activeTabId in suggestion.tabIds &&
         // The chip sits where the expanded menu ends and covered its last item (Settings).

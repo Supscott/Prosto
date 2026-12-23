@@ -2,6 +2,8 @@ package com.jestk.browser.ui.viewmodel.tabs
 
 import android.util.Log
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.engine.NestedWebView
+import com.jestk.browser.engine.SiteSnapshots
 import com.jestk.browser.ui.viewmodel.isSameDomain
 import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.flow.map
@@ -20,8 +22,20 @@ internal class PageAppearance(
     private val scope = ctx.scope
     private val ioDispatcher = ctx.ioDispatcher
     private val tabBottomThemeColors = ctx.tabBottomThemeColors
+    private val webViewPool = ctx.webViewPool
+
+    /** A shortcut's page is also kept for its next open. */
+    private fun keepSitePicture(tabId: String) {
+        val state = getCurrentState()
+        val window = state.simpleWindows[tabId]?.takeIf { it.ownSite != null } ?: return
+        val tab = state.tabs.find { it.id == tabId } ?: return
+        val view = webViewPool?.getWebView(tabId) as? NestedWebView ?: return
+        val topColor = state.activeTopThemeColor ?: tab.topThemeColor
+        SiteSnapshots.capture(view, window.url, tab.workspaceId, topColor) { write -> scope.launch(ioDispatcher) { write() } }
+    }
 
     fun handleSnapshot(tabId: String, path: String) {
+        keepSitePicture(tabId)
         // The file is rewritten in place. Storing the same path again would reload every tab from the database.
         if (getCurrentState().tabs.any { it.id == tabId && it.snapshotPath == path }) return
         scope.launch(ioDispatcher) {

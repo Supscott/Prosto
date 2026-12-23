@@ -9,10 +9,14 @@ import com.jestk.browser.data.repository.FavoriteRepositoryImpl
 import com.jestk.browser.data.repository.HistoryRepositoryImpl
 import com.jestk.browser.data.repository.SettingsRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
+import com.jestk.browser.domain.model.DomainGroupSuggestion
+import com.jestk.browser.engine.SiteSnapshots
 import com.jestk.browser.ui.app.SimpleBarHeight
 import com.jestk.browser.ui.app.SimpleBarSlimHeight
 import com.jestk.browser.ui.app.isDockShown
 import com.jestk.browser.ui.app.pageChrome
+import com.jestk.browser.ui.app.shouldShowDomainGroupChip
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -86,12 +90,36 @@ class SimpleWindowTest {
     }
 
     @Test
+    fun aShortcutShowsThePictureOfItsLastOpen() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        val url = "https://pictured.example.com/"
+        val picture = SiteSnapshots.file(url, state.activeWorkspaceId)!!
+        picture.parentFile!!.mkdirs()
+        picture.writeBytes(byteArrayOf(1))
+        File(picture.path + ".color").writeText("-16777216")
+
+        send(OpenSimpleWindow(url, fromShortcut = true))
+        assertThat(state.activeTab?.snapshotPath).isEqualTo(picture.absolutePath)
+        assertThat(state.activeTab?.topThemeColor).isEqualTo(-16777216)
+
+        // Another app's link is not the shortcut, even at its address.
+        send(CloseSimpleWindow)
+        send(OpenSimpleWindow(url, fromShortcut = false))
+        assertThat(state.activeTab?.snapshotPath).isNull()
+
+        SiteSnapshots.deleteAll()
+        assertThat(picture.exists()).isFalse()
+    }
+
+    @Test
     fun aWindowHidesTheDockAndHasItsBar() = runTest(testDispatcher) {
         openOverOwnTab()
 
         assertThat(state.isSimpleWindow).isTrue()
         assertThat(state.isDockShown()).isFalse()
         assertThat(state.pageChrome().top).isEqualTo(SimpleBarHeight)
+        val suggestion = DomainGroupSuggestion(state.activeWorkspaceId, "example.com", "Example", listOf(state.activeTabId!!))
+        assertThat(state.copy(domainGroupSuggestion = suggestion).shouldShowDomainGroupChip(isBottomBarVisible = true)).isFalse()
 
         send(BrowserUiEvent.SetBottomBarVisibility(false))
 
