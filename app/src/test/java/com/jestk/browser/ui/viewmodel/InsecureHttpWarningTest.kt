@@ -143,42 +143,6 @@ class InsecureHttpWarningTest {
     }
 
     @Test
-    fun confirmInsecureHttpNavigation_withOriginatingTabId_switchesToOriginatingTab() = runTest(testDispatcher) {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        // Create tab 1 and tab 2
-        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://tab1.com"))
-        advanceUntilIdle()
-        val tab1Id = viewModel.uiState.value.activeTabId!!
-
-        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://tab2.com"))
-        advanceUntilIdle()
-        val tab2Id = viewModel.uiState.value.activeTabId!!
-        assertThat(tab2Id).isNotEqualTo(tab1Id)
-
-        // Web client in tab 1 triggered an insecure navigation while tab 2 was active
-        viewModel.onEvent(
-            BrowserUiEvent.ShowInsecureHttpWarning(
-                url = "http://insecure-sublink.org",
-                tabId = tab1Id,
-                target = InsecureNavigationTarget.ACTIVE_TAB,
-            )
-        )
-        advanceUntilIdle()
-
-        // User confirms
-        viewModel.onEvent(BrowserUiEvent.ConfirmInsecureHttpNavigation)
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertThat(state.insecureHttpPrompt).isNull()
-        // Must have activated tab1Id
-        assertThat(state.activeTabId).isEqualTo(tab1Id)
-        assertThat(state.currentUrl).isEqualTo("http://insecure-sublink.org")
-    }
-
-    @Test
     fun dismissInsecureHttpWarning_cancelsNavigationAndRestoresOverlay() = runTest(testDispatcher) {
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -230,28 +194,92 @@ class InsecureHttpWarningTest {
     }
 
     @Test
-    fun dismissWarningOfABackgroundTab_withHistory_goesBackInThatTabOnly() = runTest(testDispatcher) {
-        val (viewModel, commands, tabId) = dismissBackgroundWarning(canGoBack = true)
+    fun warningOfABackgroundTab_waitsForItsTab_andGoesBackThere() = runTest(testDispatcher) {
+        val (viewModel, commands, tabId) = warnInBackgroundTab(canGoBack = true)
+        assertThat(viewModel.uiState.value.insecureHttpPrompt).isNull()
 
-        assertThat(commands).containsExactly(NavigationCommand.GoBackInTab(tabId))
-        assertThat(viewModel.uiState.value.activeTabId).isNotEqualTo(tabId)
-        assertThat(viewModel.uiState.value.currentUrl).isEqualTo("https://front.example.com")
+        viewModel.onEvent(BrowserUiEvent.DismissInsecureHttpWarning)
+        viewModel.onEvent(BrowserUiEvent.ConfirmInsecureHttpNavigation)
+        advanceUntilIdle()
+        assertThat(commands).isEmpty()
+
+        viewModel.onEvent(BrowserUiEvent.SelectTab(tabId))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.insecureHttpPrompt?.url).isEqualTo("http://x.insecure.org")
+
+        viewModel.onEvent(BrowserUiEvent.DismissInsecureHttpWarning)
+        advanceUntilIdle()
+        assertThat(commands).contains(NavigationCommand.GoBack)
+        assertThat(viewModel.uiState.value.insecureHttpPrompts).isEmpty()
     }
 
     @Test
-    fun dismissWarningOfABackgroundTab_withoutHistory_resetsThatTabOnly() = runTest(testDispatcher) {
-        val (viewModel, commands, tabId) = dismissBackgroundWarning(canGoBack = false)
+    fun warningOfABackgroundTab_withoutHistory_resetsThatTabToHome() = runTest(testDispatcher) {
+        val (viewModel, commands, tabId) = warnInBackgroundTab(canGoBack = false)
+        viewModel.onEvent(BrowserUiEvent.SelectTab(tabId))
+        advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertThat(commands).containsExactly(NavigationCommand.DropWebView(tabId))
-        assertThat(state.activeTabId).isNotEqualTo(tabId)
-        assertThat(state.currentUrl).isEqualTo("https://front.example.com")
-        assertThat(state.activeOverlay).isEqualTo(OverlayType.NONE)
-        assertThat(state.tabs.single { it.id == tabId }.url).isEmpty()
+        viewModel.onEvent(BrowserUiEvent.DismissInsecureHttpWarning)
+        advanceUntilIdle()
+
+        assertThat(commands).contains(NavigationCommand.DropWebView(tabId))
+        assertThat(viewModel.uiState.value.tabs.single { it.id == tabId }.url).isEmpty()
     }
 
-    /** A page in a tab behind the active one navigates to cleartext HTTP and the user dismisses the warning. */
-    private fun TestScope.dismissBackgroundWarning(
+    @Test
+    fun warningHidesOnAnotherTab_andEachTabKeepsItsOwn() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://one.example.com"))
+        advanceUntilIdle()
+        val first = viewModel.uiState.value.activeTabId!!
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("http://first.insecure.org"))
+        advanceUntilIdle()
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://two.example.com"))
+        advanceUntilIdle()
+        val second = viewModel.uiState.value.activeTabId!!
+        assertThat(viewModel.uiState.value.insecureHttpPrompt).isNull()
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("http://second.insecure.org"))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.insecureHttpPrompt?.url).isEqualTo("http://second.insecure.org")
+
+        viewModel.onEvent(BrowserUiEvent.SelectTab(first))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.insecureHttpPrompt?.url).isEqualTo("http://first.insecure.org")
+        viewModel.onEvent(BrowserUiEvent.DismissInsecureHttpWarning)
+        viewModel.onEvent(BrowserUiEvent.SelectTab(second))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.insecureHttpPrompt?.url).isEqualTo("http://second.insecure.org")
+    }
+
+    @Test
+    fun closingATab_dropsItsWarning() = runTest(testDispatcher) {
+        val (viewModel, _, tabId) = warnInBackgroundTab(canGoBack = false)
+
+        viewModel.onEvent(BrowserUiEvent.CloseTab(tabId))
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.insecureHttpPrompts).isEmpty()
+    }
+
+    @Test
+    fun warningRaisedBeforeTheTabsAreLoaded_belongsToTheRestoredTab() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("http://cold.insecure.org", openedByExternalApp = true))
+        assertThat(viewModel.uiState.value.insecureHttpPrompt).isNotNull()
+        advanceUntilIdle()
+        val restored = viewModel.uiState.value.activeTabId!!
+
+        viewModel.onEvent(BrowserUiEvent.OpenNewTab("https://next.example.com"))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.insecureHttpPrompt).isNull()
+        viewModel.onEvent(BrowserUiEvent.SelectTab(restored))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.insecureHttpPrompt?.url).isEqualTo("http://cold.insecure.org")
+    }
+
+    /** A page in a tab behind the active one navigates to cleartext HTTP. */
+    private fun TestScope.warnInBackgroundTab(
         canGoBack: Boolean,
     ): Triple<BrowserViewModel, List<NavigationCommand>, String> {
         val viewModel = createViewModel()
@@ -270,7 +298,6 @@ class InsecureHttpWarningTest {
         viewModel.onEvent(
             BrowserUiEvent.ShowInsecureHttpWarning(url = "http://x.insecure.org", tabId = tabId, hasGesture = false),
         )
-        viewModel.onEvent(BrowserUiEvent.DismissInsecureHttpWarning)
         advanceUntilIdle()
         return Triple(viewModel, commands, tabId)
     }

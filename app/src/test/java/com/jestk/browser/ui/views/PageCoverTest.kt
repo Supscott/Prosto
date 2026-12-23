@@ -144,7 +144,7 @@ class PageCoverTest {
             isFeedbackCardVisible installedVersion isFeedbackSheetVisible isTutorialVisible isFolderSheetVisible folderSheetTargetTabId
             folderSheetEditingFolderId showAddFavoritePrompt showClearHistoryPrompt searchEngines
             showAddEditSearchEnginePrompt editingSearchEngine isSearchEngineSwitcherEditExpanded blockedAdsCount
-            blockedTrackersCount cleanPlayerVideoId cleanPlayerOriginalUrl cleanPlayerStartSeconds insecureHttpPrompt
+            blockedTrackersCount cleanPlayerVideoId cleanPlayerOriginalUrl cleanPlayerStartSeconds insecureHttpPrompts
             blockedAdNavigation allowedAdNavigationUrls documentAllowedHostsByTab certificateErrorsByTab crashedTabIds popupBlocked
             allowedInsecureHosts siteAllowlist contentBlocking siteBlockingPromptHost siteBlockingPromptWorkspaceId userScripts
             backupStatus siteData homeWallpapers

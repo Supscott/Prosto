@@ -46,10 +46,6 @@ internal fun NavigationCommandEffect(
                 dropWebView(webViewPool, command.tabId)
                 return@collectLatest
             }
-            if (command is NavigationCommand.GoBackInTab) {
-                webViewPool.getWebView(command.tabId)?.goBackPastBlockPages()
-                return@collectLatest
-            }
             if (command is NavigationCommand.ReloadTab) {
                 val state = viewModel.uiState.value
                 // A tab closed since the request has nothing to reload.
@@ -98,7 +94,7 @@ internal fun NavigationCommandEffect(
                     }
                 }
 
-                is NavigationCommand.DropWebView, is NavigationCommand.ReloadTab, is NavigationCommand.GoBackInTab,
+                is NavigationCommand.DropWebView, is NavigationCommand.ReloadTab,
                 is NavigationCommand.ExitApp, NavigationCommand.ReturnToCallerApp, is NavigationCommand.OpenStorePage,
                 is NavigationCommand.PinShortcut -> {
                     Unit

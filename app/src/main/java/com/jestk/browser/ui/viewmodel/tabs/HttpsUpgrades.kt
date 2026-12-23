@@ -50,7 +50,6 @@ internal class HttpsUpgrades {
     fun dropFor(command: NavigationCommand, activeTabId: String?) {
         val tabId = when (command) {
             NavigationCommand.GoBack -> activeTabId
-            is NavigationCommand.GoBackInTab -> command.tabId
             is NavigationCommand.ReloadTab -> command.tabId
             else -> null
         }

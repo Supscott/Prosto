@@ -86,16 +86,17 @@ internal class TabCoordinatorContext(
         return tabId
     }
 
-    /** A closed tab takes its "Proceed anyway" hosts, its certificate error and its crash with it. */
+    /** A closed tab takes its "Proceed anyway" hosts, its certificate error, its crash and its HTTP card with it. */
     fun forgetTabSafetyState(tabId: String) {
         unpublishedCertificateErrors.remove(tabId)
         val current = getCurrentState()
-        if (tabId !in current.documentAllowedHostsByTab && tabId !in current.certificateErrorsByTab && tabId !in current.crashedTabIds) return
+        if (tabId !in current.documentAllowedHostsByTab && tabId !in current.certificateErrorsByTab && tabId !in current.crashedTabIds && tabId !in current.insecureHttpPrompts) return
         updateUiState {
             it.copy(
                 documentAllowedHostsByTab = it.documentAllowedHostsByTab - tabId,
                 certificateErrorsByTab = it.certificateErrorsByTab - tabId,
                 crashedTabIds = it.crashedTabIds - tabId,
+                insecureHttpPrompts = it.insecureHttpPrompts - tabId,
             )
         }
     }

@@ -198,6 +198,12 @@ internal class TabSessionSync(
                 )
             }
         }
+        // A link that started the app warned before any tab was there: its card goes to the tab now in front.
+        updateUiState { state ->
+            val card = state.insecureHttpPrompts[""] ?: return@updateUiState state
+            val owner = state.activeTabId ?: return@updateUiState state
+            state.copy(insecureHttpPrompts = state.insecureHttpPrompts - "" + (owner to card))
+        }
     }
 
     fun observeDatabaseFlows() {

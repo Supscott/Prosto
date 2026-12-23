@@ -362,11 +362,13 @@ class PopupPublishFlowTest {
 
     private fun dismissHttpWarning(tabId: String) {
         uiState = uiState.copy(
-            insecureHttpPrompt = InsecureHttpPrompt(
-                url = "http://popup.example/",
-                tabId = tabId,
-                target = InsecureNavigationTarget.ACTIVE_TAB,
-                hasGesture = true,
+            insecureHttpPrompts = mapOf(
+                tabId to InsecureHttpPrompt(
+                    url = "http://popup.example/",
+                    tabId = tabId,
+                    target = InsecureNavigationTarget.ACTIVE_TAB,
+                    hasGesture = true,
+                ),
             ),
         )
         SafetyEventHandler(coordinator, { uiState }, { uiState = it(uiState) }, loadUrl = {})

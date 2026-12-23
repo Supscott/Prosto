@@ -54,16 +54,11 @@ internal class SafetyEventHandler(
             is BrowserUiEvent.ShowInsecureHttpWarning -> {
                 Log.d(TAG, "Showing insecure HTTP warning for ${UrlForLog.redact(event.url)}")
                 updateUiState {
-                    it.copy(
-                        insecureHttpPrompt = InsecureHttpPrompt(
-                            url = event.url,
-                            tabId = event.tabId,
-                            target = event.target,
-                            hasGesture = event.hasGesture,
-                        ),
-                        activeOverlay = OverlayType.NONE,
-                        isMenuExpanded = false,
-                    )
+                    val owner = event.tabId ?: it.activeTabId.orEmpty()
+                    val prompt = InsecureHttpPrompt(event.url, event.tabId, event.target, event.hasGesture)
+                    val waiting = it.copy(insecureHttpPrompts = it.insecureHttpPrompts + (owner to prompt))
+                    // A background tab's warning waits for its tab and leaves what the user looks at alone.
+                    if (owner != it.activeTabId.orEmpty()) waiting else waiting.copy(activeOverlay = OverlayType.NONE, isMenuExpanded = false)
                 }
             }
 
@@ -74,36 +69,27 @@ internal class SafetyEventHandler(
                     val host = UrlSecurityUtils.extractHost(url)
                     updateUiState {
                         it.copy(
-                            insecureHttpPrompt = null,
+                            insecureHttpPrompts = it.insecureHttpPrompts.without(prompt),
                             allowedInsecureHosts = if (host.isNotEmpty()) it.allowedInsecureHosts + host else it.allowedInsecureHosts,
                         )
                     }
                     when (prompt.target) {
-                        InsecureNavigationTarget.NEW_TAB -> {
-                            tabCoordinator.opening.openNewTab(url)
-                        }
-                        InsecureNavigationTarget.BACKGROUND_TAB -> {
-                            tabCoordinator.opening.openTabInBackground(url)
-                        }
-                        InsecureNavigationTarget.ACTIVE_TAB -> {
-                            if (prompt.tabId != null && prompt.tabId != getCurrentState().activeTabId) {
-                                tabCoordinator.activation.selectTab(prompt.tabId)
-                            }
-                            loadUrl(url)
-                        }
+                        InsecureNavigationTarget.NEW_TAB -> tabCoordinator.opening.openNewTab(url)
+                        InsecureNavigationTarget.BACKGROUND_TAB -> tabCoordinator.opening.openTabInBackground(url)
+                        InsecureNavigationTarget.ACTIVE_TAB -> loadUrl(url)
                     }
                 }
             }
 
             is BrowserUiEvent.DismissInsecureHttpWarning -> {
-                val prompt = getCurrentState().insecureHttpPrompt
+                val prompt = getCurrentState().insecureHttpPrompt ?: return
                 updateUiState { state ->
                     state.copy(
-                        insecureHttpPrompt = null,
+                        insecureHttpPrompts = state.insecureHttpPrompts.without(prompt),
                         activeOverlay = if (state.isHome) OverlayType.HOME else state.activeOverlay,
                     )
                 }
-                if (prompt != null) leaveSelfRedirectingPage(prompt)
+                leaveSelfRedirectingPage(prompt)
             }
 
             is BrowserUiEvent.ShowBlockedAdNavigation -> {
@@ -187,8 +173,11 @@ internal class SafetyEventHandler(
         }
     }
 
+    /** Without this very card: two tabs can wait on equal ones. */
+    private fun Map<String, InsecureHttpPrompt>.without(prompt: InsecureHttpPrompt) = filterValues { it !== prompt }
+
     // A page that redirected by itself has nothing worth staying on, so dismissing its warning
-    // acts as Back in the tab that raised it, which stays where it is: on screen or behind.
+    // acts as Back in its tab, the one on screen: only its card is shown.
     // A popup stopped at its first load has no page at all: it closes, back to its opener.
     private fun leaveSelfRedirectingPage(prompt: InsecureHttpPrompt) {
         if (prompt.target != InsecureNavigationTarget.ACTIVE_TAB) return
@@ -200,10 +189,6 @@ internal class SafetyEventHandler(
             return
         }
         if (prompt.hasGesture) return
-        when {
-            !tab.canGoBack -> tabCoordinator.pageEvents.resetToHome(tab.id)
-            tab.id == state.activeTabId -> emitNavigation(NavigationCommand.GoBack)
-            else -> emitNavigation(NavigationCommand.GoBackInTab(tab.id))
-        }
+        if (tab.canGoBack) emitNavigation(NavigationCommand.GoBack) else tabCoordinator.pageEvents.resetToHome(tab.id)
     }
 }

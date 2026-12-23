@@ -140,7 +140,8 @@ data class BrowserUiState(
     val cleanPlayerVideoId: String? = null,
     val cleanPlayerOriginalUrl: String? = null,
     val cleanPlayerStartSeconds: Int = 0,
-    val insecureHttpPrompt: InsecureHttpPrompt? = null,
+    /** Unanswered "Site is not secure" cards by the tab each waits on; "" for one raised before any tab was there. */
+    val insecureHttpPrompts: Map<String, InsecureHttpPrompt> = emptyMap(),
     val blockedAdNavigation: BlockedAdNavigationPrompt? = null,
     val allowedAdNavigationUrls: Set<String> = emptySet(),
     /** Hosts allowed through a `$document` block page, per tab id; see [allowsDocument]. */
@@ -172,6 +173,10 @@ data class BrowserUiState(
     /** The wallpaper file behind the active Home tab, if its workspace still has it. */
     val activeHomeWallpaper: String?
         get() = homeWallpapers[activeTabId]?.takeIf { activeWorkspace?.wallpapers?.contains(it) == true }
+
+    /** The card of the tab in front: another tab's card waits for that tab. */
+    val insecureHttpPrompt: InsecureHttpPrompt?
+        get() = insecureHttpPrompts[activeTabId.orEmpty()] ?: insecureHttpPrompts[""]
 
     val activeTabIndex: Int
         get() = if (tabs.isEmpty()) 0 else tabs.indexOfFirst { it.id == activeTabId }.coerceIn(0, tabs.lastIndex)
