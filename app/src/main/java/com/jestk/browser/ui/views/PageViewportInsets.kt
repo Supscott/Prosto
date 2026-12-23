@@ -60,12 +60,18 @@ internal fun rememberPageViewportPadding(uiState: BrowserUiState): DockChrome {
     }
     // The top edge moves in one step, as each move costs the page a frame of scrolling (see
     // [HoldPageStill]): up as the dock starts to leave, down once the returning dock covers the strip.
-    val animatedTop = animatedViewportEdge(target.top, snap(if (target.top > 0.dp) DOCK_RETURN_MS else 0), "WebViewTopPadding")
-    val animatedBottom = animatedViewportEdge(
+    // A window without a dock takes both edges in the composition that makes it one. An animation, `snap`
+    // too, applies a frame later: that frame had the gradient where the dock was, and stayed on screen
+    // while the new page was built (APP-655).
+    val isWindow = uiState.isSimpleWindow
+    val slidTop = animatedViewportEdge(target.top, snap(if (target.top > 0.dp) DOCK_RETURN_MS else 0), "WebViewTopPadding")
+    val slidBottom = animatedViewportEdge(
         target.bottom,
         tween(durationMillis = DOCK_RETURN_MS, easing = FastOutSlowInEasing),
         "WebViewBottomPadding",
     )
+    val animatedTop = if (isWindow) target.top else slidTop
+    val animatedBottom = if (isWindow) target.bottom else slidBottom
     val heldBottom = remember(isKeyboardUp) { animatedBottom }
     val keyboardBottom = with(density) { (keyboardPx - WindowInsets.navigationBars.getBottom(density)).toDp() }
     val bottom = when {

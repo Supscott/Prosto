@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -60,8 +61,10 @@ internal fun rememberSystemBarsEffects(
     val topScreen = animatedBarColor(resolvedColors.topScreenColor, "TopScreenColor")
     val bottomPage = animatedBarColor(resolvedColors.bottomPageColor, "BottomPageColor")
     val bottomScreen = animatedBarColor(resolvedColors.bottomScreenColor, "BottomScreenColor")
+    // A window takes its colours at once, as it takes the room of the dock: those of the tab before must not show on it.
+    val windowColors = rememberUpdatedState(resolvedColors.takeIf { uiState.isSimpleWindow })
     val colors = remember {
-        { ResolvedBarColors(topPage.value, topScreen.value, bottomPage.value, bottomScreen.value) }
+        { windowColors.value ?: ResolvedBarColors(topPage.value, topScreen.value, bottomPage.value, bottomScreen.value) }
     }
     // Read here, not in the SideEffect below: only then does the turn from dark to light compose this again.
     val isStatusBarLight = remember { derivedStateOf { colors().isAppearanceLightStatusBars } }.value
