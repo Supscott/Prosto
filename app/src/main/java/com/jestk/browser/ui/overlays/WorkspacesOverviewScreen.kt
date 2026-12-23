@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -75,6 +76,16 @@ private fun neighbourAlphaFor(progress: Float): Float = (progress * 2.5f).coerce
 
 private val HiddenOverview = Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {}
 
+/**
+ * Lays the screen out beside the window: invisible in its place, it would still take the touches meant for the
+ * dock and the page, and its swipe would shrink a page that nothing brings back.
+ */
+private val AwayFromTouches =
+    Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(placeable.width * 2, 0) }
+    }
+
 /** Plain holder so layout callbacks can share coordinates without triggering recomposition. */
 private class CoordinatesHolder {
     var root: LayoutCoordinates? = null
@@ -101,7 +112,7 @@ fun WorkspacesOverviewScreen(
     switcher: WorkspaceSwitcherState = rememberWorkspaceSwitcherState(),
     isShown: Boolean = true,
 ) {
-    // Composed ahead of opening, the screen is laid out but not drawn, read out or listening.
+    // Composed ahead of opening, the screen is laid out but not drawn, read out or touchable.
     var wasShown by remember { mutableStateOf(isShown) }
     if (isShown) wasShown = true
     val isDark = LocalIsDarkTheme.current
@@ -162,6 +173,9 @@ fun WorkspacesOverviewScreen(
     }
     val selectFullDragPx = with(density) { SELECT_FULL_DRAG_DP.dp.toPx() }
     val dismissThresholdPx = with(density) { DISMISS_THRESHOLD_DP.dp.toPx() }
+
+    // A drag that outlives the open screen must not move the page: it is back at full screen, or on its way there.
+    val takesDrag = { isShown && !isClosing }
 
     val closeToActive: (scrollFirst: Boolean) -> Unit = { scrollFirst ->
         if (!isClosing && selectingWorkspaceId == null) {
@@ -233,6 +247,7 @@ fun WorkspacesOverviewScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .then(if (wasShown) Modifier else AwayFromTouches)
             .onGloballyPositioned { coordinates.root = it }
             .onSizeChanged {
                 overviewSize = it
@@ -314,7 +329,7 @@ fun WorkspacesOverviewScreen(
                         // Outside the transform too, so finger travel is measured in screen space.
                         .carouselSwipeDownGesture(
                             onStart = start@{
-                                if (isClosing || selectionActive) return@start false
+                                if (!takesDrag() || selectionActive) return@start false
                                 val workspace = workspaces.getOrNull(pagerState.currentPage) ?: return@start false
                                 if (workspace.id != activeWorkspaceId) {
                                     if (!isSettled) return@start false
@@ -322,7 +337,8 @@ fun WorkspacesOverviewScreen(
                                 }
                                 true
                             },
-                            onDrag = { downPx ->
+                            onDrag = drag@{ downPx ->
+                                if (!takesDrag()) return@drag
                                 coroutineScope.launch {
                                     val target = selectingWorkspaceId
                                     if (target == null) {
@@ -332,7 +348,8 @@ fun WorkspacesOverviewScreen(
                                     }
                                 }
                             },
-                            onEnd = { downPx, velocity, cancelled ->
+                            onEnd = end@{ downPx, velocity, cancelled ->
+                                if (!takesDrag()) return@end
                                 val complete = !cancelled &&
                                     (downPx >= dismissThresholdPx || velocity > DISMISS_FLING_VELOCITY_PX_PER_S)
                                 val target = selectingWorkspaceId
