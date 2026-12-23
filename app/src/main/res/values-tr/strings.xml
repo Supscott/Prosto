@@ -535,6 +535,7 @@
     <string name="cb_never_updated">hiç</string>
     <string name="cb_rules_count">Kurallar: %1$s</string>
     <string name="cb_update_failed">Son güncelleme başarısız oldu. Yeniden denemek için dokun.</string>
+    <string name="cb_load_failed">Filtreler yüklenemedi. Yeniden denemek için dokunun.</string>
     <string name="cb_error_detail">Ayrıntılar: %1$s</string>
     <string name="cb_allowlist_title">Engellemenin kapalı olduğu siteler</string>
     <string name="cb_allowlist_empty">Engelleme her yerde açık. Bir site için tarayıcı menüsünden kapatabilirsin.</string>

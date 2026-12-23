@@ -541,6 +541,7 @@
     <string name="cb_never_updated">nunca</string>
     <string name="cb_rules_count">Reglas: %1$s</string>
     <string name="cb_update_failed">La última actualización falló. Toca para intentarlo de nuevo.</string>
+    <string name="cb_load_failed">Los filtros no se cargaron. Toca para reintentarlo.</string>
     <string name="cb_error_detail">Detalles: %1$s</string>
     <string name="cb_allowlist_title">Sitios con el bloqueo desactivado</string>
     <string name="cb_allowlist_empty">El bloqueo está activado en todas partes. Desactívalo en un sitio desde el menú del navegador.</string>

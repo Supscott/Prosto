@@ -535,6 +535,7 @@
     <string name="cb_never_updated">nie</string>
     <string name="cb_rules_count">Regeln: %1$s</string>
     <string name="cb_update_failed">Die letzte Aktualisierung ist fehlgeschlagen. Tippe, um es erneut zu versuchen.</string>
+    <string name="cb_load_failed">Die Filter wurden nicht geladen. Zum Wiederholen tippen.</string>
     <string name="cb_error_detail">Details: %1$s</string>
     <string name="cb_allowlist_title">Websites ohne Blockierung</string>
     <string name="cb_allowlist_empty">Die Blockierung ist überall aktiv. Schalte sie für eine Website im Browsermenü aus.</string>
