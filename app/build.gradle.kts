@@ -22,8 +22,8 @@ android {
         applicationId = "com.jestk.browser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 25
-        versionName = "0.20.0"
+        versionCode = 26
+        versionName = "0.21.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

@@ -1,0 +1,8 @@
+* New Home: search field, frequent sites and wallpapers
+* Shortcuts and in-app links open without the dock
+* Raising the dock shrinks the page into a card
+* Tab previews, off until turned on in Settings
+* A player button on the dock while a tab has audio
+* Filters for 30 languages, and your own filter list
+* Spanish, German, French, Portuguese (Brazil) and Turkish
+* Stronger blocking and many fixes
