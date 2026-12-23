@@ -164,6 +164,26 @@ class DockVisibleTabsTest {
     }
 
     @Test
+    fun theHomePillShowsItsWholeTitleOrNoneOfIt() {
+        val overhead = ActiveTabPillDefaults.ContentOverhead
+        fun homePill(strip: Dp, text: Dp, inactiveItems: Int) =
+            activePillWidth(text, strip, showAddress = false, contentOverhead = overhead, inactiveItems = inactiveItems, isHome = true)
+
+        for (screen in listOf(360, 393, 434)) {
+            for (showSearch in listOf(false, true)) {
+                for (inactive in 0..10) {
+                    for (text in listOf(36.dp, 56.dp, 90.dp)) {
+                        val pill = homePill(strip(screen, showSearch), text, inactive)
+                        assertThat(pill).isAnyOf(overhead, (overhead + text).coerceAtLeast(ActiveTabPillDefaults.MinWidth))
+                    }
+                }
+            }
+        }
+        assertThat(homePill(strip(360, showSearch = true), 36.dp, inactiveItems = 5)).isEqualTo(overhead)
+        assertThat(homePill(strip(434, showSearch = false), 36.dp, inactiveItems = 5)).isEqualTo(overhead + 36.dp)
+    }
+
+    @Test
     fun aTinyStripKeepsThePillWithinItsShare() {
         assertThat(maxPill(100.dp)).isEqualTo(45.dp)
     }

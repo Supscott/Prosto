@@ -46,7 +46,8 @@ internal fun inactiveTabsAround(strip: Dp, pillWidth: Dp): Float =
  * The active pill's width for a title [textWidth] wide: the text and [contentOverhead] around it,
  * at least [ActiveTabPillDefaults.MinWidth], at most what the strip allows. The address mode keeps its
  * share of the strip; the title mode follows [activeTabMaxWidth]. The Home title is fixed and short, so
- * [ActiveTabMaxWidth] never cuts it. The real dock and the tutorial's mock dock both use this.
+ * [ActiveTabMaxWidth] never cuts it, and where the strip has no room for the whole of it the pill has no title
+ * (APP-622). The real dock and the tutorial's mock dock both use this.
  */
 internal fun activePillWidth(
     textWidth: Dp,
@@ -69,5 +70,6 @@ internal fun activePillWidth(
                 widthCap = if (isHome) maxOf(ActiveTabMaxWidth, desired) else ActiveTabMaxWidth,
             )
         }
-    return desired.coerceAtLeast(minOf(ActiveTabPillDefaults.MinWidth, max)).coerceAtMost(max)
+    val width = desired.coerceAtLeast(minOf(ActiveTabPillDefaults.MinWidth, max)).coerceAtMost(max)
+    return if (isHome && width < desired) minOf(contentOverhead, max) else width
 }
