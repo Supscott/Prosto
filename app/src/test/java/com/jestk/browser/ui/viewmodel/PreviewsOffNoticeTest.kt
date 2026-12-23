@@ -74,7 +74,7 @@ class PreviewsOffNoticeTest {
             assertThat(viewModel.uiState.value.isPreviewsOffNoticeShown).isTrue()
             assertThat(settingsRepo.getCurrentSettings().dockOptions).isEqualTo(off)
 
-            viewModel.onEvent(SetDockOptions(DockOptions()))
+            viewModel.onEvent(SetDockOptions(DockOptions(showPreviews = true)))
             advanceUntilIdle()
             assertThat(viewModel.uiState.value.isPreviewsOffNoticeShown).isFalse()
         }

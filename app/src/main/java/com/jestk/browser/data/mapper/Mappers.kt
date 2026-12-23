@@ -228,7 +228,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
                 showSearchButton = map[SettingKeys.DOCK_SEARCH_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: true,
                 showCloseButton = map[SettingKeys.DOCK_CLOSE_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: true,
                 showAddress = map[SettingKeys.DOCK_ADDRESS_ENABLED]?.toBooleanStrictOrNull() ?: false,
-                showPreviews = map[SettingKeys.DOCK_PREVIEWS_ENABLED]?.toBooleanStrictOrNull() ?: true,
+                showPreviews = map[SettingKeys.DOCK_PREVIEWS_ENABLED]?.toBooleanStrictOrNull() ?: false,
                 showTabsButton = map[SettingKeys.DOCK_TABS_BUTTON_ENABLED]?.toBooleanStrictOrNull() ?: false,
             ),
         pageTextZoom = PageTextZoom.parse(map[SettingKeys.PAGE_TEXT_ZOOM]),

@@ -65,7 +65,7 @@ class TabPreviewCardsPreviewTest {
             override fun confirm() {}
         }
 
-    private fun state(layout: DockLayout = DockLayout.TAB_PILL, options: DockOptions = DockOptions()) =
+    private fun state(layout: DockLayout = DockLayout.TAB_PILL, options: DockOptions = DockOptions(showPreviews = true)) =
         BrowserUiState(
             tabs = listOf(
                 Tab(id = "home"),
@@ -229,7 +229,7 @@ class TabPreviewCardsPreviewTest {
         assertThat((button.bottom - card.bottom).value).isWithin(0.7f).of(0f)
     }
 
-    private fun fullState(options: DockOptions = DockOptions()) =
+    private fun fullState(options: DockOptions = DockOptions(showPreviews = true)) =
         state(options = options).let { s ->
             s.copy(tabs = s.tabs + List(8) { Tab(id = "t$it", url = "https://example.com/$it", title = "Page $it", themeColor = 0xFF336699.toInt()) })
         }
@@ -253,7 +253,7 @@ class TabPreviewCardsPreviewTest {
 
     @Test
     fun overAFullDockWithoutSearchTheButtonEndsWithTheCapsule() {
-        show(fullState(DockOptions(showSearchButton = false)))
+        show(fullState(DockOptions(showSearchButton = false, showPreviews = true)))
 
         val dock = composeRule.onNodeWithTag("dock_bar").getUnclippedBoundsInRoot()
         val button = composeRule.onNodeWithTag("tab_previews_off").getUnclippedBoundsInRoot()

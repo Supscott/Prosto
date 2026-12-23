@@ -53,7 +53,7 @@ class SettingsRepositoryTest {
     fun setDockOptions_persistsEveryChoice() =
         runTest(testDispatcher) {
             assertThat(repository.getCurrentSettings().dockOptions).isEqualTo(DockOptions())
-            val options = DockOptions(showSearchButton = false, showCloseButton = false, showAddress = true, showPreviews = false, showTabsButton = true)
+            val options = DockOptions(showSearchButton = false, showCloseButton = false, showAddress = true, showPreviews = true, showTabsButton = true)
 
             repository.setDockOptions(options)
 
