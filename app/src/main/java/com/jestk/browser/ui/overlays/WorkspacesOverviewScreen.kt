@@ -22,11 +22,11 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,6 +57,8 @@ import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.tabs.tabOfWorkspace
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 private const val PAGE_SPACING_DP = 16
@@ -64,6 +66,9 @@ private const val CARD_HEIGHT_FRACTION = 0.94f
 
 /** Caps the card width so the neighbouring cards always peek in at both edges. */
 private const val MAX_CARD_WIDTH_FRACTION = 0.72f
+
+/** In a very short window the header and footer leave no height; a size below zero would turn the page over. */
+private const val MIN_CARD_WIDTH_DP = 24
 private const val DISMISS_THRESHOLD_DP = 100
 private const val DISMISS_FLING_VELOCITY_PX_PER_S = 1000f
 private const val SELECT_FULL_DRAG_DP = 240
@@ -126,25 +131,22 @@ fun WorkspacesOverviewScreen(
         workspaces.indexOfFirst { it.id == activeWorkspaceId }.coerceAtLeast(0)
     }
     val currentActiveIndex by rememberUpdatedState(activeWorkspaceIndex)
+    val currentActiveWorkspaceId by rememberUpdatedState(activeWorkspaceId)
 
     val pageCount = workspaces.size
     val pagerState = rememberPagerState(initialPage = activeWorkspaceIndex, pageCount = { pageCount })
 
     // Programmatic opens (hint tap, tests) shrink the live app on their own;
     // a dock drag already drives the progress with the finger.
+    var isClosing by remember { mutableStateOf(false) }
     LaunchedEffect(isShown) {
-        if (isShown && switcher.progress.value < 1f) switcher.animateOpen()
+        if (!isShown) return@LaunchedEffect
+        // Reopened before its exit ended, the screen still remembers the last close.
+        isClosing = false
+        if (switcher.progress.value < 1f) switcher.animateOpen()
     }
 
-    // The live card follows the active card while the carousel scrolls.
-    DisposableEffect(switcher, pagerState) {
-        switcher.activeCardScrollX = {
-            val info = pagerState.layoutInfo
-            (currentActiveIndex - pagerState.currentPage - pagerState.currentPageOffsetFraction) *
-                (info.pageSize + info.pageSpacing)
-        }
-        onDispose { switcher.activeCardScrollX = { 0f } }
-    }
+    LiveCardFollowsCarousel(switcher, pagerState, activeIndex = { currentActiveIndex })
 
     var editingWorkspace by remember { mutableStateOf<Workspace?>(null) }
     var isNewWorkspaceSheetVisible by remember { mutableStateOf(false) }
@@ -153,7 +155,6 @@ fun WorkspacesOverviewScreen(
     val coordinates = remember { CoordinatesHolder() }
     var overviewSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val isSettled by remember { derivedStateOf { switcher.progress.value >= 1f } }
-    var isClosing by remember { mutableStateOf(false) }
 
     // Selecting another workspace: its snapshot scales from its own center to full screen.
     var selectingWorkspaceId by remember { mutableStateOf<String?>(null) }
@@ -176,13 +177,20 @@ fun WorkspacesOverviewScreen(
 
     // A drag that outlives the open screen must not move the page: it is back at full screen, or on its way there.
     val takesDrag = { isShown && !isClosing }
+    // Below 1 when the finger catches the screen on its way open: the page goes on from there.
+    var dragFromProgress by remember { mutableFloatStateOf(1f) }
 
     val closeToActive: (scrollFirst: Boolean) -> Unit = { scrollFirst ->
         if (!isClosing && selectingWorkspaceId == null) {
             isClosing = true
             coroutineScope.launch {
                 if (scrollFirst && pagerState.currentPage != activeWorkspaceIndex) {
-                    pagerState.animateScrollToPage(activeWorkspaceIndex)
+                    try {
+                        pagerState.animateScrollToPage(activeWorkspaceIndex)
+                    } catch (e: CancellationException) {
+                        // A finger that holds the carousel refuses the scroll; the screen still has to close.
+                        ensureActive()
+                    }
                 }
                 switcher.animateClose()
                 currentOnEvent(BrowserUiEvent.CloseWorkspacesOverview)
@@ -197,7 +205,7 @@ fun WorkspacesOverviewScreen(
     val completeSelection: (String) -> Unit = { targetId ->
         coroutineScope.launch {
             selectProgress.animateTo(1f, Motion.standard(Motion.MEDIUM3))
-            if (targetId != activeWorkspaceId) {
+            if (targetId != currentActiveWorkspaceId) {
                 // The switch takes a while and closes the overview itself once the new workspace is
                 // in the state; until then the live app stays hidden, as it shows the page being left.
                 currentOnEvent(BrowserUiEvent.SwitchWorkspace(targetId))
@@ -247,7 +255,8 @@ fun WorkspacesOverviewScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .then(if (wasShown) Modifier else AwayFromTouches)
+            // Closed, only a picked card is left to fade out in place.
+            .then(if (isShown || selectionActive) Modifier else AwayFromTouches)
             .onGloballyPositioned { coordinates.root = it }
             .onSizeChanged {
                 overviewSize = it
@@ -289,7 +298,7 @@ fun WorkspacesOverviewScreen(
                 val cardWidthPx = minOf(
                     (maxHeightPx * CARD_HEIGHT_FRACTION - chromePx) * cardAspect,
                     maxWidthPx * MAX_CARD_WIDTH_FRACTION,
-                )
+                ).coerceAtLeast(with(density) { MIN_CARD_WIDTH_DP.dp.toPx() })
                 val cardHeightPx = cardWidthPx / cardAspect
                 // Each page is exactly one card wide and centred, so neighbours show their edges.
                 val sidePaddingDp = with(density) { ((maxWidthPx - cardWidthPx) / 2f).toDp() }
@@ -335,6 +344,7 @@ fun WorkspacesOverviewScreen(
                                     if (!isSettled) return@start false
                                     beginSelection(workspace.id)
                                 }
+                                dragFromProgress = switcher.progress.value
                                 true
                             },
                             onDrag = drag@{ downPx ->
@@ -342,7 +352,7 @@ fun WorkspacesOverviewScreen(
                                 coroutineScope.launch {
                                     val target = selectingWorkspaceId
                                     if (target == null) {
-                                        switcher.progress.snapTo((1f - downPx / switcher.fullDragDistancePx()).coerceIn(0f, 1f))
+                                        switcher.progress.snapTo((dragFromProgress - downPx / switcher.fullDragDistancePx()).coerceIn(0f, 1f))
                                     } else {
                                         selectProgress.snapTo((downPx / selectFullDragPx).coerceIn(0f, 1f))
                                     }
