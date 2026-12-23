@@ -1,7 +1,9 @@
 package com.jestk.browser.ui.overlays
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.Tab
@@ -365,5 +368,47 @@ class WorkspacesOverviewScreenPreviewTest {
 
         composeTestRule.capturePreview("workspaces_landscape.png")
         composeTestRule.onNodeWithTag("workspace_card_${Workspace.DEFAULT_PERSONAL_ID}").assertWidthIsAtLeast(160.dp)
+    }
+
+    @Test
+    fun overview_rightToLeft_livePageFollowsItsCard() {
+        val switcher = WorkspaceSwitcherState()
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                    WorkspacesOverviewScreen(
+                        uiState = BrowserUiState(workspaces = sampleWorkspaces, activeWorkspaceId = Workspace.DEFAULT_PERSONAL_ID),
+                        onEvent = {},
+                        switcher = switcher,
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("workspaces_carousel_box").performTouchInput {
+            down(center)
+            repeat(5) { moveBy(Offset(width * 0.05f, 0f), delayMillis = 32) }
+        }
+        composeTestRule.waitForIdle()
+
+        val card = composeTestRule.onNodeWithTag("workspace_card_${Workspace.DEFAULT_PERSONAL_ID}").fetchSemanticsNode()
+        assertThat(card.positionInRoot.x).isGreaterThan(composeTestRule.activity.window.decorView.width * 0.2f)
+        assertThat(switcher.activeCardRect.left).isWithin(2f).of(card.positionInRoot.x)
+    }
+
+    /** A third of a split screen: the header, the footer and the button take all of its height. */
+    @Test
+    @Config(qualifiers = "w360dp-h230dp-land-mdpi")
+    fun overview_veryShortWindow_keepsThePageUpright() {
+        val switcher = WorkspaceSwitcherState()
+        composeTestRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                WorkspacesOverviewScreen(uiState = BrowserUiState(), onEvent = {}, switcher = switcher)
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        assertThat(switcher.liveRect.width).isGreaterThan(0f)
+        assertThat(switcher.liveRect.height).isGreaterThan(0f)
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -19,17 +20,35 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.ui.theme.LocalProstoTypography
+
+/** Keeps the live card over the card of the workspace at [activeIndex] while the carousel scrolls. */
+@Composable
+internal fun LiveCardFollowsCarousel(switcher: WorkspaceSwitcherState, pagerState: PagerState, activeIndex: () -> Int) {
+    // Right to left, the next cards stand on the left.
+    val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    DisposableEffect(switcher, pagerState, sign) {
+        switcher.activeCardScrollX = {
+            val info = pagerState.layoutInfo
+            (activeIndex() - pagerState.currentPage - pagerState.currentPageOffsetFraction) *
+                (info.pageSize + info.pageSpacing) * sign
+        }
+        onDispose { switcher.activeCardScrollX = { 0f } }
+    }
+}
 
 /** The large title of the workspaces overview and its round close button. */
 @Composable
