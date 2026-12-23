@@ -16,6 +16,8 @@ internal data class ListUpdateState(
     /** The language packs that are on, and those of them whose lists are not all on disk yet. */
     val packs: Set<String> = emptySet(),
     val pendingPacks: Set<String> = emptySet(),
+    /** [packs] when the user chose them, else null. */
+    val chosenPacks: Set<String>? = null,
     val ownLists: List<OwnList> = emptyList(),
 )
 

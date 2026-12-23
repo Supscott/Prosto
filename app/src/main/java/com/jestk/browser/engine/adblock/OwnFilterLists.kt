@@ -39,11 +39,11 @@ internal class OwnFilterLists(private val prefs: SharedPreferences) {
             (0 until array.length()).map { read(array.getJSONObject(it)) }
         }.getOrDefault(emptyList())
 
-    /** Adds the list at [url], already [normalized]; one that is there is only turned on. */
+    /** Adds the list at [url], already [normalized]; one that is there is only turned on. [title] and [isOn] are a backup's. */
     @Synchronized
-    fun add(url: String) {
+    fun add(url: String, title: String? = null, isOn: Boolean = true) {
         val id = idOf(url)
-        if (all().any { it.id == id }) setOn(id, true) else write(all() + OwnList(id, url))
+        if (all().any { it.id == id }) setOn(id, true) else write(all() + OwnList(id, url, title, isOn))
     }
 
     @Synchronized
@@ -104,7 +104,7 @@ internal class OwnFilterLists(private val prefs: SharedPreferences) {
         private const val KEY = "own_lists"
         private const val ID_LENGTH = 16
         private const val TITLE_LINES = 60
-        private const val MAX_TITLE = 80
+        const val MAX_TITLE = 80
         private val HOST = Regex("""[a-z0-9_-]+(\.[a-z0-9_-]+)+""")
         private val TITLE = Regex("""!\s*title:\s*(\S.*)""", RegexOption.IGNORE_CASE)
 

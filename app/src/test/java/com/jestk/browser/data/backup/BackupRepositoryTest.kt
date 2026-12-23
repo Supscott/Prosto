@@ -24,6 +24,8 @@ import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.domain.repository.ImportResult
 import com.jestk.browser.engine.adblock.ContentBlockingControls
 import com.jestk.browser.engine.adblock.ContentBlockingStatus
+import com.jestk.browser.engine.adblock.FilterLanguage
+import com.jestk.browser.engine.adblock.OwnFilterList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -55,7 +57,13 @@ class BackupRepositoryTest {
 
         override suspend fun setLanguage(id: String, isOn: Boolean) = Unit
 
-        override suspend fun addOwnList(url: String) = Unit
+        override suspend fun chooseLanguages(ids: Set<String>) {
+            status.value = status.value.copy(chosenLanguages = ids)
+        }
+
+        override suspend fun addOwnList(url: String, title: String?, isOn: Boolean) {
+            status.value = status.value.copy(ownLists = status.value.ownLists + OwnFilterList(url, url, title, isOn))
+        }
 
         override suspend fun setOwnList(id: String, isOn: Boolean) = Unit
 
@@ -215,6 +223,76 @@ class BackupRepositoryTest {
         assertThat(fresh.dao.favorites().map { it.title }).containsExactly("Kept", "Fav").inOrder()
         // Two engines cannot answer to one shortcut.
         assertThat(fresh.dao.searchEngines().first { it.id == "mine" }.shortcut).isNull()
+    }
+
+    private val offered = listOf("de", "fr").map { FilterLanguage(it, isOn = false) }
+
+    @Test
+    fun theChosenFilterLanguagesAndOwnListsComeBack() {
+        old.controls.status.value =
+            ContentBlockingStatus(
+                chosenLanguages = setOf("de"),
+                ownLists =
+                    listOf(
+                        OwnFilterList("own-a", "https://a.example/list.txt", "A", isOn = true),
+                        OwnFilterList("own-b", "https://b.example/list.txt", "B", isOn = false),
+                    ),
+            )
+        export()
+        fresh.controls.status.value = ContentBlockingStatus(languages = offered)
+
+        val result = import() as ImportResult.Done
+
+        assertThat(result.settingsApplied).isTrue()
+        val status = fresh.controls.status.value
+        assertThat(status.chosenLanguages).containsExactly("de")
+        assertThat(status.ownLists.map { Triple(it.url, it.title, it.isOn) })
+            .containsExactly(Triple("https://a.example/list.txt", "A", true), Triple("https://b.example/list.txt", "B", false))
+        assertThat(fresh.controls.downloads).isEqualTo(1)
+
+        import()
+
+        assertThat(fresh.controls.status.value.ownLists).hasSize(2)
+        assertThat(fresh.controls.downloads).isEqualTo(1)
+    }
+
+    @Test
+    fun languagesTheUserNeverChoseStayOutOfTheFile() {
+        old.controls.status.value = ContentBlockingStatus(languages = listOf(FilterLanguage("de", isOn = true)))
+
+        export()
+
+        assertThat(JSONObject(file.readText()).has("filterLanguages")).isFalse()
+        assertThat(JSONObject(file.readText()).has("filterLists")).isFalse()
+    }
+
+    @Test
+    fun aListWithAnUnsafeAddressIsSkippedAndTheRestIsImported() {
+        fun list(url: String) = JSONObject().put("url", url).put("on", true)
+        file.writeText(
+            JSONObject().put("format", "prosto-backup").put("version", 1)
+                .put(
+                    "filterLists",
+                    JSONArray().put(list("http://plain.example/list.txt")).put(list("file:///data/list")).put("junk")
+                        .put(list("https://good.example/list.txt")),
+                ).toString(),
+        )
+
+        import()
+
+        assertThat(fresh.controls.status.value.ownLists.map { it.url }).containsExactly("https://good.example/list.txt")
+    }
+
+    @Test
+    fun aFileWithoutFilterChoicesChangesNoFilters() {
+        file.writeText(JSONObject().put("format", "prosto-backup").put("version", 1).toString())
+        val before = ContentBlockingStatus(languages = offered, chosenLanguages = setOf("fr"))
+        fresh.controls.status.value = before
+
+        import()
+
+        assertThat(fresh.controls.status.value).isEqualTo(before)
+        assertThat(fresh.controls.downloads).isEqualTo(0)
     }
 
     @Test

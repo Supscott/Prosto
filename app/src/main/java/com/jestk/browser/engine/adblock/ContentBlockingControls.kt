@@ -23,6 +23,8 @@ data class ContentBlockingStatus(
     val downloadProgress: Float? = null,
     /** Every language that has filters of its own, on or off. */
     val languages: List<FilterLanguage> = emptyList(),
+    /** The ids of the languages the user chose; null while the phone's own languages decide. */
+    val chosenLanguages: Set<String>? = null,
     val ownLists: List<OwnFilterList> = emptyList(),
 ) {
     /** Strict is chosen but its lists are not all on disk yet, so Standard protection is still active. */
@@ -65,8 +67,14 @@ interface ContentBlockingControls {
     /** Turns the filters of a [FilterLanguage] on or off. On does not download them (see [updateNow]). */
     suspend fun setLanguage(id: String, isOn: Boolean)
 
-    /** Adds the filter list at [url], an https address. Does not download it (see [updateNow]). */
-    suspend fun addOwnList(url: String)
+    /** Turns on the filters of exactly these languages, as the user's choice. Does not download them (see [updateNow]). */
+    suspend fun chooseLanguages(ids: Set<String>)
+
+    /**
+     * Adds the filter list at [url], an https address. Does not download it (see [updateNow]).
+     * [title] and [isOn] are what a backup remembers of it.
+     */
+    suspend fun addOwnList(url: String, title: String? = null, isOn: Boolean = true)
 
     /** Turns a list the user added on or off. On does not download it (see [updateNow]). */
     suspend fun setOwnList(id: String, isOn: Boolean)
@@ -98,6 +106,7 @@ internal class FilterListControls(
                 cosmeticSupported = cosmeticSupported(),
                 downloadProgress = state.progress,
                 languages = controller.packs.map { FilterLanguage(it.id, it.id in state.packs, it.id in state.pendingPacks) },
+                chosenLanguages = state.chosenPacks,
                 ownLists = state.ownLists.map { OwnFilterList(it.id, it.url, it.title, it.isOn, it.isPending, it.problem) },
             )
         }
@@ -110,7 +119,9 @@ internal class FilterListControls(
 
     override suspend fun setLanguage(id: String, isOn: Boolean) = controller.setPack(id, isOn)
 
-    override suspend fun addOwnList(url: String) = controller.addOwnList(url)
+    override suspend fun chooseLanguages(ids: Set<String>) = controller.choosePacks(ids)
+
+    override suspend fun addOwnList(url: String, title: String?, isOn: Boolean) = controller.addOwnList(url, title, isOn)
 
     override suspend fun setOwnList(id: String, isOn: Boolean) = controller.setOwnList(id, isOn)
 

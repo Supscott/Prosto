@@ -23,9 +23,15 @@ internal data class BackupData(
     val userScripts: List<UserScriptEntity> = emptyList(),
     val settings: Map<String, String> = emptyMap(),
     val protectionLevel: ProtectionLevel? = null,
+    /** The filter languages the user chose; null while the phone's own languages decide. Not in the database. */
+    val filterLanguages: Set<String>? = null,
+    /** The filter lists the user added by address: the choice only, the rules are downloaded again. */
+    val filterLists: List<BackupFilterList> = emptyList(),
     /** The Home photos of a workspace, in order: only in a file written with them, never in the database. */
     val wallpaperImages: Map<String, List<ByteArray>> = emptyMap(),
 )
+
+internal data class BackupFilterList(val url: String, val title: String?, val isOn: Boolean)
 
 /** The settings an export carries. A new key goes here or to [SERVICE_SETTINGS]; a test checks it. */
 internal val PORTABLE_SETTINGS =

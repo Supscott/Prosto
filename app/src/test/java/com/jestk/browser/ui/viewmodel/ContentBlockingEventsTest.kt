@@ -34,7 +34,11 @@ class ContentBlockingEventsTest {
             calls += "setLanguage:$id:$isOn"
         }
 
-        override suspend fun addOwnList(url: String) {
+        override suspend fun chooseLanguages(ids: Set<String>) {
+            calls += "choose:$ids"
+        }
+
+        override suspend fun addOwnList(url: String, title: String?, isOn: Boolean) {
             calls += "add:$url"
         }
 

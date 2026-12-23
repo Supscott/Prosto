@@ -14,6 +14,7 @@ import com.jestk.browser.domain.model.SiteAllowlistHosts
 import com.jestk.browser.domain.model.UserScript
 import android.util.Base64
 import com.jestk.browser.domain.model.Workspace
+import com.jestk.browser.engine.adblock.OwnFilterLists
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -35,6 +36,9 @@ internal object BackupFileCodec {
     const val FORMAT = "prosto-backup"
     const val VERSION = 1
 
+    /** Far more than anyone adds by hand: each one is a download and a part of the engines. */
+    private const val MAX_FILTER_LISTS = 50
+
     private val VALID_ID = Regex("[A-Za-z0-9_-]{1,100}")
     private val BUILT_IN_ENGINES = SearchEngine.DEFAULT_ENGINES.mapTo(HashSet()) { it.id }
 
@@ -53,6 +57,8 @@ internal object BackupFileCodec {
             .put("userScripts", data.userScripts.toJson { encodeUserScript(it) })
             .put("settings", JSONObject(data.settings))
             .putOpt("protectionLevel", data.protectionLevel?.name)
+            .putOpt("filterLanguages", data.filterLanguages?.let(::JSONArray))
+            .apply { if (data.filterLists.isNotEmpty()) put("filterLists", data.filterLists.toJson { encodeFilterList(it) }) }
             .toString()
 
     fun decode(text: String): DecodedBackup =
@@ -84,8 +90,26 @@ internal object BackupFileCodec {
             userScripts = root.items("userScripts", ::decodeUserScript).distinctBy { it.id },
             settings = PORTABLE_SETTINGS.filter { settings.has(it) }.associateWith { settings.getString(it) },
             protectionLevel = ProtectionLevel.entries.firstOrNull { it.name == root.text("protectionLevel") },
+            filterLanguages = root.optJSONArray("filterLanguages")?.let { decodeLanguages(it) },
+            filterLists = decodeFilterLists(root.optJSONArray("filterLists")),
         )
     }
+
+    private fun decodeLanguages(array: JSONArray): Set<String> =
+        (0 until array.length()).map { array.optString(it) }.filter(VALID_ID::matches).toSet()
+
+    private fun encodeFilterList(list: BackupFilterList) = JSONObject().put("url", list.url).putOpt("title", list.title).put("on", list.isOn)
+
+    /** The address passes the check of a typed one; a list that fails it is skipped, the rest of the file stays. */
+    private fun decodeFilterLists(array: JSONArray?): List<BackupFilterList> =
+        (0 until (array?.length() ?: 0))
+            .mapNotNull { index ->
+                val json = array?.optJSONObject(index) ?: return@mapNotNull null
+                val url = OwnFilterLists.normalized(json.optString("url")) ?: return@mapNotNull null
+                val title = json.optString("title").take(OwnFilterLists.MAX_TITLE).ifEmpty { null }
+                BackupFilterList(url, title, json.optBoolean("on", true))
+            }.distinctBy { it.url }
+            .take(MAX_FILTER_LISTS)
 
     private fun encodeWorkspace(row: WorkspaceEntity, images: List<ByteArray>) =
         JSONObject()

@@ -35,8 +35,13 @@ class BackupRepositoryImpl(
 
     override suspend fun exportTo(location: String, includeWallpapers: Boolean): Boolean =
         withContext(ioDispatcher) {
-            val level = contentBlocking?.status?.first()?.level
-            val data = database.runInTransaction(Callable { readAll() }).forExport().copy(protectionLevel = level).withWallpapers(includeWallpapers)
+            val blocking = contentBlocking?.status?.first()
+            val data =
+                database.runInTransaction(Callable { readAll() }).forExport().copy(
+                    protectionLevel = blocking?.level,
+                    filterLanguages = blocking?.chosenLanguages,
+                    filterLists = blocking?.ownLists.orEmpty().map { BackupFilterList(it.url, it.title, it.isOn) },
+                ).withWallpapers(includeWallpapers)
             val bytes = BackupFileCodec.encode(data, createdAt = clock()).toByteArray()
             try {
                 // "wt" also cuts a longer file that the user chose to overwrite.
@@ -81,7 +86,7 @@ class BackupRepositoryImpl(
         // A photo of a workspace that was not added has no owner.
         val kept = (changes.added.workspaces + changes.updatedWorkspaces).flatMap { it.wallpapers.lines() }.toSet()
         WallpaperStore.delete(stored - kept)
-        changes.added.protectionLevel?.let { applyProtectionLevel(it) }
+        val filtersChanged = applyContentBlocking(file)
         return changes.added.run {
             ImportResult.Done(
                 workspaces = workspaces.size,
@@ -91,7 +96,7 @@ class BackupRepositoryImpl(
                 searchEngines = searchEngines.size,
                 allowedSites = allowedSites.size,
                 userScripts = userScripts.size,
-                settingsApplied = settings.isNotEmpty() || protectionLevel != null,
+                settingsApplied = settings.isNotEmpty() || protectionLevel != null || filtersChanged,
             )
         }
     }
@@ -123,11 +128,28 @@ class BackupRepositoryImpl(
         dao.setSettings(changes.added.settings.map { SettingEntity(it.key, it.value) })
     }
 
-    private suspend fun applyProtectionLevel(level: ProtectionLevel) {
-        val controls = contentBlocking ?: return
-        if (controls.status.first().level == level) return
-        controls.setLevel(level)
-        if (level == ProtectionLevel.STRICT) controls.updateNow()
+    /**
+     * The protection level and the filter languages of the [file] take over, its filter lists join the ones
+     * here, and what that leaves to download is asked for. Says whether the languages or lists changed.
+     */
+    private suspend fun applyContentBlocking(file: BackupData): Boolean {
+        val controls = contentBlocking ?: return false
+        val before = controls.status.first()
+        val level = file.protectionLevel?.takeIf { it != before.level }
+        level?.let { controls.setLevel(it) }
+        var changed = false
+        val languages = file.filterLanguages?.intersect(before.languages.mapTo(HashSet()) { it.id })
+        if (languages != null && languages != before.chosenLanguages) {
+            controls.chooseLanguages(languages)
+            changed = true
+        }
+        val present = before.ownLists.mapTo(HashSet()) { it.url }
+        for (list in file.filterLists.filterNot { it.url in present }) {
+            controls.addOwnList(list.url, list.title, list.isOn)
+            changed = true
+        }
+        if (changed || level == ProtectionLevel.STRICT) controls.updateNow()
+        return changed
     }
 
     /** The text of the file, or null when it is too big to be an export. */

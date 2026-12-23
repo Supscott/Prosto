@@ -18,9 +18,13 @@ internal class LanguagePacks(
         return prefs.getStringSet(KEY, null)?.intersect(known) ?: automatic()
     }
 
-    fun set(id: String, isOn: Boolean) {
-        val next = if (isOn) enabled() + id else enabled() - id
-        prefs.edit().putStringSet(KEY, next).apply()
+    /** The packs the user chose, or null while the phone's languages decide. */
+    fun chosen(): Set<String>? = if (prefs.contains(KEY)) enabled() else null
+
+    fun set(id: String, isOn: Boolean) = choose(if (isOn) enabled() + id else enabled() - id)
+
+    fun choose(ids: Set<String>) {
+        prefs.edit().putStringSet(KEY, ids).apply()
     }
 
     private fun automatic(): Set<String> {

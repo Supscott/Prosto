@@ -42,7 +42,7 @@ internal class FilterListController(
     private val requestMissing: () -> Unit = {},
 ) {
     private val mutex = Mutex()
-    private val mutableState = MutableStateFlow(ListUpdateState(preset = preset(), packs = languages.enabled(), ownLists = ownLists.all()))
+    private val mutableState = MutableStateFlow(ListUpdateState(preset = preset(), packs = languages.enabled(), chosenPacks = languages.chosen(), ownLists = ownLists.all()))
 
     @Volatile
     private var publishedFingerprint: String? = null
@@ -86,7 +86,7 @@ internal class FilterListController(
     private fun publishPacks() {
         val enabled = languages.enabled()
         val missing = catalog.ofPacks().filterNot { updater.has(it.id) }.flatMap { it.packs }.toSet()
-        publishState { it.copy(packs = enabled, pendingPacks = enabled intersect missing, ownLists = ownLists.all()) }
+        publishState { it.copy(packs = enabled, pendingPacks = enabled intersect missing, chosenPacks = languages.chosen(), ownLists = ownLists.all()) }
     }
 
     /**
@@ -101,8 +101,17 @@ internal class FilterListController(
         if (!isOn) dropUnusedLists()
     }
 
+    /** As [setPack], for the whole choice at once: exactly [ids] are on from now on. */
+    suspend fun choosePacks(ids: Set<String>) {
+        withContext(dispatcher) {
+            languages.choose(ids)
+            publishPacks()
+        }
+        dropUnusedLists()
+    }
+
     /** Remembers a list the user added; the caller starts the download. */
-    suspend fun addOwnList(url: String) = changeOwnLists { ownLists.add(url) }
+    suspend fun addOwnList(url: String, title: String? = null, isOn: Boolean = true) = changeOwnLists { ownLists.add(url, title, isOn) }
 
     /** As [setPack]: off deletes the stored copy, on needs a download. */
     suspend fun setOwnList(id: String, isOn: Boolean) {
