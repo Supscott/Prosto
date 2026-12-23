@@ -22,6 +22,7 @@ import com.jestk.browser.data.local.entity.FavoriteEntity
 import com.jestk.browser.data.local.entity.FrequentSiteEntity
 import com.jestk.browser.data.local.entity.HistoryEntity
 import com.jestk.browser.data.local.entity.SettingEntity
+import com.jestk.browser.data.local.entity.SettingKeys
 import com.jestk.browser.data.local.dao.SearchEngineDao
 import com.jestk.browser.data.local.dao.TabFolderDao
 import com.jestk.browser.data.local.dao.UserScriptDao
@@ -31,6 +32,7 @@ import com.jestk.browser.data.local.entity.TabEntity
 import com.jestk.browser.data.local.entity.TabFolderEntity
 import com.jestk.browser.data.local.entity.UserScriptEntity
 import com.jestk.browser.data.local.entity.WorkspaceEntity
+import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.Workspace
 
 @Database(
@@ -311,6 +313,16 @@ abstract class AppDatabase : RoomDatabase() {
             )
         }
 
+        /**
+         * Saves the dock layout a new install starts with, when it is not the one an unset setting means:
+         * the setting stays unset after an update, so nobody's dock moves.
+         */
+        fun seedDockLayout(db: SupportSQLiteDatabase, smallestWidthDp: Int) {
+            val layout = DockLayout.forNewInstall(smallestWidthDp)
+            if (layout == DockLayout.TAB_PILL) return
+            db.execSQL("INSERT OR IGNORE INTO `settings` (`key`, `value`) VALUES ('${SettingKeys.DOCK_LAYOUT}', '${layout.name}')")
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -326,6 +338,7 @@ abstract class AppDatabase : RoomDatabase() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
                         seedDefaultWorkspaces(db)
+                        seedDockLayout(db, context.resources.configuration.smallestScreenWidthDp)
                     }
                 })
                 .fallbackToDestructiveMigrationOnDowngrade()

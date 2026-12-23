@@ -13,4 +13,14 @@ enum class DockLayout(
     ADDRESS_TOP(isDockAtTop = false, hasAddressBar = true),
     DOCK_TOP(isDockAtTop = true, hasAddressBar = false),
     ADDRESS_BOTTOM(isDockAtTop = true, hasAddressBar = true),
+    ;
+
+    companion object {
+        /** Narrower than this, a pill in the dock has no room to speak of for a title or an address (APP-647). */
+        private const val NARROW_BELOW_DP = 412
+
+        /** What a new install starts with on a screen whose smaller side is [smallestWidthDp]; 0 when unknown. */
+        fun forNewInstall(smallestWidthDp: Int): DockLayout =
+            if (smallestWidthDp in 1 until NARROW_BELOW_DP) ADDRESS_TOP else TAB_PILL
+    }
 }

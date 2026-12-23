@@ -5,6 +5,7 @@ Android browser in Kotlin, Compose and WebView. [`LESSONS.md`](LESSONS.md) lists
 ## Working with the user
 - A symptomatic bug report ("sometimes X breaks"): ask for the exact repro steps before guessing across paths.
 - UI tweaks: find the current value first and offer concrete options ("spacing is 8.dp; 4.dp or 6.dp?").
+- A ticket you have checked (tests, previews, emulator) goes to *done*. *in_review* is only for what a person has to judge or do: smooth motion and gestures, looks, their own account, a decision or a public action. When a check needs the phone, ask for it: the user will hand it over.
 
 ## Checking
 - `rtk tools/verify.sh`, once, when the change is finished: invariants and the tests related to the changed files (generator, script and device-guard checks when their inputs changed). `--base <rev>` compares with that revision instead of the merge base with main; `--dry-run` prints the selection.
