@@ -16,7 +16,7 @@ private val SUGGEST_ADDRESSES = mapOf(
     SearchEngine.BRAVE.id to "https://search.brave.com/api/suggest?q=",
     SearchEngine.KAGI.id to "https://kagisuggest.com/api/autosuggest?q=",
     SearchEngine.ECOSIA.id to "https://ac.ecosia.org/autocomplete?type=list&q=",
-    SearchEngine.STARTPAGE.id to "https://www.startpage.com/osuggestions?q=",
+    SearchEngine.STARTPAGE.id to "https://www.startpage.com/suggestions?format=opensearch&segment=startpage.defaultffx&q=",
 )
 
 /**
