@@ -44,15 +44,6 @@ private const val FALLBACK_CARD_SCALE = 0.62f
 /** The ring of the card the dock holds, the same as of the active workspace's card. */
 private val HeldCardBorder = 3.dp
 
-/** What is cut off the top and the bottom of the live content, in px of its own, unscaled size. */
-data class PageCrop(val top: Float, val bottom: Float) {
-    operator fun times(factor: Float) = PageCrop(top * factor, bottom * factor)
-
-    companion object {
-        val None = PageCrop(0f, 0f)
-    }
-}
-
 /**
  * Where the raised dock holds the page: [rect] in root coordinates, [fraction] `0..1` of the way there. [rect]
  * shows the content without [crop].
@@ -80,6 +71,9 @@ class WorkspaceSwitcherState {
 
     /** Rest rect of the active card preview in root coordinates, reported by the carousel. */
     var restCardRect by mutableStateOf<Rect?>(null)
+
+    /** What the active card preview leaves out of the live content, reported by the carousel with [restCardRect]. */
+    var restCrop by mutableStateOf(PageCrop.None)
 
     /** Horizontal shift of the active card caused by carousel scrolling; read in the draw phase. */
     var activeCardScrollX by mutableStateOf<() -> Float>({ 0f })
@@ -120,10 +114,11 @@ class WorkspaceSwitcherState {
         return lerp(start, activeCardRect, progress.value.coerceIn(0f, 1f))
     }
 
-    /** The crop of a page the dock holds with [held]; it goes as the page becomes the workspace's card. */
+    /** The crop of a page the dock holds with [held], turning into [restCrop] as the page becomes the workspace's card. */
     fun liveCrop(held: PageCrop?): PageCrop {
         val start = entry?.let { it.crop * entryWeight } ?: held ?: PageCrop.None
-        return start * (1f - progress.value.coerceIn(0f, 1f))
+        val fraction = progress.value.coerceIn(0f, 1f)
+        return start * (1f - fraction) + restCrop * fraction
     }
 
     /** Opacity of the live card: it fades with the other cards while another one expands. */

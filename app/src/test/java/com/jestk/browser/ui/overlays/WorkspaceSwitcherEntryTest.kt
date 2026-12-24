@@ -41,6 +41,16 @@ class WorkspaceSwitcherEntryTest {
     }
 
     @Test
+    fun thePageIsCroppedToItsViewportAsItShrinksIntoTheCard() {
+        state.restCrop = PageCrop(100f, 300f)
+
+        rule.setContent { LaunchedEffect(Unit) { state.animateOpen() } }
+        rule.waitForIdle()
+
+        assertThat(state.liveCrop(null)).isEqualTo(state.restCrop)
+    }
+
+    @Test
     fun theDocksCardIsSpentOnceTheSwitcherIsOpen() {
         state.takeOver(held)
 
