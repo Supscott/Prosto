@@ -24,8 +24,11 @@ import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.util.DownloadFileOpener
 import com.jestk.browser.util.FileSizeFormatter
 
-/** One address for every version and language: the site sends the reader to the page in their language. */
-internal const val UPDATES_URL = "https://prostobrowser.com/updates"
+/**
+ * The page of one release. The site picks the reader's language, and shows the list of releases for a version
+ * without a page. A build suffix such as "-debug" is not part of the address.
+ */
+internal fun updatePageUrl(version: String) = "https://prostobrowser.com/updates/${version.substringBefore('-')}"
 
 /** The finished download that Home tells about, but not while the pill at the bottom says the same. */
 internal fun BrowserUiState.homeDownload(): DownloadItem? {
@@ -88,7 +91,7 @@ internal fun AppUpdatedCard(
         action = stringResource(R.string.home_update_card_action),
         onAction = {
             onEvent(HomeUiEvent.UpdateSeen)
-            onEvent(BrowserUiEvent.LoadUrl(UPDATES_URL))
+            onEvent(BrowserUiEvent.LoadUrl(updatePageUrl(version)))
         },
         onDismiss = { onEvent(HomeUiEvent.UpdateSeen) },
         turn = turn,
