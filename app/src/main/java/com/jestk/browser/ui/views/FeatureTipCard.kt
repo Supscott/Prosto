@@ -83,7 +83,10 @@ private fun BrowserUiState.hasUsed(tip: FeatureTip, hasShortcut: Lazy<Boolean>):
                 allTabs.any { it.workspaceId != Workspace.DEFAULT_PERSONAL_ID }
         // Only noted as it happens, see usedFeature().
         FeatureTip.MINI_PLAYER -> false
-        FeatureTip.DOCK -> settings.dockLayout != DockLayout.TAB_PILL || settings.dockOptions.copy(showPreviews = false) != DockOptions()
+        // A narrow screen starts with ADDRESS_TOP, so neither it nor TAB_PILL says the user chose anything.
+        FeatureTip.DOCK ->
+            settings.dockLayout !in listOf(DockLayout.TAB_PILL, DockLayout.ADDRESS_TOP) ||
+                settings.dockOptions.copy(showPreviews = false) != DockOptions()
         FeatureTip.TAB_PREVIEWS -> settings.dockOptions.showPreviews
         FeatureTip.WALLPAPERS -> workspaces.any { it.wallpapers.isNotEmpty() }
         FeatureTip.SITE_SHORTCUTS -> hasShortcut.value

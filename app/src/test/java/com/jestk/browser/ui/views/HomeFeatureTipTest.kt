@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.FeatureTip
 import com.jestk.browser.domain.model.FeatureTips
 import com.jestk.browser.domain.model.Hint
@@ -63,6 +64,15 @@ class HomeFeatureTipTest {
         show()
 
         rule.onNodeWithText(string(R.string.tip_workspaces_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theLayoutANarrowScreenStartsWithDoesNotHideTheDockTip() {
+        offer(FeatureTip.DOCK)
+        state = state.copy(settings = state.settings.copy(dockLayout = DockLayout.ADDRESS_TOP))
+        show()
+
+        rule.onNodeWithText(string(R.string.tip_dock_title)).assertExists()
     }
 
     @Test
