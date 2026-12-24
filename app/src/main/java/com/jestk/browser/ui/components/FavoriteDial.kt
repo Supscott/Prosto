@@ -17,11 +17,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.ui.theme.LocalProstoTypography
 
 val FavoriteDialSize = 56.dp
+private val LabelGap = 6.dp
+private val LabelLine = 18.sp
+
+/** A dial with its label, at the current font scale. The Home sheet derives its heights from it. */
+internal fun Density.favoriteDialHeight(): Dp = FavoriteDialSize + LabelGap + LabelLine.toDp()
 
 /**
  * A circle with its label under it: a favorite, or the "Add" action among favorites.
@@ -38,7 +45,7 @@ fun FavoriteDial(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(LabelGap),
     ) {
         Box(
             modifier =
@@ -52,7 +59,7 @@ fun FavoriteDial(
         )
         Text(
             text = label,
-            style = LocalProstoTypography.current.bodySm.copy(fontSize = 12.sp),
+            style = LocalProstoTypography.current.bodySm.copy(fontSize = 12.sp, lineHeight = LabelLine),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

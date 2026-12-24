@@ -48,8 +48,8 @@ class HomeStageTest {
     @Test
     fun theRaisedSheetIsAsTallAsItsRows() {
         val heights = Density(2f, 1f).homeSheetHeights(tiles = 8, bottomRoom = 84.dp)
-        // One more row: a tile with its label (64 + 6 + 16) and the gap (12).
-        assertThat((heights.full - heights.peek).value).isWithin(0.01f).of(98f)
+        // One more row: a dial with its label (56 + 6 + 18) and the gap (12).
+        assertThat((heights.full - heights.peek).value).isWithin(0.01f).of(92f)
     }
 
     @Test

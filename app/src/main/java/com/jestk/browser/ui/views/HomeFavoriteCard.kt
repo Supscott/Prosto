@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +22,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.Workspace
+import com.jestk.browser.ui.components.FavoriteDial
+import com.jestk.browser.ui.components.FavoriteDialIcon
+import com.jestk.browser.ui.components.FavoriteDialSize
+import com.jestk.browser.ui.festive.festiveSnowCap
 import kotlinx.coroutines.launch
 
 /** A favourite as the Home sheet shows it. */
@@ -53,9 +59,10 @@ internal fun HomeFavoriteDial(
     }
 
     Box(modifier = modifier) {
-        HomeTile(
+        FavoriteDial(
             label = item.title,
-            snowSeed = item.id.hashCode(),
+            circleColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            circleModifier = Modifier.festiveSnowCap(FavoriteDialSize / 2, 4.dp, seed = item.id.hashCode()),
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -72,7 +79,7 @@ internal fun HomeFavoriteDial(
                         onLongClick = { showMenu = true },
                     ),
         ) {
-            HomeTileIcon(site = item.url, faviconUrl = item.iconUrl)
+            FavoriteDialIcon(site = item.url, faviconUrl = item.iconUrl)
         }
 
         if (showMenu) {
