@@ -78,6 +78,13 @@ internal class TabSessionSync(
 
             ctx.restoreLastWorkspace()
 
+            // A shortcut's window opens its own page only: no tab to restore, and the saved histories
+            // on disk are the browser's.
+            if (ctx.isSiteWindow) {
+                updateUiState { it.copy(settings = effectiveSettings, searchEngines = currentEngines) }
+                return@withLock
+            }
+
             // If tabs were already populated in state (e.g. openNewTab ran first during quick user interaction)
             val currentUiTabs = getCurrentState().tabs
             if (currentUiTabs.isNotEmpty()) {

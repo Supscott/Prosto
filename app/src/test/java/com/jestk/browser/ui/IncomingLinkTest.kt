@@ -31,14 +31,6 @@ class IncomingLinkTest {
     }
 
     @Test
-    fun aHomeScreenShortcutAsksForAWindow() {
-        val intent = view().putExtra(EXTRA_SITE_SHORTCUT, true)
-
-        assertThat(incomingLinkEvent(intent, url, openedByExternalApp = true))
-            .isEqualTo(OpenSimpleWindow(url, fromShortcut = true))
-    }
-
-    @Test
     fun ourOwnLinksStayTabs() {
         val intent = CustomTabsIntent.Builder().build().intent
 

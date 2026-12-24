@@ -66,6 +66,7 @@ internal class BackPressHandler(
                 tabCoordinator.closing.closeTab(action.tabId)
                 emitNavigation(NavigationCommand.ReturnToCallerApp)
             }
+            BackAction.LeaveSiteWindow -> emitNavigation(NavigationCommand.ReturnToCallerApp)
             is BackAction.CloseTab -> tabCoordinator.closing.closeTab(action.tabId)
             is BackAction.ResetToHome -> tabCoordinator.pageEvents.resetToHome(action.tabId)
             BackAction.ExitApp -> emitNavigation(NavigationCommand.ExitApp)

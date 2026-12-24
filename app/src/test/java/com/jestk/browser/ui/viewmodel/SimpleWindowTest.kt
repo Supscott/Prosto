@@ -34,7 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The window without a dock for links of apps that ask for one and for home-screen shortcuts (APP-650). */
+/** The window without a dock for links of apps that ask for one and, in its own task, home-screen shortcuts (APP-650). */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SimpleWindowTest {
@@ -85,7 +85,7 @@ class SimpleWindowTest {
         advanceUntilIdle()
         send(BrowserUiEvent.OpenNewTab("https://mine.example.org/"))
         val own = state.activeTabId!!
-        send(OpenSimpleWindow(url, fromShortcut))
+        send(OpenSimpleWindow(url, url.takeIf { fromShortcut }))
         return own to state.activeTabId!!
     }
 
@@ -98,13 +98,13 @@ class SimpleWindowTest {
         picture.writeBytes(byteArrayOf(1))
         File(picture.path + ".color").writeText("-16777216")
 
-        send(OpenSimpleWindow(url, fromShortcut = true))
+        send(OpenSimpleWindow(url, shortcutUrl = url))
         assertThat(state.activeTab?.snapshotPath).isEqualTo(picture.absolutePath)
         assertThat(state.activeTab?.topThemeColor).isEqualTo(-16777216)
 
         // Another app's link is not the shortcut, even at its address.
         send(CloseSimpleWindow)
-        send(OpenSimpleWindow(url, fromShortcut = false))
+        send(OpenSimpleWindow(url))
         assertThat(state.activeTab?.snapshotPath).isNull()
 
         SiteSnapshots.deleteAll()
@@ -172,7 +172,7 @@ class SimpleWindowTest {
         send(BrowserUiEvent.HandleBackPress)
         assertThat(state.showUndoTabCloseSnackbar).isTrue()
 
-        viewModel.onEvent(OpenSimpleWindow("https://site.example.net/", fromShortcut = true))
+        viewModel.onEvent(OpenSimpleWindow("https://site.example.net/", shortcutUrl = "https://site.example.net/"))
 
         assertThat(state.showUndoTabCloseSnackbar).isFalse()
         assertThat(state.recentlyClosedTab).isNull()
@@ -216,7 +216,7 @@ class SimpleWindowTest {
     fun theSameShortcutTappedAgainKeepsItsWindow() = runTest(testDispatcher) {
         val (_, window) = openOverOwnTab("https://site.example.com/", fromShortcut = true)
 
-        send(OpenSimpleWindow("https://site.example.com/", fromShortcut = true))
+        send(OpenSimpleWindow("https://site.example.com/", shortcutUrl = "https://site.example.com/"))
 
         assertThat(state.activeTabId).isEqualTo(window)
     }

@@ -26,6 +26,7 @@ import com.jestk.browser.R
 import com.jestk.browser.engine.media.BackgroundPlaybackController
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.engine.AdBlockerEngine
+import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.ui.viewmodel.BackgroundStamp
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
@@ -45,8 +46,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHostOwner {
-    private lateinit var viewModel: BrowserViewModel
+open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHostOwner {
+    protected lateinit var viewModel: BrowserViewModel
+        private set
     private lateinit var backgroundPlayback: BackgroundPlaybackController
     private val backgroundStamps by lazy { BackgroundStampStore(this) }
 
@@ -148,6 +150,17 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
         }
     }
 
+    protected val container get() = (application as JestkApplication).container
+
+    /** The WebViews this Activity shows; a shortcut's window has its own. */
+    protected open val webViewPool: WebViewPool get() = container.webViewPool
+
+    protected open fun createViewModel(): BrowserViewModel =
+        ViewModelProvider(this, container.viewModelFactory)[BrowserViewModel::class.java]
+
+    /** The browser's own tab is already open when Android hands the same intent over again. */
+    protected open val handlesRedeliveredIntent: Boolean get() = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_JestkBrowser) // leaves the splash theme before the window is built
         enableEdgeToEdge(
@@ -164,22 +177,26 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
         )
         super.onCreate(savedInstanceState)
 
-        val container = (application as JestkApplication).container
+        // A recreated Activity (process restore, font or locale change) or a relaunch from Recents gets
+        // the original intent again.
+        val isRedelivered = savedInstanceState != null ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        // A shortcut pinned by an earlier version still starts the browser: it goes to its own window.
+        if (!isRedelivered && forwardSiteShortcut(intent)) {
+            finish()
+            return
+        }
 
         // Initialize Ad & Tracker blocker ruleset
         AdBlockerEngine.initialize(applicationContext)
 
-        viewModel = ViewModelProvider(this, container.viewModelFactory)[BrowserViewModel::class.java]
-        backgroundPlayback = BackgroundPlaybackController(this, container.webViewPool)
+        viewModel = createViewModel()
+        backgroundPlayback = BackgroundPlaybackController(this, webViewPool)
         viewModel.updateDefaultBrowserStatus(DefaultBrowserHelper.isDefaultBrowser(this))
         checkNotificationPermission()
         viewModel.sitePermissions.osPermissions = siteOsPermissions
 
-        // A recreated Activity (process restore, font or locale change) or a relaunch from Recents gets
-        // the original intent again; its tab is already open.
-        val isRedelivered = savedInstanceState != null ||
-            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (!isRedelivered) handleIntent(intent)
+        if (!isRedelivered || handlesRedeliveredIntent) handleIntent(intent)
 
         keepWindowSecureDuringIncognito(viewModel.uiState)
 
@@ -207,7 +224,7 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
             CompositionLocalProvider(LocalVibrationFeedback provides vibration) {
                 JestkApp(
                     viewModel = viewModel,
-                    webViewPool = container.webViewPool,
+                    webViewPool = webViewPool,
                 )
             }
         }
@@ -233,8 +250,12 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
 
     override fun onStart() {
         super.onStart()
-        (application as JestkApplication).container.webViewPool.dockAudio.start()
+        webViewPool.dockAudio.start()
         viewModel.onAppResume()
+        onReturnedToForeground()
+    }
+
+    protected open fun onReturnedToForeground() {
         viewModel.onReturnedToForeground(
             stamp = backgroundStamps.take(),
             returnedWithLink = linkOpenedSinceStop,
@@ -265,12 +286,20 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
         handleIntent(intent)
     }
 
-    private fun handleIntent(intent: Intent?) {
+    private fun forwardSiteShortcut(intent: Intent?): Boolean {
+        if (this is SiteWindowActivity || intent?.getBooleanExtra(EXTRA_SITE_SHORTCUT, false) != true) return false
+        val url = intent.dataString?.takeIf(::isWebLink) ?: return false
+        startActivity(siteWindowIntent(url, label = null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return true
+    }
+
+    protected open fun handleIntent(intent: Intent?) {
         if (DebugFilterListIntent.matches(intent)) {
             lifecycleScope.launch { DebugFilterListIntent.handle(applicationContext, intent!!) }
             return
         }
         if (DebugSecureWindowSwitch.handle(applicationContext, intent)) return
+        if (forwardSiteShortcut(intent)) return
         // The launcher icon asks for the browser itself: a page shown without the dock becomes its tab.
         if (intent?.action == Intent.ACTION_MAIN) viewModel.onEvent(KeepSimpleWindowAsTab)
         val data = intent?.dataString
@@ -320,7 +349,7 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         viewModel.onEvent(BrowserUiEvent.SetBottomBarVisibility(!isInPictureInPictureMode))
         val activeWebView = viewModel.uiState.value.activeTabId?.let {
-            (application as JestkApplication).container.webViewPool.getWebView(it)
+            webViewPool.getWebView(it)
         }
         if (!isInPictureInPictureMode) {
             pipVideoFill.restore(activeWebView)
@@ -348,25 +377,24 @@ class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenViewHost
 
     override fun onStop() {
         super.onStop()
-        (application as JestkApplication).container.webViewPool.dockAudio.stop()
+        webViewPool.dockAudio.stop()
         backgroundPlayback.onActivityStopped()
         linkOpenedSinceStop = false
         val state = viewModel.uiState.value
-        backgroundStamps.save(
-            BackgroundStamp(
-                atMs = System.currentTimeMillis(),
-                mediaActive = state.isVideoPlaying || state.isFullscreenCustomView || isInPictureInPictureMode,
-            ),
-        )
-        val webViewPool = (application as JestkApplication).container.webViewPool
+        saveBackgroundStamp(mediaActive = state.isVideoPlaying || state.isFullscreenCustomView || isInPictureInPictureMode)
         captureShownTabThumbnail(state, webViewPool, viewModel::onEvent)
         // The process may be killed while in the background; keep every tab's history.
         webViewPool.saveAllStates()
     }
 
+    protected open fun saveBackgroundStamp(mediaActive: Boolean) {
+        backgroundStamps.save(BackgroundStamp(atMs = System.currentTimeMillis(), mediaActive = mediaActive))
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        if (isFinishing) backgroundPlayback.stop()
+        // Not there in an Activity that only forwarded a shortcut.
+        if (isFinishing && ::backgroundPlayback.isInitialized) backgroundPlayback.stop()
         filePathCallback?.onReceiveValue(null)
         filePathCallback = null
     }

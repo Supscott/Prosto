@@ -196,6 +196,11 @@ internal class TabOpening(
         simpleWindow: SimpleWindow? = null,
         onOpened: () -> Unit = {},
     ) {
+        // "New tab" from a shortcut's window means a tab of the browser.
+        if (ctx.isSiteWindow && simpleWindow == null && url.isNotEmpty()) {
+            emitNavigation(NavigationCommand.OpenInBrowser(url))
+            return
+        }
         scope.launch(ioDispatcher) {
             tabOperationMutex.withLock {
                 ctx.restoreLastWorkspace()
@@ -284,6 +289,10 @@ internal class TabOpening(
 
     /** Adds an inactive tab right after the active one (or after its folder) and saves that order. */
     fun openTabInBackground(url: String) {
+        if (ctx.isSiteWindow) {
+            emitNavigation(NavigationCommand.OpenInBrowser(url, inBackground = true))
+            return
+        }
         scope.launch(ioDispatcher) {
             tabOperationMutex.withLock {
                 ctx.restoreLastWorkspace()

@@ -18,6 +18,12 @@ sealed interface NavigationCommand {
     data object ReturnToCallerApp : NavigationCommand
     data object ExitFullscreen : NavigationCommand
 
+    /** A shortcut's window has nothing left to show: its task goes. */
+    data object CloseSiteWindow : NavigationCommand
+
+    /** From a shortcut's window: [url] becomes a tab of the browser; in background, the window stays. */
+    data class OpenInBrowser(val url: String, val inBackground: Boolean = false) : NavigationCommand
+
     /** Asks the launcher to pin a shortcut to [url] on the Home screen. */
     data class PinShortcut(val url: String, val title: String, val faviconUrl: String?) : NavigationCommand
 

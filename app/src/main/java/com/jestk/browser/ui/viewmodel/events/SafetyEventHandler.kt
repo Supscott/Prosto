@@ -95,6 +95,10 @@ internal class SafetyEventHandler(
                     )
                 }
                 leaveSelfRedirectingPage(prompt)
+                // A refused shortcut leaves its window with nothing to show.
+                if (prompt.simpleWindow?.isOwnTask == true && getCurrentState().simpleWindows.isEmpty()) {
+                    emitNavigation(NavigationCommand.CloseSiteWindow)
+                }
             }
 
             is BrowserUiEvent.ShowBlockedAdNavigation -> {

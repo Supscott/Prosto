@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.jestk.browser.engine.IncognitoProfile
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
@@ -48,18 +49,8 @@ internal fun WebViewPoolBindingEffects(
         webViewPool.updateTextZoom(uiState.settings.pageTextZoom)
     }
 
-    // Connect WebViewPool download listener and web client initializer to ViewModel
-    LaunchedEffect(webViewPool, viewModel) {
-        webViewPool.onDownloadStarted = { item ->
-            viewModel.onDownloadStarted(item)
-        }
-        webViewPool.onDownloadFailed = { fileName, message ->
-            viewModel.onDownloadFailed(fileName, message)
-        }
-        webViewPool.downloads.onDuplicateDownload = viewModel::onDuplicateDownload
-        webViewPool.downloads.onConfirmDownload = viewModel::onConfirmDownload
-        webViewPool.isAdBlockerEnabled = { viewModel.uiState.value.settings.isAdBlockerEnabled }
-        webViewPool.isTrackingProtectionEnabled = { viewModel.uiState.value.settings.isTrackingProtectionEnabled }
+    // These two are process-wide: the window in front owns them, the browser's or a shortcut's.
+    LifecycleResumeEffect(webViewPool, viewModel) {
         ServiceWorkerBlocking.hooks = ServiceWorkerBlocking.Hooks(
             adsEnabled = { viewModel.uiState.value.settings.isAdBlockerEnabled },
             trackersEnabled = { viewModel.uiState.value.settings.isTrackingProtectionEnabled },
@@ -72,6 +63,21 @@ internal fun WebViewPoolBindingEffects(
         WindowTransportHandler.onPopupDropped = { openerUrl, _ ->
             openerUrl?.let { clientDeps.onEvent(ShowPopupBlocked(it)) }
         }
+        onPauseOrDispose {}
+    }
+
+    // Connect WebViewPool download listener and web client initializer to ViewModel
+    LaunchedEffect(webViewPool, viewModel) {
+        webViewPool.onDownloadStarted = { item ->
+            viewModel.onDownloadStarted(item)
+        }
+        webViewPool.onDownloadFailed = { fileName, message ->
+            viewModel.onDownloadFailed(fileName, message)
+        }
+        webViewPool.downloads.onDuplicateDownload = viewModel::onDuplicateDownload
+        webViewPool.downloads.onConfirmDownload = viewModel::onConfirmDownload
+        webViewPool.isAdBlockerEnabled = { viewModel.uiState.value.settings.isAdBlockerEnabled }
+        webViewPool.isTrackingProtectionEnabled = { viewModel.uiState.value.settings.isTrackingProtectionEnabled }
         webViewPool.isCleanPlayerEnabled = { viewModel.uiState.value.settings.isCleanYouTubePlayerEnabled }
         webViewPool.onCleanPlayerRequested = { url -> openCleanPlayerIfIntercepted(url, clientDeps) }
         webViewPool.onWebViewCreated = { tabId, wv ->
