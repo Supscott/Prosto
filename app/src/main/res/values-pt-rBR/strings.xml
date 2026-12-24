@@ -671,8 +671,8 @@
     <string name="simple_window_menu">Mais</string>
     <string name="search_suggestions_title">Sugestões de pesquisa</string>
     <string name="search_suggestions_summary">O que você digita na página de pesquisa é enviado ao seu buscador. Nunca a partir de abas anônimas.</string>
-    <string name="search_suggestions_offer_title">Mostrar sugestões do %1$s?</string>
-    <string name="search_suggestions_offer_text">O que você digitar será enviado ao %1$s. Nunca a partir de abas anônimas.</string>
+    <string name="search_suggestions_offer_title">Ativar sugestões?</string>
+    <string name="search_suggestions_offer_text">O que você digitar será enviado ao buscador escolhido. Nunca a partir de abas anônimas.</string>
     <string name="search_suggestions_accept">Ativar</string>
     <string name="search_suggestions_decline">Não, obrigado</string>
     <string name="search_suggestion_insert">Colocar “%1$s” no campo de pesquisa</string>

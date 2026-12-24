@@ -65,7 +65,7 @@ internal fun SearchSuggestionsPanel(
             modifier = modifier.fillMaxWidth().testTag("search_suggestions"),
         ) {
             if (mode == SearchSuggestionsMode.ASK) {
-                SuggestionsOffer(engine.displayName, onAnswer = { onEvent(SetSearchSuggestions(it)) })
+                SuggestionsOffer(onAnswer = { onEvent(SetSearchSuggestions(it)) })
             } else {
                 Column {
                     uiState.webSuggestions.asReversed().forEach { phrase ->
@@ -123,17 +123,16 @@ private fun SuggestionRow(
 
 @Composable
 private fun SuggestionsOffer(
-    engineName: String,
     onAnswer: (SearchSuggestionsMode) -> Unit,
 ) {
     Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
         Text(
-            text = stringResource(R.string.search_suggestions_offer_title, engineName),
+            text = stringResource(R.string.search_suggestions_offer_title),
             style = LocalProstoTypography.current.bodyMd,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = stringResource(R.string.search_suggestions_offer_text, engineName),
+            text = stringResource(R.string.search_suggestions_offer_text),
             style = LocalProstoTypography.current.bodySm,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
