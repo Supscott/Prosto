@@ -58,6 +58,7 @@ import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.DeleteHistoryAddress
 import com.jestk.browser.ui.viewmodel.HistoryGrouping
 import com.jestk.browser.ui.viewmodel.RequestClearHistory
 import com.jestk.browser.ui.viewmodel.SetHistoryGrouping
@@ -116,6 +117,8 @@ fun SearchOverlay(
     BackHandler(enabled = isDropdownOpen) {
         isDropdownOpen = false
     }
+
+    var historyMenu by remember { mutableStateOf<HistoryMenuTarget?>(null) }
 
     val autocompleteMatcher = remember { SearchInputAutocompleteMatcher() }
     var input by remember {
@@ -278,6 +281,7 @@ fun SearchOverlay(
                     isFiltered = uiState.searchQuery.isNotBlank(),
                     onItemClick = openFromHistory,
                     onInsertQuery = insertFromHistory,
+                    onLongPress = { historyMenu = it },
                     modifier = Modifier.weight(1f).padding(bottom = 12.dp),
                 )
             }
@@ -315,6 +319,7 @@ fun SearchOverlay(
                         },
                         onItemClick = openFromHistory,
                         onInsertQuery = insertFromHistory,
+                        onLongPress = { historyMenu = it },
                         onClearHistory = { onEvent(RequestClearHistory) },
                     )
                 } else if (isHistory && uiState.searchQuery.isNotBlank()) {
@@ -506,6 +511,19 @@ fun SearchOverlay(
                     onEvent(BrowserUiEvent.ReorderSearchEngines(reordered))
                 },
                 isDark = isDark,
+            )
+        }
+
+        historyMenu?.let { target ->
+            HistoryRowMenu(
+                target = target,
+                onDismiss = { historyMenu = null },
+                onDelete = {
+                    historyMenu = null
+                    // The field may be completing the very address that goes.
+                    input = InlineAutocompleteInput(input.value)
+                    onEvent(DeleteHistoryAddress(target.item.url))
+                },
             )
         }
 

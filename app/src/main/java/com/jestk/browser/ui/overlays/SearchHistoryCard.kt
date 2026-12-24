@@ -84,6 +84,7 @@ internal fun InsetGroupedHistoryCard(
     onToggleExpand: () -> Unit,
     onItemClick: (HistoryItem) -> Unit,
     onInsertQuery: (HistoryItem) -> Unit,
+    onLongPress: (HistoryMenuTarget) -> Unit,
     onClearHistory: () -> Unit
 ) {
     val reversedItems = remember(items) { items.reversed() }
@@ -150,7 +151,7 @@ internal fun InsetGroupedHistoryCard(
             sections.forEach { (label, pages) ->
                 if (label != null) SectionLabelRow(title = label)
                 pages.forEachIndexed { index, item ->
-                    HistoryRow(item, index, pages.size, onItemClick, onInsertQuery)
+                    HistoryRow(item, index, pages.size, onItemClick, onInsertQuery, onLongPress)
                 }
             }
         }
@@ -165,8 +166,16 @@ internal fun HistoryRow(
     count: Int,
     onItemClick: (HistoryItem) -> Unit,
     onInsertQuery: (HistoryItem) -> Unit,
+    onLongPress: (HistoryMenuTarget) -> Unit,
 ) {
-    GroupedRow(index = index, count = count, onClick = { onItemClick(item) }) {
+    val press = remember { PressPoint() }
+    GroupedRow(
+        index = index,
+        count = count,
+        onClick = { onItemClick(item) },
+        modifier = Modifier.trackPress(press),
+        onLongClick = { onLongPress(HistoryMenuTarget(item, press.inRoot())) },
+    ) {
         Icon(
             imageVector = Icons.Default.History,
             contentDescription = null,

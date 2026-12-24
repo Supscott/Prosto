@@ -186,6 +186,9 @@ interface HistoryDao {
         }
     }
 
+    @Query("DELETE FROM history WHERE url = :url AND workspaceId = :workspaceId")
+    suspend fun deleteByUrl(url: String, workspaceId: String)
+
     @Query("DELETE FROM history WHERE timestamp < :cutoffTimestamp")
     suspend fun deleteHistoryBefore(cutoffTimestamp: Long)
 

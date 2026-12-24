@@ -156,6 +156,17 @@ internal class SearchCoordinator(
         }
     }
 
+    /** The row leaves the list at once; the other loaded pages stay where they are. */
+    fun deleteHistoryAddress(url: String) {
+        val activeWorkspaceId = getCurrentState().activeWorkspaceId
+        updateUiState { state ->
+            state.copy(searchHistorySuggestions = state.searchHistorySuggestions.filterNot { it.url == url })
+        }
+        scope.launch(ioDispatcher) {
+            historyRepository.deleteAddress(url, activeWorkspaceId)
+        }
+    }
+
     fun switchSearchEngineForQuery(targetEngine: SearchEngine, explicitQuery: String?) {
         val current = getCurrentState()
         val currentCandidate = current.currentUrl.ifEmpty { current.activeTab?.url.orEmpty() }

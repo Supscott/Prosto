@@ -53,6 +53,10 @@ class HistoryRepositoryImpl(
         }
     }
 
+    override suspend fun deleteAddress(url: String, workspaceId: String) = withContext(ioDispatcher) {
+        historyDao.deleteByUrl(url, workspaceId)
+    }
+
     override suspend fun clearHistory(workspaceId: String?) = withContext(ioDispatcher) {
         if (workspaceId != null) {
             historyDao.clearHistoryByWorkspace(workspaceId)
