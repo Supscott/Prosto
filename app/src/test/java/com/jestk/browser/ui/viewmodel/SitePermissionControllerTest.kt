@@ -9,6 +9,8 @@ import com.jestk.browser.domain.repository.SitePermissionStore
 import com.jestk.browser.engine.HttpAuthRequest
 import com.jestk.browser.engine.SitePermissionRequest
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 private const val ORIGIN = "https://example.com"
 
@@ -84,6 +86,7 @@ private class FakeSignIn(override val host: String = "example.com", override val
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
 class SitePermissionControllerTest {
     private val both = setOf(SiteResource.CAMERA, SiteResource.MICROPHONE)
     private var state = BrowserUiState(tabs = listOf(Tab(id = "t1")), activeTabId = "t1")
@@ -481,5 +484,18 @@ class SitePermissionControllerTest {
 
         assertThat(request.cancelled).isTrue()
         assertThat(state.httpAuthPrompt).isNull()
+    }
+
+    @Test
+    fun signIn_outlivesAPageStartOfItsOwnHostOnly() {
+        val controller = controller()
+        val request = FakeSignIn()
+        controller.handle(OnHttpAuthRequest("t1", request))
+
+        controller.handle(OnHttpAuthPageStarted("t1", "https://example.com/page"))
+        assertThat(request.cancelled).isFalse()
+
+        controller.handle(OnHttpAuthPageStarted("t1", "https://other.example.com/"))
+        assertThat(request.cancelled).isTrue()
     }
 }

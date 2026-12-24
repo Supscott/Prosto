@@ -4,19 +4,20 @@ import android.net.Uri
 import android.webkit.GeolocationPermissions
 import com.jestk.browser.domain.model.SiteResource
 
+private fun originKeyOf(url: String): String? = Uri.parse(url).let { siteOriginKey(it.scheme, it.host, it.port) }
+
 /**
  * The location requests of one WebView. WebView asks again on every call of the page, so calls that
  * arrive while the user is deciding are answered together, and an allowed origin is not asked again
- * until the page is left. Nothing is retained in WebView itself. Main thread only.
+ * until the tab leaves the site. Nothing is retained in WebView itself. Main thread only.
  */
 internal class SiteLocationRequests(
     private val onRequest: (SitePermissionRequest) -> Unit,
     private val onCanceled: (SitePermissionRequest) -> Unit,
 ) {
     private inner class Request(private val rawOrigin: String) : SitePermissionRequest {
-        private val uri = Uri.parse(rawOrigin)
-        override val origin = siteOriginKey(uri.scheme, uri.host, uri.port).orEmpty()
-        override val host = uri.host.orEmpty()
+        override val origin = originKeyOf(rawOrigin).orEmpty()
+        override val host = Uri.parse(rawOrigin).host.orEmpty()
         override val resources = setOf(SiteResource.LOCATION)
         val callbacks = mutableListOf<GeolocationPermissions.Callback>()
 
@@ -54,15 +55,17 @@ internal class SiteLocationRequests(
         onRequest(request)
     }
 
-    /** The page withdrew its request or is gone. */
+    /** The page withdrew its request. */
     fun cancel() {
         val request = waiting ?: return
         waiting = null
         onCanceled(request)
     }
 
-    fun onDocumentStarted() {
-        cancel()
-        allowedOrigins.clear()
+    /** A document of [url] started; one of the same origin keeps what it may already have asked. */
+    fun onDocumentStarted(url: String) {
+        val origin = originKeyOf(url)
+        if (waiting?.origin != origin) cancel()
+        allowedOrigins.removeAll { originKeyOf(it) != origin }
     }
 }

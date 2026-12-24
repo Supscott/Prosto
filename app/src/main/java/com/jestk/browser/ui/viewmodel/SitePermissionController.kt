@@ -73,7 +73,7 @@ internal class SitePermissionController(
                 publishGrants()
             }
             is OnHttpAuthRequest -> httpAuth.onRequest(event.tabId, event.request)
-            is OnHttpAuthAbandoned -> httpAuth.onAbandoned(event.tabId)
+            is OnHttpAuthPageStarted -> httpAuth.onPageStarted(event.tabId, event.url)
             is SubmitHttpAuth -> httpAuth.submit(event.username, event.password)
             is CancelHttpAuth -> httpAuth.cancel()
         }

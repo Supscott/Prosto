@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.viewmodel
 
+import android.net.Uri
 import com.jestk.browser.domain.model.HttpAuthPrompt
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
@@ -43,8 +44,10 @@ internal class HttpAuthController(
 
     fun cancel() = close()?.forEach { it.cancel() }
 
-    fun onAbandoned(tabId: String) {
-        if (pending?.tabId == tabId) cancel()
+    /** A subresource can ask before its page reports the start, so only another host ends the question. */
+    fun onPageStarted(tabId: String, url: String) {
+        val entry = pending?.takeIf { it.tabId == tabId } ?: return
+        if (!Uri.parse(url).host.equals(entry.host, ignoreCase = true)) cancel()
     }
 
     fun onStateChanged(state: BrowserUiState) {

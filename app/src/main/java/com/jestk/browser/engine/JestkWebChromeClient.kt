@@ -66,8 +66,8 @@ class JestkWebChromeClient(
 
     override fun onGeolocationPermissionsHidePrompt() = locationRequests.cancel()
 
-    /** The WebViewClient saw a new document: what the page before was asked or allowed is over. */
-    fun onDocumentStarted() = locationRequests.onDocumentStarted()
+    /** The WebViewClient saw a new document at [url]: what other sites were asked or allowed is over. */
+    fun onDocumentStarted(url: String) = locationRequests.onDocumentStarted(url)
 
     override fun onCreateWindow(
         view: WebView?,

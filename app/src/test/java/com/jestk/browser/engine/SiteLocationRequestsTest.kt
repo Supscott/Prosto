@@ -28,13 +28,17 @@ class SiteLocationRequestsTest {
     }
 
     @Test
-    fun anAllowedOriginIsNotAskedAgainUntilThePageIsLeft() {
+    fun anAllowedOriginIsNotAskedAgainUntilTheSiteIsLeft() {
         requests.onShowPrompt(SITE, callback)
         asked.single().grant(setOf(SiteResource.LOCATION))
         requests.onShowPrompt(SITE, callback)
         assertThat(asked).hasSize(1)
 
-        requests.onDocumentStarted()
+        requests.onDocumentStarted("${SITE}next")
+        requests.onShowPrompt(SITE, callback)
+        assertThat(asked).hasSize(1)
+
+        requests.onDocumentStarted("https://other.example.com/")
         requests.onShowPrompt(SITE, callback)
         assertThat(asked).hasSize(2)
     }
@@ -50,9 +54,12 @@ class SiteLocationRequestsTest {
     }
 
     @Test
-    fun leavingThePageWithdrawsTheWaitingRequest() {
+    fun leavingTheSiteWithdrawsTheWaitingRequest() {
         requests.onShowPrompt(SITE, callback)
-        requests.onDocumentStarted()
+        requests.onDocumentStarted(SITE)
+        assertThat(canceled).isEmpty()
+
+        requests.onDocumentStarted("https://other.example.com/")
 
         assertThat(canceled).containsExactlyElementsIn(asked)
         assertThat(answers).isEmpty()
