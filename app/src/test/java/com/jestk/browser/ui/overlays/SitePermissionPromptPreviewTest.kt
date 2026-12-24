@@ -73,6 +73,20 @@ class SitePermissionPromptPreviewTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "ru")
+    fun renderLocationAndSignIn() {
+        render("site_permission_location_ru_light.png", isDark = false, fontScale = 1.3f) { _ ->
+            SitePermissionConfirmPrompt("maps.example.com", setOf(SiteResource.LOCATION), canRemember = true) {}
+        }
+        render("http_auth_ru_light.png", isDark = false) { _ ->
+            HttpAuthSignInPrompt("router.example.com", onSubmit = { _, _ -> }, onDismiss = {})
+        }
+        render("http_auth_ru_large_font_dark.png", isDark = true, fontScale = 1.3f, widthDp = 320) { _ ->
+            HttpAuthSignInPrompt("192.168.1.1", onSubmit = { _, _ -> }, onDismiss = {})
+        }
+    }
+
     private fun render(
         fileName: String,
         isDark: Boolean,

@@ -8,7 +8,7 @@ import com.jestk.browser.domain.model.SiteResource
 import com.jestk.browser.domain.repository.SitePermissionStore
 import com.jestk.browser.engine.SitePermissionRequest
 
-/** Android runtime permissions (CAMERA, RECORD_AUDIO), implemented by the Activity. */
+/** Android runtime permissions (camera, microphone, location), implemented by the Activity. */
 internal interface SiteOsPermissions {
     fun isHeld(resource: SiteResource): Boolean
 
@@ -17,7 +17,7 @@ internal interface SiteOsPermissions {
 }
 
 /**
- * Decides what happens to a page's camera / microphone request and holds the one request that
+ * Decides what happens to a page's camera, microphone or location request and holds the one request that
  * waits for the user (the prompt) or for the system permission dialog.
  *
  * Rules: a request from a tab that is not the visible active tab is denied; so is a request that
@@ -42,6 +42,9 @@ internal class SitePermissionController(
     }
 
     private var pending: Pending? = null
+
+    /** The other thing a page waits for the user on; its events come the same way. */
+    private val httpAuth = HttpAuthController(getState, updateUiState)
 
     init {
         publishGrants()
@@ -69,6 +72,10 @@ internal class SitePermissionController(
                 store?.clearAll()
                 publishGrants()
             }
+            is OnHttpAuthRequest -> httpAuth.onRequest(event.tabId, event.request)
+            is OnHttpAuthPageStarted -> httpAuth.onPageStarted(event.tabId, event.url)
+            is SubmitHttpAuth -> httpAuth.submit(event.username, event.password)
+            is CancelHttpAuth -> httpAuth.cancel()
         }
     }
 
@@ -122,6 +129,7 @@ internal class SitePermissionController(
      * the system dialog is up (its late result then finds no pending request and is ignored).
      */
     fun onStateChanged(state: BrowserUiState) {
+        httpAuth.onStateChanged(state)
         val entry = pending ?: return
         if (state.tabs.none { it.id == entry.tabId } || state.activeTabId != entry.tabId) {
             updateUiState { it.copy(sitePermissionPrompt = null) }

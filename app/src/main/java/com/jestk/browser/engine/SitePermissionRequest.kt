@@ -4,9 +4,9 @@ import android.webkit.PermissionRequest
 import com.jestk.browser.domain.model.SiteResource
 
 /**
- * The part of a WebView `PermissionRequest` the camera / microphone flow uses, so the decision
+ * The part of a WebView `PermissionRequest` the site permission flow uses, so the decision
  * logic runs without a WebView. [origin] is the grant key (see [siteOriginKey]), empty when the
- * page has no usable origin; [resources] holds only camera and microphone.
+ * page has no usable origin; [resources] holds what the user can be asked for.
  */
 interface SitePermissionRequest {
     val origin: String
@@ -60,5 +60,6 @@ class WebViewSitePermissionRequest(private val raw: PermissionRequest) : SitePer
     private fun toWebResource(resource: SiteResource): String = when (resource) {
         SiteResource.CAMERA -> PermissionRequest.RESOURCE_VIDEO_CAPTURE
         SiteResource.MICROPHONE -> PermissionRequest.RESOURCE_AUDIO_CAPTURE
+        SiteResource.LOCATION -> error("Location is asked for through SiteLocationRequests")
     }
 }

@@ -10,6 +10,7 @@ import com.jestk.browser.ui.overlays.DisableBlockingPrompt
 import com.jestk.browser.ui.overlays.DownloadConfirmHost
 import com.jestk.browser.ui.overlays.DuplicateDownloadHost
 import com.jestk.browser.ui.overlays.ExternalAppConfirmPrompt
+import com.jestk.browser.ui.overlays.HttpAuthHost
 import com.jestk.browser.ui.overlays.InsecureHttpWarningPrompt
 import com.jestk.browser.ui.overlays.SitePermissionHost
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
@@ -29,6 +30,7 @@ internal fun hasDockPrompt(uiState: BrowserUiState): Boolean =
         uiState.duplicateDownloadPrompt != null ||
         uiState.downloadConfirmPrompt != null ||
         uiState.sitePermissionPrompt != null ||
+        uiState.httpAuthPrompt != null ||
         uiState.externalAppPrompt?.requiresConfirmation == true
 
 /**
@@ -65,6 +67,7 @@ internal fun DockPromptHost(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -
         )
         // Ahead of every other confirmation: the page waits on this answer, so it must never sit hidden.
         uiState.sitePermissionPrompt != null -> SitePermissionHost(uiState, onEvent)
+        uiState.httpAuthPrompt != null -> HttpAuthHost(uiState, onEvent)
         insecure != null -> InsecureHttpWarningPrompt(
             url = insecure.url,
             onDismiss = { onEvent(BrowserUiEvent.DismissInsecureHttpWarning) },

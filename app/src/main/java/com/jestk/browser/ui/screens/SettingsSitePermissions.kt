@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Videocam
@@ -143,6 +144,10 @@ private fun ResourceChip(resource: SiteResource) {
         SiteResource.MICROPHONE -> {
             icon = Icons.Default.Mic
             text = stringResource(R.string.site_permissions_resource_microphone)
+        }
+        SiteResource.LOCATION -> {
+            icon = Icons.Default.LocationOn
+            text = stringResource(R.string.site_permissions_resource_location)
         }
     }
     Row(

@@ -114,7 +114,7 @@
 
 - **Ana sayfa:** favorilerinin altında bir arama alanı ve sık ziyaret ettiğin en çok sekiz site. Her çalışma alanına 10 adede kadar duvar kâğıdı ver; yeni sekmeler bunları sırayla kullanır. Tamamlanan indirme ve uygulama güncellemesi orada kart olarak görünür. Günde en fazla bir kez, bir kart henüz denemediğin bir özelliği gösterebilir; bu ipuçları kartın üzerinden ya da Ayarlar’dan kapatılır.
 - **Sekme menüsü:** bir sekmeye uzun bas; üst sıradan kapat ya da yenile, bağlantısını kopyala veya paylaş, sayfada metin ara, favorilere ya da telefonun ana ekranına ekle, arka planda dondur, site ayarlarını değiştir, klasöre koy, başka çalışma alanına taşı ya da sesini kapat. Bir sekme ses çalarken dock’ta “+” yanında bir düğme belirir: oynat, duraklat, parça düğmeleri ve ilerleme çubuğu olan bir mini oynatıcı açar.
-- **Kamera ve mikrofon:** bir site kullanmadan önce Prosto sorar. Bir kez ya da her zaman izin ver veya engelle; erişimi Ayarlar’dan geri al.
+- **Kamera, mikrofon ve konum:** bir site kullanmadan önce Prosto sorar. Bir kez ya da her zaman izin ver veya engelle; erişimi Ayarlar’dan geri al.
 - **Geçmiş:** dock menüsünden, güne ya da siteye göre açılır. Her çalışma alanı kendi geçmişini tutar.
 - **Sertifika hataları:** geçersiz sertifikalı bir sayfa açılmaz. Prosto sertifikanın neden reddedildiğini ve kimin verdiğini söyler, geri dönmeyi önerir, başka bir ağda yenileyebilir ya da Android’in Özel DNS ayarına götürür.
 - **Çökmeler:** bir sayfanın işlemi çökse de tarayıcı ayakta kalır. Tekrar tekrar çökerse sonsuz yenileme yerine bir ekran gösterilir.

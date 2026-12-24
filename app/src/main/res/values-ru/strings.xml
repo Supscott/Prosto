@@ -563,6 +563,7 @@
     <string name="site_permission_title_camera">%1$s запрашивает доступ к камере</string>
     <string name="site_permission_title_microphone">%1$s запрашивает доступ к микрофону</string>
     <string name="site_permission_title_camera_microphone">%1$s запрашивает доступ к камере и микрофону</string>
+    <string name="site_permission_title_location">%1$s хочет узнать ваше местоположение</string>
     <string name="site_permission_allow_always">Разрешать всегда</string>
     <string name="site_permission_allow_once">Разрешить сейчас</string>
     <string name="site_permission_block">Заблокировать</string>
@@ -587,6 +588,7 @@
     <string name="site_permissions_settings_close">Закрыть</string>
     <string name="site_permissions_resource_camera">Камера</string>
     <string name="site_permissions_resource_microphone">Микрофон</string>
+    <string name="site_permissions_resource_location">Местоположение</string>
     <string name="cb_scope_workspace_number">Рабочее пространство %1$d</string>
     <string name="dock_search_button_title">Кнопка поиска</string>
     <string name="dock_search_button_summary">Без неё поиск открывается тапом по активной вкладке</string>
@@ -706,4 +708,10 @@
     <string name="tip_shortcuts_text">Удерживайте вкладку и выберите «На главный экран»</string>
     <string name="tip_filters_title">Блокируйте по-своему</string>
     <string name="tip_filters_text">Добавьте свой список фильтров по адресу</string>
+    <string name="http_auth_title">Вход на %1$s</string>
+    <string name="http_auth_username">Имя пользователя</string>
+    <string name="http_auth_password">Пароль</string>
+    <string name="http_auth_sign_in">Войти</string>
+    <string name="http_auth_show_password">Показать пароль</string>
+    <string name="http_auth_hide_password">Скрыть пароль</string>
 </resources>

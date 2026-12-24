@@ -61,8 +61,10 @@ data class BrowserUiState(
     val recentlyClosedTab: Tab? = null,
     val showUndoTabCloseSnackbar: Boolean = false,
     val externalAppPrompt: ExternalAppPrompt? = null,
-    /** The camera / microphone request a page of the active tab waits on; see [SitePermissionController]. */
+    /** The camera / microphone / location request a page of the active tab waits on; see [SitePermissionController]. */
     val sitePermissionPrompt: com.jestk.browser.domain.model.SitePermissionPrompt? = null,
+    /** The HTTP sign-in a server of the active tab waits for. */
+    val httpAuthPrompt: com.jestk.browser.domain.model.HttpAuthPrompt? = null,
     /** Origins with a remembered camera / microphone grant ("Allow always"), for Settings. */
     val sitePermissionGrants: Map<String, Set<com.jestk.browser.domain.model.SiteResource>> = emptyMap(),
     val openInAppExclusionPrompt: OpenInAppExclusionPrompt? = null,

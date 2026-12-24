@@ -38,8 +38,11 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
      */
     var onCertificateError: ((failedUrl: String, pageUnderneath: PageUnderneath?, backStep: FailedBackStep?, fault: CertificateFault) -> Unit)? = null
 
-    /** A new document started loading. A same-document history update does not come here. */
-    var onDocumentStarted: (() -> Unit)? = null
+    /**
+     * A new document started loading. A same-document history update does not come here. It can come
+     * after the new page's first scripts have run, so they may already have asked for something.
+     */
+    var onDocumentStarted: ((url: String) -> Unit)? = null
 
     private var failedUrl: String? = null
     private var hasFailedLoadFinished = false
@@ -91,7 +94,7 @@ abstract class LoadFailureWebViewClient : WebViewClient() {
         (view as? NestedWebView)?.startedBackStep = null
         // A sample still pending is of the old page and must not count for this load.
         (view as? NestedWebView)?.dropPendingEdgeSample()
-        if (!url.isNullOrEmpty() && url != "about:blank") onDocumentStarted?.invoke()
+        if (!url.isNullOrEmpty() && url != "about:blank") onDocumentStarted?.invoke(url)
         if (hasFailedLoadFinished) {
             hasFailedLoadFinished = false
             report(null)

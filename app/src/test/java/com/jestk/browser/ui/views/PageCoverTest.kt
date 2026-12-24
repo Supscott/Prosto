@@ -133,7 +133,7 @@ class PageCoverTest {
             workspaces activeWorkspaceId tabs allTabs folders domainGroupDismissals domainGroupSuggestion
             activeTabId findInPageTabId loadedTabIds awaitingFirstPaintTabIds homeHoldTabIds awaitingResponseTabIds
             externalAppTabIds backgroundOpenedTabId lastTabPrompt recentlyClosedTab showUndoTabCloseSnackbar
-            externalAppPrompt sitePermissionPrompt sitePermissionGrants openInAppExclusionPrompt activeOverlay
+            externalAppPrompt sitePermissionPrompt httpAuthPrompt sitePermissionGrants openInAppExclusionPrompt activeOverlay
             activeScreen currentUrl pageTitle isLoading loadingProgress canGoBack canGoForward searchQuery
             searchHistorySuggestions webSuggestions isSearchHistoryExpanded isHistoryFromMenu historyGrouping isLoadingMoreHistory hasMoreHistory
             favorites frequentSites workspaceHomeData favoriteNotice downloads lastDownloadNotification

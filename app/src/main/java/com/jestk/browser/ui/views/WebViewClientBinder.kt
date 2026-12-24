@@ -22,6 +22,8 @@ import com.jestk.browser.ui.viewmodel.OnAppLinkCancelled
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnDocumentStarted
+import com.jestk.browser.ui.viewmodel.OnHttpAuthPageStarted
+import com.jestk.browser.ui.viewmodel.OnHttpAuthRequest
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
 import com.jestk.browser.ui.viewmodel.OnPageCommitted
 import com.jestk.browser.ui.viewmodel.OnRendererGone
@@ -131,7 +133,15 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
         onCertificateError = { url, page, backStep, fault ->
             onEvent(OnCertificateError(tabId, url, page, backStep, fault, webView.context.currentNetworkPath()))
         }
-        onDocumentStarted = { onEvent(OnDocumentStarted(tabId)) }
+        onDocumentStarted = { url ->
+            onEvent(OnDocumentStarted(tabId))
+            onEvent(OnHttpAuthPageStarted(tabId, url))
+            (webView.webChromeClient as? JestkWebChromeClient)?.onDocumentStarted(url)
+        }
+        // The load waits for an answer, so a request nobody can be asked about is cancelled, not dropped.
+        onHttpAuthRequest = { request ->
+            if (isDropped() || isElsewhere()) request.cancel() else deps.onEvent(OnHttpAuthRequest(tabId, request))
+        }
     }
     webView.webChromeClient = JestkWebChromeClient(
         tabId = tabId,

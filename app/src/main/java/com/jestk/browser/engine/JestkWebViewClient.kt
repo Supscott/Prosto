@@ -3,6 +3,7 @@ package com.jestk.browser.engine
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
+import android.webkit.HttpAuthHandler
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -49,6 +50,15 @@ class JestkWebViewClient(
             blockPageToken = token
         },
     )
+
+    /** A server or proxy asks for a name and password; unset or unanswered means no sign-in. */
+    var onHttpAuthRequest: ((HttpAuthRequest) -> Unit)? = null
+
+    override fun onReceivedHttpAuthRequest(view: WebView?, handler: HttpAuthHandler?, host: String?, realm: String?) {
+        handler ?: return
+        val ask = onHttpAuthRequest ?: return handler.cancel()
+        ask(WebViewHttpAuthRequest(handler, host.orEmpty(), realm.orEmpty()))
+    }
 
     override fun onRenderProcessGone(
         view: WebView?,
