@@ -24,6 +24,9 @@ enum class Hint {
 
     /** "Type what you're looking for, or a site name" above the search field of an empty Home. */
     HOME_SEARCH,
+
+    /** Cards on Home that point out a feature, one a day. */
+    FEATURE_TIPS,
 }
 
 data class HintSettings(

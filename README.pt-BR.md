@@ -112,7 +112,7 @@
 
 ### E também
 
-- **Página inicial:** um campo de pesquisa abaixo dos favoritos e até oito sites visitados com frequência. Cada espaço de trabalho pode ter até 10 papéis de parede, que as novas abas usam em sequência. Um download concluído e uma atualização do app aparecem ali como cartões.
+- **Página inicial:** um campo de pesquisa abaixo dos favoritos e até oito sites visitados com frequência. Cada espaço de trabalho pode ter até 10 papéis de parede, que as novas abas usam em sequência. Um download concluído e uma atualização do app aparecem ali como cartões. No máximo uma vez por dia, um cartão pode apontar um recurso que você ainda não usou; as dicas podem ser desativadas no próprio cartão ou nas Configurações.
 - **Menu da aba:** toque e segure uma aba para fechá-la ou recarregá-la pela linha de cima, copiar ou compartilhar o link, procurar texto na página, adicioná-la aos favoritos ou à tela inicial do celular, congelá-la em segundo plano, mudar as configurações do site, colocá-la em uma pasta, movê-la para outro espaço ou silenciá-la. Quando uma aba toca som, aparece um botão ao lado do “+” no dock: ele abre um miniplayer com reproduzir, pausar, troca de faixa e barra de progresso.
 - **Câmera e microfone:** o Prosto pergunta antes de um site usá-los. Permita uma vez, sempre ou bloqueie, e revogue o acesso nas Configurações.
 - **Histórico:** abra pelo menu do dock, por dia ou por site. Cada espaço guarda o seu.

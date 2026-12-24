@@ -97,6 +97,7 @@ internal fun AppOverlays(
             uiState = uiState,
             onEvent = onEvent,
             modifier = Modifier.fillMaxSize(),
+            initialTarget = uiState.settingsTarget,
         )
     }
 

@@ -37,6 +37,7 @@ data class BrowserSettings(
     val homeDownloadId: Long? = null,
     /** The version whose "Prosto was updated" card was answered (APP-598). */
     val seenVersion: String? = null,
+    val featureTips: FeatureTips = FeatureTips(),
     /** False for the in-memory default; true once the stored settings were read from the database. */
     val isLoaded: Boolean = false,
 ) {

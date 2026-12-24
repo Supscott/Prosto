@@ -676,4 +676,23 @@
     <string name="search_suggestions_accept">Activer</string>
     <string name="search_suggestions_decline">Non merci</string>
     <string name="search_suggestion_insert">Mettre « %1$s » dans le champ de recherche</string>
+    <string name="hint_feature_tips_title">Astuces sur les fonctions</string>
+    <string name="hint_feature_tips_summary">Des cartes sur l’accueil sur ce que sait faire Prosto, une par jour</string>
+    <string name="tip_action_try">Essayer</string>
+    <string name="tip_action_got_it">Compris</string>
+    <string name="tip_action_hide_all">Plus d’astuces</string>
+    <string name="tip_workspaces_title">Séparez le travail du perso</string>
+    <string name="tip_workspaces_text">Chaque espace de travail a ses onglets, favoris et connexions</string>
+    <string name="tip_mini_player_title">Le son sous la main</string>
+    <string name="tip_mini_player_text">Appuyez longuement sur un onglet sonore pour ouvrir le mini-lecteur</string>
+    <string name="tip_dock_title">Réglez le dock à votre goût</string>
+    <string name="tip_dock_text">Placez-le en haut, affichez l’adresse ou ajoutez des boutons</string>
+    <string name="tip_previews_title">Voyez les pages, pas que les icônes</string>
+    <string name="tip_previews_text">Activez les aperçus des onglets au-dessus du menu du dock</string>
+    <string name="tip_wallpapers_title">Votre photo sur l’accueil</string>
+    <string name="tip_wallpapers_text">Chaque espace de travail accepte jusqu’à 10 fonds d’écran</string>
+    <string name="tip_shortcuts_title">Un site à portée de doigt</string>
+    <string name="tip_shortcuts_text">Appuyez longuement sur un onglet et choisissez « Ajouter à l’écran d’accueil »</string>
+    <string name="tip_filters_title">Bloquez à votre façon</string>
+    <string name="tip_filters_text">Ajoutez votre liste de filtres par son adresse</string>
 </resources>

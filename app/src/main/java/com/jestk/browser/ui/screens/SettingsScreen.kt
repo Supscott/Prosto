@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,8 +37,10 @@ fun SettingsScreen(
     onEvent: (BrowserUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     initialCategory: SettingsCategory? = null,
+    initialTarget: SettingsTarget? = null,
 ) {
-    var selected by rememberSaveable { mutableStateOf(initialCategory) }
+    val target = rememberSaveable { mutableStateOf(initialTarget) }
+    var selected by rememberSaveable { mutableStateOf(initialTarget?.category ?: initialCategory) }
     // The category a link led from: Back returns there instead of to the root.
     var linkedFrom by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
     val back = {
@@ -77,16 +80,18 @@ fun SettingsScreen(
                     )
                 } else {
                     ScreenBackButton(onClick = back)
-                    SettingsCategoryContent(
-                        category = category,
-                        uiState = uiState,
-                        onEvent = onEvent,
-                        modifier = Modifier.weight(1f),
-                        onOpenCategory = {
-                            linkedFrom = category
-                            selected = it
-                        },
-                    )
+                    CompositionLocalProvider(LocalSettingsTarget provides target) {
+                        SettingsCategoryContent(
+                            category = category,
+                            uiState = uiState,
+                            onEvent = onEvent,
+                            modifier = Modifier.weight(1f),
+                            onOpenCategory = {
+                                linkedFrom = category
+                                selected = it
+                            },
+                        )
+                    }
                 }
             }
         }

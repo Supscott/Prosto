@@ -112,7 +112,7 @@
 
 ### Et aussi
 
-- **Page d’accueil :** un champ de recherche sous vos favoris et jusqu’à huit sites souvent visités. Donnez à chaque espace jusqu’à 10 fonds d’écran, que les nouveaux onglets utilisent à tour de rôle. Un téléchargement terminé et une mise à jour de l’application y apparaissent sous forme de cartes.
+- **Page d’accueil :** un champ de recherche sous vos favoris et jusqu’à huit sites souvent visités. Donnez à chaque espace jusqu’à 10 fonds d’écran, que les nouveaux onglets utilisent à tour de rôle. Un téléchargement terminé et une mise à jour de l’application y apparaissent sous forme de cartes. Au plus une fois par jour, une carte peut signaler une fonction que vous n’avez pas encore essayée ; ces astuces se désactivent sur la carte ou dans les réglages.
 - **Menu de l’onglet :** un appui long sur un onglet permet de le fermer ou de le recharger depuis la rangée du haut, de copier ou partager son lien, de chercher dans la page, de l’ajouter aux favoris ou à l’écran d’accueil du téléphone, de le geler en arrière-plan, de modifier les réglages du site, de le ranger dans un dossier, de le déplacer vers un autre espace ou de couper le son. Quand un onglet émet du son, un bouton apparaît à côté de « + » sur le dock : il ouvre un mini-lecteur avec lecture, pause, changement de piste et barre de progression.
 - **Caméra et micro :** Prosto demande avant qu’un site puisse les utiliser. Autorisez une fois, toujours, ou bloquez, et retirez l’accès dans les Paramètres.
 - **Historique :** ouvrez-le depuis le menu du dock, par jour ou par site. Chaque espace a le sien.

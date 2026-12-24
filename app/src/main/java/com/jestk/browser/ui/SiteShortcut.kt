@@ -48,6 +48,11 @@ internal fun Context.siteWindowIntent(url: String, label: String?): Intent =
         .putExtra(EXTRA_SITE_SHORTCUT, true)
         .putExtra(EXTRA_SHORTCUT_LABEL, label)
 
+internal fun Context.hasPinnedSiteShortcut(): Boolean =
+    runCatching {
+        ShortcutManagerCompat.getShortcuts(this, ShortcutManagerCompat.FLAG_MATCH_PINNED).any { it.id.startsWith("http") }
+    }.getOrDefault(false)
+
 /** Shortcuts pinned by an earlier version open in the browser: points them at the window. Call off the main thread. */
 internal fun Context.markPinnedShortcuts() {
     runCatching {

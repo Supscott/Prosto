@@ -132,6 +132,8 @@ data class BrowserUiState(
     val isDefaultBrowser: Boolean = true,
     val isFeedbackCardVisible: Boolean = true,
     val installedVersion: com.jestk.browser.domain.model.InstalledVersion? = null,
+    /** What the last opening of Settings was for; null for its list of categories. */
+    val settingsTarget: com.jestk.browser.ui.screens.SettingsTarget? = null,
     val isFeedbackSheetVisible: Boolean = false,
     val isTutorialVisible: Boolean = false,
     val isFolderSheetVisible: Boolean = false,
