@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -82,7 +83,9 @@ class TabPreviewCardsPreviewTest {
             settings = BrowserSettings(dockLayout = layout, dockOptions = options),
         )
 
-    private fun show(state: BrowserUiState, isDark: Boolean = false, fontScale: Float = 1f) {
+    private fun show(state: BrowserUiState, isDark: Boolean = false, fontScale: Float = 1f) = showChanging(isDark, fontScale) { state }
+
+    private fun showChanging(isDark: Boolean = false, fontScale: Float = 1f, currentState: () -> BrowserUiState) {
         composeRule.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
@@ -90,6 +93,7 @@ class TabPreviewCardsPreviewTest {
             ) {
                 JestkBrowserTheme(themeMode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                        val state = currentState()
                         val sheet = rememberDockSheetState()
                         val density = LocalDensity.current
                         DockHost(state, { events += it }, isShown = true, workspaceSwitcher = rememberWorkspaceSwitcherState(), pagePressCount = { 0 }, sheet = sheet)
@@ -234,7 +238,9 @@ class TabPreviewCardsPreviewTest {
             s.copy(tabs = s.tabs + List(8) { Tab(id = "t$it", url = "https://example.com/$it", title = "Page $it", themeColor = 0xFF336699.toInt()) })
         }
 
-    private fun offButtonCenter() = composeRule.onNodeWithTag("tab_previews_off").getUnclippedBoundsInRoot().let { (it.left + it.right).value / 2f }
+    private fun offButtonCenter() = centerOf("tab_previews_off")
+
+    private fun centerOf(tag: String) = composeRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().let { (it.left + it.right).value / 2f }
 
     @Test
     fun overAFullDockTheButtonStaysOverSearchOnAScroll() {
@@ -252,12 +258,34 @@ class TabPreviewCardsPreviewTest {
     }
 
     @Test
-    fun overAFullDockWithoutSearchTheButtonEndsWithTheCapsule() {
+    fun overAFullDockWithoutSearchTheButtonStaysOverThePlusInsideTheCapsule() {
         show(fullState(DockOptions(showSearchButton = false, showPreviews = true)))
+        capture("tab_previews_full_no_search.png")
 
-        val dock = composeRule.onNodeWithTag("dock_bar").getUnclippedBoundsInRoot()
-        val button = composeRule.onNodeWithTag("tab_previews_off").getUnclippedBoundsInRoot()
-        assertThat((dock.right - button.right).value).isWithin(0.7f).of(0f)
+        assertThat(offButtonCenter()).isWithin(0.7f).of(centerOf("dock_add_tab_button"))
+    }
+
+    @Test
+    fun overAFullDockWithTheTabsButtonAloneTheButtonStaysOverIt() {
+        show(fullState(DockOptions(showSearchButton = false, showTabsButton = true, showPreviews = true)))
+        capture("tab_previews_full_tabs_button.png")
+
+        assertThat(offButtonCenter()).isWithin(0.7f).of(centerOf("dock_tabs_button"))
+    }
+
+    @Test
+    fun withoutSearchTheButtonStaysInsideTheCapsuleForAnyNumberOfTabs() {
+        val all = fullState(DockOptions(showSearchButton = false, showPreviews = true)).copy(folders = emptyList())
+        val shown = mutableStateOf(all)
+        showChanging { shown.value }
+
+        for (count in 1..all.tabs.size) {
+            shown.value = all.copy(tabs = all.tabs.take(count), activeTabId = "home")
+            composeRule.waitForIdle()
+            val dock = composeRule.onNodeWithTag("dock_preview_room").getUnclippedBoundsInRoot()
+            val button = composeRule.onNodeWithTag("tab_previews_off").getUnclippedBoundsInRoot()
+            assertThat((dock.right - button.right).value).isAtLeast(9f)
+        }
     }
 
     @Test
