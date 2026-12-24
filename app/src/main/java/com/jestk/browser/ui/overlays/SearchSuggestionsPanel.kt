@@ -24,12 +24,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.SearchSuggestionsMode
+import com.jestk.browser.ui.navigation.PopupGrowIn
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -55,25 +57,28 @@ internal fun SearchSuggestionsPanel(
     if (mode == SearchSuggestionsMode.OFF) return
     if (mode == SearchSuggestionsMode.ON && uiState.webSuggestions.isEmpty()) return
 
-    Surface(
-        shape = PanelShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth().testTag("search_suggestions"),
-    ) {
-        if (mode == SearchSuggestionsMode.ASK) {
-            SuggestionsOffer(engine.displayName, onAnswer = { onEvent(SetSearchSuggestions(it)) })
-        } else {
-            Column {
-                uiState.webSuggestions.asReversed().forEach { phrase ->
-                    SuggestionRow(
-                        phrase = phrase,
-                        onClick = {
-                            // Not SubmitSearch: a phrase is a query even when it looks like an address or a shortcut.
-                            onEvent(BrowserUiEvent.LoadUrl(engine.buildSearchUrl(phrase)))
-                            onEvent(BrowserUiEvent.DismissOverlay)
-                        },
-                        onInsert = { onInsert(phrase) },
-                    )
+    // Unfolds as the menu of a long-pressed tab does, up from the search field below it.
+    PopupGrowIn(origin = { TransformOrigin(0.5f, 1f) }) {
+        Surface(
+            shape = PanelShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = modifier.fillMaxWidth().testTag("search_suggestions"),
+        ) {
+            if (mode == SearchSuggestionsMode.ASK) {
+                SuggestionsOffer(engine.displayName, onAnswer = { onEvent(SetSearchSuggestions(it)) })
+            } else {
+                Column {
+                    uiState.webSuggestions.asReversed().forEach { phrase ->
+                        SuggestionRow(
+                            phrase = phrase,
+                            onClick = {
+                                // Not SubmitSearch: a phrase is a query even when it looks like an address or a shortcut.
+                                onEvent(BrowserUiEvent.LoadUrl(engine.buildSearchUrl(phrase)))
+                                onEvent(BrowserUiEvent.DismissOverlay)
+                            },
+                            onInsert = { onInsert(phrase) },
+                        )
+                    }
                 }
             }
         }
