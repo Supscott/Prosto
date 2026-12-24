@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -16,6 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -40,8 +44,20 @@ private const val FALLBACK_CARD_SCALE = 0.62f
 /** The ring of the card the dock holds, the same as of the active workspace's card. */
 private val HeldCardBorder = 3.dp
 
-/** Where the raised dock holds the page: [rect] in root coordinates, [fraction] `0..1` of the way there. */
-class PageCard(val rect: Rect, val fraction: Float)
+/** What is cut off the top and the bottom of the live content, in px of its own, unscaled size. */
+data class PageCrop(val top: Float, val bottom: Float) {
+    operator fun times(factor: Float) = PageCrop(top * factor, bottom * factor)
+
+    companion object {
+        val None = PageCrop(0f, 0f)
+    }
+}
+
+/**
+ * Where the raised dock holds the page: [rect] in root coordinates, [fraction] `0..1` of the way there. [rect]
+ * shows the content without [crop].
+ */
+class PageCard(val rect: Rect, val fraction: Float, val crop: PageCrop = PageCrop.None)
 
 /**
  * Shared, frame-exact state of the Android Recents-like workspace switcher transition.
@@ -78,12 +94,12 @@ class WorkspaceSwitcherState {
      * The card the dock held when the switcher took over: the page starts from there, not from full screen.
      * [entryWeight] is how much of it is left, `0..1`; spent once the switcher is open.
      */
-    private var entry by mutableStateOf<Rect?>(null)
+    private var entry by mutableStateOf<PageCard?>(null)
     var entryWeight by mutableFloatStateOf(0f)
         private set
 
     fun takeOver(card: PageCard?) {
-        entry = card?.rect
+        entry = card
         entryWeight = if (card == null) 0f else 1f
     }
 
@@ -100,8 +116,14 @@ class WorkspaceSwitcherState {
 
     /** [liveRect] for a page the dock holds at [held]; the card taken over stands for it once the switcher has it. */
     fun liveRect(held: Rect?): Rect {
-        val start = entry?.let { lerp(rootRect, it, entryWeight) } ?: held ?: rootRect
+        val start = entry?.let { lerp(rootRect, it.rect, entryWeight) } ?: held ?: rootRect
         return lerp(start, activeCardRect, progress.value.coerceIn(0f, 1f))
+    }
+
+    /** The crop of a page the dock holds with [held]; it goes as the page becomes the workspace's card. */
+    fun liveCrop(held: PageCrop?): PageCrop {
+        val start = entry?.let { it.crop * entryWeight } ?: held ?: PageCrop.None
+        return start * (1f - progress.value.coerceIn(0f, 1f))
     }
 
     /** Opacity of the live card: it fades with the other cards while another one expands. */
@@ -165,16 +187,17 @@ fun Modifier.workspaceSwitcherLiveContent(
     val p = state.progress.value.coerceIn(0f, 1f)
     val rect = state.liveRect(card?.rect)
     val scale = rect.width / state.rootSize.width
+    val crop = state.liveCrop(card?.crop)
     transformOrigin = TransformOrigin(0f, 0f)
     scaleX = scale
     scaleY = scale
     translationX = rect.left
-    translationY = rect.top
+    translationY = rect.top - crop.top * scale
     alpha = state.liveAlpha
     // The shape is laid out before scaling, so the radius is divided by the scale.
     val held = if (taken > 0f) taken else card?.fraction ?: 0f
     val radius = lerp(cornerRadiusPx * held, cornerRadiusPx, p) / scale.coerceAtLeast(0.01f)
-    shape = RoundedCornerShape(radius)
+    shape = CroppedRoundRect(crop, radius)
     clip = true
     shadowElevation = shadowElevationPx * p
 }.drawWithContent {
@@ -187,13 +210,20 @@ fun Modifier.workspaceSwitcherLiveContent(
     if (alpha <= 0f || state.rootSize.width == 0) return@drawWithContent
     val scale = (state.liveRect(card?.rect).width / state.rootSize.width).coerceAtLeast(0.01f)
     val width = HeldCardBorder.toPx() / scale
+    val crop = state.liveCrop(card?.crop)
     val radius = lerp(cornerRadiusPx * held, cornerRadiusPx, state.progress.value.coerceIn(0f, 1f)) / scale
     drawRoundRect(
         color = ringColor,
-        topLeft = Offset(width / 2f, width / 2f),
-        size = Size(size.width - width, size.height - width),
+        topLeft = Offset(width / 2f, crop.top + width / 2f),
+        size = Size(size.width - width, size.height - crop.top - crop.bottom - width),
         cornerRadius = CornerRadius((radius - width / 2f).coerceAtLeast(0f)),
         style = Stroke(width),
         alpha = alpha,
     )
+}
+
+/** The content without its [crop], with corners of [radius] px. */
+private data class CroppedRoundRect(val crop: PageCrop, val radius: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(RoundRect(0f, crop.top, size.width, size.height - crop.bottom, CornerRadius(radius)))
 }

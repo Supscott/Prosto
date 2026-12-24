@@ -29,6 +29,18 @@ class WorkspaceSwitcherEntryTest {
     }
 
     @Test
+    fun theDocksCropGoesAsThePageBecomesTheWorkspacesCard() {
+        val cropped = PageCard(held.rect, fraction = 1f, crop = PageCrop(100f, 300f))
+        state.takeOver(cropped)
+        assertThat(state.liveCrop(null)).isEqualTo(cropped.crop)
+
+        rule.setContent { LaunchedEffect(Unit) { state.animateOpen() } }
+        rule.waitForIdle()
+
+        assertThat(state.liveCrop(null)).isEqualTo(PageCrop.None)
+    }
+
+    @Test
     fun theDocksCardIsSpentOnceTheSwitcherIsOpen() {
         state.takeOver(held)
 
