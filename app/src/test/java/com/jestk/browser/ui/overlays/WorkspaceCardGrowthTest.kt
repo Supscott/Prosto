@@ -40,7 +40,7 @@ class WorkspaceCardGrowthTest {
             // One dp is one pixel here: a 100 x 200 screen, its card 50 x 100 in a carousel that cuts at its edges.
             Box(
                 Modifier.size(100.dp, 200.dp).background(Color.White)
-                    .drawGrowingCard(picture, from = { Rect(25f, 60f, 75f, 160f) }, progress = { progress }, cornerRadiusPx = 0f),
+                    .drawGrowingCard(picture, from = { Rect(25f, 60f, 75f, 160f) }, crop = { PageCrop.None }, progress = { progress }, cornerRadiusPx = 0f),
             ) {
                 Box(Modifier.offset(0.dp, 60.dp).size(100.dp, 100.dp).clipToBounds()) {
                     Box(Modifier.offset(25.dp).size(50.dp, 100.dp).recordCard(picture).background(Color.Red))
@@ -66,5 +66,18 @@ class WorkspaceCardGrowthTest {
     fun theScaleCoversBothSides() {
         assertThat(grownCardScale(Rect(0f, 0f, 50f, 99f), Size(100f, 200f))).isWithin(0.001f).of(200f / 99f)
         assertThat(grownCardScale(Rect.Zero, Size(100f, 200f))).isEqualTo(1f)
+    }
+
+    @Test
+    fun aPickedCardGrowsToWhereItsPageStands() {
+        assertThat(grownCardTarget(Size(100f, 200f), PageCrop(10f, 30f))).isEqualTo(Rect(0f, 10f, 100f, 170f))
+    }
+
+    @Test
+    fun homesCardStartsHigherThanAPagesAndHasItsSize() {
+        val crops = cardCrops(page = PageCrop(100f, 90f), homeTop = 40f)
+
+        assertThat(crops.of(isHome = true)).isEqualTo(PageCrop(40f, 150f))
+        assertThat(crops.of(isHome = true).height).isEqualTo(crops.of(isHome = false).height)
     }
 }
