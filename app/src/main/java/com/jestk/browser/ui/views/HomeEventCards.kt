@@ -24,8 +24,8 @@ import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.util.DownloadFileOpener
 import com.jestk.browser.util.FileSizeFormatter
 
-/** The list and not one release's page: a version that went to Google Play only has no page of its own. */
-internal const val RELEASE_NOTES_URL = "https://github.com/Supscott/Prosto/releases"
+/** One address for every version and language: the site sends the reader to the page in their language. */
+internal const val UPDATES_URL = "https://prostobrowser.com/updates"
 
 /** The finished download that Home tells about, but not while the pill at the bottom says the same. */
 internal fun BrowserUiState.homeDownload(): DownloadItem? {
@@ -88,7 +88,7 @@ internal fun AppUpdatedCard(
         action = stringResource(R.string.home_update_card_action),
         onAction = {
             onEvent(HomeUiEvent.UpdateSeen)
-            onEvent(BrowserUiEvent.LoadUrl(RELEASE_NOTES_URL))
+            onEvent(BrowserUiEvent.LoadUrl(UPDATES_URL))
         },
         onDismiss = { onEvent(HomeUiEvent.UpdateSeen) },
         turn = turn,

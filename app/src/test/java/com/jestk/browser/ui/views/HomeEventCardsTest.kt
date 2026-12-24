@@ -84,14 +84,15 @@ class HomeEventCardsTest {
     }
 
     @Test
-    fun anUpdateOpensTheReleaseNotesAndIsSeen() {
+    fun anUpdateOpensTheUpdatesPageAndIsSeen() {
         state = state.copy(installedVersion = InstalledVersion("0.21.0", isUpdate = true))
         show()
         rule.onNodeWithText(string(R.string.settings_version, "0.21.0")).assertExists()
 
         rule.onNodeWithText(string(R.string.home_update_card_action)).performClick()
 
-        assertThat(events).containsAtLeast(HomeUiEvent.UpdateSeen, BrowserUiEvent.LoadUrl(RELEASE_NOTES_URL)).inOrder()
+        val openPage = BrowserUiEvent.LoadUrl("https://prostobrowser.com/updates")
+        assertThat(events).containsAtLeast(HomeUiEvent.UpdateSeen, openPage).inOrder()
     }
 
     @Test
