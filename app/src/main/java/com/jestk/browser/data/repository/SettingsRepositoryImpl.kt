@@ -9,6 +9,7 @@ import com.jestk.browser.data.mapper.toBrowserSettings
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockOptions
+import com.jestk.browser.domain.model.FeatureTips
 import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.SearchSuggestionsMode
@@ -202,6 +203,11 @@ class SettingsRepositoryImpl(
     override suspend fun setSeenVersion(version: String) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.SEEN_VERSION, version))
+        }
+
+    override suspend fun setFeatureTips(tips: FeatureTips) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.FEATURE_TIPS, tips.encode()))
         }
 
     override fun getBlockedAdsCount(): Flow<Long> =

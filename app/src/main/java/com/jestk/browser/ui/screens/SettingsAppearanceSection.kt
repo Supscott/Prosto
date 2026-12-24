@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.screens
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -51,11 +52,13 @@ internal fun SettingsAppearanceSection(
             tagPrefix = "settings_workspace_color",
         )
         Spacer(modifier = Modifier.height(16.dp))
-        WorkspaceWallpapers(
-            wallpapers = workspace.wallpapers,
-            onChange = { onEvent(BrowserUiEvent.UpdateWorkspace(workspace.copy(wallpapers = it))) },
-            tagPrefix = "settings_workspace_wallpaper",
-        )
+        Column(modifier = Modifier.settingsAnchor(SettingsTarget.WALLPAPERS)) {
+            WorkspaceWallpapers(
+                wallpapers = workspace.wallpapers,
+                onChange = { onEvent(BrowserUiEvent.UpdateWorkspace(workspace.copy(wallpapers = it))) },
+                tagPrefix = "settings_workspace_wallpaper",
+            )
+        }
     }
 
     SettingsSectionHeader(title = stringResource(R.string.settings_group_pages))
@@ -64,13 +67,18 @@ internal fun SettingsAppearanceSection(
         onChange = { onEvent(SetPageTextZoom(it)) },
     )
 
-    SettingsSectionHeader(title = stringResource(R.string.dock_layout_title))
-    DockLayoutPicker(
-        selected = uiState.settings.dockLayout,
-        onSelect = { onEvent(SetDockLayout(it)) },
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    SettingsGroup { dockOptionRows(uiState.settings.dockOptions, onEvent) }
+    Column(modifier = Modifier.settingsAnchor(SettingsTarget.DOCK)) {
+        SettingsSectionHeader(title = stringResource(R.string.dock_layout_title))
+        DockLayoutPicker(
+            selected = uiState.settings.dockLayout,
+            onSelect = { onEvent(SetDockLayout(it)) },
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        // The previews switch is one of the last rows: showing the whole group brings it on screen.
+        Column(modifier = Modifier.settingsAnchor(SettingsTarget.TAB_PREVIEWS)) {
+            SettingsGroup { dockOptionRows(uiState.settings.dockOptions, onEvent) }
+        }
+    }
 
     SettingsSectionHeader(title = stringResource(R.string.tab_switch_animation_title))
     SettingsSegmentedControl(

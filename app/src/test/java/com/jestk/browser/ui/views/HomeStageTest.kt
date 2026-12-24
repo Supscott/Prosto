@@ -11,9 +11,10 @@ class HomeStageTest {
         download: Boolean = false,
         update: Boolean = false,
         feedback: Boolean = false,
+        tip: Boolean = false,
         stats: Boolean = true,
         wallpaper: Boolean = false,
-    ) = homeStage(tutorial, download, update, feedback, hasBlockerStats = stats, hasWallpaper = wallpaper)
+    ) = homeStage(tutorial, download, update, feedback, tip, hasBlockerStats = stats, hasWallpaper = wallpaper)
 
     @Test
     fun oneEventAtATimeInOrder() {
@@ -21,6 +22,8 @@ class HomeStageTest {
         assertThat(stage(download = true, update = true, feedback = true)).isEqualTo(HomeStage.DOWNLOAD)
         assertThat(stage(update = true, feedback = true)).isEqualTo(HomeStage.UPDATE)
         assertThat(stage(feedback = true)).isEqualTo(HomeStage.FEEDBACK)
+        assertThat(stage(feedback = true, tip = true)).isEqualTo(HomeStage.FEEDBACK)
+        assertThat(stage(tip = true)).isEqualTo(HomeStage.TIP)
         assertThat(stage()).isEqualTo(HomeStage.BLOCKER)
     }
 

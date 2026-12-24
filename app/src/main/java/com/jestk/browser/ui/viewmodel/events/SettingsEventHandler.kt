@@ -7,6 +7,7 @@ import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.repository.SettingsRepository
 import com.jestk.browser.ui.viewmodel.BackupEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
+import com.jestk.browser.ui.viewmodel.FeatureTipEvent
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.ConfirmDownloadPrompt
@@ -303,6 +304,16 @@ internal class SettingsEventHandler(
                 getCurrentState().installedVersion?.name?.let { version ->
                     updateUiState { it.copy(settings = it.settings.copy(seenVersion = version)) }
                     scope.launch(ioDispatcher) { settingsRepository.setSeenVersion(version) }
+                }
+            }
+
+            is FeatureTipEvent -> {
+                val settings = getCurrentState().settings
+                val tips = event.applyTo(settings.featureTips)
+                // Before the stored settings are read, this would overwrite them.
+                if (settings.isLoaded && tips != settings.featureTips) {
+                    updateUiState { it.copy(settings = it.settings.copy(featureTips = tips)) }
+                    scope.launch(ioDispatcher) { settingsRepository.setFeatureTips(tips) }
                 }
             }
 

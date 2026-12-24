@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Lightbulb
@@ -66,6 +67,7 @@ internal fun SettingsHintsSection(
 
         toggle(Hint.DOCK_SWIPE, Icons.Default.SwipeUp, R.string.hint_dock_swipe_title, R.string.hint_dock_swipe_summary)
         toggle(Hint.TAB_GROUP, Icons.Default.CreateNewFolder, R.string.hint_tab_group_title, R.string.hint_tab_group_summary)
+        toggle(Hint.FEATURE_TIPS, Icons.Default.AutoAwesome, R.string.hint_feature_tips_title, R.string.hint_feature_tips_summary)
         toggle(Hint.TUTORIAL_CARD, Icons.Default.School, R.string.hint_tutorial_card_title, R.string.hint_tutorial_card_summary)
         toggle(Hint.UPDATE_CARD, Icons.Default.Star, R.string.hint_update_card_title, R.string.hint_update_card_summary)
         toggle(Hint.FEEDBACK_CARD, Icons.Default.RateReview, R.string.hint_feedback_card_title, R.string.hint_feedback_card_summary)

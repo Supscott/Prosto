@@ -45,6 +45,11 @@ internal suspend fun Context.pinSiteShortcut(url: String, title: String, favicon
 private fun Context.shortcutIntent(url: String) =
     Intent(Intent.ACTION_VIEW, Uri.parse(url), this, MainActivity::class.java).putExtra(EXTRA_SITE_SHORTCUT, true)
 
+internal fun Context.hasPinnedSiteShortcut(): Boolean =
+    runCatching {
+        ShortcutManagerCompat.getShortcuts(this, ShortcutManagerCompat.FLAG_MATCH_PINNED).any { it.id.startsWith("http") }
+    }.getOrDefault(false)
+
 /** Shortcuts pinned before APP-650 carry no mark and would open as ordinary tabs. Call off the main thread. */
 internal fun Context.markPinnedShortcuts() {
     runCatching {

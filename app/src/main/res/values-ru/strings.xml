@@ -687,4 +687,23 @@
     <string name="search_suggestions_accept">Включить</string>
     <string name="search_suggestions_decline">Не надо</string>
     <string name="search_suggestion_insert">Вставить «%1$s» в строку поиска</string>
+    <string name="hint_feature_tips_title">Советы о функциях</string>
+    <string name="hint_feature_tips_summary">Карточки на главной о возможностях Prosto, по одной в день</string>
+    <string name="tip_action_try">Попробовать</string>
+    <string name="tip_action_got_it">Понятно</string>
+    <string name="tip_action_hide_all">Без советов</string>
+    <string name="tip_workspaces_title">Разделите работу и личное</string>
+    <string name="tip_workspaces_text">У каждого пространства свои вкладки, избранное и входы на сайты</string>
+    <string name="tip_mini_player_title">Звук под рукой</string>
+    <string name="tip_mini_player_text">Удерживайте вкладку со звуком, чтобы открыть мини-плеер</string>
+    <string name="tip_dock_title">Док под себя</string>
+    <string name="tip_dock_text">Перенесите его наверх, покажите адрес или добавьте кнопки</string>
+    <string name="tip_previews_title">Вкладки с картинками</string>
+    <string name="tip_previews_text">Включите превью вкладок над меню дока</string>
+    <string name="tip_wallpapers_title">Своё фото на главной</string>
+    <string name="tip_wallpapers_text">У каждого пространства может быть до 10 обоев</string>
+    <string name="tip_shortcuts_title">Сайт в одно касание</string>
+    <string name="tip_shortcuts_text">Удерживайте вкладку и выберите «На главный экран»</string>
+    <string name="tip_filters_title">Блокируйте по-своему</string>
+    <string name="tip_filters_text">Добавьте свой список фильтров по адресу</string>
 </resources>

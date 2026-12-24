@@ -39,4 +39,5 @@ object SettingKeys {
     const val PAGE_TEXT_ZOOM = "page_text_zoom"
     const val HOME_DOWNLOAD_ID = "home_download_id"
     const val SEEN_VERSION = "seen_version"
+    const val FEATURE_TIPS = "feature_tips"
 }

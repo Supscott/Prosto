@@ -7,6 +7,7 @@ import com.jestk.browser.data.local.entity.SettingKeys
 import com.jestk.browser.data.local.entity.TabEntity
 import com.jestk.browser.data.local.entity.TabFolderEntity
 import com.jestk.browser.data.local.entity.WorkspaceEntity
+import com.jestk.browser.domain.model.FeatureTips
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.model.DockLayout
@@ -236,6 +237,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         dockSwipeCount = map[SettingKeys.DOCK_SWIPE_COUNT]?.toIntOrNull() ?: 0,
         homeDownloadId = map[SettingKeys.HOME_DOWNLOAD_ID]?.toLongOrNull(),
         seenVersion = map[SettingKeys.SEEN_VERSION],
+        featureTips = FeatureTips.parse(map[SettingKeys.FEATURE_TIPS]),
         searchSuggestions = SearchSuggestionsMode.entries.firstOrNull { it.name == map[SettingKeys.SEARCH_SUGGESTIONS] }
             ?: SearchSuggestionsMode.ASK,
         hints =
