@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.components.DockTabSize
-import com.jestk.browser.ui.components.FloatingMenuElevation
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.util.displayTitle
 
@@ -106,7 +105,6 @@ internal fun PreviewLabel(item: DockItem, modifier: Modifier = Modifier) {
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = FloatingMenuElevation,
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

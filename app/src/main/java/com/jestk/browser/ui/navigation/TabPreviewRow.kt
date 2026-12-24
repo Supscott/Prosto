@@ -43,7 +43,6 @@ import androidx.compose.ui.zIndex
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.ui.components.DockTabSize
-import com.jestk.browser.ui.components.FloatingMenuElevation
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -70,10 +69,10 @@ internal fun Density.previewRoomPx(sheet: DockSheetState, showPreviews: Boolean)
 
 private val CloseDragDistance = 48.dp
 
-/** The off button: its distance to the last card, and the least to the screen's side; the capsule's own is [CapsuleEdge]. */
+/** The off button's distance to the last card. */
 private val OffButtonGap = 8.dp
-private val OffButtonEdge = 4.dp
-private val CapsuleEdge = 16.dp
+/** From the screen's side to the dock's last button: the capsule's margin and its own padding. */
+private val DockButtonsEdge = 24.dp
 
 /** The label of the magnified card: its distance to the card and to the screen's sides, and its widest. */
 private val LabelGap = 8.dp
@@ -177,7 +176,7 @@ internal fun TabPreviewRow(
         origin = it.positionInWindow()
         screenWidth = it.size.width.toFloat()
     }.testTag("tab_previews")) {
-        // Right after the last card, or, once the strip scrolls, in one place over the dock's search button; under the cards.
+        // Right after the last card, or, once the strip scrolls, in one place over the dock's button next to it; under the cards.
         PreviewsOffButton(
             onTurnOff,
             Modifier
@@ -192,18 +191,19 @@ internal fun TabPreviewRow(
                             } else {
                                 strip.top - gapPx - cardHeightPx
                             }
+                        // Over the dock's last button, be it search or the strip's own "+": further out it meets the capsule's corner.
+                        val centring = (DockTabSize.toPx() - button.width) / 2f
+                        val farthest = screenWidth - DockButtonsEdge.toPx() - centring - button.width
                         val isStripFull = stripState.canScrollForward || stripState.canScrollBackward
                         val x =
                             if (isStripFull) {
-                                // Without a search button the strip ends where the capsule does, and so does this one.
-                                (strip.right - origin.x + (DockTabSize.toPx() - button.width) / 2f)
-                                    .coerceAtMost(screenWidth - CapsuleEdge.toPx() - button.width)
+                                strip.right - origin.x + centring
                             } else {
                                 val end = strip.left - origin.x + (restCenters.lastOrNull() ?: 0f) + cardWidthPx / 2f
-                                (end + OffButtonGap.toPx()).coerceAtMost(screenWidth - OffButtonEdge.toPx() - button.width)
+                                end + OffButtonGap.toPx()
                             }
                         button.place(
-                            x.roundToInt(),
+                            x.coerceAtMost(farthest).roundToInt(),
                             (y - origin.y).roundToInt(),
                         )
                     }
@@ -286,7 +286,6 @@ internal fun TabPreviewRow(
                                 // Only a card under the edge gradient goes through a buffer, one of its own size; one
                                 // buffer for the whole row was redrawn on every scroll frame.
                                 compositingStrategy = if (edge == null) CompositingStrategy.ModulateAlpha else CompositingStrategy.Offscreen
-                                shadowElevation = FloatingMenuElevation.toPx() * (edge?.shadow(cardWidthPx) ?: 1f)
                                 shape = PreviewCardShape
                                 clip = true
                                 val strip = anchor.stripBounds
@@ -360,11 +359,7 @@ internal fun TabPreviewRow(
                             label.place(x, (y - origin.y).roundToInt())
                         }
                     }
-                    .graphicsLayer {
-                        // Through an offscreen buffer the label's shadow would be cut to a rectangle while it fades.
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                        alpha = magnify.value
-                    }
+                    .graphicsLayer { alpha = magnify.value }
                     .testTag("tab_preview_label"),
             )
         }
