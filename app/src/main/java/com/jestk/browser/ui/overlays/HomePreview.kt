@@ -8,6 +8,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -60,6 +63,8 @@ fun HomePreview(
     uiState: BrowserUiState,
     workspaceId: String,
     modifier: Modifier = Modifier.fillMaxSize(),
+    /** Left out at the top of the screen, in screen px. */
+    cropTop: Float = 0f,
 ) {
     val configuration = LocalConfiguration.current
     val screenWidthDp = configuration.screenWidthDp.dp
@@ -104,8 +109,9 @@ fun HomePreview(
             LocalHomeBars provides bars,
         ) {
             // On wide screens the scaled screen is shorter than the slot, so the page grows to fill it.
+            val cropTopPx = cropTop * fitScale
             val slotHeightDp = if (constraints.hasBoundedHeight) {
-                with(LocalDensity.current) { constraints.maxHeight.toDp() }
+                with(LocalDensity.current) { (constraints.maxHeight + cropTopPx).toDp() }
             } else {
                 screenHeightDp
             }
@@ -114,6 +120,7 @@ fun HomePreview(
             Box(
                 modifier = Modifier
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
+                    .offset { IntOffset(0, -cropTopPx.roundToInt()) }
                     .size(screenWidthDp, maxOf(screenHeightDp, slotHeightDp))
                     .testTag("home_preview_page"),
             ) {

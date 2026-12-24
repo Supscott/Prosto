@@ -34,11 +34,7 @@ class TabPreviewEdgeFadeTest {
     }
 
     @Test
-    fun theShadowGoesBeforeTheCardDoes() {
-        assertThat(at(28f).shadow(width)).isEqualTo(1f)
-        assertThat(at(14f).shadow(width)).isWithin(0.01f).of(0.5f)
-        assertThat(at(0f).shadow(width)).isEqualTo(0f)
-        assertThat(at(300f - width).shadow(width)).isEqualTo(0f)
+    fun aCardIsGoneOnceItIsWhollyPastTheEdge() {
         assertThat(at(0f).isGone(width)).isFalse()
         assertThat(at(-width).isGone(width)).isTrue()
         assertThat(at(300f).isGone(width)).isTrue()

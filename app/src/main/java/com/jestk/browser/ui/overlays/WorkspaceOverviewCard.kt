@@ -79,6 +79,8 @@ fun WorkspaceOverviewCard(
     previewModifier: Modifier = Modifier,
     chromeAlpha: () -> Float = { 1f },
     isLiveCard: Boolean = false,
+    /** What the Home preview leaves out at the top of the screen, in screen px. */
+    homeCropTop: Float = 0f,
 ) {
     val typography = LocalProstoTypography.current
     val colors = MaterialTheme.colorScheme
@@ -192,6 +194,7 @@ fun WorkspaceOverviewCard(
                         HomePreview(
                             uiState = uiState,
                             workspaceId = workspace.id,
+                            cropTop = homeCropTop,
                         )
                     }
                 } else {

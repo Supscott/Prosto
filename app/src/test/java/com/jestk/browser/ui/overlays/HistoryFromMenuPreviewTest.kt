@@ -13,9 +13,11 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.HistoryItem
@@ -23,7 +25,9 @@ import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.capturePreview
 import com.jestk.browser.ui.navigation.DockMenuRow
 import com.jestk.browser.ui.theme.JestkBrowserTheme
+import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.DeleteHistoryAddress
 import com.jestk.browser.ui.viewmodel.HistoryGrouping
 import org.junit.Rule
 import org.junit.Test
@@ -149,6 +153,23 @@ class HistoryFromMenuPreviewTest {
         composeRule.onNodeWithText("news.example.com").performClick()
         composeRule.onNodeWithText("Another news page").assertIsDisplayed()
         composeRule.capturePreview("history_by_site.png")
+    }
+
+    @Test
+    fun longPress_offersToDeleteTheAddress() {
+        val events = mutableListOf<BrowserUiEvent>()
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) { SearchOverlay(uiState = state, onEvent = { events += it }) }
+        }
+
+        composeRule.onNodeWithText("example.org").performTouchInput { longClick() }
+        composeRule.capturePreview("history_row_menu.png")
+        composeRule.onNodeWithTag("history_row_menu", useUnmergedTree = true).assertIsDisplayed()
+
+        composeRule.onNodeWithText("Удалить из истории").performClick()
+
+        composeRule.onNodeWithTag("history_row_menu", useUnmergedTree = true).assertDoesNotExist()
+        assertThat(events.filterIsInstance<DeleteHistoryAddress>()).containsExactly(DeleteHistoryAddress("https://www.example.org/"))
     }
 
     @Test

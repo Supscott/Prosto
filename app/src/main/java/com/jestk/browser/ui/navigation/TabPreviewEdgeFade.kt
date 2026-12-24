@@ -14,13 +14,6 @@ internal data class PreviewEdgeFade(val clearLeft: Float, val wholeLeft: Float, 
     /** Whether the gradient crosses a card this wide; only such a card needs a buffer of its own. */
     fun isOver(widthPx: Float): Boolean = wholeLeft > 0f || wholeRight < widthPx
 
-    /** How much of the card is left, by its outer edge: 1 before the fade, 0 once that edge is clear. For its shadow. */
-    fun shadow(widthPx: Float): Float {
-        val left = if (wholeLeft > 0f) -clearLeft / (wholeLeft - clearLeft) else 1f
-        val right = if (wholeRight < widthPx) (clearRight - widthPx) / (clearRight - wholeRight) else 1f
-        return minOf(left, right).coerceIn(0f, 1f)
-    }
-
     /** Nothing of the card is left to draw. */
     fun isGone(widthPx: Float): Boolean = clearLeft >= widthPx || clearRight <= 0f
 }

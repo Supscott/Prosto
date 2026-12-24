@@ -14,6 +14,7 @@
     <string name="search_history_show_all">Все</string>
     <string name="history_by_day">По дням</string>
     <string name="history_by_site">По сайтам</string>
+    <string name="history_delete_address">Удалить из истории</string>
     <string name="history_day_today">Сегодня</string>
     <string name="history_day_yesterday">Вчера</string>
     <string name="history_site_expanded">Развёрнуто</string>

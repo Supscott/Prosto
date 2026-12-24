@@ -27,6 +27,7 @@ import com.jestk.browser.ui.components.DockCapsuleHeight
 import com.jestk.browser.ui.navigation.DockSheetState
 import com.jestk.browser.ui.navigation.previewRoomPx
 import com.jestk.browser.ui.overlays.PageCard
+import com.jestk.browser.ui.overlays.PageCrop
 import com.jestk.browser.ui.overlays.WorkspaceSwitcherState
 import com.jestk.browser.ui.theme.DockTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -42,12 +43,13 @@ private const val MIN_CARD_SCALE = 0.4f
 private const val BARS_TURN_FRACTION = 0.5f
 
 /**
- * The [root] screen scaled uniformly into what the dock leaves of it. [farPx] is taken at the side away from
- * the dock, [dockPx] from the dock's edge; the card never reaches into the latter.
+ * The page's viewport, [root] without [cut], scaled uniformly into what the dock leaves of the screen. [farPx]
+ * is taken at the side away from the dock, [dockPx] from the dock's edge; the card never reaches into the latter.
  */
-internal fun dockCardRect(root: Size, farPx: Float, dockPx: Float, atTop: Boolean): Rect {
-    val height = (root.height - farPx - dockPx).coerceIn(root.height * MIN_CARD_SCALE, root.height)
-    val width = height * root.width / root.height
+internal fun dockCardRect(root: Size, farPx: Float, dockPx: Float, atTop: Boolean, cut: PageCrop = PageCrop.None): Rect {
+    val page = (root.height - cut.top - cut.bottom).coerceAtLeast(1f)
+    val height = (root.height - farPx - dockPx).coerceIn(page * MIN_CARD_SCALE, page)
+    val width = height * root.width / page
     val left = (root.width - width) / 2f
     val top = if (atTop) dockPx else root.height - dockPx - height
     return Rect(left, top, left + width, top + height)
@@ -66,6 +68,7 @@ internal fun rememberDockPageCard(
     val atTop by rememberUpdatedState(uiState.settings.dockLayout.isDockAtTop)
     val showPreviews by rememberUpdatedState(uiState.settings.dockOptions.showPreviews)
     val hasAddressBar by rememberUpdatedState(uiState.settings.dockLayout.hasAddressBar && !uiState.isHomeDrawn)
+    val chrome by rememberUpdatedState(uiState.drawnChrome())
     return remember(sheet, switcher, density, statusBars, navigationBars) {
         card@{
             val fraction = sheet.menuFraction
@@ -78,8 +81,11 @@ internal fun rememberDockPageCard(
                 val dockPx =
                     (if (atTop) top else bottom) + DockBottomMargin.toPx() + sheet.liftPx + DockCapsuleHeight.toPx() +
                         previewRoomPx(sheet, showPreviews) + sheet.aboveDockPx + CardDockGap.toPx()
+                // What the page does not reach: the system bars and the room of the dock and the address bar.
+                val cut = PageCrop(top + chrome.top.toPx(), bottom + chrome.bottom.toPx())
                 val full = switcher.rootRect
-                PageCard(lerp(full, dockCardRect(full.size, farPx, dockPx, atTop), fraction), fraction)
+                val card = dockCardRect(full.size, farPx, dockPx, atTop, cut)
+                PageCard(lerp(full, card, fraction), fraction, cut * fraction)
             }
         }
     }

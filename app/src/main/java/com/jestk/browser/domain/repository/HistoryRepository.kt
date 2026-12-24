@@ -14,5 +14,8 @@ interface HistoryRepository {
 
     /** Updates the title of the latest visit to [url]; the visit count stays the same. */
     suspend fun updateVisitTitle(url: String, title: String, workspaceId: String = Workspace.DEFAULT_PERSONAL_ID)
+
+    /** Removes every visit to [url] in the workspace. */
+    suspend fun deleteAddress(url: String, workspaceId: String = Workspace.DEFAULT_PERSONAL_ID)
     suspend fun clearHistory(workspaceId: String? = null)
 }

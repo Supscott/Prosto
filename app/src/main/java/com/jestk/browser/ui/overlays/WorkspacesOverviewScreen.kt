@@ -24,6 +24,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -147,6 +148,10 @@ fun WorkspacesOverviewScreen(
     var selectingWorkspaceId by remember { mutableStateOf<String?>(null) }
     val selectProgress = remember { Animatable(0f) }
     val cardRects = remember { mutableMapOf<String, Rect>() }
+    val crops = rememberCardCrops(uiState)
+    var selectingCrop by remember { mutableStateOf(PageCrop.None) }
+    val isActiveHome = uiState.activeTab?.isHomeTab != false
+    SideEffect { switcher.restCrop = crops.of(isActiveHome) }
     val growingPicture = rememberGraphicsLayer()
     // Not under a picked card: the switch moves the active page while that card still covers the screen.
     LaunchedEffect(activeWorkspaceIndex) {
@@ -172,6 +177,7 @@ fun WorkspacesOverviewScreen(
     }
     val beginSelection: (String) -> Unit = { targetId ->
         selectingWorkspaceId = targetId
+        selectingCrop = crops.of(uiState.tabOfWorkspace(targetId)?.isHomeTab != false)
         switcher.liveAlphaOverride = { 1f - selectProgress.value }
     }
     val completeSelection: (String) -> Unit = { targetId ->
@@ -215,11 +221,11 @@ fun WorkspacesOverviewScreen(
     // Chrome fades out faster than the selected card reaches full screen.
     val selectionChromeFade = (1f - selectionEase * 1.6f).coerceIn(0f, 1f)
 
-    // Card size keeps the root aspect ratio so the live app scales into it uniformly.
+    // Card size keeps the page viewport's aspect ratio, so the live page scales into it uniformly.
     val configuration = LocalConfiguration.current
     val rootSize = switcher.rootSize
     val cardAspect = if (rootSize.width > 0 && rootSize.height > 0) {
-        rootSize.width.toFloat() / rootSize.height.toFloat()
+        rootSize.width.toFloat() / (rootSize.height - crops.page.height).coerceAtLeast(1f)
     } else {
         configuration.screenWidthDp.toFloat() / configuration.screenHeightDp.toFloat()
     }
@@ -235,6 +241,7 @@ fun WorkspacesOverviewScreen(
             .drawGrowingCard(
                 picture = growingPicture,
                 from = { selectingWorkspaceId?.let { cardRects[it] } },
+                crop = { selectingCrop },
                 progress = { selectProgress.value },
                 cornerRadiusPx = with(density) { WORKSPACE_CARD_CORNER_RADIUS_DP.dp.toPx() },
             )
@@ -263,7 +270,7 @@ fun WorkspacesOverviewScreen(
                 val chromePx = with(density) { (CARD_HEADER_HEIGHT_DP + CARD_FOOTER_HEIGHT_DP).dp.toPx() }
                 val maxHeightPx = with(density) { maxHeight.toPx() }
                 val maxWidthPx = with(density) { maxWidth.toPx() }
-                // The preview keeps the root aspect; header and footer sit outside it.
+                // The preview keeps the page's aspect; header and footer sit outside it.
                 val cardWidthPx = minOf(
                     (maxHeightPx * CARD_HEIGHT_FRACTION - chromePx) * cardAspect,
                     maxWidthPx * MAX_CARD_WIDTH_FRACTION,
@@ -384,6 +391,7 @@ fun WorkspacesOverviewScreen(
                             // The growing picture has corners of its own.
                             cornerRadiusDp = if (isSelected) 0.dp else WORKSPACE_CARD_CORNER_RADIUS_DP.dp,
                             isLiveCard = isActive,
+                            homeCropTop = crops.home.top,
                             onSelect = { selectWorkspace(workspace) },
                             onEdit = { if (!selectionActive && !isClosing) editingWorkspace = workspace },
                             chromeAlpha = {

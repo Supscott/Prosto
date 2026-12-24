@@ -61,6 +61,7 @@ class ClearHistoryConfirmPromptTest {
                             onToggleExpand = {},
                             onItemClick = {},
                             onInsertQuery = {},
+                            onLongPress = {},
                             onClearHistory = { onEvent(RequestClearHistory) },
                         )
                         DockPromptHost(state, onEvent)

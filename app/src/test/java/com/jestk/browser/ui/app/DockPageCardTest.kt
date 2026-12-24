@@ -2,6 +2,7 @@ package com.jestk.browser.ui.app
 
 import androidx.compose.ui.geometry.Size
 import com.google.common.truth.Truth.assertThat
+import com.jestk.browser.ui.overlays.PageCrop
 import org.junit.Test
 
 class DockPageCardTest {
@@ -32,5 +33,14 @@ class DockPageCardTest {
         assertThat(card.height).isEqualTo(800f)
         assertThat(card.bottom).isEqualTo(400f)
         assertThat(card.top).isLessThan(0f)
+    }
+
+    @Test
+    fun theCardHasThePageAloneWithoutTheStripsAroundIt() {
+        val card = dockCardRect(root, farPx = 100f, dockPx = 700f, atTop = false, cut = PageCrop(100f, 300f))
+
+        assertThat(card.height).isEqualTo(1200f)
+        assertThat(card.width).isEqualTo(750f)
+        assertThat(card.bottom).isEqualTo(1300f)
     }
 }
