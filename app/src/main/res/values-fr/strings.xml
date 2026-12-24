@@ -14,6 +14,7 @@
     <string name="search_history_show_all">Tout</string>
     <string name="history_by_day">Par jour</string>
     <string name="history_by_site">Par site</string>
+    <string name="history_delete_address">Supprimer de l’historique</string>
     <string name="history_day_today">Aujourd’hui</string>
     <string name="history_day_yesterday">Hier</string>
     <string name="history_site_expanded">Développé</string>

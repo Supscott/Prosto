@@ -86,6 +86,7 @@ internal fun HistorySiteList(
     isFiltered: Boolean,
     onItemClick: (HistoryItem) -> Unit,
     onInsertQuery: (HistoryItem) -> Unit,
+    onLongPress: (HistoryMenuTarget) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sites = remember(items) { historyBySite(items) }
@@ -102,7 +103,7 @@ internal fun HistorySiteList(
             if (isOpen) {
                 itemsIndexed(site.items, key = { _, page -> page.id }) { index, page ->
                     val fromTop = site.items.lastIndex - index
-                    HistoryRow(page, fromTop + 1, site.items.size + 1, onItemClick, onInsertQuery)
+                    HistoryRow(page, fromTop + 1, site.items.size + 1, onItemClick, onInsertQuery, onLongPress)
                 }
             }
             item(key = "site:${site.host}") {

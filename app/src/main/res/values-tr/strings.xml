@@ -14,6 +14,7 @@
     <string name="search_history_show_all">Tümü</string>
     <string name="history_by_day">Güne göre</string>
     <string name="history_by_site">Siteye göre</string>
+    <string name="history_delete_address">Geçmişten sil</string>
     <string name="history_day_today">Bugün</string>
     <string name="history_day_yesterday">Dün</string>
     <string name="history_site_expanded">Genişletildi</string>

@@ -3,6 +3,7 @@ package com.jestk.browser.ui.viewmodel.events
 import com.jestk.browser.domain.repository.SettingsRepository
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.DeleteHistoryAddress
 import com.jestk.browser.ui.viewmodel.DismissClearHistoryPrompt
 import com.jestk.browser.ui.viewmodel.DismissFavoriteNotice
 import com.jestk.browser.ui.viewmodel.HistoryGrouping
@@ -76,6 +77,10 @@ internal class LibraryEventHandler(
                 updateUiState { it.copy(showClearHistoryPrompt = false) }
                 onHistoryCleared(getCurrentState().activeWorkspaceId)
                 searchCoordinator.clearAllHistory()
+            }
+
+            is DeleteHistoryAddress -> {
+                searchCoordinator.deleteHistoryAddress(event.url)
             }
 
             is BrowserUiEvent.ToggleSearchHistoryExpanded -> {

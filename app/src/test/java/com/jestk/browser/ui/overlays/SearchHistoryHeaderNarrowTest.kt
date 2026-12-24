@@ -52,6 +52,7 @@ class SearchHistoryHeaderNarrowTest {
                                 onToggleExpand = {},
                                 onItemClick = {},
                                 onInsertQuery = {},
+                                onLongPress = {},
                                 onClearHistory = {},
                             )
                         }

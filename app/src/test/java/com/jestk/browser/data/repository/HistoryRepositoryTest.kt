@@ -65,6 +65,18 @@ class HistoryRepositoryTest {
     }
 
     @Test
+    fun deleteAddress_removesOnlyThatAddressInThatWorkspace() = runTest(testDispatcher) {
+        repository.recordVisit("https://site1.com", "Site 1")
+        repository.recordVisit("https://site2.com", "Site 2")
+        repository.recordVisit("https://site1.com", "Site 1", workspaceId = "work")
+
+        repository.deleteAddress("https://site1.com")
+
+        assertThat(repository.getAllHistory().first().map { it.url }).containsExactly("https://site2.com")
+        assertThat(repository.getAllHistory("work").first()).hasSize(1)
+    }
+
+    @Test
     fun clearHistory_deletesAllEntries() = runTest(testDispatcher) {
         repository.recordVisit("https://site1.com", "Site 1")
         repository.recordVisit("https://site2.com", "Site 2")
