@@ -11,6 +11,7 @@ import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.model.SearchEngine
+import com.jestk.browser.domain.model.SearchSuggestionsMode
 import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.domain.repository.SettingsRepository
@@ -186,6 +187,11 @@ class SettingsRepositoryImpl(
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.HINTS_ENABLED, hints.isEnabled.toString()))
             settingDao.setSetting(SettingEntity(SettingKeys.HIDDEN_HINTS, hints.off.joinToString(",") { it.name }))
+        }
+
+    override suspend fun setSearchSuggestions(mode: SearchSuggestionsMode) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.SEARCH_SUGGESTIONS, mode.name))
         }
 
     override suspend fun setHomeDownload(id: Long?) =

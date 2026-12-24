@@ -666,4 +666,11 @@
     <string name="simple_window_open">Open in Prosto</string>
     <string name="simple_window_open_short">Prosto</string>
     <string name="simple_window_menu">More</string>
+    <string name="search_suggestions_title">Search suggestions</string>
+    <string name="search_suggestions_summary">What you type on the search page is sent to your search engine. Never from incognito tabs.</string>
+    <string name="search_suggestions_offer_title">Turn on search suggestions?</string>
+    <string name="search_suggestions_offer_text">What you type will be sent to your chosen search engine. Never from incognito tabs.</string>
+    <string name="search_suggestions_accept">Turn on</string>
+    <string name="search_suggestions_decline">No thanks</string>
+    <string name="search_suggestion_insert">Put “%1$s” in the search field</string>
 </resources>

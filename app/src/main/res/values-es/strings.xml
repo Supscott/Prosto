@@ -669,4 +669,11 @@
     <string name="simple_window_open">Abrir en Prosto</string>
     <string name="simple_window_open_short">En Prosto</string>
     <string name="simple_window_menu">Más</string>
+    <string name="search_suggestions_title">Sugerencias de búsqueda</string>
+    <string name="search_suggestions_summary">Lo que escribes en la página de búsqueda se envía a tu buscador. Nunca desde pestañas de incógnito.</string>
+    <string name="search_suggestions_offer_title">¿Activar las sugerencias?</string>
+    <string name="search_suggestions_offer_text">Lo que escribas se enviará al buscador elegido. Nunca desde pestañas de incógnito.</string>
+    <string name="search_suggestions_accept">Activar</string>
+    <string name="search_suggestions_decline">No, gracias</string>
+    <string name="search_suggestion_insert">Poner «%1$s» en el campo de búsqueda</string>
 </resources>

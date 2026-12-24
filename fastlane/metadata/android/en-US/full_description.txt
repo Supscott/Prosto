@@ -22,6 +22,6 @@ Prosto is a browser for people who keep many tabs open. The dock at the bottom o
 * Material 3 interface, light and dark themes, English and Russian.
 
 <b>Privacy</b>
-Prosto has no analytics and no telemetry. Tabs, history and settings stay on your phone. Besides the pages you open, the app downloads filter lists from their publishers about once a day and asks sites for their icons.
+Prosto has no analytics and no telemetry. Tabs, history and settings stay on your phone. Besides the pages you open, the app downloads filter lists from their publishers about once a day and asks sites for their icons. Search suggestions are off until you turn them on; then what you type on the search page goes to your search engine.
 
 Pages are shown by Android System WebView, so keep it updated. There are no browser extensions and no sync yet.
