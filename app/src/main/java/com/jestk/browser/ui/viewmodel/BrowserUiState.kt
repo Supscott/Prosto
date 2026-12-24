@@ -79,6 +79,8 @@ data class BrowserUiState(
     // Search Overlay State
     val searchQuery: String = "",
     val searchHistorySuggestions: List<HistoryItem> = emptyList(),
+    /** The search engine's suggestions for what is typed; filled by [launchSearchSuggestions]. */
+    val webSuggestions: List<String> = emptyList(),
     val isSearchHistoryExpanded: Boolean = false,
     /** The expanded history was opened from the menu: Back closes it instead of collapsing. */
     val isHistoryFromMenu: Boolean = false,

@@ -661,4 +661,11 @@
     <string name="simple_window_open">Prosto\'da aç</string>
     <string name="simple_window_open_short">Prosto</string>
     <string name="simple_window_menu">Diğer</string>
+    <string name="search_suggestions_title">Arama önerileri</string>
+    <string name="search_suggestions_summary">Arama sayfasında yazdıkların arama motoruna gönderilir. Gizli sekmelerden asla.</string>
+    <string name="search_suggestions_offer_title">%1$s önerileri gösterilsin mi?</string>
+    <string name="search_suggestions_offer_text">Yazdıkların %1$s adresine gönderilir. Gizli sekmelerden asla.</string>
+    <string name="search_suggestions_accept">Aç</string>
+    <string name="search_suggestions_decline">Hayır, teşekkürler</string>
+    <string name="search_suggestion_insert">“%1$s” ifadesini arama alanına yaz</string>
 </resources>

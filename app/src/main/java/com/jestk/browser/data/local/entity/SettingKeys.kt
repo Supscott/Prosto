@@ -34,6 +34,7 @@ object SettingKeys {
     const val DOCK_TABS_BUTTON_ENABLED = "dock_tabs_button_enabled"
     const val DOCK_SWIPE_COUNT = "dock_swipe_count"
     const val HINTS_ENABLED = "hints_enabled"
+    const val SEARCH_SUGGESTIONS = "search_suggestions"
     const val HIDDEN_HINTS = "hidden_hints"
     const val PAGE_TEXT_ZOOM = "page_text_zoom"
     const val HOME_DOWNLOAD_ID = "home_download_id"

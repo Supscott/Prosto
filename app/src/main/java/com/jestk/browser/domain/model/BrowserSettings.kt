@@ -29,6 +29,7 @@ data class BrowserSettings(
     val tabSwitchAnimation: TabSwitchAnimation = TabSwitchAnimation.NONE,
     val dockOptions: DockOptions = DockOptions(),
     val hints: HintSettings = HintSettings(),
+    val searchSuggestions: SearchSuggestionsMode = SearchSuggestionsMode.ASK,
     val pageTextZoom: Int = PageTextZoom.DEFAULT,
     /** Times the menu or the workspaces were opened by swiping the dock, up to [SWIPES_TO_LEARN] (PRO-492). */
     val dockSwipeCount: Int = 0,

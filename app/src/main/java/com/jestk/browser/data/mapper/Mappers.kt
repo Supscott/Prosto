@@ -16,6 +16,7 @@ import com.jestk.browser.domain.model.PageTextZoom
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.HistoryItem
 import com.jestk.browser.domain.model.SearchEngine
+import com.jestk.browser.domain.model.SearchSuggestionsMode
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
 import com.jestk.browser.domain.model.TabSwitchAnimation
@@ -235,6 +236,8 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         dockSwipeCount = map[SettingKeys.DOCK_SWIPE_COUNT]?.toIntOrNull() ?: 0,
         homeDownloadId = map[SettingKeys.HOME_DOWNLOAD_ID]?.toLongOrNull(),
         seenVersion = map[SettingKeys.SEEN_VERSION],
+        searchSuggestions = SearchSuggestionsMode.entries.firstOrNull { it.name == map[SettingKeys.SEARCH_SUGGESTIONS] }
+            ?: SearchSuggestionsMode.ASK,
         hints =
             HintSettings(
                 isEnabled = map[SettingKeys.HINTS_ENABLED]?.toBooleanStrictOrNull() ?: true,

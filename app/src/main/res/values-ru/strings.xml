@@ -679,4 +679,11 @@
     <string name="simple_window_open">Открыть в Prosto</string>
     <string name="simple_window_open_short">В Prosto</string>
     <string name="simple_window_menu">Ещё</string>
+    <string name="search_suggestions_title">Поисковые подсказки</string>
+    <string name="search_suggestions_summary">То, что вы набираете на странице поиска, отправляется в вашу поисковую систему. Из вкладок инкогнито — никогда.</string>
+    <string name="search_suggestions_offer_title">Показывать подсказки от %1$s?</string>
+    <string name="search_suggestions_offer_text">То, что вы набираете, будет отправляться в %1$s. Из вкладок инкогнито — никогда.</string>
+    <string name="search_suggestions_accept">Включить</string>
+    <string name="search_suggestions_decline">Не надо</string>
+    <string name="search_suggestion_insert">Вставить «%1$s» в строку поиска</string>
 </resources>

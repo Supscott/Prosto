@@ -668,4 +668,11 @@
     <string name="simple_window_open">Ouvrir dans Prosto</string>
     <string name="simple_window_open_short">Prosto</string>
     <string name="simple_window_menu">Plus</string>
+    <string name="search_suggestions_title">Suggestions de recherche</string>
+    <string name="search_suggestions_summary">Ce que vous saisissez sur la page de recherche est envoyé à votre moteur. Jamais depuis les onglets de navigation privée.</string>
+    <string name="search_suggestions_offer_title">Afficher les suggestions de %1$s ?</string>
+    <string name="search_suggestions_offer_text">Ce que vous saisissez sera envoyé à %1$s. Jamais depuis les onglets de navigation privée.</string>
+    <string name="search_suggestions_accept">Activer</string>
+    <string name="search_suggestions_decline">Non merci</string>
+    <string name="search_suggestion_insert">Mettre « %1$s » dans le champ de recherche</string>
 </resources>

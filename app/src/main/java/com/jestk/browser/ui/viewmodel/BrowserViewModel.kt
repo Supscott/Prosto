@@ -285,6 +285,7 @@ class BrowserViewModel(
     init {
         webViewPool?.let { viewModelScope.bindWebViewPool(it, _uiState, downloadCoordinator, tabCoordinator.pageEvents) }
         viewModelScope.launchDomainGroupSuggestions(_uiState, ioDispatcher)
+        viewModelScope.launchSearchSuggestions(_uiState, ioDispatcher)
         viewModelScope.launch { _uiState.collect(sitePermissions::onStateChanged) }
         viewModelScope.launch { _uiState.collect { tabCoordinator.pageEvents.takeDueHttpRetry()?.let { loadUrl(it, hasGesture = false) } } }
         webViewPool?.let { pool -> viewModelScope.launchLeavingTabSnapshots(_uiState) { captureTabThumbnail(pool, it, ::onEvent) } }

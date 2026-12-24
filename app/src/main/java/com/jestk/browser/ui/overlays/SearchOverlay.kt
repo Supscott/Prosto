@@ -61,6 +61,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HistoryGrouping
 import com.jestk.browser.ui.viewmodel.RequestClearHistory
 import com.jestk.browser.ui.viewmodel.SetHistoryGrouping
+import com.jestk.browser.ui.viewmodel.suggestableQuery
 import com.jestk.browser.util.LocalVibrationFeedback
 import kotlinx.coroutines.flow.filter
 
@@ -257,8 +258,7 @@ fun SearchOverlay(
                 )
             }
 
-            val insertFromHistory: (HistoryItem) -> Unit = { item ->
-                val queryText = historyInsertText(item, uiState.searchEngines)
+            val insertQuery: (String) -> Unit = { queryText ->
                 input = InlineAutocompleteInput(
                     TextFieldValue(text = queryText, selection = TextRange(queryText.length)),
                 )
@@ -266,6 +266,7 @@ fun SearchOverlay(
                 focusRequester.requestFocus()
                 keyboardController?.show()
             }
+            val insertFromHistory: (HistoryItem) -> Unit = { insertQuery(historyInsertText(it, uiState.searchEngines)) }
             val openFromHistory: (HistoryItem) -> Unit = { item ->
                 onEvent(BrowserUiEvent.LoadUrl(item.url))
                 onEvent(BrowserUiEvent.DismissOverlay)
@@ -327,7 +328,8 @@ fun SearchOverlay(
             }
 
             // Favorites placed directly above the open tabs carousel and input bar
-            if (!isHistory && uiState.favorites.isNotEmpty()) {
+            // Suggestions take the favorites' place while a query is typed.
+            if (!isHistory && uiState.favorites.isNotEmpty() && uiState.suggestableQuery() == null) {
                 SearchFavoritesSection(
                     favorites = uiState.favorites,
                     onSelect = { url ->
@@ -350,6 +352,8 @@ fun SearchOverlay(
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
+
+            SearchSuggestionsPanel(uiState, onEvent, insertQuery, Modifier.padding(bottom = 8.dp))
 
             // Bottom capsule: the engine picker (or the history's back button) and the input field
             BottomCapsule(
@@ -446,14 +450,7 @@ fun SearchOverlay(
                         input = InlineAutocompleteInput(TextFieldValue("", TextRange.Zero))
                         onEvent(BrowserUiEvent.UpdateSearchQuery(""))
                     },
-                    onVoiceResult = { spokenText ->
-                        input = InlineAutocompleteInput(
-                            TextFieldValue(text = spokenText, selection = TextRange(spokenText.length)),
-                        )
-                        onEvent(BrowserUiEvent.UpdateSearchQuery(spokenText))
-                        focusRequester.requestFocus()
-                        keyboardController?.show()
-                    },
+                    onVoiceResult = insertQuery,
                     carouselState = carouselState.takeUnless { isHistory },
                     density = density,
                     nestedScrollDispatcher = nestedScrollDispatcher,

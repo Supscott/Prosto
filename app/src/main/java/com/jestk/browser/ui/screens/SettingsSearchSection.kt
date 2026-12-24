@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
@@ -34,10 +35,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.SearchSuggestionsMode
 import com.jestk.browser.ui.components.GroupedRow
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.SetSearchSuggestions
 
 @Composable
 internal fun SettingsSearchSection(
@@ -48,6 +51,18 @@ internal fun SettingsSearchSection(
 
     SettingsGroup {
         row { SearchEngineRow(uiState = uiState, onEvent = onEvent) }
+
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.Lightbulb,
+                title = stringResource(R.string.search_suggestions_title),
+                summary = stringResource(R.string.search_suggestions_summary),
+                checked = uiState.settings.searchSuggestions == SearchSuggestionsMode.ON,
+                onCheckedChange = { isOn ->
+                    onEvent(SetSearchSuggestions(if (isOn) SearchSuggestionsMode.ON else SearchSuggestionsMode.OFF))
+                },
+            )
+        }
 
         // Add Search Engine Row
         row {

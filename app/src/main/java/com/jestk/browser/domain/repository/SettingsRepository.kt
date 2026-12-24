@@ -70,6 +70,8 @@ interface SettingsRepository {
 
     suspend fun setHintSettings(hints: HintSettings) {}
 
+    suspend fun setSearchSuggestions(mode: com.jestk.browser.domain.model.SearchSuggestionsMode) {}
+
     suspend fun setHomeDownload(id: Long?) {}
 
     suspend fun setSeenVersion(version: String) {}
