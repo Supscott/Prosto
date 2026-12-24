@@ -6,6 +6,7 @@ import com.jestk.browser.domain.model.SitePermissionChoice
 import com.jestk.browser.domain.model.SiteResource
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.repository.SitePermissionStore
+import com.jestk.browser.engine.HttpAuthRequest
 import com.jestk.browser.engine.SitePermissionRequest
 import org.junit.Test
 
@@ -68,6 +69,19 @@ private class FakeOs(
     }
 
     fun answerNow() = pendingResult?.invoke(asked.orEmpty().intersect(userGrants))
+}
+
+private class FakeSignIn(override val host: String = "example.com", override val realm: String = "r") : HttpAuthRequest {
+    var answer: Pair<String, String>? = null
+    var cancelled = false
+
+    override fun proceed(username: String, password: String) {
+        answer = username to password
+    }
+
+    override fun cancel() {
+        cancelled = true
+    }
 }
 
 class SitePermissionControllerTest {
@@ -426,5 +440,46 @@ class SitePermissionControllerTest {
 
         assertThat(request.granted).isNull()
         assertThat(state.sitePermissionPrompt).isNotNull()
+    }
+
+    @Test
+    fun signIn_answersEveryRequestOfTheSameRealm() {
+        val controller = controller()
+        val page = FakeSignIn()
+        val frame = FakeSignIn()
+        val other = FakeSignIn(host = "other.example.com")
+
+        controller.handle(OnHttpAuthRequest("t1", page))
+        controller.handle(OnHttpAuthRequest("t1", frame))
+        controller.handle(OnHttpAuthRequest("t1", other))
+        controller.handle(SubmitHttpAuth("admin", "secret"))
+
+        assertThat(page.answer).isEqualTo("admin" to "secret")
+        assertThat(frame.answer).isEqualTo("admin" to "secret")
+        assertThat(other.cancelled).isTrue()
+        assertThat(state.httpAuthPrompt).isNull()
+    }
+
+    @Test
+    fun signIn_isCancelledWhenTheTabIsLeft() {
+        val controller = controller()
+        val request = FakeSignIn()
+        controller.handle(OnHttpAuthRequest("t1", request))
+
+        state = state.copy(tabs = state.tabs + Tab(id = "t2"), activeTabId = "t2")
+        controller.onStateChanged(state)
+
+        assertThat(request.cancelled).isTrue()
+        assertThat(state.httpAuthPrompt).isNull()
+    }
+
+    @Test
+    fun signIn_fromAHiddenTabIsCancelled() {
+        val request = FakeSignIn()
+
+        controller().handle(OnHttpAuthRequest("t2", request))
+
+        assertThat(request.cancelled).isTrue()
+        assertThat(state.httpAuthPrompt).isNull()
     }
 }

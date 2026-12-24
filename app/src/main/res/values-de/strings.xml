@@ -548,6 +548,7 @@
     <string name="site_permission_title_camera">%1$s möchte deine Kamera verwenden</string>
     <string name="site_permission_title_microphone">%1$s möchte dein Mikrofon verwenden</string>
     <string name="site_permission_title_camera_microphone">%1$s möchte deine Kamera und dein Mikrofon verwenden</string>
+    <string name="site_permission_title_location">%1$s möchte deinen Standort wissen</string>
     <string name="site_permission_allow_always">Immer erlauben</string>
     <string name="site_permission_allow_once">Diesmal erlauben</string>
     <string name="site_permission_block">Blockieren</string>
@@ -572,6 +573,7 @@
     <string name="site_permissions_settings_close">Schließen</string>
     <string name="site_permissions_resource_camera">Kamera</string>
     <string name="site_permissions_resource_microphone">Mikrofon</string>
+    <string name="site_permissions_resource_location">Standort</string>
     <string name="dock_search_button_title">Suchschaltfläche</string>
     <string name="dock_search_button_summary">Ohne sie tippst du auf den aktiven Tab, um zu suchen</string>
     <string name="dock_close_button_title">× am aktiven Tab</string>
@@ -688,4 +690,10 @@
     <string name="tip_shortcuts_text">Halte einen Tab gedrückt und wähle „Zum Startbildschirm hinzufügen“</string>
     <string name="tip_filters_title">Blockiere auf deine Art</string>
     <string name="tip_filters_text">Füg eine eigene Filterliste über ihre Adresse hinzu</string>
+    <string name="http_auth_title">Bei %1$s anmelden</string>
+    <string name="http_auth_username">Nutzername</string>
+    <string name="http_auth_password">Passwort</string>
+    <string name="http_auth_sign_in">Anmelden</string>
+    <string name="http_auth_show_password">Passwort anzeigen</string>
+    <string name="http_auth_hide_password">Passwort verbergen</string>
 </resources>

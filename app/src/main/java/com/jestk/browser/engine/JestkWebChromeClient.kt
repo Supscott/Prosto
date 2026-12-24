@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Message
 import android.view.View
+import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -25,6 +26,11 @@ class JestkWebChromeClient(
     private val onCloseWindowRequest: ((tabId: String) -> Unit)? = null,
 ) : WebChromeClient() {
 
+    private val locationRequests = SiteLocationRequests(
+        onRequest = { onSitePermissionRequest?.invoke(it) ?: it.deny() },
+        onCanceled = { onSitePermissionCanceled?.invoke(it) },
+    )
+
     private var customView: View? = null
     private var customViewCallback: CustomViewCallback? = null
 
@@ -36,7 +42,7 @@ class JestkWebChromeClient(
         return onShowFileChooser?.invoke(filePathCallback, fileChooserParams) ?: false
     }
 
-    /** Only camera and microphone are offered to the user; every other resource is never granted. */
+    /** Of these resources only camera and microphone are offered to the user; the others are never granted. */
     override fun onPermissionRequest(request: PermissionRequest?) {
         request ?: return
         val handler = onSitePermissionRequest
@@ -52,6 +58,16 @@ class JestkWebChromeClient(
         request ?: return
         onSitePermissionCanceled?.invoke(WebViewSitePermissionRequest(request))
     }
+
+    override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
+        callback ?: return
+        locationRequests.onShowPrompt(origin.orEmpty(), callback)
+    }
+
+    override fun onGeolocationPermissionsHidePrompt() = locationRequests.cancel()
+
+    /** The WebViewClient saw a new document: what the page before was asked or allowed is over. */
+    fun onDocumentStarted() = locationRequests.onDocumentStarted()
 
     override fun onCreateWindow(
         view: WebView?,

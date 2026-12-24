@@ -554,6 +554,7 @@
     <string name="site_permission_title_camera">%1$s souhaite utiliser votre caméra</string>
     <string name="site_permission_title_microphone">%1$s souhaite utiliser votre micro</string>
     <string name="site_permission_title_camera_microphone">%1$s souhaite utiliser votre caméra et votre micro</string>
+    <string name="site_permission_title_location">%1$s veut connaître votre position</string>
     <string name="site_permission_allow_always">Toujours autoriser</string>
     <string name="site_permission_allow_once">Autoriser cette fois</string>
     <string name="site_permission_block">Bloquer</string>
@@ -578,6 +579,7 @@
     <string name="site_permissions_settings_close">Fermer</string>
     <string name="site_permissions_resource_camera">Caméra</string>
     <string name="site_permissions_resource_microphone">Micro</string>
+    <string name="site_permissions_resource_location">Position</string>
     <string name="dock_search_button_title">Bouton de recherche</string>
     <string name="dock_search_button_summary">Sans lui, touchez l’onglet actif pour rechercher</string>
     <string name="dock_close_button_title">× sur l’onglet actif</string>
@@ -695,4 +697,10 @@
     <string name="tip_shortcuts_text">Appuyez longuement sur un onglet et choisissez « Ajouter à l’écran d’accueil »</string>
     <string name="tip_filters_title">Bloquez à votre façon</string>
     <string name="tip_filters_text">Ajoutez votre liste de filtres par son adresse</string>
+    <string name="http_auth_title">Se connecter à %1$s</string>
+    <string name="http_auth_username">Nom d\'utilisateur</string>
+    <string name="http_auth_password">Mot de passe</string>
+    <string name="http_auth_sign_in">Se connecter</string>
+    <string name="http_auth_show_password">Afficher le mot de passe</string>
+    <string name="http_auth_hide_password">Masquer le mot de passe</string>
 </resources>

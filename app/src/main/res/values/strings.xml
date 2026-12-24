@@ -552,6 +552,7 @@
     <string name="site_permission_title_camera">%1$s wants to use your camera</string>
     <string name="site_permission_title_microphone">%1$s wants to use your microphone</string>
     <string name="site_permission_title_camera_microphone">%1$s wants to use your camera and microphone</string>
+    <string name="site_permission_title_location">%1$s wants to know your location</string>
     <string name="site_permission_allow_always">Allow always</string>
     <string name="site_permission_allow_once">Allow this time</string>
     <string name="site_permission_block">Block</string>
@@ -576,6 +577,7 @@
     <string name="site_permissions_settings_close">Close</string>
     <string name="site_permissions_resource_camera">Camera</string>
     <string name="site_permissions_resource_microphone">Microphone</string>
+    <string name="site_permissions_resource_location">Location</string>
     <string name="dock_search_button_title">Search button</string>
     <string name="dock_search_button_summary">Without it, tap the active tab to search</string>
     <string name="dock_close_button_title">× on the active tab</string>
@@ -692,4 +694,10 @@
     <string name="tip_shortcuts_text">Long-press a tab and choose “Add to Home screen”</string>
     <string name="tip_filters_title">Block more your way</string>
     <string name="tip_filters_text">Add your own filter list by its address</string>
+    <string name="http_auth_title">Sign in to %1$s</string>
+    <string name="http_auth_username">Username</string>
+    <string name="http_auth_password">Password</string>
+    <string name="http_auth_sign_in">Sign in</string>
+    <string name="http_auth_show_password">Show password</string>
+    <string name="http_auth_hide_password">Hide password</string>
 </resources>

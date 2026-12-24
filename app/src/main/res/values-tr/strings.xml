@@ -548,6 +548,7 @@
     <string name="site_permission_title_camera">%1$s kameranı kullanmak istiyor</string>
     <string name="site_permission_title_microphone">%1$s mikrofonunu kullanmak istiyor</string>
     <string name="site_permission_title_camera_microphone">%1$s kameranı ve mikrofonunu kullanmak istiyor</string>
+    <string name="site_permission_title_location">%1$s konumunuzu öğrenmek istiyor</string>
     <string name="site_permission_allow_always">Her zaman izin ver</string>
     <string name="site_permission_allow_once">Bu seferlik izin ver</string>
     <string name="site_permission_block">Engelle</string>
@@ -572,6 +573,7 @@
     <string name="site_permissions_settings_close">Kapat</string>
     <string name="site_permissions_resource_camera">Kamera</string>
     <string name="site_permissions_resource_microphone">Mikrofon</string>
+    <string name="site_permissions_resource_location">Konum</string>
     <string name="dock_search_button_title">Arama düğmesi</string>
     <string name="dock_search_button_summary">Kapalıyken aramak için etkin sekmeye dokun</string>
     <string name="dock_close_button_title">Etkin sekmede ×</string>
@@ -688,4 +690,10 @@
     <string name="tip_shortcuts_text">Sekmeye uzun bas ve “Ana ekrana ekle”yi seç</string>
     <string name="tip_filters_title">Dilediğin gibi engelle</string>
     <string name="tip_filters_text">Kendi filtre listeni adresiyle ekle</string>
+    <string name="http_auth_title">%1$s sitesinde oturum aç</string>
+    <string name="http_auth_username">Kullanıcı adı</string>
+    <string name="http_auth_password">Şifre</string>
+    <string name="http_auth_sign_in">Oturum aç</string>
+    <string name="http_auth_show_password">Şifreyi göster</string>
+    <string name="http_auth_hide_password">Şifreyi gizle</string>
 </resources>
