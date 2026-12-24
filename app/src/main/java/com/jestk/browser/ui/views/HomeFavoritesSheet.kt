@@ -44,6 +44,8 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.engine.FaviconManager
+import com.jestk.browser.ui.components.FavoriteDial
+import com.jestk.browser.ui.components.favoriteDialHeight
 import com.jestk.browser.ui.theme.LocalProstoTypography
 
 private const val COLUMNS = 4
@@ -57,7 +59,7 @@ private val PlainTop = 20.dp
 internal fun Density.homeSheetHeights(tiles: Int, bottomRoom: Dp): HomeSheetHeights {
     val rows = (tiles + COLUMNS - 1) / COLUMNS
     val top = if (rows > 1) HandleHeight else PlainTop
-    val row = homeTileHeight()
+    val row = favoriteDialHeight()
     return HomeSheetHeights(
         peek = top + row + bottomRoom,
         full = top + row * rows + RowGap * (rows - 1) + bottomRoom,
@@ -198,7 +200,11 @@ private fun FavoritesGrid(
 
 @Composable
 private fun ActionTile(icon: ImageVector, label: String, description: String?, onClick: () -> Unit) {
-    HomeTile(label = label, modifier = Modifier.clip(RoundedCornerShape(HomeTileCorner)).clickable(onClick = onClick)) {
+    FavoriteDial(
+        label = label,
+        circleColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+    ) {
         Icon(imageVector = icon, contentDescription = description, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
     }
 }
