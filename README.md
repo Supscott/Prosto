@@ -112,7 +112,7 @@
 
 ### And also
 
-- **Home page:** a search field under your favorites and up to eight frequently visited sites. Give each workspace up to 10 wallpapers, which new tabs take in turn. A finished download and an app update appear there as cards.
+- **Home page:** a search field under your favorites and up to eight frequently visited sites. Give each workspace up to 10 wallpapers, which new tabs take in turn. A finished download and an app update appear there as cards. Once a day at most, a card can point out a feature you have not tried; turn these tips off on the card or in Settings.
 - **Tab menu:** long-press a tab to close or reload it from the top row, copy or share its link, find text in the page, add it to favorites or to your home screen, freeze it in the background, change its site settings, put it in a folder, move it to another workspace or mute it. When a tab plays sound, a button appears next to “+” on the dock: it opens a mini-player with play, pause, track buttons and a seek bar.
 - **Camera and microphone:** Prosto asks before a site can use them. Allow once, always or block, and revoke access in Settings.
 - **History:** open it from the dock menu, by day or by site. Each workspace keeps its own.

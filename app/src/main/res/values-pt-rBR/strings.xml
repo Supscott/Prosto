@@ -676,4 +676,23 @@
     <string name="search_suggestions_accept">Ativar</string>
     <string name="search_suggestions_decline">Não, obrigado</string>
     <string name="search_suggestion_insert">Colocar “%1$s” no campo de pesquisa</string>
+    <string name="hint_feature_tips_title">Dicas sobre recursos</string>
+    <string name="hint_feature_tips_summary">Cartões no Início sobre o que o Prosto faz, um por dia</string>
+    <string name="tip_action_try">Experimentar</string>
+    <string name="tip_action_got_it">Entendi</string>
+    <string name="tip_action_hide_all">Sem mais dicas</string>
+    <string name="tip_workspaces_title">Separe o trabalho do pessoal</string>
+    <string name="tip_workspaces_text">Cada espaço de trabalho tem suas abas, favoritos e logins</string>
+    <string name="tip_mini_player_title">Som sempre à mão</string>
+    <string name="tip_mini_player_text">Toque e segure uma aba com som para abrir o miniplayer</string>
+    <string name="tip_dock_title">Deixe o dock do seu jeito</string>
+    <string name="tip_dock_text">Leve-o para o topo, mostre o endereço ou adicione botões</string>
+    <string name="tip_previews_title">Veja as páginas, não só os ícones</string>
+    <string name="tip_previews_text">Ative as prévias das abas sobre o menu do dock</string>
+    <string name="tip_wallpapers_title">Sua foto no Início</string>
+    <string name="tip_wallpapers_text">Cada espaço de trabalho aceita até 10 papéis de parede</string>
+    <string name="tip_shortcuts_title">Um site a um toque</string>
+    <string name="tip_shortcuts_text">Toque e segure uma aba e escolha “Adicionar à tela inicial”</string>
+    <string name="tip_filters_title">Bloqueie do seu jeito</string>
+    <string name="tip_filters_text">Adicione sua própria lista de filtros pelo endereço</string>
 </resources>

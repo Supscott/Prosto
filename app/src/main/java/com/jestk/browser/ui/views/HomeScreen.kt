@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.FeatureTip
 import com.jestk.browser.domain.model.FrequentSites
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.domain.model.WallpaperTone
@@ -96,12 +97,14 @@ private fun HomeScreenContent(
     val settings = uiState.settings
     val hasWallpaper = wallpaper != null
     val hasStats = settings.isHomePrivacyCardEnabled && uiState.blockedAdsCount + uiState.blockedTrackersCount > 0
+    val tip = rememberDueFeatureTip(uiState)
     val stage =
         homeStage(
             showTutorial = !settings.isTutorialCompleted && settings.hints.isShown(Hint.TUTORIAL_CARD),
             showDownload = uiState.homeDownload() != null,
             showUpdate = uiState.isUpdateCardDue(),
             showFeedback = uiState.isFeedbackCardVisible && settings.hints.isShown(Hint.FEEDBACK_CARD),
+            showTip = tip != null,
             hasBlockerStats = hasStats,
             hasWallpaper = hasWallpaper,
         )
@@ -137,7 +140,8 @@ private fun HomeScreenContent(
             modifier = Modifier.padding(top = statusBar + if (dockAtTop) DockTopAboveNavBar + 40.dp else 12.dp),
         )
     }
-    val stageContent: @Composable () -> Unit = { HomeStageContent(stage, uiState, onEvent) }
+    if (stage == HomeStage.TIP && tip != null && !isPreview && uiState.isHomeContentVisible) NoteFeatureTipShown(tip, onEvent)
+    val stageContent: @Composable () -> Unit = { HomeStageContent(stage, tip, uiState, onEvent) }
     val lower: @Composable () -> Unit = {
         Column(modifier = Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (settings.isHomeSearchFieldEnabled) {
@@ -235,7 +239,7 @@ private fun HomeScreenContent(
 }
 
 @Composable
-private fun HomeStageContent(stage: HomeStage, uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit) {
+private fun HomeStageContent(stage: HomeStage, tip: FeatureTip?, uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit) {
     val cardModifier = Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)
     HomeStageSwitcher(stage = stage, modifier = Modifier.fillMaxWidth()) { shown, turn ->
         when (shown) {
@@ -263,6 +267,7 @@ private fun HomeStageContent(stage: HomeStage, uiState: BrowserUiState, onEvent:
                     turn = turn,
                     modifier = cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 3),
                 )
+            HomeStage.TIP -> FeatureTipCard(tip, uiState, onEvent, turn, cardModifier.festiveSnowCap(HomeCardCorner, CardCap, seed = 2))
             HomeStage.BLOCKER -> HomeBlockerStage(uiState.blockedAdsCount, uiState.blockedTrackersCount, cardModifier, turn)
             HomeStage.NONE -> Unit
         }

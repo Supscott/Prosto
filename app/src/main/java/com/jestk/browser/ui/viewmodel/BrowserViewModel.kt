@@ -404,6 +404,7 @@ class BrowserViewModel(
     }
 
     fun onEvent(event: BrowserUiEvent) {
+        event.usedFeature()?.let { settingsEvents.handle(FeatureTipEvent.Used(it)) }
         when (event) {
             is TabUiEvent -> tabEvents.handle(event)
             is OverlayUiEvent -> overlayEvents.handle(event)

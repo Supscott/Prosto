@@ -676,4 +676,23 @@
     <string name="search_suggestions_accept">Activar</string>
     <string name="search_suggestions_decline">No, gracias</string>
     <string name="search_suggestion_insert">Poner «%1$s» en el campo de búsqueda</string>
+    <string name="hint_feature_tips_title">Consejos sobre funciones</string>
+    <string name="hint_feature_tips_summary">Tarjetas en Inicio sobre lo que puede hacer Prosto, una al día</string>
+    <string name="tip_action_try">Probar</string>
+    <string name="tip_action_got_it">Entendido</string>
+    <string name="tip_action_hide_all">No más consejos</string>
+    <string name="tip_workspaces_title">Separa el trabajo de lo personal</string>
+    <string name="tip_workspaces_text">Cada espacio de trabajo tiene sus pestañas, favoritos e inicios de sesión</string>
+    <string name="tip_mini_player_title">El sonido, a mano</string>
+    <string name="tip_mini_player_text">Mantén pulsada una pestaña con sonido para abrir el minirreproductor</string>
+    <string name="tip_dock_title">Pon el dock a tu gusto</string>
+    <string name="tip_dock_text">Súbelo arriba, muestra la dirección o añade botones</string>
+    <string name="tip_previews_title">Ve las páginas, no solo los iconos</string>
+    <string name="tip_previews_text">Activa las vistas previas de pestañas sobre el menú del dock</string>
+    <string name="tip_wallpapers_title">Pon tu foto en Inicio</string>
+    <string name="tip_wallpapers_text">Cada espacio de trabajo admite hasta 10 fondos de pantalla</string>
+    <string name="tip_shortcuts_title">Un sitio a un toque</string>
+    <string name="tip_shortcuts_text">Mantén pulsada una pestaña y elige «Añadir a la pantalla de inicio»</string>
+    <string name="tip_filters_title">Bloquea a tu manera</string>
+    <string name="tip_filters_text">Añade tu propia lista de filtros por su dirección</string>
 </resources>

@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,14 @@ import java.util.Locale
 internal fun LanguageFiltersRow(status: ContentBlockingStatus, onEvent: (BrowserUiEvent) -> Unit) {
     var showList by rememberSaveable { mutableStateOf(false) }
     var isAdding by rememberSaveable { mutableStateOf(false) }
+    val target = LocalSettingsTarget.current
+    val isWanted = target.value == SettingsTarget.OWN_FILTERS
+    LaunchedEffect(isWanted) {
+        if (isWanted) {
+            showList = true
+            target.value = null
+        }
+    }
     val names = languageNames(status.languages)
     val enabled = status.languages.filter { it.isOn }.map { names.getValue(it.id) }.sortedWith(Collator.getInstance(currentLocale())) +
         status.ownLists.filter { it.isOn }.map { it.displayName }

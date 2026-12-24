@@ -3,6 +3,8 @@ package com.jestk.browser.ui.viewmodel.events
 import androidx.compose.ui.geometry.Offset
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.ScreenType
+import com.jestk.browser.ui.screens.SettingsTarget
+import com.jestk.browser.ui.viewmodel.OpenSettingsAt
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.AddToHomeScreen
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -124,11 +126,9 @@ internal class OverlayEventHandler(
                 updateUiState { it.copy(activeOverlay = OverlayType.TAB_GRID) }
             }
 
-            is BrowserUiEvent.OpenSettings -> {
-                updateUiState {
-                    it.copy(activeScreen = ScreenType.SETTINGS, activeOverlay = OverlayType.NONE)
-                }
-            }
+            is BrowserUiEvent.OpenSettings -> openSettings(target = null)
+
+            is OpenSettingsAt -> openSettings(event.target)
 
             is BrowserUiEvent.OpenDownloads -> {
                 updateUiState {
@@ -234,6 +234,12 @@ internal class OverlayEventHandler(
                 }
                 dispatch(BrowserUiEvent.OpenNewTab(event.imageUrl))
             }
+        }
+    }
+
+    private fun openSettings(target: SettingsTarget?) {
+        updateUiState {
+            it.copy(activeScreen = ScreenType.SETTINGS, activeOverlay = OverlayType.NONE, settingsTarget = target)
         }
     }
 }

@@ -112,7 +112,7 @@
 
 ### Y además
 
-- **Página de inicio:** un campo de búsqueda bajo tus favoritos y hasta ocho sitios visitados con frecuencia. Cada espacio de trabajo admite hasta 10 fondos, que las pestañas nuevas usan por turnos. Una descarga terminada y una actualización de la app aparecen ahí como tarjetas.
+- **Página de inicio:** un campo de búsqueda bajo tus favoritos y hasta ocho sitios visitados con frecuencia. Cada espacio de trabajo admite hasta 10 fondos, que las pestañas nuevas usan por turnos. Una descarga terminada y una actualización de la app aparecen ahí como tarjetas. Como mucho una vez al día, una tarjeta puede señalar una función que aún no has probado; estos consejos se desactivan en la propia tarjeta o en Ajustes.
 - **Menú de la pestaña:** mantén pulsada una pestaña para cerrarla o recargarla desde la fila superior, copiar o compartir su enlace, buscar texto en la página, añadirla a favoritos o a la pantalla de inicio del teléfono, congelarla en segundo plano, cambiar los ajustes del sitio, meterla en una carpeta, moverla a otro espacio o silenciarla. Cuando una pestaña reproduce sonido, aparece un botón junto a «+» en el dock: abre un minirreproductor con reproducir, pausa, cambio de pista y barra de avance.
 - **Cámara y micrófono:** Prosto pregunta antes de que un sitio pueda usarlos. Permite una vez, siempre o bloquea, y revoca el acceso en Ajustes.
 - **Historial:** se abre desde el menú del dock, por día o por sitio. Cada espacio de trabajo guarda el suyo.

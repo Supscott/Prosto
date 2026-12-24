@@ -48,6 +48,8 @@ interface SettingsRepository {
 
     suspend fun setHomePrivacyCardEnabled(enabled: Boolean) {}
 
+    suspend fun setFeatureTips(tips: com.jestk.browser.domain.model.FeatureTips) {}
+
     suspend fun setHomeSearchFieldEnabled(enabled: Boolean) {}
 
     suspend fun setTutorialCompleted(completed: Boolean) {}

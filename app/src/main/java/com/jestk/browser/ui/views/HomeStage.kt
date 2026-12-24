@@ -54,7 +54,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** The one thing the scene of Home shows: an event, or the blocker while there is none. */
-internal enum class HomeStage { TUTORIAL, DOWNLOAD, UPDATE, FEEDBACK, BLOCKER, NONE }
+internal enum class HomeStage { TUTORIAL, DOWNLOAD, UPDATE, FEEDBACK, TIP, BLOCKER, NONE }
 
 /** The first event in this order holds the later ones back. Over a wallpaper the blocker is only a line, so the photo stays clear. */
 internal fun homeStage(
@@ -62,6 +62,7 @@ internal fun homeStage(
     showDownload: Boolean,
     showUpdate: Boolean,
     showFeedback: Boolean,
+    showTip: Boolean,
     hasBlockerStats: Boolean,
     hasWallpaper: Boolean,
 ): HomeStage =
@@ -70,6 +71,7 @@ internal fun homeStage(
         showDownload -> HomeStage.DOWNLOAD
         showUpdate -> HomeStage.UPDATE
         showFeedback -> HomeStage.FEEDBACK
+        showTip -> HomeStage.TIP
         hasBlockerStats && !hasWallpaper -> HomeStage.BLOCKER
         else -> HomeStage.NONE
     }

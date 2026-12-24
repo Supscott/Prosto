@@ -673,4 +673,23 @@
     <string name="search_suggestions_accept">Turn on</string>
     <string name="search_suggestions_decline">No thanks</string>
     <string name="search_suggestion_insert">Put “%1$s” in the search field</string>
+    <string name="hint_feature_tips_title">Feature tips</string>
+    <string name="hint_feature_tips_summary">Cards on Home about what Prosto can do, one a day</string>
+    <string name="tip_action_try">Try it</string>
+    <string name="tip_action_got_it">Got it</string>
+    <string name="tip_action_hide_all">No more tips</string>
+    <string name="tip_workspaces_title">Separate work from personal</string>
+    <string name="tip_workspaces_text">Workspaces keep their own tabs, favorites and sign-ins</string>
+    <string name="tip_mini_player_title">Sound at your fingertips</string>
+    <string name="tip_mini_player_text">Long-press a tab that plays sound to get a mini-player</string>
+    <string name="tip_dock_title">Put the dock your way</string>
+    <string name="tip_dock_text">Move it to the top, show the address or add buttons</string>
+    <string name="tip_previews_title">See pages, not just icons</string>
+    <string name="tip_previews_text">Turn on tab previews over the dock menu</string>
+    <string name="tip_wallpapers_title">Put your photo on Home</string>
+    <string name="tip_wallpapers_text">Each workspace takes up to 10 wallpapers</string>
+    <string name="tip_shortcuts_title">Keep a site one tap away</string>
+    <string name="tip_shortcuts_text">Long-press a tab and choose “Add to Home screen”</string>
+    <string name="tip_filters_title">Block more your way</string>
+    <string name="tip_filters_text">Add your own filter list by its address</string>
 </resources>
