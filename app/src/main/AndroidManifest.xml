@@ -128,6 +128,17 @@
             </intent-filter>
         </activity>
 
+        <!-- A home-screen shortcut's window: one task per shortcut address. Only our shortcuts start it. -->
+        <activity
+            android:name=".ui.SiteWindowActivity"
+            android:theme="@style/Theme.JestkBrowser.Splash"
+            android:exported="false"
+            android:documentLaunchMode="intoExisting"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|navigation|keyboard|uiMode" />
+
         <!-- Apps look for this before they ask a browser for a Custom Tab (APP-650). -->
         <service
             android:name=".ui.ProstoCustomTabsService"

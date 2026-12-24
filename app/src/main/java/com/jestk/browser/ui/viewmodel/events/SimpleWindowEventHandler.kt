@@ -30,6 +30,11 @@ internal class SimpleWindowEventHandler(
 
     private fun keepAsTab() {
         if (!getCurrentState().isSimpleWindow) return
+        // A shortcut's window is not the browser: the page is handed over to it.
+        if (getCurrentState().simpleWindow?.isOwnTask == true) {
+            emitNavigation(NavigationCommand.OpenInBrowser(getCurrentState().currentUrl))
+            return
+        }
         updateUiState {
             it.copy(
                 simpleWindows = emptyMap(),
@@ -43,7 +48,8 @@ internal class SimpleWindowEventHandler(
     private fun open(event: OpenSimpleWindow) {
         // The same shortcut tapped again finds its window as it was left.
         if (getCurrentState().simpleWindow?.url == event.url) return
-        val window = SimpleWindow(event.url, ownSite = if (event.fromShortcut) siteName(event.url) else null)
+        val window =
+            SimpleWindow(event.url, ownSite = event.shortcutUrl?.let(::siteName), isOwnTask = event.shortcutUrl != null)
         // What the browser still had to say belongs to it, not to the window that opens now.
         tabCoordinator.closing.clearRecentlyClosedTab()
         updateUiState { it.withoutNotices().copy(isSimpleWindowOpening = true) }

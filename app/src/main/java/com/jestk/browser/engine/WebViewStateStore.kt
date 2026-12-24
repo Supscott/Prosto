@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import android.webkit.WebView
 import androidx.annotation.VisibleForTesting
+import com.jestk.browser.data.repository.SiteWindowTabRepository
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -140,7 +141,12 @@ object WebViewStateStore {
         reloadPending.retainOnly(tabIds)
         val dir = directory ?: return
         val keep = tabIds.mapTo(HashSet()) { fileName(it) }
-        diskExecutor.execute { dir.listFiles()?.filter { it.name !in keep }?.forEach { it.delete() } }
+        diskExecutor.execute {
+            // A shortcut's window keeps its history outside the browser's tabs.
+            dir.listFiles()
+                ?.filter { it.name !in keep && !it.name.startsWith(SiteWindowTabRepository.TAB_ID_PREFIX) }
+                ?.forEach { it.delete() }
+        }
     }
 
     /** Reads synchronously on the caller: restoring happens right before the tab's first load. */

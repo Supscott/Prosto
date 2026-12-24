@@ -114,6 +114,12 @@ internal class TabClosing(
             return
         }
 
+        if (remainingTabs.isEmpty() && ctx.isSiteWindow) {
+            updateUiState { it.copy(tabs = emptyList(), activeTabId = null) }
+            emitNavigation(NavigationCommand.CloseSiteWindow)
+            return
+        }
+
         if (remainingTabs.isEmpty()) {
             updateUiState { state ->
                 state.copy(

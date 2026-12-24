@@ -17,6 +17,7 @@ import com.jestk.browser.data.repository.SettingsRepositoryImpl
 import com.jestk.browser.data.repository.SharedPrefsDomainGroupDismissalStore
 import com.jestk.browser.data.repository.SharedPrefsSitePermissionStore
 import com.jestk.browser.data.repository.SiteAllowlistRepositoryImpl
+import com.jestk.browser.data.repository.SiteWindowTabRepository
 import com.jestk.browser.data.repository.UserScriptRepositoryImpl
 import com.jestk.browser.data.repository.TabFolderRepositoryImpl
 import com.jestk.browser.data.repository.TabRepositoryImpl
@@ -40,6 +41,7 @@ import com.jestk.browser.engine.WallpaperStore
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.download.DownloadLocations
 import com.jestk.browser.engine.download.HoriDownloadManager
+import com.jestk.browser.engine.onTrimMemory
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.util.installedVersion
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +52,9 @@ import kotlinx.coroutines.launch
 
 interface AppContainer {
     val database: AppDatabase
+
+    /** For work that outlives the screen that asked for it. */
+    val scope: CoroutineScope
     val tabRepository: TabRepository
     val tabFolderRepository: TabFolderRepository
     val workspaceRepository: WorkspaceRepository
@@ -64,6 +69,17 @@ interface AppContainer {
     val webViewPool: WebViewPool
     val viewModelFactory: ViewModelProvider.Factory
 
+    /** The WebViews of one home-screen shortcut's window, apart from the browser's. */
+    fun createSiteWindowPool(): WebViewPool
+
+    fun releaseSiteWindowPool(pool: WebViewPool)
+
+    /** A view model for the window of [shortcutUrl]: the browser's own, over tabs that live in memory. */
+    fun siteWindowViewModelFactory(pool: WebViewPool, shortcutUrl: String): ViewModelProvider.Factory
+
+    /** Passes the system's memory warning to every live pool. */
+    fun onTrimMemory(level: Int)
+
     /**
      * Releases the resources owned by the container: the pooled WebViews are destroyed and the
      * background scopes of the engine singletons are cancelled.
@@ -74,11 +90,14 @@ interface AppContainer {
     fun shutdown()
 }
 
+/** A page and the popups it may open. */
+private const val SITE_WINDOW_WEB_VIEWS = 3
+
 class DefaultAppContainer(
     private val context: Context,
 ) : AppContainer {
     /** For the life of the process, as the download manager itself. */
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    override val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
         SnapshotEngine.init(context.applicationContext)
@@ -184,7 +203,47 @@ class DefaultAppContainer(
             }
         }
 
+    private val siteWindowPools = mutableListOf<WebViewPool>()
+
+    override fun createSiteWindowPool(): WebViewPool =
+        WebViewPool(context.applicationContext, downloadRepository, downloadManager).also { pool ->
+            pool.maxWebViews = minOf(pool.maxWebViews, SITE_WINDOW_WEB_VIEWS)
+            siteWindowPools += pool
+        }
+
+    override fun releaseSiteWindowPool(pool: WebViewPool) {
+        siteWindowPools -= pool
+        pool.shutdown()
+    }
+
+    override fun siteWindowViewModelFactory(pool: WebViewPool, shortcutUrl: String): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                BrowserViewModel(
+                    tabRepository = SiteWindowTabRepository(SiteWindowTabRepository.tabIdFor(shortcutUrl), tabRepository),
+                    workspaceRepository = workspaceRepository,
+                    siteAllowlistRepository = siteAllowlistRepository,
+                    userScriptRepository = userScriptRepository,
+                    contentBlockingControls = contentBlockingControls,
+                    sitePermissionStore = SharedPrefsSitePermissionStore(context),
+                    historyRepository = historyRepository,
+                    favoriteRepository = favoriteRepository,
+                    settingsRepository = settingsRepository,
+                    downloadRepository = downloadRepository,
+                    downloadManager = downloadManager,
+                    searchEngineRepository = searchEngineRepository,
+                    webViewPool = pool,
+                )
+            }
+        }
+
+    override fun onTrimMemory(level: Int) {
+        if (webViewPoolDelegate.isInitialized()) webViewPoolDelegate.value.onTrimMemory(level)
+        siteWindowPools.forEach { it.onTrimMemory(level) }
+    }
+
     override fun shutdown() {
+        siteWindowPools.toList().forEach(::releaseSiteWindowPool)
         // The pool is created lazily: only tear it down when it was actually instantiated.
         if (webViewPoolDelegate.isInitialized()) {
             webViewPoolDelegate.value.shutdown()

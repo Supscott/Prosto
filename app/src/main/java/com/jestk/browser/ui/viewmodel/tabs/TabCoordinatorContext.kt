@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.viewmodel.tabs
 
+import com.jestk.browser.data.repository.SiteWindowTabRepository
 import com.jestk.browser.domain.model.ExternalAppPrompt
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabFolder
@@ -62,13 +63,21 @@ internal class TabCoordinatorContext(
     /** Certificate failures of tabs that are not in the state yet: a popup loads before its tab exists. */
     val unpublishedCertificateErrors = ConcurrentHashMap<String, CertificateError>()
 
+    /** The coordinator of a home-screen shortcut's window, not of the browser. */
+    val isSiteWindow: Boolean get() = tabRepository is SiteWindowTabRepository
+
     /**
      * At a cold start, before anything picks a workspace: shows the one used last. `setActiveTab`
      * leaves one active tab across all workspaces, so that tab names it. Call under the tab lock.
      */
     suspend fun restoreLastWorkspace() {
         if (getCurrentState().tabs.isNotEmpty()) return
-        val workspaceId = tabRepository.getInitialTabs().firstOrNull { it.isActive }?.workspaceId ?: return
+        val workspaceId =
+            if (tabRepository is SiteWindowTabRepository) {
+                tabRepository.browserWorkspaceId()
+            } else {
+                tabRepository.getInitialTabs().firstOrNull { it.isActive }?.workspaceId
+            } ?: return
         activeWorkspaceIdFlow.value = workspaceId
         updateUiState { it.copy(activeWorkspaceId = workspaceId) }
     }

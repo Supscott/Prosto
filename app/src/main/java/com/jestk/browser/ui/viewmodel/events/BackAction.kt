@@ -38,6 +38,9 @@ internal sealed interface BackAction {
 
     data class CloseTab(val tabId: String) : BackAction
 
+    /** The first page of a shortcut's window: the window goes to the background as it is. */
+    data object LeaveSiteWindow : BackAction
+
     /** The only tab shows a website without history: turn it back into a clean Home tab. */
     data class ResetToHome(val tabId: String) : BackAction
 
@@ -85,6 +88,7 @@ internal fun resolveBackPress(state: BrowserUiState): BackAction {
 
     // Web history is exhausted.
     val activeTabId = state.activeTabId ?: return BackAction.Nothing
+    if (state.simpleWindow?.let { it.isOwnTask && it.returnTabId == null } == true) return BackAction.LeaveSiteWindow
     if (activeTabId in state.externalAppTabIds) return BackAction.ReturnToCallerApp(activeTabId)
     if (state.tabs.size > 1) return BackAction.CloseTab(activeTabId)
 

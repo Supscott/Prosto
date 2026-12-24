@@ -18,6 +18,7 @@ import com.jestk.browser.R
 import com.jestk.browser.engine.FaviconManager
 
 internal const val EXTRA_SITE_SHORTCUT = "com.jestk.browser.extra.SITE_SHORTCUT"
+internal const val EXTRA_SHORTCUT_LABEL = "com.jestk.browser.extra.SHORTCUT_LABEL"
 
 /** Side of an adaptive icon bitmap, and of the site icon inside its always visible middle. */
 private const val ICON_CANVAS_PX = 216
@@ -36,23 +37,30 @@ internal suspend fun Context.pinSiteShortcut(url: String, title: String, favicon
     val shortcut = ShortcutInfoCompat.Builder(this, url)
         .setShortLabel(label)
         .setIcon(IconCompat.createWithAdaptiveBitmap(shortcutBitmap(siteIcon, label)))
-        .setIntent(shortcutIntent(url))
+        .setIntent(siteWindowIntent(url, label))
         .build()
     ShortcutManagerCompat.requestPinShortcut(this, shortcut, null)
 }
 
-/** Opens [url] in a window without the dock (APP-650). */
-private fun Context.shortcutIntent(url: String) =
-    Intent(Intent.ACTION_VIEW, Uri.parse(url), this, MainActivity::class.java).putExtra(EXTRA_SITE_SHORTCUT, true)
+/** Opens [url] in a task of its own, without the dock. The address names the task: one window per shortcut. */
+internal fun Context.siteWindowIntent(url: String, label: String?): Intent =
+    Intent(Intent.ACTION_VIEW, Uri.parse(url), this, SiteWindowActivity::class.java)
+        .putExtra(EXTRA_SITE_SHORTCUT, true)
+        .putExtra(EXTRA_SHORTCUT_LABEL, label)
 
-/** Shortcuts pinned before APP-650 carry no mark and would open as ordinary tabs. Call off the main thread. */
+/** Shortcuts pinned by an earlier version open in the browser: points them at the window. Call off the main thread. */
 internal fun Context.markPinnedShortcuts() {
     runCatching {
         val pinned =
             ShortcutManagerCompat.getShortcuts(this, ShortcutManagerCompat.FLAG_MATCH_PINNED)
                 // A site shortcut's id is its address.
                 .filter { it.id.startsWith("http") }
-                .map { ShortcutInfoCompat.Builder(this, it.id).setShortLabel(it.shortLabel).setIntent(shortcutIntent(it.id)).build() }
+                .map {
+                    ShortcutInfoCompat.Builder(this, it.id)
+                        .setShortLabel(it.shortLabel)
+                        .setIntent(siteWindowIntent(it.id, it.shortLabel.toString()))
+                        .build()
+                }
         if (pinned.isNotEmpty()) ShortcutManagerCompat.updateShortcuts(this, pinned)
     }
 }
