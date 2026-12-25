@@ -95,6 +95,9 @@ internal class BuilderGenerator(private val complete: suspend (List<ChatMessage>
             - dark: true whenever the user asks for a dark or night theme, night reading or a darker background. The app
               then darkens the page itself: you must not write any colour or background rules, and css may be "".
               False for every other request.
+            - tone: "sepia" when the user asks for sepia or warm paper colours. The app then tints the whole page
+              itself, the text too: again write no colour or background rules. With a dark sepia theme also set dark
+              to true. "none" for every other request.
             - warnings: anything the user should know, or an empty list.
 
             Rules for js. It runs as the body of a function, after the DOM is built, apart from the site's scripts.

@@ -75,6 +75,14 @@ class BuilderGeneratorTest {
     }
 
     @Test
+    fun sepiaIsTheAppsOwnStyleTooAndReplacesTheOldOne() {
+        val sepia = JSONObject(reply(css = BuilderAnswer.DARK_CSS)).put("dark", true).put("tone", "sepia").toString()
+
+        assertThat((BuilderAnswer.parse(sepia) as BuilderAnswer.Script).css).isEqualTo(BuilderAnswer.DARK_SEPIA_CSS)
+        BuilderAnswer.APP_SHEETS.forEach { assertThat(CssCheck.problem(it)).isNull() }
+    }
+
+    @Test
     fun aHandMadeDarkPageIsSentBack() {
         listOf("html, body { background: #121212 !important; }", "body{background-color:black}").forEach {
             assertThat(BuilderAnswer.parse(reply(css = it))).isInstanceOf(BuilderAnswer.Invalid::class.java)

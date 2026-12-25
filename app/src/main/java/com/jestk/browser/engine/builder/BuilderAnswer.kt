@@ -37,6 +37,23 @@ internal sealed interface BuilderAnswer {
             img:not([src*=".svg"]), video, canvas, iframe, [style*="background-image"] { filter: invert(1) hue-rotate(180deg) !important; }
             """.trimIndent()
 
+        /** Warm paper colours for a light page. */
+        val SEPIA_CSS =
+            """
+            :root { color-scheme: only light !important; }
+            html { filter: brightness(0.78) sepia(0.8) !important; background: #fff !important; }
+            """.trimIndent()
+
+        /** [DARK_CSS] with a warm brown background and cream text. */
+        val DARK_SEPIA_CSS =
+            DARK_CSS.replace("invert(0.9) hue-rotate(180deg)", "invert(0.9) hue-rotate(180deg) contrast(0.85) brightness(0.8) sepia(1)")
+
+        /** What a sepia style does on a page that is dark already: warms it without inverting. */
+        const val SEPIA_ON_DARK_CSS = "html { filter: contrast(0.85) brightness(0.8) sepia(1) !important; background-color: #181818 !important; }"
+
+        /** The stylesheets the app writes itself; a script's css holds at most one. */
+        val APP_SHEETS = listOf(DARK_SEPIA_CSS, DARK_CSS, SEPIA_CSS)
+
         /** With [allowsJavaScript] false the model may answer with a style only. */
         fun schema(allowsJavaScript: Boolean = true): JSONObject {
             val text = JSONObject().put("type", "string")
@@ -45,6 +62,7 @@ internal sealed interface BuilderAnswer {
                 JSONObject()
                     .put("status", JSONObject().put("type", "string").put("enum", JSONArray(listOf("ok", "unsupported", "need_clarification"))))
                     .put("dark", JSONObject().put("type", "boolean"))
+                    .put("tone", JSONObject().put("type", "string").put("enum", JSONArray(listOf("none", "sepia"))))
                     .put("name", text)
                     .put("summary", text)
                     .put("type", JSONObject().put("type", "string").put("enum", JSONArray(if (allowsJavaScript) listOf("css", "js") else listOf("css"))))
@@ -72,8 +90,16 @@ internal sealed interface BuilderAnswer {
             if (name.isEmpty() || summary.isBlank()) return Invalid("name and summary are required")
             val type = json.optString("type")
             val isDark = json.optBoolean("dark")
-            val own = json.optString("css")
-            val css = if (!isDark || DARK_CSS in own) own else listOf(own.trim(), DARK_CSS).filter { it.isNotEmpty() }.joinToString("\n")
+            val isSepia = json.optString("tone") == "sepia"
+            val own = APP_SHEETS.fold(json.optString("css")) { left, sheet -> left.replace(sheet, "") }.trim()
+            val sheet =
+                when {
+                    isDark && isSepia -> DARK_SEPIA_CSS
+                    isDark -> DARK_CSS
+                    isSepia -> SEPIA_CSS
+                    else -> null
+                }
+            val css = listOfNotNull(own.takeIf { it.isNotEmpty() }, sheet).joinToString("\n")
             val js = if (json.isNull("js")) null else json.optString("js").takeIf { it.isNotBlank() }
             when {
                 type == "css" && js == null -> Unit

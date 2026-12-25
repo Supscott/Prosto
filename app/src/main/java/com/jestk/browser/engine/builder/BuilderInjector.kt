@@ -110,10 +110,13 @@ internal object BuilderSource {
 
     private fun paths(script: BuilderScript) = JSONArray(script.paths.map(::pathPattern))
 
-    private fun darkPart(script: BuilderScript) = if (BuilderAnswer.DARK_CSS in script.css) BuilderAnswer.DARK_CSS else ""
-
-    fun build(script: BuilderScript): String = """
-        (function (css, dark, paths) {
+    fun build(script: BuilderScript): String {
+        // The app's own colours depend on whether the page is dark already; the rest of the style does not.
+        val onLight = BuilderAnswer.APP_SHEETS.firstOrNull { it in script.css }.orEmpty()
+        val ownCss = if (onLight.isEmpty()) script.css else script.css.replace(onLight, "")
+        val onDark = if (onLight.isEmpty() || onLight == BuilderAnswer.DARK_CSS) "" else BuilderAnswer.SEPIA_ON_DARK_CSS
+        return """
+        (function (css, onLight, onDark, paths) {
           try {
             if (window.top !== window.self) return;
             if (location.pathname.indexOf('/cdn-cgi/challenge-platform') !== -1) return;
@@ -123,7 +126,8 @@ internal object BuilderSource {
             ${PageScripts.SENSITIVE_PAGE}
             var make = function (text) { var made = new CSSStyleSheet(); made.replaceSync(text); return made; };
             var sheet = make(css);
-            var darkSheet = dark ? make(dark) : null;
+            var lightSheet = onLight ? make(onLight) : null;
+            var darkSheet = onDark ? make(onDark) : null;
             var set = function (which, isOn) {
               var sheets = document.adoptedStyleSheets;
               var has = sheets.indexOf(which) !== -1;
@@ -151,10 +155,13 @@ internal object BuilderSource {
               var isHere = paths.some(function (p) { return new RegExp(p).test(location.pathname); });
               var isBlocked = document.title === 'Just a moment...' || isSensitivePage();
               set(sheet, isHere && !isBlocked);
-              if (!darkSheet) return;
-              // Judged without our own dark sheet: inverting a page that is already dark would light it up.
-              set(darkSheet, false);
-              set(darkSheet, isHere && !isBlocked && !isDarkAlready());
+              if (!lightSheet) return;
+              // Judged without our own colours: inverting a page that is already dark would light it up.
+              set(lightSheet, false);
+              if (darkSheet) set(darkSheet, false);
+              var isDark = isDarkAlready();
+              set(lightSheet, isHere && !isBlocked && !isDark);
+              if (darkSheet) set(darkSheet, isHere && !isBlocked && isDark);
             };
             update();
             document.addEventListener('DOMContentLoaded', update, { once: true });
@@ -162,8 +169,9 @@ internal object BuilderSource {
             window.addEventListener('popstate', update);
             if (window.navigation) window.navigation.addEventListener('currententrychange', function () { setTimeout(update, 0); });
           } catch (e) {}
-        })(${JSONObject.quote(script.css.replace(BuilderAnswer.DARK_CSS, ""))}, ${JSONObject.quote(darkPart(script))}, ${paths(script)});
-    """.trimIndent()
+        })(${JSONObject.quote(ownCss)}, ${JSONObject.quote(onLight)}, ${JSONObject.quote(onDark)}, ${paths(script)});
+        """.trimIndent()
+    }
 
     /** The script's code inside the runtime that gives it `prosto` and takes the network away. */
     fun buildCode(context: Context, script: BuilderScript): String =
