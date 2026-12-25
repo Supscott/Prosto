@@ -8,6 +8,8 @@ import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.WebViewClientHooks
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.engine.builder.BuilderStore
+import com.jestk.browser.engine.builder.syncBuilderScripts
 import com.jestk.browser.engine.userscript.syncUserScripts
 import com.jestk.browser.ui.viewmodel.tabById
 import com.jestk.browser.engine.WindowTransportHandler
@@ -72,6 +74,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
         state.tabById(tabId)?.workspaceId ?: state.activeWorkspaceId
     }
     syncUserScripts(webView, deps.uiState().userScriptsFor(tabId))
+    syncBuilderScripts(webView, BuilderStore.scriptsFor(tabId, deps.uiState().tabById(tabId)?.isIncognito == true))
     webView.webViewClient = JestkWebViewClient(
         tabId = tabId,
         hooks = WebViewClientHooks(

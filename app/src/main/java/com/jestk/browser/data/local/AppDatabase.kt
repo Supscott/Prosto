@@ -25,11 +25,13 @@ import com.jestk.browser.data.local.entity.SettingEntity
 import com.jestk.browser.data.local.entity.SettingKeys
 import com.jestk.browser.data.local.dao.SearchEngineDao
 import com.jestk.browser.data.local.dao.TabFolderDao
+import com.jestk.browser.data.local.dao.BuilderScriptDao
 import com.jestk.browser.data.local.dao.UserScriptDao
 import com.jestk.browser.data.local.dao.WorkspaceDao
 import com.jestk.browser.data.local.entity.SearchEngineEntity
 import com.jestk.browser.data.local.entity.TabEntity
 import com.jestk.browser.data.local.entity.TabFolderEntity
+import com.jestk.browser.data.local.entity.BuilderScriptEntity
 import com.jestk.browser.data.local.entity.UserScriptEntity
 import com.jestk.browser.data.local.entity.WorkspaceEntity
 import com.jestk.browser.domain.model.DockLayout
@@ -45,7 +47,7 @@ import com.jestk.browser.domain.model.Workspace
         SearchEngineEntity::class,
         TabFolderEntity::class,
         WorkspaceEntity::class,
-        SiteAllowlistEntity::class, UserScriptEntity::class,
+        SiteAllowlistEntity::class, UserScriptEntity::class, BuilderScriptEntity::class,
         DomainVisitEntity::class, FrequentSiteEntity::class,
     ],
     version = AppDatabase.VERSION,
@@ -65,13 +67,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun workspaceDao(): WorkspaceDao
     abstract fun siteAllowlistDao(): SiteAllowlistDao
     abstract fun userScriptDao(): UserScriptDao
+    abstract fun builderScriptDao(): BuilderScriptDao
     abstract fun backupDao(): BackupDao
 
     companion object {
         private const val DATABASE_NAME = "jestk_browser.db"
 
         /** Current schema version; `@Database(version = ...)` and the migration-chain test both read it. */
-        const val VERSION = 22
+        const val VERSION = 23
 
         val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -290,12 +293,38 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `builder_scripts` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `summary` TEXT NOT NULL,
+                        `origin` TEXT NOT NULL,
+                        `paths` TEXT NOT NULL,
+                        `css` TEXT NOT NULL,
+                        `selectors` TEXT NOT NULL,
+                        `enabled` INTEGER NOT NULL,
+                        `prompt` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `js` TEXT,
+                        `version` INTEGER NOT NULL,
+                        `previousCss` TEXT,
+                        `previousJs` TEXT,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         /** Every migration in order; add a new one here (the migration-chain test picks it up). */
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
             MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
             MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
-            MIGRATION_20_21, MIGRATION_21_22,
+            MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
         )
 
         fun seedDefaultWorkspaces(db: SupportSQLiteDatabase, personalColor: Int = Workspace.DEFAULT_PERSONAL.color) {

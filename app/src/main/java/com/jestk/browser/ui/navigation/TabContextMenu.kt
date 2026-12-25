@@ -72,6 +72,7 @@ fun TabContextMenu(
     onWebPrefsChange: ((WebPrefs) -> Unit)? = null,
     onFreeze: (() -> Unit)? = null,
     onFindInPage: (() -> Unit)? = null,
+    onChangeSite: (() -> Unit)? = null,
     onAddToHomeScreen: (() -> Unit)? = null,
     media: TabMenuMedia = TabMenuMedia.None,
 ) {
@@ -124,6 +125,7 @@ fun TabContextMenu(
                 onWebPrefsChange = onWebPrefsChange,
                 onFreeze = onFreeze,
                 onFindInPage = onFindInPage,
+                onChangeSite = onChangeSite,
                 onAddToHomeScreen = onAddToHomeScreen,
                 media = media,
             )
@@ -155,6 +157,7 @@ internal fun TabContextMenuCard(
     isLoading: Boolean = false,
     onFreeze: (() -> Unit)? = null,
     onFindInPage: (() -> Unit)? = null,
+    onChangeSite: (() -> Unit)? = null,
     onAddToHomeScreen: (() -> Unit)? = null,
     media: TabMenuMedia = TabMenuMedia.None,
 ) {
@@ -246,10 +249,11 @@ internal fun TabContextMenuCard(
                 }
             }
 
-            if (onFindInPage != null || onAddToHomeScreen != null) {
+            if (onFindInPage != null || onAddToHomeScreen != null || onChangeSite != null) {
                 group {
                     TabMenuPageRows(
                         onFindInPage = onFindInPage?.let { find -> { onDismissRequest(); find() } },
+                        onChangeSite = onChangeSite?.let { change -> { onDismissRequest(); change() } },
                         onAddToHomeScreen = onAddToHomeScreen?.let { add -> { onDismissRequest(); add() } },
                     )
                 }

@@ -1,4 +1,5 @@
 import java.time.Duration
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -14,6 +15,14 @@ composePreview {
     enabled.set(true)
 }
 
+// The developer's OpenRouter key for the AI script builder (stage 1). It goes into debug builds only:
+// a build with a key must not be published, so release and benchmark builds always get an empty one.
+val openRouterKey: String =
+    Properties()
+        .apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+        .getProperty("openrouter.apiKey", "")
+        .trim()
+
 android {
     namespace = "com.jestk.browser"
     compileSdk = 36
@@ -25,6 +34,7 @@ android {
         versionCode = 26
         versionName = "0.21.0"
 
+        buildConfigField("String", "OPENROUTER_API_KEY", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -54,6 +64,7 @@ android {
         debug {
             isDebuggable = true
             applicationIdSuffix = ".debug"
+            buildConfigField("String", "OPENROUTER_API_KEY", "\"$openRouterKey\"")
         }
         // Release code (R8, resource shrinking) signed with the debug key, installable next to
         // the real app. Use it for startup and page-load measurements (`tools/coldstart_bench.sh`).
@@ -73,6 +84,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

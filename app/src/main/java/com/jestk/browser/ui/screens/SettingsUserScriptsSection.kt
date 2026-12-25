@@ -50,6 +50,8 @@ internal fun SettingsUserScriptsSection(
     // Not saveable: a script can be larger than what saved instance state may hold.
     var pickedCode by remember { mutableStateOf("") }
 
+    SettingsBuilderScripts(uiState, onEvent)
+
     Note(stringResource(R.string.user_scripts_note))
     if (!isSupported) Note(stringResource(R.string.user_scripts_unsupported), isError = true)
 

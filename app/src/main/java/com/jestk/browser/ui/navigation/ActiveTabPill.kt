@@ -365,6 +365,7 @@ fun ActiveTabPill(
                 onWebPrefsChange = siteActions.onWebPrefsChange,
                 onFreeze = siteActions.onFreeze,
                 onFindInPage = siteActions.onFindInPage,
+                onChangeSite = siteActions.onChangeSite,
                 onAddToHomeScreen = siteActions.onAddToHomeScreen,
                 media = siteActions.media,
                 folderId = folderId,

@@ -1,0 +1,23 @@
+package com.jestk.browser.data.local.entity
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+/** [paths] and [selectors] are newline-separated. */
+@Entity(tableName = "builder_scripts")
+data class BuilderScriptEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val summary: String,
+    val origin: String,
+    val paths: String,
+    val css: String,
+    val selectors: String,
+    val enabled: Boolean,
+    val prompt: String,
+    val createdAt: Long,
+    val js: String?,
+    val version: Int,
+    val previousCss: String?,
+    val previousJs: String?,
+)

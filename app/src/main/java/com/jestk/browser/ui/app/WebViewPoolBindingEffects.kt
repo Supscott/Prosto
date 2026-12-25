@@ -2,19 +2,24 @@ package com.jestk.browser.ui.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jestk.browser.engine.IncognitoProfile
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.ServiceWorkerBlocking
+import com.jestk.browser.engine.builder.BuilderStore
+import com.jestk.browser.engine.builder.syncBuilderScripts
 import com.jestk.browser.engine.updateTextZoom
 import com.jestk.browser.engine.userscript.syncUserScripts
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.ui.viewmodel.ShowPopupBlocked
 import com.jestk.browser.ui.viewmodel.openTabIds
+import com.jestk.browser.ui.viewmodel.tabById
 import com.jestk.browser.ui.views.WebViewClientDeps
 import com.jestk.browser.ui.views.bindWebViewClients
 import com.jestk.browser.ui.views.openCleanPlayerIfIntercepted
@@ -40,6 +45,16 @@ internal fun WebViewPoolBindingEffects(
     LaunchedEffect(uiState.userScripts, uiState.allTabs) {
         webViewPool.getLoadedTabIds().forEach { tabId ->
             webViewPool.getWebView(tabId)?.let { syncUserScripts(it, uiState.userScriptsFor(tabId)) }
+        }
+    }
+
+    // The builder's styles follow the same way; "Try it" and Save also sync their own tab before they reload it.
+    val builderScripts by BuilderStore.saved.collectAsStateWithLifecycle()
+    val builderTrial by BuilderStore.trial.collectAsStateWithLifecycle()
+    LaunchedEffect(builderScripts, builderTrial, uiState.allTabs) {
+        webViewPool.getLoadedTabIds().forEach { tabId ->
+            val isPrivate = uiState.tabById(tabId)?.isIncognito == true
+            webViewPool.getWebView(tabId)?.let { syncBuilderScripts(it, BuilderStore.scriptsFor(tabId, isPrivate)) }
         }
     }
 

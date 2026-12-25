@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.AcUnit
@@ -222,7 +223,16 @@ internal fun TabMenuFreezeRow(onClick: () -> Unit) {
 }
 
 @Composable
-internal fun TabMenuPageRows(onFindInPage: (() -> Unit)?, onAddToHomeScreen: (() -> Unit)?) {
+internal fun TabMenuPageRows(onFindInPage: (() -> Unit)?, onAddToHomeScreen: (() -> Unit)?, onChangeSite: (() -> Unit)? = null) {
+    if (onChangeSite != null) {
+        PopupMenuItem(
+            icon = Icons.Default.AutoFixHigh,
+            label = stringResource(R.string.tab_context_change_site),
+            isActive = false,
+            onClick = onChangeSite,
+            modifier = Modifier.testTag("tab_context_change_site"),
+        )
+    }
     if (onFindInPage != null) {
         PopupMenuItem(
             icon = Icons.Default.Search,

@@ -8,8 +8,10 @@ import com.jestk.browser.ui.viewmodel.OpenSettingsAt
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.AddToHomeScreen
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.CloseBuilder
 import com.jestk.browser.ui.viewmodel.CloseFindInPage
 import com.jestk.browser.ui.viewmodel.NavigationCommand
+import com.jestk.browser.ui.viewmodel.OpenBuilder
 import com.jestk.browser.ui.viewmodel.OpenFindInPage
 import com.jestk.browser.ui.viewmodel.webPageUrl
 import com.jestk.browser.ui.viewmodel.OpenHistory
@@ -37,6 +39,14 @@ internal class OverlayEventHandler(
 
             // The dock may have been scrolled away by the search; it returns with the close.
             is CloseFindInPage -> updateUiState { it.copy(findInPageTabId = null, isBottomBarVisible = true) }
+
+            is OpenBuilder -> {
+                updateUiState {
+                    it.copy(builderTabId = event.tabId, findInPageTabId = null, activeOverlay = OverlayType.NONE, isMenuExpanded = false)
+                }
+            }
+
+            is CloseBuilder -> updateUiState { it.copy(builderTabId = null, isBottomBarVisible = true) }
 
             is AddToHomeScreen -> {
                 val state = getCurrentState()

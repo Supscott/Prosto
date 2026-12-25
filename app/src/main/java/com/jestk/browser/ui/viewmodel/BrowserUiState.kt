@@ -40,6 +40,8 @@ data class BrowserUiState(
     val domainGroupSuggestion: com.jestk.browser.domain.model.DomainGroupSuggestion? = null,
     /** The tab whose page is being searched: the find bar replaces the dock. */
     val findInPageTabId: String? = null,
+    /** The tab the AI builder is open for. */
+    val builderTabId: String? = null,
     val activeTabId: String? = null,
     val loadedTabIds: Set<String> = emptySet(),
     /** Mirrors `WebViewPool.awaitingFirstPaintTabIds`: tabs whose WebView shows no page yet. */

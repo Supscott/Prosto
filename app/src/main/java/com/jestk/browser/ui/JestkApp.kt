@@ -40,6 +40,7 @@ import com.jestk.browser.ui.overlays.LocalSearchOpenOrigin
 import com.jestk.browser.ui.overlays.SearchOpenOrigin
 import com.jestk.browser.ui.app.DockHost
 import com.jestk.browser.ui.app.FindInPageHost
+import com.jestk.browser.ui.builder.BuilderHost
 import com.jestk.browser.ui.app.drawnChrome
 import com.jestk.browser.ui.components.LocalDockBottomChrome
 import com.jestk.browser.ui.app.DockPromptHost
@@ -274,6 +275,8 @@ fun JestkApp(
                 }
 
                 FindInPageHost(uiState, handleUiEvent, webViewPool, Modifier.align(Alignment.BottomCenter))
+
+                BuilderHost(uiState, handleUiEvent, webViewPool)
 
                 // Over the blank surface of a window that is opening, a pill would be the browser showing through.
                 if (!hasDockPrompt(uiState) && !uiState.isSimpleWindowCoverShown) {

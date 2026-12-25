@@ -42,6 +42,7 @@ class PageCoverTest {
             awaitingFirstPaintTabIds = setOf("tab"),
         )
         PageLayer.Menu -> page.copy(isMenuExpanded = true)
+        PageLayer.BuilderPanel -> page.copy(builderTabId = "tab")
         PageLayer.SearchEngineEditor -> page.copy(isSearchEngineSwitcherEditExpanded = true)
         PageLayer.LinkContextMenu -> page.copy(linkContextMenuUrl = "https://a.com/")
         PageLayer.ImageContextMenu -> page.copy(selectedImageUrl = "https://a.com/i.png")
@@ -131,7 +132,7 @@ class PageCoverTest {
     fun everyFieldOfTheUiStateWasCheckedForALayer() {
         val checked = """
             workspaces activeWorkspaceId tabs allTabs folders domainGroupDismissals domainGroupSuggestion
-            activeTabId findInPageTabId loadedTabIds awaitingFirstPaintTabIds homeHoldTabIds awaitingResponseTabIds
+            activeTabId findInPageTabId builderTabId loadedTabIds awaitingFirstPaintTabIds homeHoldTabIds awaitingResponseTabIds
             externalAppTabIds backgroundOpenedTabId lastTabPrompt recentlyClosedTab showUndoTabCloseSnackbar
             externalAppPrompt sitePermissionPrompt httpAuthPrompt sitePermissionGrants openInAppExclusionPrompt activeOverlay
             activeScreen currentUrl pageTitle isLoading loadingProgress canGoBack canGoForward searchQuery

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.jestk.browser.engine.builder.BuilderStore
 import com.jestk.browser.data.backup.BackupRepositoryImpl
 import com.jestk.browser.data.local.AppDatabase
 import com.jestk.browser.data.repository.DownloadRepositoryImpl
@@ -103,6 +104,7 @@ class DefaultAppContainer(
         SnapshotEngine.init(context.applicationContext)
         FaviconManager.init(context.applicationContext)
         WallpaperStore.init(context.applicationContext)
+        BuilderStore.start(AppDatabase.getInstance(context).builderScriptDao(), scope)
     }
 
     override val database: AppDatabase by lazy {

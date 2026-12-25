@@ -28,6 +28,7 @@ internal data class Attribution(val name: String, val licence: String, val url: 
  * `native/adblock-jni/Cargo.toml`.
  */
 internal val ATTRIBUTIONS: List<Attribution> = listOf(
+    Attribution("Acorn 8.19.0", "MIT", "https://github.com/acornjs/acorn"),
     Attribution("adblock-rust 0.13.9", "MPL-2.0", "https://crates.io/crates/adblock/0.13.9"),
     Attribution("uBlock Origin resources", "GPL-3.0", "https://github.com/gorhill/uBlock"),
     Attribution("EasyList, EasyPrivacy, EasyList Cookie", "GPL-3.0-or-later / CC BY-SA 3.0", "https://easylist.to/"),
