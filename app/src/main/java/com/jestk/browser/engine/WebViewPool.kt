@@ -206,7 +206,9 @@ class WebViewPool(
         isDeviceAudioActive = { applicationContext.getSystemService(AudioManager::class.java)?.isMusicActive != false },
         isPlayerOpen = { tabMedia.isOpen },
     )
-    private var currentIsDark: Boolean? = null
+    internal var currentIsDark: Boolean? = null
+        private set
+    internal var siteDarkening = SiteDarkening()
     internal var textZoomPercent = PageTextZoom.DEFAULT
 
     private val scopeLock = Any()

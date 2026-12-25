@@ -35,6 +35,7 @@ import com.jestk.browser.domain.model.TabMediaCommand
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.domain.model.Workspace
 import com.jestk.browser.ui.components.workspaceDisplayName
+import com.jestk.browser.ui.theme.LocalIsDarkTheme
 import kotlinx.coroutines.delay
 
 private const val MEDIA_PROBE_WAIT_MS = 300L
@@ -74,6 +75,7 @@ fun TabContextMenu(
     onFindInPage: (() -> Unit)? = null,
     onAddToHomeScreen: (() -> Unit)? = null,
     media: TabMenuMedia = TabMenuMedia.None,
+    darkening: TabMenuDarkening? = null,
 ) {
     if (!expanded) return
 
@@ -126,6 +128,7 @@ fun TabContextMenu(
                 onFindInPage = onFindInPage,
                 onAddToHomeScreen = onAddToHomeScreen,
                 media = media,
+                darkening = darkening,
             )
         }
     }
@@ -157,7 +160,10 @@ internal fun TabContextMenuCard(
     onFindInPage: (() -> Unit)? = null,
     onAddToHomeScreen: (() -> Unit)? = null,
     media: TabMenuMedia = TabMenuMedia.None,
+    darkening: TabMenuDarkening? = null,
 ) {
+    // Only a dark page can be darkened.
+    val siteDarkening = darkening.takeIf { LocalIsDarkTheme.current }
     val mediaInfo = media.info
     var showFolderPicker by remember { mutableStateOf(false) }
     var showWorkspacePicker by remember { mutableStateOf(false) }
@@ -181,6 +187,7 @@ internal fun TabContextMenuCard(
                 onToggleBlocking = onToggleBlocking?.let { toggle -> { onDismissRequest(); toggle() } },
                 prefs = webPrefs,
                 onWebPrefsChange = onWebPrefsChange?.let { change -> { prefs -> onDismissRequest(); change(prefs) } },
+                darkening = siteDarkening?.let { it.copy(onToggle = { onDismissRequest(); it.onToggle() }) },
             )
         } else if (showWorkspacePicker) {
             group {
@@ -241,6 +248,7 @@ internal fun TabContextMenuCard(
                     TabMenuSiteSettingsRow(
                         isSiteAllowlisted = isSiteAllowlisted,
                         prefs = webPrefs.takeIf { onWebPrefsChange != null },
+                        isDarkeningOff = siteDarkening?.isDarkened == false,
                         onClick = { showSiteSettings = true },
                     )
                 }

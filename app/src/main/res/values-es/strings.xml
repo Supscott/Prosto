@@ -703,4 +703,8 @@
     <string name="http_auth_sign_in">Iniciar sesión</string>
     <string name="http_auth_show_password">Mostrar contraseña</string>
     <string name="http_auth_hide_password">Ocultar contraseña</string>
+    <string name="site_darkening_title">Oscurecer sitios</string>
+    <string name="site_darkening_summary">Con el tema oscuro, oscurecer los sitios que no tienen uno propio</string>
+    <string name="tab_context_site_darkening">Oscurecer este sitio</string>
+    <string name="tab_context_darkening_off">Sin oscurecer</string>
 </resources>

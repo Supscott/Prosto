@@ -13,13 +13,18 @@ import com.jestk.browser.ui.viewmodel.OpenDisableBlockingPrompt
 import com.jestk.browser.ui.viewmodel.ReloadTab
 import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
 import com.jestk.browser.ui.viewmodel.TabMediaControl
+import com.jestk.browser.ui.viewmodel.ToggleSiteDarkening
 import com.jestk.browser.ui.viewmodel.UnwatchTabMedia
 import com.jestk.browser.ui.viewmodel.WatchTabMedia
+import com.jestk.browser.ui.viewmodel.allowlistSiteOf
 import com.jestk.browser.ui.viewmodel.ToggleTabFavorite
 import com.jestk.browser.ui.viewmodel.favoriteOf
 import com.jestk.browser.ui.viewmodel.favoritablePageUrl
 import com.jestk.browser.ui.viewmodel.isSiteAllowlisted
 import com.jestk.browser.ui.viewmodel.webPageUrl
+
+/** The "darken this site" switch of the tab menu. */
+data class TabMenuDarkening(val isDarkened: Boolean, val onToggle: () -> Unit)
 
 /**
  * The state and callbacks behind the reload and favorite buttons and the site rows of a tab's long-tap menu.
@@ -41,6 +46,8 @@ data class TabMenuSiteActions(
     /** Never on incognito tabs: a shortcut would outlive the private session. */
     val onAddToHomeScreen: (() -> Unit)? = null,
     val media: TabMenuMedia = TabMenuMedia.None,
+    /** Null when "Darken sites" is off in Settings; the menu shows it in the dark theme only. */
+    val darkening: TabMenuDarkening? = null,
 ) {
     companion object {
         val None = TabMenuSiteActions()
@@ -77,6 +84,15 @@ fun tabMenuSiteActions(
         isLoading = isLoading,
         webPrefs = webPrefsFor(tab, uiState.workspaces, tab.workspaceId),
         onWebPrefsChange = { onEvent(SetTabWebPrefs(tab.id, it)) },
+        darkening =
+            if (uiState.settings.isSiteDarkeningEnabled) {
+                TabMenuDarkening(
+                    isDarkened = allowlistSiteOf(url) !in uiState.settings.darkeningOffSites,
+                    onToggle = { onEvent(ToggleSiteDarkening(url)) },
+                )
+            } else {
+                null
+            },
         media =
             TabMenuMedia(
                 info = uiState.tabMedia?.takeIf { it.tabId == tab.id }?.info,

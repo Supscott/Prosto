@@ -696,4 +696,8 @@
     <string name="http_auth_sign_in">Anmelden</string>
     <string name="http_auth_show_password">Passwort anzeigen</string>
     <string name="http_auth_hide_password">Passwort verbergen</string>
+    <string name="site_darkening_title">Websites abdunkeln</string>
+    <string name="site_darkening_summary">Im dunklen Design Websites ohne eigenes dunkles Design abdunkeln</string>
+    <string name="tab_context_site_darkening">Website abdunkeln</string>
+    <string name="tab_context_darkening_off">Nicht abgedunkelt</string>
 </resources>

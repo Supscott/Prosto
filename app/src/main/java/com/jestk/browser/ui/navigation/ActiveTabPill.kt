@@ -367,6 +367,7 @@ fun ActiveTabPill(
                 onFindInPage = siteActions.onFindInPage,
                 onAddToHomeScreen = siteActions.onAddToHomeScreen,
                 media = siteActions.media,
+                darkening = siteActions.darkening,
                 folderId = folderId,
                 availableFolders = availableFolders,
                 onCreateFolder = onCreateFolder,
