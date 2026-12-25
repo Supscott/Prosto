@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 
 /** What a script's last run said: the elements it acted on and its last error. */
 data class BuilderReport(val found: Int, val error: String)
@@ -129,6 +130,8 @@ object BuilderStore {
             previousJs = previousJs,
             failCount = failCount,
             failedUrl = failedUrl,
+            changes = strings(changes),
+            previousChanges = strings(previousChanges),
         )
 
     private fun BuilderScript.toEntity() =
@@ -149,5 +152,10 @@ object BuilderStore {
             previousJs = previousJs,
             failCount = failCount,
             failedUrl = failedUrl,
+            changes = JSONArray(changes).toString(),
+            previousChanges = JSONArray(previousChanges).toString(),
         )
+
+    private fun strings(json: String): List<String> =
+        JSONArray(json).let { array -> (0 until array.length()).map(array::getString) }
 }

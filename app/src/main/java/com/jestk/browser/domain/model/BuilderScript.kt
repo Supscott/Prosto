@@ -24,6 +24,10 @@ data class BuilderScript(
     val failCount: Int = 0,
     /** The page of the last such load, for the repair to open. */
     val failedUrl: String? = null,
+    /** What the user asked for after [prompt], oldest first: the model is told it with the next change. */
+    val changes: List<String> = emptyList(),
+    /** [changes] of the code in [previousCss]. */
+    val previousChanges: List<String> = emptyList(),
 ) {
     /** The site has probably changed: a repair is offered. */
     val isBroken: Boolean get() = failCount >= BROKEN_AFTER
@@ -32,7 +36,7 @@ data class BuilderScript(
 
     /** Swaps the code with the previous one, so a second roll back redoes the change. */
     fun rolledBack(): BuilderScript =
-        if (previousCss == null) this else copy(css = previousCss, js = previousJs, previousCss = css, previousJs = js, version = version + 1, failCount = 0, failedUrl = null)
+        if (previousCss == null) this else copy(css = previousCss, js = previousJs, previousCss = css, previousJs = js, version = version + 1, failCount = 0, failedUrl = null, changes = previousChanges, previousChanges = changes)
 
     /** After one checked load of [url]; a single good one forgets the earlier failures. */
     fun checked(ok: Boolean, url: String): BuilderScript =
@@ -40,5 +44,8 @@ data class BuilderScript(
 
     companion object {
         const val BROKEN_AFTER = 3
+
+        /** With [prompt] they make the five requests the model sees. */
+        const val MAX_CHANGES = 4
     }
 }

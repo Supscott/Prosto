@@ -158,7 +158,11 @@ internal class BuilderViewModel(
                             missingSelectors = missing,
                             language = Locale.getDefault().toLanguageTag(),
                             allowsJavaScript = allowsJavaScript(),
-                            previousCss = base?.css,
+                            previousCss = base?.css?.let(BuilderAnswer::ownCss),
+                            // A repair already sends the first request as the request itself.
+                            history = base?.let { if (isRepair) it.changes else listOf(it.prompt) + it.changes }.orEmpty(),
+                            previousDark = base != null && BuilderAnswer.hasDarkSheet(base.css),
+                            previousSepia = base != null && BuilderAnswer.hasSepiaSheet(base.css),
                             previousJs = base?.js,
                             previousError = base?.let { BuilderStore.reports.value[it.id]?.error }.orEmpty(),
                         )
@@ -236,6 +240,13 @@ internal class BuilderViewModel(
                         version = (base?.version ?: 0) + 1,
                         previousCss = base?.css,
                         previousJs = base?.js,
+                        changes =
+                            when {
+                                base == null -> emptyList()
+                                it.isRepair -> base.changes
+                                else -> (base.changes + prompt).takeLast(BuilderScript.MAX_CHANGES)
+                            },
+                        previousChanges = base?.changes.orEmpty(),
                     ),
                 warnings = answer.warnings,
             )

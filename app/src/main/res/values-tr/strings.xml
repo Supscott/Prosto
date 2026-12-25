@@ -707,7 +707,7 @@
     <string name="builder_pick_hint">Sayfada kastettiğiniz yere dokunun</string>
     <string name="builder_create">Oluştur</string>
     <string name="builder_consent_title">Neler gönderilir</string>
-    <string name="builder_consent_text">Komut dosyasını yazmak için Prosto, bir yapay zekâ sağlayıcısına anonimleştirilmiş bir istek gönderir: yazdığınız metin, sitenin alan adı, sayfanın yolu ve yapısı (işaretleme, düğme etiketleri ve başlıklar). Parolalar, çerezler, girilen değerler, bağlantı parametreleri ve sayfa metninin geri kalanı gönderilmez. Bir komut dosyası değiştirilirken veya onarılırken kodu da gönderilir. İsteğinize kişisel veri yazmayın.</string>
+    <string name="builder_consent_text">Komut dosyasını yazmak için Prosto, bir yapay zekâ sağlayıcısına anonimleştirilmiş bir istek gönderir: yazdığınız metin, sitenin alan adı, sayfanın yolu ve yapısı (işaretleme, düğme etiketleri ve başlıklar). Parolalar, çerezler, girilen değerler, bağlantı parametreleri ve sayfa metninin geri kalanı gönderilmez. Bir komut dosyası değiştirilirken veya onarılırken kodu ve önceki istekleriniz de gönderilir. İsteğinize kişisel veri yazmayın.</string>
     <string name="builder_consent_accept">Kabul et ve devam et</string>
     <string name="builder_generating">Betik yazılıyor…</string>
     <string name="builder_try">Dene</string>

@@ -35,6 +35,9 @@ interface Input {
   allowsJavaScript: boolean;
   previousCss: string | null;
   previousJs: string | null;
+  history: string[];
+  previousDark: boolean;
+  previousSepia: boolean;
   previousError: string;
   missingSelectors: string[];
   retry: { answer: string; problem: string } | null;
@@ -67,6 +70,7 @@ export function parseInput(raw: unknown): Input | null {
   const problem = retry ? text(retry.problem, 1_000) : null;
   if (retry && (answer === null || problem === null)) return null;
   const missing = Array.isArray(body.missingSelectors) ? body.missingSelectors : [];
+  const history = Array.isArray(body.history) ? body.history : [];
   return {
     requestId,
     deviceId,
@@ -80,6 +84,9 @@ export function parseInput(raw: unknown): Input | null {
     allowsJavaScript: body.allowsJavaScript !== false,
     previousCss: optional(body.previousCss, LIMITS.code),
     previousJs: optional(body.previousJs, LIMITS.code),
+    history: history.filter((s): s is string => typeof s === "string" && s.length <= LIMITS.prompt).slice(-5),
+    previousDark: body.previousDark === true,
+    previousSepia: body.previousSepia === true,
     previousError: text(body.previousError ?? "", LIMITS.short) ?? "",
     missingSelectors: missing.slice(0, 40).filter((s): s is string => typeof s === "string" && s.length <= LIMITS.short),
     retry: answer !== null && problem !== null ? { answer, problem } : null,
@@ -102,9 +109,17 @@ export function userMessage(input: Input): string {
       if (input.missingSelectors.length) lines.push(`These selectors match nothing now: ${input.missingSelectors.join("; ")}`);
     } else {
       lines.push(
-        "The user wants the request above applied to this existing script. Your answer replaces it: repeat the js and css that still apply.",
+        "The request above is a change to the existing script below. Change only what it asks for and keep everything else as it is: repeat the other css and js unchanged. Your answer replaces the script.",
       );
     }
+    if (input.history.length) {
+      lines.push(
+        "The user's other requests for this script, oldest first; a later one wins:",
+        ...input.history.map((request) => `- ${request}`),
+      );
+    }
+    if (input.previousDark) lines.push("The app's dark theme is on for this script: answer dark true unless the request above asks to remove it.");
+    if (input.previousSepia) lines.push("The app's sepia tint is on for this script: answer tone sepia unless the request above asks to remove it.");
     lines.push("Existing css:", input.previousCss ?? "");
     if (input.previousJs !== null) lines.push("Existing js:", input.previousJs);
     if (input.previousJs?.includes("prosto.button")) {

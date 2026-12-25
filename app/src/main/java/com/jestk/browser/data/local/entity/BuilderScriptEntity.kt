@@ -23,4 +23,7 @@ data class BuilderScriptEntity(
     val previousJs: String?,
     @ColumnInfo(defaultValue = "0") val failCount: Int = 0,
     val failedUrl: String? = null,
+    /** JSON arrays of strings: a request may hold line breaks. */
+    @ColumnInfo(defaultValue = "[]") val changes: String = "[]",
+    @ColumnInfo(defaultValue = "[]") val previousChanges: String = "[]",
 )

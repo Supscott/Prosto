@@ -102,4 +102,26 @@ class BuilderGeneratorTest {
         assertThat(body.getJSONObject("response_format").getString("type")).isEqualTo("json_schema")
         assertThat(body.toString()).doesNotContain("\"key\"")
     }
+
+    @Test
+    fun aChangeSendsTheEarlierRequestsAndNamesTheAppsTheme() = runTest {
+        val css = "p { margin: 0 }\n" + BuilderAnswer.DARK_CSS
+        var sent = ""
+        val change =
+            request.copy(
+                prompt = "bigger text",
+                previousCss = BuilderAnswer.ownCss(css),
+                history = listOf("dark theme"),
+                previousDark = BuilderAnswer.hasDarkSheet(css),
+                previousSepia = BuilderAnswer.hasSepiaSheet(css),
+            )
+
+        BuilderGenerator { messages, _ -> reply().also { sent = messages[1].content } }.generate(change) { null }
+
+        assertThat(sent).contains("- dark theme")
+        assertThat(sent).contains("answer dark true")
+        assertThat(sent).doesNotContain("answer tone sepia")
+        assertThat(sent).contains("p { margin: 0 }")
+        assertThat(sent).doesNotContain("invert(")
+    }
 }

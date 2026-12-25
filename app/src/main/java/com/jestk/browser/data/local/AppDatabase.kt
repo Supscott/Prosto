@@ -74,7 +74,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val DATABASE_NAME = "jestk_browser.db"
 
         /** Current schema version; `@Database(version = ...)` and the migration-chain test both read it. */
-        const val VERSION = 24
+        const val VERSION = 25
 
         val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -320,6 +320,13 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /** The builder's failure count, for offering a repair. */
+        val MIGRATION_24_25 = object : Migration(24, 25) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `builder_scripts` ADD COLUMN `changes` TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE `builder_scripts` ADD COLUMN `previousChanges` TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
         val MIGRATION_23_24 = object : Migration(23, 24) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `builder_scripts` ADD COLUMN `failCount` INTEGER NOT NULL DEFAULT 0")
@@ -334,6 +341,7 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
             MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
             MIGRATION_23_24,
+            MIGRATION_24_25,
         )
 
         fun seedDefaultWorkspaces(db: SupportSQLiteDatabase, personalColor: Int = Workspace.DEFAULT_PERSONAL.color) {

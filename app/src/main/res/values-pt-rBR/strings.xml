@@ -714,7 +714,7 @@
     <string name="builder_pick_hint">Toque na parte da página desejada</string>
     <string name="builder_create">Criar</string>
     <string name="builder_consent_title">O que é enviado</string>
-    <string name="builder_consent_text">Para escrever o script, o Prosto envia um pedido anonimizado a um provedor de IA: seu texto, o domínio e o caminho da página e a estrutura dela (marcação, rótulos de botões e títulos). Senhas, cookies, valores digitados, parâmetros de links e o restante do texto da página não são enviados. Ao alterar ou consertar um script, o código dele também é enviado. Não escreva dados pessoais no pedido.</string>
+    <string name="builder_consent_text">Para escrever o script, o Prosto envia um pedido anonimizado a um provedor de IA: seu texto, o domínio e o caminho da página e a estrutura dela (marcação, rótulos de botões e títulos). Senhas, cookies, valores digitados, parâmetros de links e o restante do texto da página não são enviados. Ao alterar ou consertar um script, o código dele e seus pedidos anteriores também são enviados. Não escreva dados pessoais no pedido.</string>
     <string name="builder_consent_accept">Concordar e continuar</string>
     <string name="builder_generating">Escrevendo o script…</string>
     <string name="builder_try">Experimentar</string>

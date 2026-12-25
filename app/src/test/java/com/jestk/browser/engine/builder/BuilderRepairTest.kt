@@ -30,4 +30,11 @@ class BuilderRepairTest {
         val broken = script.copy(previousCss = "a{}", failCount = 3, failedUrl = "u")
         assertThat(broken.rolledBack().isBroken).isFalse()
     }
+
+    @Test
+    fun `rolling back takes its request back too`() {
+        val changed = script.copy(previousCss = "a{}", changes = listOf("bigger", "bold"), previousChanges = listOf("bigger"))
+        assertThat(changed.rolledBack().changes).containsExactly("bigger")
+        assertThat(changed.rolledBack().rolledBack().changes).containsExactly("bigger", "bold").inOrder()
+    }
 }

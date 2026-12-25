@@ -711,7 +711,7 @@
     <string name="builder_pick_hint">Tap the part of the page you mean</string>
     <string name="builder_create">Create</string>
     <string name="builder_consent_title">What gets sent</string>
-    <string name="builder_consent_text">To write the script, Prosto sends an anonymized request to an AI provider: your words, the site\'s domain and page path, and the page layout (markup, button labels and headings). Passwords, cookies, typed field values, link parameters and the rest of the page text are not sent. Changing or fixing a script also sends its code. Do not put personal data in your request.</string>
+    <string name="builder_consent_text">To write the script, Prosto sends an anonymized request to an AI provider: your words, the site\'s domain and page path, and the page layout (markup, button labels and headings). Passwords, cookies, typed field values, link parameters and the rest of the page text are not sent. Changing or fixing a script also sends its code and your earlier requests for it. Do not put personal data in your request.</string>
     <string name="builder_consent_accept">Agree and continue</string>
     <string name="builder_generating">Writing the script…</string>
     <string name="builder_try">Try it</string>

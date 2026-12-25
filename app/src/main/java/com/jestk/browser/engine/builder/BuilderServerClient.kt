@@ -64,6 +64,9 @@ internal class BuilderServerClient(
                 .put("allowsJavaScript", request.allowsJavaScript)
                 .put("previousCss", request.previousCss ?: JSONObject.NULL)
                 .put("previousJs", request.previousJs ?: JSONObject.NULL)
+                .put("history", JSONArray(request.history))
+                .put("previousDark", request.previousDark)
+                .put("previousSepia", request.previousSepia)
                 .put("previousError", DomOutline.mask(request.previousError))
                 .put("missingSelectors", JSONArray(request.missingSelectors))
         if (messages.size >= 4) {

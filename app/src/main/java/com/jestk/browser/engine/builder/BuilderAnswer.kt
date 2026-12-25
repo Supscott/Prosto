@@ -54,6 +54,13 @@ internal sealed interface BuilderAnswer {
         /** The stylesheets the app writes itself; a script's css holds at most one. */
         val APP_SHEETS = listOf(DARK_SEPIA_CSS, DARK_CSS, SEPIA_CSS)
 
+        fun hasDarkSheet(css: String) = DARK_CSS in css || DARK_SEPIA_CSS in css
+
+        fun hasSepiaSheet(css: String) = SEPIA_CSS in css || DARK_SEPIA_CSS in css
+
+        /** A script's css without the stylesheet the app wrote itself. */
+        fun ownCss(css: String): String = APP_SHEETS.fold(css) { left, sheet -> left.replace(sheet, "") }.trim()
+
         /** With [allowsJavaScript] false the model may answer with a style only. */
         fun schema(allowsJavaScript: Boolean = true): JSONObject {
             val text = JSONObject().put("type", "string")
@@ -91,7 +98,7 @@ internal sealed interface BuilderAnswer {
             val type = json.optString("type")
             val isDark = json.optBoolean("dark")
             val isSepia = json.optString("tone") == "sepia"
-            val own = APP_SHEETS.fold(json.optString("css")) { left, sheet -> left.replace(sheet, "") }.trim()
+            val own = ownCss(json.optString("css"))
             val sheet =
                 when {
                     isDark && isSepia -> DARK_SEPIA_CSS

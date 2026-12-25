@@ -13,6 +13,11 @@ internal data class BuilderRequest(
     /** The script being changed, when the user asks for a change to one. */
     val previousCss: String? = null,
     val previousJs: String? = null,
+    /** The other requests made for that script, oldest first. */
+    val history: List<String> = emptyList(),
+    /** The app's own stylesheets the script has on; [previousCss] does not hold them. */
+    val previousDark: Boolean = false,
+    val previousSepia: Boolean = false,
     /** What the previous script reported while running. */
     val previousError: String = "",
     /** The site changed: make the previous script do its first request again. */
@@ -63,8 +68,14 @@ internal class BuilderGenerator(private val complete: suspend (List<ChatMessage>
                         appendLine("These selectors match nothing now: ${request.missingSelectors.joinToString("; ")}")
                     }
                 } else {
-                    appendLine("The user wants the request above applied to this existing script. Your answer replaces it: repeat the js and css that still apply.")
+                    appendLine("The request above is a change to the existing script below. Change only what it asks for and keep everything else as it is: repeat the other css and js unchanged. Your answer replaces the script.")
                 }
+                if (request.history.isNotEmpty()) {
+                    appendLine("The user's other requests for this script, oldest first; a later one wins:")
+                    request.history.forEach { appendLine("- $it") }
+                }
+                if (request.previousDark) appendLine("The app's dark theme is on for this script: answer dark true unless the request above asks to remove it.")
+                if (request.previousSepia) appendLine("The app's sepia tint is on for this script: answer tone sepia unless the request above asks to remove it.")
                 appendLine("Existing css:")
                 appendLine(request.previousCss)
                 request.previousJs?.let {

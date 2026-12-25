@@ -1,6 +1,6 @@
 import * as acorn from "acorn";
 import { checkBuilderCode } from "./check.js";
-import { answerProblem, type Deps, handle } from "./handler.ts";
+import { answerProblem, type Deps, handle, parseInput, userMessage } from "./handler.ts";
 import { SYSTEM } from "./system.ts";
 
 const app = new URL("../../../app/src/main/", import.meta.url);
@@ -114,4 +114,20 @@ Deno.test("the code check is the app's", async () => {
   const source = await Deno.readTextFile(new URL("assets/builder/check.js", app));
   const copy = await Deno.readTextFile(new URL("./check.js", import.meta.url));
   equal(copy.slice(copy.indexOf("\n") + 1), source + "export { checkBuilderCode };\n");
+});
+
+Deno.test("a change tells the model what was asked before, in the app's words", async () => {
+  const input = parseInput({
+    ...body,
+    mode: "refine",
+    previousCss: "",
+    history: ["Hide the header", "Sepia"],
+    previousDark: true,
+    previousSepia: true,
+  })!;
+  const message = userMessage(input);
+  equal(message.includes("- Hide the header\n- Sepia\n"), true);
+  const kotlin = await Deno.readTextFile(new URL("java/com/jestk/browser/engine/builder/BuilderGenerator.kt", app));
+  const fixed = message.split("\n").filter((line) => /^The (request|user|app)/.test(line));
+  equal([fixed.length, fixed.filter((line) => !kotlin.includes(`"${line}"`))], [4, []]);
 });
