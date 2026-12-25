@@ -31,6 +31,10 @@ data class BrowserSettings(
     val hints: HintSettings = HintSettings(),
     val searchSuggestions: SearchSuggestionsMode = SearchSuggestionsMode.ASK,
     val pageTextZoom: Int = PageTextZoom.DEFAULT,
+    /** In the dark theme, pages without a dark theme of their own are darkened by the WebView. */
+    val isSiteDarkeningEnabled: Boolean = true,
+    /** Sites (registrable domains) the user switched that darkening off for. */
+    val darkeningOffSites: Set<String> = emptySet(),
     /** Times the menu or the workspaces were opened by swiping the dock, up to [SWIPES_TO_LEARN] (PRO-492). */
     val dockSwipeCount: Int = 0,
     /** The finished download that Home still shows as a card; null once it was opened or dismissed (APP-598). */

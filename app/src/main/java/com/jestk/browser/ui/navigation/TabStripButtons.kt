@@ -229,6 +229,7 @@ fun TabCircleButton(
                 onChangeSite = siteActions.onChangeSite,
                 onAddToHomeScreen = siteActions.onAddToHomeScreen,
                 media = siteActions.media,
+                darkening = siteActions.darkening,
                 folderId = folderId,
                 availableFolders = availableFolders,
                 onCreateFolder = onCreateFolder,

@@ -728,4 +728,8 @@
     <string name="builder_script_error">Das Skript meldete: %1$s</string>
     <string name="builder_roll_back">Vorherige Version</string>
     <string name="builder_update_webview">Zum Ausführen Android System WebView aktualisieren</string>
+    <string name="site_darkening_title">Websites abdunkeln</string>
+    <string name="site_darkening_summary">Im dunklen Design Websites ohne eigenes dunkles Design abdunkeln</string>
+    <string name="tab_context_site_darkening">Website abdunkeln</string>
+    <string name="tab_context_darkening_off">Nicht abgedunkelt</string>
 </resources>

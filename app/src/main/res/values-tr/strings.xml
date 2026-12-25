@@ -728,4 +728,8 @@
     <string name="builder_script_error">Betik bildirdi: %1$s</string>
     <string name="builder_roll_back">Önceki sürüm</string>
     <string name="builder_update_webview">Çalıştırmak için Android System WebView’ı güncelleyin</string>
+    <string name="site_darkening_title">Siteleri karart</string>
+    <string name="site_darkening_summary">Koyu temada, kendi koyu teması olmayan siteleri karart</string>
+    <string name="tab_context_site_darkening">Bu siteyi karart</string>
+    <string name="tab_context_darkening_off">Karartılmıyor</string>
 </resources>

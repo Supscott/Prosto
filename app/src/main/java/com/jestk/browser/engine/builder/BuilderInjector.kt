@@ -110,8 +110,10 @@ internal object BuilderSource {
 
     private fun paths(script: BuilderScript) = JSONArray(script.paths.map(::pathPattern))
 
+    private fun darkPart(script: BuilderScript) = if (BuilderAnswer.DARK_CSS in script.css) BuilderAnswer.DARK_CSS else ""
+
     fun build(script: BuilderScript): String = """
-        (function (css, paths) {
+        (function (css, dark, paths) {
           try {
             if (window.top !== window.self) return;
             if (location.pathname.indexOf('/cdn-cgi/challenge-platform') !== -1) return;
@@ -119,15 +121,40 @@ internal object BuilderSource {
             var status = navigation_ && navigation_.responseStatus;
             if (status === 403 || status === 429 || status === 503) return;
             ${PageScripts.SENSITIVE_PAGE}
-            var sheet = new CSSStyleSheet();
-            sheet.replaceSync(css);
+            var make = function (text) { var made = new CSSStyleSheet(); made.replaceSync(text); return made; };
+            var sheet = make(css);
+            var darkSheet = dark ? make(dark) : null;
+            var set = function (which, isOn) {
+              var sheets = document.adoptedStyleSheets;
+              var has = sheets.indexOf(which) !== -1;
+              if (isOn && !has) document.adoptedStyleSheets = sheets.concat(which);
+              if (!isOn && has) document.adoptedStyleSheets = sheets.filter(function (s) { return s !== which; });
+            };
+            var isDarkAlready = function () {
+              if (!document.body) return false;
+              var canvas = document.createElement('canvas');
+              canvas.width = canvas.height = 1;
+              var pen = canvas.getContext('2d', { willReadFrequently: true });
+              var light = function (color) {
+                pen.clearRect(0, 0, 1, 1);
+                pen.fillStyle = color;
+                pen.fillRect(0, 0, 1, 1);
+                var p = pen.getImageData(0, 0, 1, 1).data;
+                return p[3] < 128 ? null : 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2];
+              };
+              var back = light(getComputedStyle(document.body).backgroundColor);
+              if (back === null) back = light(getComputedStyle(document.documentElement).backgroundColor);
+              // No background of its own: light text means the page sits on a dark canvas.
+              return back === null ? light(getComputedStyle(document.body).color) > 180 : back < 80;
+            };
             var update = function () {
               var isHere = paths.some(function (p) { return new RegExp(p).test(location.pathname); });
               var isBlocked = document.title === 'Just a moment...' || isSensitivePage();
-              var sheets = document.adoptedStyleSheets;
-              var has = sheets.indexOf(sheet) !== -1;
-              if (isHere && !isBlocked && !has) document.adoptedStyleSheets = sheets.concat(sheet);
-              if ((!isHere || isBlocked) && has) document.adoptedStyleSheets = sheets.filter(function (s) { return s !== sheet; });
+              set(sheet, isHere && !isBlocked);
+              if (!darkSheet) return;
+              // Judged without our own dark sheet: inverting a page that is already dark would light it up.
+              set(darkSheet, false);
+              set(darkSheet, isHere && !isBlocked && !isDarkAlready());
             };
             update();
             document.addEventListener('DOMContentLoaded', update, { once: true });
@@ -135,7 +162,7 @@ internal object BuilderSource {
             window.addEventListener('popstate', update);
             if (window.navigation) window.navigation.addEventListener('currententrychange', function () { setTimeout(update, 0); });
           } catch (e) {}
-        })(${JSONObject.quote(script.css)}, ${paths(script)});
+        })(${JSONObject.quote(script.css.replace(BuilderAnswer.DARK_CSS, ""))}, ${JSONObject.quote(darkPart(script))}, ${paths(script)});
     """.trimIndent()
 
     /** The script's code inside the runtime that gives it `prosto` and takes the network away. */

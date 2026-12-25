@@ -9,12 +9,17 @@ import org.json.JSONObject
  */
 internal object PageScripts {
     /**
-     * `isSensitivePage()`: a password or card field the user can see. Sites keep hidden sign-in forms
+     * `isSensitivePage()`: a password or card field the user can see, in open shadow trees too. Sites keep hidden sign-in forms
      * on ordinary pages, so a hidden one counts only on a sign-in or payment path.
      */
     val SENSITIVE_PAGE = """
         function isSensitivePage() {
-          var fields = document.querySelectorAll('input[type=password], input[autocomplete^="cc-"], input[autocomplete="one-time-code"]');
+          var fields = [];
+          (function collect(root) {
+            var found = root.querySelectorAll('input[type=password], input[autocomplete^="cc-"], input[autocomplete="one-time-code"]');
+            Array.prototype.push.apply(fields, found);
+            Array.prototype.forEach.call(root.querySelectorAll('*'), function (el) { if (el.shadowRoot) collect(el.shadowRoot); });
+          })(document);
           if (!fields.length) return false;
           if (/(^|\/)(log-?in|sign-?in|sign_in|checkout|payments?)(\/|\.|$)/i.test(location.pathname)) return true;
           return Array.prototype.some.call(fields, function (el) {

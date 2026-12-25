@@ -127,6 +127,7 @@ class TabContextMenuPreviewTest {
                             onToggleBlocking = {},
                             prefs = WebPrefs(javaScript = false),
                             onWebPrefsChange = {},
+                            darkening = TabMenuDarkening(isDarkened = mode == ThemeMode.LIGHT, onToggle = {}),
                         )
                     }
                 }

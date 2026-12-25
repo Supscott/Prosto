@@ -735,4 +735,8 @@
     <string name="builder_script_error">Le script a signalé : %1$s</string>
     <string name="builder_roll_back">Version précédente</string>
     <string name="builder_update_webview">Mettez à jour Android System WebView pour l’exécuter</string>
+    <string name="site_darkening_title">Assombrir les sites</string>
+    <string name="site_darkening_summary">En thème sombre, assombrir les sites qui n’ont pas le leur</string>
+    <string name="tab_context_site_darkening">Assombrir ce site</string>
+    <string name="tab_context_darkening_off">Non assombri</string>
 </resources>

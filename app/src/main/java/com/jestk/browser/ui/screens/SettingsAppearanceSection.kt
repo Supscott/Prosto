@@ -26,6 +26,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.SetDockLayout
 import com.jestk.browser.ui.viewmodel.SetPageTextZoom
+import com.jestk.browser.ui.viewmodel.SetSiteDarkeningEnabled
 import com.jestk.browser.ui.viewmodel.SetTabSwitchAnimation
 
 /** Settings "Appearance": theme, workspace colour, page text size, the dock, tab look and the home card. */
@@ -42,6 +43,18 @@ internal fun SettingsAppearanceSection(
     if (!LocalFestiveState.current.inSeason) {
         Spacer(modifier = Modifier.height(8.dp))
         WinterThemeButton(onEvent = onEvent)
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    SettingsGroup {
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.DarkMode,
+                title = stringResource(R.string.site_darkening_title),
+                summary = stringResource(R.string.site_darkening_summary),
+                checked = uiState.settings.isSiteDarkeningEnabled,
+                onCheckedChange = { onEvent(SetSiteDarkeningEnabled(it)) },
+            )
+        }
     }
 
     uiState.activeWorkspace?.let { workspace ->

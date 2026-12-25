@@ -64,6 +64,8 @@ internal val PORTABLE_SETTINGS =
         SettingKeys.SEARCH_SUGGESTIONS,
         SettingKeys.HIDDEN_HINTS,
         SettingKeys.PAGE_TEXT_ZOOM,
+        SettingKeys.SITE_DARKENING_ENABLED,
+        SettingKeys.DARKENING_OFF_SITES,
     )
 
 /** Counters and "already shown" marks of this install; they stay out of an export. */

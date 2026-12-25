@@ -732,4 +732,8 @@
     <string name="builder_script_error">The script reported: %1$s</string>
     <string name="builder_roll_back">Previous version</string>
     <string name="builder_update_webview">Update Android System WebView to run it</string>
+    <string name="site_darkening_title">Darken sites</string>
+    <string name="site_darkening_summary">In the dark theme, darken sites that have no dark theme of their own</string>
+    <string name="tab_context_site_darkening">Darken this site</string>
+    <string name="tab_context_darkening_off">Not darkened</string>
 </resources>

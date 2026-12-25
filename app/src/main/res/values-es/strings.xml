@@ -735,4 +735,8 @@
     <string name="builder_script_error">El script informó: %1$s</string>
     <string name="builder_roll_back">Versión anterior</string>
     <string name="builder_update_webview">Actualiza Android System WebView para ejecutarlo</string>
+    <string name="site_darkening_title">Oscurecer sitios</string>
+    <string name="site_darkening_summary">Con el tema oscuro, oscurecer los sitios que no tienen uno propio</string>
+    <string name="tab_context_site_darkening">Oscurecer este sitio</string>
+    <string name="tab_context_darkening_off">Sin oscurecer</string>
 </resources>

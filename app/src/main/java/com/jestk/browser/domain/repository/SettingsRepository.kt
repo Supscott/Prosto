@@ -68,6 +68,10 @@ interface SettingsRepository {
 
     suspend fun setPageTextZoom(percent: Int) {}
 
+    suspend fun setSiteDarkeningEnabled(enabled: Boolean) {}
+
+    suspend fun setDarkeningOffSites(sites: Set<String>) {}
+
     suspend fun setDockSwipeCount(count: Int) {}
 
     suspend fun setHintSettings(hints: HintSettings) {}

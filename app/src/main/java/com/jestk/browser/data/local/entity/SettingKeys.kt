@@ -37,6 +37,8 @@ object SettingKeys {
     const val SEARCH_SUGGESTIONS = "search_suggestions"
     const val HIDDEN_HINTS = "hidden_hints"
     const val PAGE_TEXT_ZOOM = "page_text_zoom"
+    const val SITE_DARKENING_ENABLED = "site_darkening_enabled"
+    const val DARKENING_OFF_SITES = "darkening_off_sites"
     const val HOME_DOWNLOAD_ID = "home_download_id"
     const val SEEN_VERSION = "seen_version"
     const val FEATURE_TIPS = "feature_tips"
