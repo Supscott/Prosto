@@ -129,7 +129,13 @@ internal class BuilderServerClient(
         /** A hash of ANDROID_ID, which outlives a reinstall: the free generations do not come back. */
         fun deviceId(context: Context): String {
             val id = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
-            return MessageDigest.getInstance("SHA-256").digest("prosto-builder:$id".toByteArray()).joinToString("") { "%02x".format(it) }
+            return sha256("prosto-builder:$id")
         }
+
+        /** What names this phone to whoever sets limits: the start of the server's key for it. */
+        fun deviceCode(deviceId: String): String = sha256(deviceId).take(8)
+
+        private fun sha256(text: String): String =
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 }

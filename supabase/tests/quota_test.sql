@@ -48,4 +48,12 @@ select expect('charged to the phone', finish_('h', usr => '00000000-0000-0000-00
 select expect('the old account is out too on this phone', begin_('i'), 'limit');
 delete from auth.users where id = '00000000-0000-0000-0000-000000000002';
 select expect('a deleted account keeps its costs', (select count(*) from public.builder_requests where request_id = 'h' and user_id is null)::text, '1');
+insert into public.builder_devices (device_hash, used) values ('0123456789abcdef', 3);
+select expect('out of free ones', public.builder_remaining('0123456789abcdef', null, 3)::text, '0');
+select expect('a limit of its own', public.builder_set_limit('01234567', 100), 'limit 100, used 3');
+select expect('counts what was used', public.builder_remaining('0123456789abcdef', null, 3)::text, '97');
+select expect('admitted again', begin_('j', dev => '0123456789abcdef'), 'ok');
+select expect('other phones keep the free ones', public.builder_remaining('other', null, 3)::text, '3');
+select expect('taken back', public.builder_set_limit('01234567', null), 'limit default, used 3');
+select expect('the app cannot set it', has_function_privilege('authenticated', 'public.builder_set_limit(text, integer)', 'execute')::text, 'false');
 select 'quota tests passed';

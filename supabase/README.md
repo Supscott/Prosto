@@ -14,6 +14,11 @@ At its first builder request the app signs in anonymously and sends the account'
 counted on the account, and the free ones also on a hash of ANDROID_ID, so a reinstall gives none back.
 Sign-in comes with payments: the same account becomes permanent, and the app then needs account deletion.
 
+## A limit of one's own
+When the generations run out, the app shows the phone's code. In the Supabase SQL editor:
+`select builder_set_limit('<code>', 100);` (`null` takes it back). The limit counts all generations of
+the phone, the used ones too, and survives a reinstall. The hourly limit and the daily cap still apply.
+
 ## Deployed
 Project `prosto-builder`.
 - Secrets: `OPENROUTER_API_KEY`; optional `DAILY_CAP_USD` (2), `HOURLY_LIMIT` (20), `FREE_GENERATIONS` (3), `BUILDER_MODEL`.

@@ -1,5 +1,9 @@
 package com.jestk.browser.ui.builder
 
+import com.jestk.browser.engine.builder.BuilderServerClient
+import com.jestk.browser.BuildConfig
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -105,6 +109,7 @@ internal fun BuilderPanel(
 @Composable
 private fun InputStep(state: BuilderUiState, host: String, saved: List<BuilderScript>, actions: BuilderActions) {
     state.error?.let { Text(errorText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+    if (state.error == BuilderError.Limit && BuildConfig.BUILDER_SERVER_URL.isNotEmpty()) DeviceCode()
     if (state.isRepair) {
         state.base?.let { script ->
             Text(stringResource(R.string.builder_repairing, script.name), style = MaterialTheme.typography.titleSmall)
@@ -113,6 +118,15 @@ private fun InputStep(state: BuilderUiState, host: String, saved: List<BuilderSc
             }
         }
         return
+    }
+    if (state.base == null) {
+        saved.forEach { script ->
+            if (script.isBroken) {
+                Text(stringResource(R.string.builder_broken), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { actions.onRepair(script) }) { Text(stringResource(R.string.builder_repair_saved, script.name)) }
+            }
+            TextButton(onClick = { actions.onRefine(script) }) { Text(stringResource(R.string.builder_refine_saved, script.name)) }
+        }
     }
     state.base?.let { Text(stringResource(R.string.builder_refining, it.name), style = MaterialTheme.typography.titleSmall) }
     OutlinedTextField(
@@ -136,14 +150,14 @@ private fun InputStep(state: BuilderUiState, host: String, saved: List<BuilderSc
     Button(onClick = actions.onCreate, enabled = state.prompt.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("builder_create")) {
         Text(stringResource(if (state.base == null) R.string.builder_create else R.string.builder_refine))
     }
-    if (state.base == null) {
-        saved.forEach { script ->
-            if (script.isBroken) {
-                Text(stringResource(R.string.builder_broken), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { actions.onRepair(script) }) { Text(stringResource(R.string.builder_repair_saved, script.name)) }
-            }
-            TextButton(onClick = { actions.onRefine(script) }) { Text(stringResource(R.string.builder_refine_saved, script.name)) }
-        }
+}
+
+@Composable
+private fun DeviceCode() {
+    val context = LocalContext.current
+    val code = remember { BuilderServerClient.deviceCode(BuilderServerClient.deviceId(context)) }
+    SelectionContainer {
+        Text(stringResource(R.string.builder_device_code, code), style = MaterialTheme.typography.bodySmall)
     }
 }
 

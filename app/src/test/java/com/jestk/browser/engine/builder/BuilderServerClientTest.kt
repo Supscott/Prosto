@@ -37,4 +37,10 @@ class BuilderServerClientTest {
         assertThat(second.getJSONObject("retry").getString("problem")).isEqualTo("no rules")
         assertThat(second.getJSONObject("retry").getString("answer")).isEqualTo("{}")
     }
+
+    @Test
+    fun theDeviceCodeIsTheStartOfTheServersKey() {
+        // sha256("abc") = ba7816bf…, which is what the server stores for the device id "abc".
+        assertThat(BuilderServerClient.deviceCode("abc")).isEqualTo("ba7816bf")
+    }
 }

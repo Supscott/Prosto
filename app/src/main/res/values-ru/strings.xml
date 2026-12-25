@@ -737,6 +737,7 @@
     <string name="builder_error_invalid">Не смог собрать безопасный скрипт. Уточните, что изменить.</string>
     <string name="builder_error_sensitive">Билдер выключен на банковских, платёжных страницах и страницах входа</string>
     <string name="builder_error_limit">Бесплатные генерации закончились. Сохранённые скрипты работают дальше.</string>
+    <string name="builder_device_code">Код устройства: %1$s. Отправьте его разработчику, чтобы получить больше попыток.</string>
     <string name="builder_error_busy">Сейчас слишком много запросов, попробуйте позже</string>
     <string name="builder_scripts_title">Сделаны билдером</string>
     <string name="builder_delete">Удалить</string>
