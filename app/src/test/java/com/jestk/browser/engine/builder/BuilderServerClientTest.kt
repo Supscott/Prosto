@@ -10,7 +10,7 @@ import org.robolectric.RobolectricTestRunner
 class BuilderServerClientTest {
     private val request = BuilderRequest(prompt = "Make it red", host = "a.example", path = "/x", outline = "p")
 
-    private fun client(request: BuilderRequest) = BuilderServerClient("http://localhost/", "d", "https://a.example", request)
+    private fun client(request: BuilderRequest) = BuilderServerClient("http://localhost/", "d", "https://a.example", request, { "t" })
 
     @Test
     fun `the mode follows the request`() {

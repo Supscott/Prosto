@@ -5,12 +5,16 @@ begin
     if actual is distinct from wanted then raise exception '%: got %, wanted %', label, actual, wanted; end if;
 end $$;
 
-create function begin_(id text, mode text default 'create', retry boolean default false, input text default 'i', script text default 's', cap numeric default 5, hourly int default 100)
+insert into auth.users values ('00000000-0000-0000-0000-000000000001'), ('00000000-0000-0000-0000-000000000002');
+
+create function begin_(id text, mode text default 'create', retry boolean default false, input text default 'i', script text default 's', cap numeric default 5, hourly int default 100,
+    usr uuid default '00000000-0000-0000-0000-000000000001', dev text default 'dev')
 returns text language sql as $$
-    select public.builder_begin(id, 'dev', mode, input, script, retry, 3, hourly, cap, 0.01)->>'status';
+    select public.builder_begin(id, dev, usr, mode, input, script, retry, 3, hourly, cap, 0.01)->>'status';
 $$;
-create function finish_(id text, ok boolean default true, script text default 's', cost numeric default 0.003)
-returns text language sql as $$ select public.builder_finish(id, 'dev', ok, script, 100, cost, 3)::text; $$;
+create function finish_(id text, ok boolean default true, script text default 's', cost numeric default 0.003,
+    usr uuid default '00000000-0000-0000-0000-000000000001', dev text default 'dev')
+returns text language sql as $$ select public.builder_finish(id, dev, usr, ok, script, 100, cost, 3)::text; $$;
 
 select expect('repair of an unknown script', begin_('r0', 'repair'), 'unknown_script');
 select expect('first', begin_('a'), 'ok');
@@ -31,9 +35,17 @@ select expect('limit', begin_('e'), 'limit');
 select expect('refine also costs', begin_('e', 'refine'), 'limit');
 select expect('repair stays free', begin_('f', 'repair'), 'ok');
 select expect('repair charges nothing', finish_('f'), '0');
-select expect('release needs a failed correction', public.builder_release('a', 'other', 3, 3)::text, '3');
-select expect('release', public.builder_release('b', 'dev', 3, 3)::text, '1');
-select expect('released once', public.builder_release('b', 'dev', 3, 3)::text, '1');
+select expect('release needs a failed correction', public.builder_release('a', 'other', '00000000-0000-0000-0000-000000000001', 3, 3)::text, '0');
+select expect('release', public.builder_release('b', 'dev', '00000000-0000-0000-0000-000000000001', 3, 3)::text, '1');
+select expect('released once', public.builder_release('b', 'dev', '00000000-0000-0000-0000-000000000001', 3, 3)::text, '1');
 select expect('rate', begin_('g', hourly => 3), 'rate');
 select expect('daily cap', begin_('g', cap => 0.001), 'cap');
+-- One generation was given back to this account and device: two are used.
+select expect('a reinstall gives nothing back', public.builder_remaining('dev', '00000000-0000-0000-0000-000000000002', 3)::text, '1');
+select expect('the account keeps its count on another phone', public.builder_remaining('new', '00000000-0000-0000-0000-000000000001', 3)::text, '1');
+select expect('the last one, from a new account', begin_('h', usr => '00000000-0000-0000-0000-000000000002'), 'ok');
+select expect('charged to the phone', finish_('h', usr => '00000000-0000-0000-0000-000000000002'), '0');
+select expect('the old account is out too on this phone', begin_('i'), 'limit');
+delete from auth.users where id = '00000000-0000-0000-0000-000000000002';
+select expect('a deleted account keeps its costs', (select count(*) from public.builder_requests where request_id = 'h' and user_id is null)::text, '1');
 select 'quota tests passed';

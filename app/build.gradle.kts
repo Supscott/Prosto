@@ -22,6 +22,12 @@ val builderServerUrl: String =
         .apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         .getProperty("builder.serverUrl", "")
 
+// Public by design: it only lets the app reach the server's sign-in.
+val builderServerKey: String =
+    Properties()
+        .apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+        .getProperty("builder.serverKey", "")
+
 val openRouterKey: String =
     Properties()
         .apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
@@ -41,6 +47,7 @@ android {
 
         buildConfigField("String", "OPENROUTER_API_KEY", "\"\"")
         buildConfigField("String", "BUILDER_SERVER_URL", "\"\"")
+        buildConfigField("String", "BUILDER_SERVER_KEY", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -72,6 +79,7 @@ android {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "OPENROUTER_API_KEY", "\"$openRouterKey\"")
             buildConfigField("String", "BUILDER_SERVER_URL", "\"$builderServerUrl\"")
+            buildConfigField("String", "BUILDER_SERVER_KEY", "\"$builderServerKey\"")
         }
         // Release code (R8, resource shrinking) signed with the debug key, installable next to
         // the real app. Use it for startup and page-load measurements (`tools/coldstart_bench.sh`).

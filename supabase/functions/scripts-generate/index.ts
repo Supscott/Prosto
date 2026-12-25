@@ -30,6 +30,7 @@ const store: Store = {
     (await rpc<{ status: string }>("builder_begin", {
       p_request_id: a.requestId,
       p_device: a.device,
+      p_user: a.user,
       p_mode: a.mode,
       p_input_hash: a.inputHash,
       p_script_hash: a.scriptHash,
@@ -43,14 +44,28 @@ const store: Store = {
     rpc<number>("builder_finish", {
       p_request_id: a.requestId,
       p_device: a.device,
+      p_user: a.user,
       p_ok: a.ok,
       p_script_hash: a.scriptHash,
       p_tokens: a.tokens,
       p_cost: a.cost,
       p_free: limits.free,
     }),
-  release: (requestId, device) =>
-    rpc<number>("builder_release", { p_request_id: requestId, p_device: device, p_daily: limits.releasesPerDay, p_free: limits.free }),
+  release: (requestId, device, user) =>
+    rpc<number>("builder_release", {
+      p_request_id: requestId,
+      p_device: device,
+      p_user: user,
+      p_daily: limits.releasesPerDay,
+      p_free: limits.free,
+    }),
+};
+
+const account: Deps["account"] = async (token) => {
+  const { data, error } = await db.auth.getUser(token);
+  // Auth being down is not a bad token: the app would make itself a second account.
+  if (error && (error.status ?? 500) >= 500) throw new Error(`auth: ${error.message}`);
+  return data.user?.id ?? null;
 };
 
 const model: Deps["model"] = async (messages, allowsJavaScript) => {
@@ -83,7 +98,7 @@ const unverified = Deno.env.get("ALLOW_UNVERIFIED_APPS") === "true";
 Deno.serve(async (request) => {
   if (!unverified) return Response.json({ error: "not_configured" }, { status: 503 });
   try {
-    return await handle(request, { store, model, codeProblem: (code) => checkBuilderCode(acorn, code) });
+    return await handle(request, { store, account, model, codeProblem: (code) => checkBuilderCode(acorn, code) });
   } catch (error) {
     console.error("request failed", error instanceof Error ? error.message : "unknown");
     return Response.json({ error: "server" }, { status: 500 });

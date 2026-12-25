@@ -6,8 +6,15 @@ Request texts and page structure are not stored.
 
 Test without Supabase: `tools/supabase_test.sh` (needs `deno` and a local Postgres).
 
-## Before it can be deployed
-- Choose the Supabase project, apply `migrations/`, deploy the function.
+## Accounts
+At its first builder request the app signs in anonymously and sends the account's token. Generations are
+counted on the account, and the free ones also on a hash of ANDROID_ID, so a reinstall gives none back.
+Sign-in comes with payments: the same account becomes permanent, and the app then needs account deletion.
+
+## Deployed
+Project `prosto-builder`.
 - Secrets: `OPENROUTER_API_KEY`; optional `DAILY_CAP_USD` (2), `HOURLY_LIMIT` (20), `FREE_GENERATIONS` (3), `BUILDER_MODEL`.
+- Authentication settings: anonymous sign-ins on.
 - `ALLOW_UNVERIFIED_APPS=true` is needed for the functions to answer; without it they return 503.
-- App: put `builder.serverUrl=https://<ref>.supabase.co/functions/v1/scripts-generate` in `local.properties`.
+- App (debug builds), in `local.properties`: `builder.serverUrl=https://<ref>.supabase.co/functions/v1/scripts-generate`
+  and `builder.serverKey=<publishable key>`.

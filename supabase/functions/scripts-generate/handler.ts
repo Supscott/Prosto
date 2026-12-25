@@ -16,18 +16,20 @@ export interface Store {
     device: string;
     mode: string;
     inputHash: string;
+    user: string;
     scriptHash: string;
     isRetry: boolean;
   }): Promise<string>;
   finish(args: {
     requestId: string;
     device: string;
+    user: string;
     ok: boolean;
     scriptHash: string;
     tokens: number;
     cost: number;
   }): Promise<number>;
-  release(requestId: string, device: string): Promise<number>;
+  release(requestId: string, device: string, user: string): Promise<number>;
 }
 
 export interface Reply {
@@ -40,6 +42,8 @@ export type Message = { role: "system" | "user" | "assistant"; content: string }
 
 export interface Deps {
   store: Store;
+  /** The account a token belongs to, or null. The app signs in anonymously at its first request. */
+  account(token: string): Promise<string | null>;
   model(messages: Message[], allowsJavaScript: boolean): Promise<Reply>;
   /** Null when the JavaScript may run, otherwise why not. */
   codeProblem(code: string): string | null;
@@ -187,6 +191,9 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (request.method !== "POST") return json(405, { error: "method" });
   const raw = await request.text();
   if (raw.length > MAX_BODY) return json(413, { error: "too_large" });
+  const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
+  const user = token ? await deps.account(token) : null;
+  if (!user) return json(401, { error: "account" });
   let body: Record<string, unknown>;
   try {
     body = JSON.parse(raw);
@@ -197,7 +204,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (body?.release === true) {
     const { requestId, deviceId } = body;
     if (typeof requestId !== "string" || typeof deviceId !== "string") return json(400, { error: "bad_request" });
-    return json(200, { remaining: await deps.store.release(requestId, await sha256(deviceId)) });
+    return json(200, { remaining: await deps.store.release(requestId, await sha256(deviceId), user) });
   }
 
   const input = parseInput(body);
@@ -207,7 +214,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   const scriptHash = await sha256(`${input.origin}\n${input.prompt}`);
   const { retry, ...rest } = input;
   const inputHash = await sha256(JSON.stringify([rest.mode, rest.origin, rest.prompt, rest.previousCss, rest.previousJs]));
-  const call = { requestId: input.requestId, device, mode: input.mode, inputHash, scriptHash, isRetry: retry !== null };
+  const call = { requestId: input.requestId, device, user, mode: input.mode, inputHash, scriptHash, isRetry: retry !== null };
   const status = await deps.store.begin(call);
   if (status !== "ok") return json(REFUSALS[status] ?? 500, { error: status });
 
@@ -225,7 +232,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   let tokens = 0;
   let cost = 0;
   const finish = (ok: boolean) =>
-    deps.store.finish({ requestId: input.requestId, device, ok, scriptHash, tokens, cost });
+    deps.store.finish({ requestId: input.requestId, device, user, ok, scriptHash, tokens, cost });
   try {
     // One correction of our own for code that must never reach the phone.
     for (let attempt = 0; attempt < 2; attempt++) {

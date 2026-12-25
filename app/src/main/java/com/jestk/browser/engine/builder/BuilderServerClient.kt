@@ -34,6 +34,8 @@ internal class BuilderServerClient(
     private val deviceId: String,
     private val origin: String,
     private val request: BuilderRequest,
+    /** The account's token; true asks for a new one. */
+    private val token: suspend (Boolean) -> String,
     private val http: OkHttpClient = OkHttpClient.Builder().callTimeout(150, TimeUnit.SECONDS).readTimeout(150, TimeUnit.SECONDS).build(),
 ) {
     private val requestId = UUID.randomUUID().toString()
@@ -83,8 +85,21 @@ internal class BuilderServerClient(
         runCatching { post(JSONObject().put("release", true).put("requestId", requestId).put("deviceId", deviceId)) }
     }
 
-    private suspend fun post(body: JSONObject): JSONObject {
-        val post = Request.Builder().url(url).post(body.toString().toRequestBody("application/json".toMediaType())).build()
+    private suspend fun post(body: JSONObject): JSONObject =
+        try {
+            send(body, token(false))
+        } catch (e: BuilderServerException) {
+            if (e.code != 401) throw e
+            send(body, token(true))
+        }
+
+    private suspend fun send(body: JSONObject, token: String): JSONObject {
+        val post =
+            Request.Builder()
+                .url(url)
+                .header("Authorization", "Bearer $token")
+                .post(body.toString().toRequestBody("application/json".toMediaType()))
+                .build()
         return suspendCancellableCoroutine { continuation ->
             val call = http.newCall(post)
             continuation.invokeOnCancellation { call.cancel() }

@@ -10,6 +10,7 @@ import com.jestk.browser.engine.builder.BuilderAnswer
 import com.jestk.browser.engine.builder.BuilderCodeCheck
 import com.jestk.browser.engine.builder.BuilderGenerator
 import com.jestk.browser.engine.builder.BuilderRequest
+import com.jestk.browser.engine.builder.BuilderAccount
 import com.jestk.browser.engine.builder.BuilderServerClient
 import com.jestk.browser.engine.builder.BuilderServerException
 import com.jestk.browser.engine.builder.BuilderSite
@@ -74,6 +75,7 @@ private const val REPAIR_SETTLE_MS = 1_500L
 /** One run of the builder over a page. The WebView is passed in and never kept past a request. */
 internal class BuilderViewModel(
     private val serverUrl: String = BuildConfig.BUILDER_SERVER_URL,
+    private val serverKey: String = BuildConfig.BUILDER_SERVER_KEY,
     private val generator: BuilderGenerator = BuilderGenerator(OpenRouterClient(BuildConfig.OPENROUTER_API_KEY)::complete),
     private val codeProblem: suspend (Context, String) -> String? = BuilderCodeCheck::problem,
     private val allowsJavaScript: () -> Boolean = ::isBuilderJavaScriptSupported,
@@ -163,7 +165,9 @@ internal class BuilderViewModel(
                     // Without a server, a debug build asks the model itself with the developer's key.
                     val server =
                         serverUrl.takeIf { it.isNotEmpty() }?.let {
-                            BuilderServerClient(it, BuilderServerClient.deviceId(webView.context), site.origin, request)
+                            val context = webView.context.applicationContext
+                            val account = BuilderAccount(context.getSharedPreferences("builder_account", Context.MODE_PRIVATE), it, serverKey)
+                            BuilderServerClient(it, BuilderServerClient.deviceId(context), site.origin, request, account::token)
                         }
                     val used = server?.let { client -> BuilderGenerator { messages, _ -> client.complete(messages) } } ?: generator
                     when (val answer = used.generate(request) { pageProblem(webView, site, it) }) {

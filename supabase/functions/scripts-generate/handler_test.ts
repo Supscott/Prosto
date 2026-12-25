@@ -29,6 +29,7 @@ function fake(replies: string[], status = "ok") {
   const asked: number[] = [];
   const deps: Deps = {
     codeProblem,
+    account: (token) => Promise.resolve(token === "good" ? "user-1" : null),
     model: (messages) => {
       asked.push(messages.length);
       return Promise.resolve({ content: replies.shift()!, tokens: 10, cost: 0.001 });
@@ -45,8 +46,16 @@ function fake(replies: string[], status = "ok") {
   return { deps, finished, asked };
 }
 
-const post = (deps: Deps, value: unknown) =>
-  handle(new Request("http://localhost", { method: "POST", body: JSON.stringify(value) }), deps);
+const post = (deps: Deps, value: unknown, token = "good") =>
+  handle(
+    new Request("http://localhost", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(value) }),
+    deps,
+  );
+
+Deno.test("no account, no answer and no call to the model", async () => {
+  const { deps, asked } = fake([]);
+  equal([(await post(deps, body, "stale")).status, (await post(deps, body, "")).status, asked], [401, 401, []]);
+});
 
 Deno.test("a usable script is returned and charged", async () => {
   const { deps, finished } = fake([script()]);
