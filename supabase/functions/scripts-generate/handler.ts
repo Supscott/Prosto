@@ -1,44 +1,6 @@
+import { REFUSALS, type Store } from "../_shared/accounting.ts";
+import type { Message, Reply } from "../_shared/openrouter.ts";
 import { SYSTEM } from "./system.ts";
-
-/** The exact version: an alias would change the builder's behaviour without a test. */
-export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1214";
-
-export interface Limits {
-  free: number;
-  hourly: number;
-  dailyCapUsd: number;
-  releasesPerDay: number;
-}
-
-export interface Store {
-  begin(args: {
-    requestId: string;
-    device: string;
-    mode: string;
-    inputHash: string;
-    user: string;
-    scriptHash: string;
-    isRetry: boolean;
-  }): Promise<string>;
-  finish(args: {
-    requestId: string;
-    device: string;
-    user: string;
-    ok: boolean;
-    scriptHash: string;
-    tokens: number;
-    cost: number;
-  }): Promise<number>;
-  release(requestId: string, device: string, user: string): Promise<number>;
-}
-
-export interface Reply {
-  content: string;
-  tokens: number;
-  cost: number;
-}
-
-export type Message = { role: "system" | "user" | "assistant"; content: string };
 
 export interface Deps {
   store: Store;
@@ -180,8 +142,6 @@ async function sha256(value: string): Promise<string> {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
-
-const REFUSALS: Record<string, number> = { limit: 402, unknown_script: 403, duplicate: 409, rate: 429, cap: 503 };
 
 function json(status: number, body: unknown): Response {
   return Response.json(body, { status });

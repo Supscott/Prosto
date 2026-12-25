@@ -4,6 +4,9 @@
 checks generated code and counts generations (3 free; repair is free; a daily spending cap).
 Request texts and page structure are not stored.
 
+`functions/_shared` is what any generator uses: the call to the model, accounts, limits and spending.
+Each request is stored with its `kind`; themes will be a function of their own.
+
 Test without Supabase: `tools/supabase_test.sh` (needs `deno` and a local Postgres).
 
 ## Accounts
