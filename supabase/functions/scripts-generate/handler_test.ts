@@ -1,5 +1,5 @@
 import * as acorn from "acorn";
-import { checkBuilderCode } from "../_shared/check.js";
+import { checkBuilderCode } from "./check.js";
 import { answerProblem, type Deps, handle } from "./handler.ts";
 import { SYSTEM } from "./system.ts";
 
@@ -103,6 +103,6 @@ Deno.test("the prompt is the app's", async () => {
 
 Deno.test("the code check is the app's", async () => {
   const source = await Deno.readTextFile(new URL("assets/builder/check.js", app));
-  const copy = await Deno.readTextFile(new URL("../_shared/check.js", import.meta.url));
+  const copy = await Deno.readTextFile(new URL("./check.js", import.meta.url));
   equal(copy.slice(copy.indexOf("\n") + 1), source + "export { checkBuilderCode };\n");
 });

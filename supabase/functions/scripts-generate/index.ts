@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import * as acorn from "acorn";
-import { checkBuilderCode } from "../_shared/check.js";
+import { checkBuilderCode } from "./check.js";
 import { DEFAULT_MODEL, type Deps, handle, type Limits, type Store } from "./handler.ts";
 import { schema } from "./schema.ts";
 
