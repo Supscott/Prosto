@@ -714,7 +714,7 @@
     <string name="builder_pick_hint">Touchez la partie de la page concernée</string>
     <string name="builder_create">Créer</string>
     <string name="builder_consent_title">Ce qui est envoyé</string>
-    <string name="builder_consent_text">Pour écrire le script, Prosto envoie votre demande, l’adresse du site sans paramètres et la structure de la page (balises, classes, libellés des boutons et titres) à OpenRouter et au modèle DeepSeek qu’il exécute. Les valeurs des champs, les cookies, les paramètres des liens et le texte de la page ne sont pas envoyés. Les e-mails, numéros de téléphone et longs nombres sont masqués. Lors d’une modification, le code du script et sa dernière erreur sont aussi envoyés.</string>
+    <string name="builder_consent_text">Pour écrire le script, Prosto envoie une demande anonymisée à un fournisseur d’IA : votre texte, le domaine et le chemin de la page et sa structure (balisage, libellés des boutons et titres). Les mots de passe, les cookies, les valeurs saisies, les paramètres des liens et le reste du texte de la page ne sont pas envoyés. La modification ou la réparation d’un script envoie aussi son code. N’écrivez pas de données personnelles dans la demande.</string>
     <string name="builder_consent_accept">Accepter et continuer</string>
     <string name="builder_generating">Écriture du script…</string>
     <string name="builder_try">Essayer</string>
@@ -735,6 +735,10 @@
     <string name="builder_script_error">Le script a signalé : %1$s</string>
     <string name="builder_roll_back">Version précédente</string>
     <string name="builder_update_webview">Mettez à jour Android System WebView pour l’exécuter</string>
+    <string name="builder_broken">Le site semble avoir changé</string>
+    <string name="builder_repair">Réparer</string>
+    <string name="builder_repair_saved">Réparer « %1$s »</string>
+    <string name="builder_repairing">Réparation de « %1$s »</string>
     <string name="site_darkening_title">Assombrir les sites</string>
     <string name="site_darkening_summary">En thème sombre, assombrir les sites qui n’ont pas le leur</string>
     <string name="tab_context_site_darkening">Assombrir ce site</string>

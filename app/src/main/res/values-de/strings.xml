@@ -707,7 +707,7 @@
     <string name="builder_pick_hint">Tippe auf die gemeinte Stelle der Seite</string>
     <string name="builder_create">Erstellen</string>
     <string name="builder_consent_title">Was gesendet wird</string>
-    <string name="builder_consent_text">Um das Skript zu schreiben, sendet Prosto deine Anfrage, die Adresse der Website ohne Parameter und den Seitenaufbau (Tags, Klassen, Beschriftungen von Schaltflächen und Überschriften) an OpenRouter und das dort laufende DeepSeek-Modell. Feldinhalte, Cookies, Link-Parameter und der Seitentext werden nicht gesendet. E-Mail-Adressen, Telefonnummern und lange Zahlen werden unkenntlich gemacht. Beim Anpassen werden auch der Skriptcode und sein letzter Fehler gesendet.</string>
+    <string name="builder_consent_text">Um das Skript zu schreiben, sendet Prosto eine anonymisierte Anfrage an einen KI-Anbieter: deinen Text, die Domain und den Pfad der Seite und ihren Aufbau (Markup, Beschriftungen von Schaltflächen und Überschriften). Passwörter, Cookies, eingegebene Werte, Linkparameter und der übrige Seitentext werden nicht gesendet. Beim Ändern oder Reparieren wird auch der Skriptcode gesendet. Schreibe keine persönlichen Daten in die Anfrage.</string>
     <string name="builder_consent_accept">Zustimmen und fortfahren</string>
     <string name="builder_generating">Skript wird geschrieben…</string>
     <string name="builder_try">Ausprobieren</string>
@@ -728,6 +728,10 @@
     <string name="builder_script_error">Das Skript meldete: %1$s</string>
     <string name="builder_roll_back">Vorherige Version</string>
     <string name="builder_update_webview">Zum Ausführen Android System WebView aktualisieren</string>
+    <string name="builder_broken">Die Website hat sich wohl geändert</string>
+    <string name="builder_repair">Reparieren</string>
+    <string name="builder_repair_saved">„%1$s“ reparieren</string>
+    <string name="builder_repairing">„%1$s“ wird repariert</string>
     <string name="site_darkening_title">Websites abdunkeln</string>
     <string name="site_darkening_summary">Im dunklen Design Websites ohne eigenes dunkles Design abdunkeln</string>
     <string name="tab_context_site_darkening">Website abdunkeln</string>

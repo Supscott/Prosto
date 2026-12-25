@@ -65,6 +65,28 @@ internal object PageScripts {
         })()
     """.trimIndent()
 
+    /**
+     * For each script's [selectors], whether the page holds any of them; a script with none counts
+     * as holding them. Null when the page is not the site's own content.
+     */
+    fun health(origin: String, selectors: List<List<String>>): String = """
+        (function (origin, lists) {
+          $SENSITIVE_PAGE
+          if (location.origin !== origin || document.title === 'Just a moment...' || isSensitivePage()) return null;
+          if (!document.body || !document.body.firstElementChild) return null;
+          return lists.map(function (list) {
+            return !list.length || list.some(function (s) { try { return !!document.querySelector(s); } catch (e) { return false; } });
+          });
+        })(${JSONObject.quote(origin)}, ${JSONArray(selectors.map { JSONArray(it) })})
+    """.trimIndent()
+
+    /** The [selectors] that match nothing on the page. */
+    fun missing(selectors: List<String>): String = """
+        (function (selectors) {
+          return selectors.filter(function (s) { try { return !document.querySelector(s); } catch (e) { return true; } });
+        })(${JSONArray(selectors)})
+    """.trimIndent()
+
     /** The element at a point given as fractions of the visible page, with its ancestors. */
     fun pick(x: Float, y: Float): String = """
         (function (fx, fy) {

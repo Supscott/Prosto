@@ -48,6 +48,7 @@ internal class BuilderActions(
     val onCancelGeneration: () -> Unit = {},
     val onTry: () -> Unit = {},
     val onSave: () -> Unit = {},
+    val onRepair: (BuilderScript) -> Unit = {},
     val onClose: () -> Unit = {},
     val onRefine: (BuilderScript) -> Unit = {},
 )
@@ -104,6 +105,15 @@ internal fun BuilderPanel(
 @Composable
 private fun InputStep(state: BuilderUiState, host: String, saved: List<BuilderScript>, actions: BuilderActions) {
     state.error?.let { Text(errorText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+    if (state.isRepair) {
+        state.base?.let { script ->
+            Text(stringResource(R.string.builder_repairing, script.name), style = MaterialTheme.typography.titleSmall)
+            Button(onClick = { actions.onRepair(script) }, modifier = Modifier.fillMaxWidth().testTag("builder_repair")) {
+                Text(stringResource(R.string.builder_repair))
+            }
+        }
+        return
+    }
     state.base?.let { Text(stringResource(R.string.builder_refining, it.name), style = MaterialTheme.typography.titleSmall) }
     OutlinedTextField(
         value = state.prompt,
@@ -128,6 +138,10 @@ private fun InputStep(state: BuilderUiState, host: String, saved: List<BuilderSc
     }
     if (state.base == null) {
         saved.forEach { script ->
+            if (script.isBroken) {
+                Text(stringResource(R.string.builder_broken), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { actions.onRepair(script) }) { Text(stringResource(R.string.builder_repair_saved, script.name)) }
+            }
             TextButton(onClick = { actions.onRefine(script) }) { Text(stringResource(R.string.builder_refine_saved, script.name)) }
         }
     }

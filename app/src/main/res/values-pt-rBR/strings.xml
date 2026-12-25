@@ -714,7 +714,7 @@
     <string name="builder_pick_hint">Toque na parte da página desejada</string>
     <string name="builder_create">Criar</string>
     <string name="builder_consent_title">O que é enviado</string>
-    <string name="builder_consent_text">Para escrever o script, o Prosto envia seu pedido, o endereço do site sem parâmetros e a estrutura da página (tags, classes, textos de botões e títulos) ao OpenRouter e ao modelo DeepSeek que ele executa. Valores de campos, cookies, parâmetros de links e o texto da página não são enviados. E-mails, telefones e números longos são ocultados. Ao alterar um script, o código e o último erro dele também são enviados.</string>
+    <string name="builder_consent_text">Para escrever o script, o Prosto envia um pedido anonimizado a um provedor de IA: seu texto, o domínio e o caminho da página e a estrutura dela (marcação, rótulos de botões e títulos). Senhas, cookies, valores digitados, parâmetros de links e o restante do texto da página não são enviados. Ao alterar ou consertar um script, o código dele também é enviado. Não escreva dados pessoais no pedido.</string>
     <string name="builder_consent_accept">Concordar e continuar</string>
     <string name="builder_generating">Escrevendo o script…</string>
     <string name="builder_try">Experimentar</string>
@@ -735,6 +735,10 @@
     <string name="builder_script_error">O script informou: %1$s</string>
     <string name="builder_roll_back">Versão anterior</string>
     <string name="builder_update_webview">Atualize o Android System WebView para executá-lo</string>
+    <string name="builder_broken">Parece que o site mudou</string>
+    <string name="builder_repair">Consertar</string>
+    <string name="builder_repair_saved">Consertar “%1$s”</string>
+    <string name="builder_repairing">Consertando “%1$s”</string>
     <string name="site_darkening_title">Escurecer sites</string>
     <string name="site_darkening_summary">No tema escuro, escurecer os sites que não têm um próprio</string>
     <string name="tab_context_site_darkening">Escurecer este site</string>

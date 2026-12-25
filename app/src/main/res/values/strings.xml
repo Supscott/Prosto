@@ -711,7 +711,7 @@
     <string name="builder_pick_hint">Tap the part of the page you mean</string>
     <string name="builder_create">Create</string>
     <string name="builder_consent_title">What gets sent</string>
-    <string name="builder_consent_text">To write the script, Prosto sends your request, the site address without parameters and the page structure (tags, classes, button labels and headings) to OpenRouter and the DeepSeek model it runs. Field values, cookies, link parameters and the page text are not sent. Emails, phones and long numbers are masked. When you change a script, its code and last error are sent too.</string>
+    <string name="builder_consent_text">To write the script, Prosto sends an anonymized request to an AI provider: your words, the site\'s domain and page path, and the page layout (markup, button labels and headings). Passwords, cookies, typed field values, link parameters and the rest of the page text are not sent. Changing or fixing a script also sends its code. Do not put personal data in your request.</string>
     <string name="builder_consent_accept">Agree and continue</string>
     <string name="builder_generating">Writing the script…</string>
     <string name="builder_try">Try it</string>
@@ -732,6 +732,10 @@
     <string name="builder_script_error">The script reported: %1$s</string>
     <string name="builder_roll_back">Previous version</string>
     <string name="builder_update_webview">Update Android System WebView to run it</string>
+    <string name="builder_broken">Looks like the site changed</string>
+    <string name="builder_repair">Fix</string>
+    <string name="builder_repair_saved">Fix “%1$s”</string>
+    <string name="builder_repairing">Fixing “%1$s”</string>
     <string name="site_darkening_title">Darken sites</string>
     <string name="site_darkening_summary">In the dark theme, darken sites that have no dark theme of their own</string>
     <string name="tab_context_site_darkening">Darken this site</string>

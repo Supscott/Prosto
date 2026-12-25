@@ -20,10 +20,25 @@ data class BuilderScript(
     /** The code before the last change, for rolling back; [previousCss] is null when there is none. */
     val previousCss: String? = null,
     val previousJs: String? = null,
+    /** Page loads in a row where the script found none of its elements or threw. */
+    val failCount: Int = 0,
+    /** The page of the last such load, for the repair to open. */
+    val failedUrl: String? = null,
 ) {
+    /** The site has probably changed: a repair is offered. */
+    val isBroken: Boolean get() = failCount >= BROKEN_AFTER
+
     val canRollBack: Boolean get() = previousCss != null
 
     /** Swaps the code with the previous one, so a second roll back redoes the change. */
     fun rolledBack(): BuilderScript =
-        if (previousCss == null) this else copy(css = previousCss, js = previousJs, previousCss = css, previousJs = js, version = version + 1)
+        if (previousCss == null) this else copy(css = previousCss, js = previousJs, previousCss = css, previousJs = js, version = version + 1, failCount = 0, failedUrl = null)
+
+    /** After one checked load of [url]; a single good one forgets the earlier failures. */
+    fun checked(ok: Boolean, url: String): BuilderScript =
+        if (ok) copy(failCount = 0, failedUrl = null) else copy(failCount = minOf(failCount + 1, BROKEN_AFTER), failedUrl = url)
+
+    companion object {
+        const val BROKEN_AFTER = 3
+    }
 }

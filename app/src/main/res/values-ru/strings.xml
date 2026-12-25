@@ -725,7 +725,7 @@
     <string name="builder_pick_hint">Коснитесь нужного места на странице</string>
     <string name="builder_create">Создать</string>
     <string name="builder_consent_title">Какие данные уйдут</string>
-    <string name="builder_consent_text">Чтобы написать скрипт, Prosto отправит ваш запрос, адрес сайта без параметров и структуру страницы (теги, классы, подписи кнопок и заголовки) в OpenRouter и модели DeepSeek, которую он запускает. Значения полей, cookie, параметры ссылок и текст страницы не отправляются. Email, телефоны и длинные числа скрываются. При доработке уходят ещё код скрипта и его последняя ошибка.</string>
+    <string name="builder_consent_text">Чтобы написать скрипт, Prosto отправит ИИ-провайдеру обезличенный запрос: ваш текст, домен и путь страницы и её разметку (структуру, подписи кнопок и заголовки). Пароли, cookie, введённые значения, параметры ссылок и остальной текст страницы не отправляются. При доработке и починке отправляется и код скрипта. Не пишите в запросе личные данные.</string>
     <string name="builder_consent_accept">Согласиться и продолжить</string>
     <string name="builder_generating">Пишу скрипт…</string>
     <string name="builder_try">Попробовать</string>
@@ -746,6 +746,10 @@
     <string name="builder_script_error">Скрипт сообщил об ошибке: %1$s</string>
     <string name="builder_roll_back">Прошлая версия</string>
     <string name="builder_update_webview">Обновите Android System WebView, чтобы он работал</string>
+    <string name="builder_broken">Похоже, сайт изменился</string>
+    <string name="builder_repair">Починить</string>
+    <string name="builder_repair_saved">Починить «%1$s»</string>
+    <string name="builder_repairing">Чиним «%1$s»</string>
     <string name="site_darkening_title">Затемнять сайты</string>
     <string name="site_darkening_summary">В тёмной теме затемнять сайты, у которых нет своей тёмной темы</string>
     <string name="tab_context_site_darkening">Затемнять сайт</string>

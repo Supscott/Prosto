@@ -23,6 +23,7 @@ import java.util.UUID
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -55,9 +56,12 @@ internal data class BuilderUiState(
     val warnings: List<String> = emptyList(),
     /** The script the next request changes. */
     val base: BuilderScript? = null,
+    /** [base] is being fixed after the site changed: the user types nothing. */
+    val isRepair: Boolean = false,
 )
 
 internal const val MAX_PROMPT = 500
+private const val REPAIR_SETTLE_MS = 1_500L
 
 /** One run of the builder over a page. The WebView is passed in and never kept past a request. */
 internal class BuilderViewModel(
@@ -75,7 +79,14 @@ internal class BuilderViewModel(
 
     /** The next request changes [script] instead of making a new one. */
     fun refine(script: BuilderScript) =
-        mutableState.update { it.copy(step = BuilderStep.INPUT, prompt = "", error = null, base = script, script = null, warnings = emptyList()) }
+        mutableState.update { it.copy(step = BuilderStep.INPUT, prompt = "", error = null, base = script, script = null, warnings = emptyList(), isRepair = false) }
+
+    /** Asks for [script] to work again on the open page, from its first request. */
+    fun repair(webView: WebView, script: BuilderScript, hasConsent: Boolean) {
+        job?.cancel()
+        mutableState.value = BuilderUiState(prompt = script.prompt, base = script, isRepair = true)
+        if (hasConsent) generate(webView) else show(BuilderStep.CONSENT)
+    }
 
     fun reset() {
         job?.cancel()
@@ -112,9 +123,19 @@ internal class BuilderViewModel(
         job =
             viewModelScope.launch {
                 try {
+                    // The builder opens as the page finishes loading; many still draw themselves then.
+                    if (state.value.isRepair) delay(REPAIR_SETTLE_MS)
                     val page = JSONObject(webView.evaluate(PageScripts.COLLECT))
                     if (page.getBoolean("sensitive")) return@launch fail(BuilderError.Sensitive)
                     val base = state.value.base
+                    val isRepair = state.value.isRepair
+                    val missing =
+                        if (isRepair && base != null) {
+                            val array = JSONArray(webView.evaluate(PageScripts.missing(base.selectors)))
+                            (0 until array.length()).map(array::getString)
+                        } else {
+                            emptyList()
+                        }
                     val request =
                         BuilderRequest(
                             prompt = prompt,
@@ -122,6 +143,8 @@ internal class BuilderViewModel(
                             path = DomOutline.maskPath(site.path),
                             outline = DomOutline.render(page.getJSONObject("tree")),
                             selected = state.value.selected,
+                            isRepair = isRepair,
+                            missingSelectors = missing,
                             language = Locale.getDefault().toLanguageTag(),
                             allowsJavaScript = allowsJavaScript(),
                             previousCss = base?.css,

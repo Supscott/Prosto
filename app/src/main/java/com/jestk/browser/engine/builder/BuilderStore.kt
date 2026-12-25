@@ -16,11 +16,15 @@ data class BuilderReport(val found: Int, val error: String)
 /** A script being tried: it runs in [tabId] alone until it is saved. */
 data class BuilderTrial(val tabId: String, val script: BuilderScript)
 
+/** The user asked to repair a script; the builder opens once its page has loaded. */
+data class BuilderRepair(val scriptId: String, val askedAt: Long)
+
 /**
  * The builder's scripts for every window of the app: what is saved, and the one being tried.
  * The WebViews read it when they are bound; the screens collect it.
  */
 object BuilderStore {
+    private const val REPAIR_WAIT_MS = 60_000L
     private val savedState = MutableStateFlow<List<BuilderScript>>(emptyList())
     private val trialState = MutableStateFlow<BuilderTrial?>(null)
     val saved: StateFlow<List<BuilderScript>> = savedState.asStateFlow()
@@ -29,6 +33,34 @@ object BuilderStore {
     val reports: StateFlow<Map<String, BuilderReport>> = reportState.asStateFlow()
 
     fun report(id: String, report: BuilderReport) = reportState.update { it + (id to report) }
+
+    fun clearReports(ids: List<String>) = reportState.update { it - ids.toSet() }
+
+    private val repairState = MutableStateFlow<BuilderRepair?>(null)
+    val repair: StateFlow<BuilderRepair?> = repairState.asStateFlow()
+
+    fun requestRepair(id: String) {
+        repairState.value = BuilderRepair(id, System.currentTimeMillis())
+    }
+
+    /** The script waiting to be repaired on [origin]; a request whose page never loaded goes stale. */
+    fun pendingRepair(origin: String): BuilderScript? {
+        val request = repairState.value?.takeIf { System.currentTimeMillis() - it.askedAt < REPAIR_WAIT_MS } ?: return null
+        return savedState.value.firstOrNull { it.id == request.scriptId && it.origin == origin }
+    }
+
+    fun endRepairRequest() {
+        repairState.value = null
+    }
+
+    /** One load of [url] was checked for the script [id]. */
+    fun checked(id: String, ok: Boolean, url: String) {
+        val old = savedState.value.firstOrNull { it.id == id } ?: return
+        val script = old.checked(ok, url)
+        if (script == old) return
+        savedState.update { list -> list.map { if (it.id == id) script else it } }
+        scope?.launch { dao?.upsert(script.toEntity()) }
+    }
 
     private var dao: BuilderScriptDao? = null
     private var scope: CoroutineScope? = null
@@ -95,6 +127,8 @@ object BuilderStore {
             version = version,
             previousCss = previousCss,
             previousJs = previousJs,
+            failCount = failCount,
+            failedUrl = failedUrl,
         )
 
     private fun BuilderScript.toEntity() =
@@ -113,5 +147,7 @@ object BuilderStore {
             version = version,
             previousCss = previousCss,
             previousJs = previousJs,
+            failCount = failCount,
+            failedUrl = failedUrl,
         )
 }

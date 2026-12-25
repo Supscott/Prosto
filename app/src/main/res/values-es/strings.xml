@@ -714,7 +714,7 @@
     <string name="builder_pick_hint">Toca la parte de la página a la que te refieres</string>
     <string name="builder_create">Crear</string>
     <string name="builder_consent_title">Qué se envía</string>
-    <string name="builder_consent_text">Para escribir el script, Prosto envía tu petición, la dirección del sitio sin parámetros y la estructura de la página (etiquetas, clases, textos de botones y títulos) a OpenRouter y al modelo DeepSeek que ejecuta. No se envían los valores de los campos, las cookies, los parámetros de los enlaces ni el texto de la página. Los correos, teléfonos y números largos se ocultan. Al cambiar un script también se envían su código y su último error.</string>
+    <string name="builder_consent_text">Para escribir el script, Prosto envía una solicitud anonimizada a un proveedor de IA: tu texto, el dominio y la ruta de la página y su estructura (marcado, textos de botones y títulos). No se envían contraseñas, cookies, valores escritos, parámetros de enlaces ni el resto del texto de la página. Al cambiar o arreglar un script también se envía su código. No escribas datos personales en la solicitud.</string>
     <string name="builder_consent_accept">Aceptar y continuar</string>
     <string name="builder_generating">Escribiendo el script…</string>
     <string name="builder_try">Probar</string>
@@ -735,6 +735,10 @@
     <string name="builder_script_error">El script informó: %1$s</string>
     <string name="builder_roll_back">Versión anterior</string>
     <string name="builder_update_webview">Actualiza Android System WebView para ejecutarlo</string>
+    <string name="builder_broken">Parece que el sitio ha cambiado</string>
+    <string name="builder_repair">Arreglar</string>
+    <string name="builder_repair_saved">Arreglar «%1$s»</string>
+    <string name="builder_repairing">Arreglando «%1$s»</string>
     <string name="site_darkening_title">Oscurecer sitios</string>
     <string name="site_darkening_summary">Con el tema oscuro, oscurecer los sitios que no tienen uno propio</string>
     <string name="tab_context_site_darkening">Oscurecer este sitio</string>

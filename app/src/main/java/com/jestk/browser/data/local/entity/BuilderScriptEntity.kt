@@ -1,5 +1,6 @@
 package com.jestk.browser.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -20,4 +21,6 @@ data class BuilderScriptEntity(
     val version: Int,
     val previousCss: String?,
     val previousJs: String?,
+    @ColumnInfo(defaultValue = "0") val failCount: Int = 0,
+    val failedUrl: String? = null,
 )

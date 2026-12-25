@@ -79,6 +79,13 @@ internal fun BuilderHost(
     }
     if (!uiState.isBuilderShown() || webView == null || site == null) return
 
+    val repair by BuilderStore.repair.collectAsStateWithLifecycle()
+    LaunchedEffect(repair, webView) {
+        val script = BuilderStore.pendingRepair(site.origin) ?: return@LaunchedEffect
+        BuilderStore.endRepairRequest()
+        model.repair(webView, script, hasConsent(context))
+    }
+
     BackHandler {
         when (state.step) {
             BuilderStep.PICKING, BuilderStep.CONSENT -> model.show(BuilderStep.INPUT)
@@ -127,6 +134,7 @@ internal fun BuilderHost(
                         }
                         model.refine(script)
                     },
+                    onRepair = { script -> model.repair(webView, script, hasConsent(context)) },
                     onClose = ::close,
                 ),
             modifier = Modifier.align(if (state.step == BuilderStep.PICKING) Alignment.TopCenter else Alignment.BottomCenter),

@@ -15,6 +15,9 @@ internal data class BuilderRequest(
     val previousJs: String? = null,
     /** What the previous script reported while running. */
     val previousError: String = "",
+    /** The site changed: make the previous script do its first request again. */
+    val isRepair: Boolean = false,
+    val missingSelectors: List<String> = emptyList(),
 )
 
 internal class BuilderGenerator(private val complete: suspend (List<ChatMessage>, Boolean) -> String) {
@@ -54,7 +57,14 @@ internal class BuilderGenerator(private val complete: suspend (List<ChatMessage>
             appendLine("Write name, summary and warnings in this language: ${request.language}")
             if (!request.allowsJavaScript) appendLine("This phone runs styles only: answer unsupported when JavaScript is needed.")
             if (request.previousCss != null) {
-                appendLine("The user wants the request above applied to this existing script. Your answer replaces it: repeat the js and css that still apply.")
+                if (request.isRepair) {
+                    appendLine("The site has changed and this script, written for the request above, stopped working. Make it do the same on the page as it is now; add nothing new. Your answer replaces it.")
+                    if (request.missingSelectors.isNotEmpty()) {
+                        appendLine("These selectors match nothing now: ${request.missingSelectors.joinToString("; ")}")
+                    }
+                } else {
+                    appendLine("The user wants the request above applied to this existing script. Your answer replaces it: repeat the js and css that still apply.")
+                }
                 appendLine("Existing css:")
                 appendLine(request.previousCss)
                 request.previousJs?.let {
