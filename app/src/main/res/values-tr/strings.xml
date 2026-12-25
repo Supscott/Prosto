@@ -696,4 +696,8 @@
     <string name="http_auth_sign_in">Oturum aç</string>
     <string name="http_auth_show_password">Şifreyi göster</string>
     <string name="http_auth_hide_password">Şifreyi gizle</string>
+    <string name="site_darkening_title">Siteleri karart</string>
+    <string name="site_darkening_summary">Koyu temada, kendi koyu teması olmayan siteleri karart</string>
+    <string name="tab_context_site_darkening">Bu siteyi karart</string>
+    <string name="tab_context_darkening_off">Karartılmıyor</string>
 </resources>

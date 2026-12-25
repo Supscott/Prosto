@@ -24,6 +24,7 @@ import com.jestk.browser.ui.viewmodel.OpenDisableBlockingPrompt
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.ui.viewmodel.ReloadTab
 import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
+import com.jestk.browser.ui.viewmodel.ToggleSiteDarkening
 import com.jestk.browser.ui.viewmodel.ToggleTabFavorite
 import com.jestk.browser.ui.viewmodel.UnwatchTabMedia
 import com.jestk.browser.ui.viewmodel.WatchTabMedia
@@ -46,11 +47,11 @@ class TabContextMenuSiteActionsTest {
 
     private fun string(id: Int): String = RuntimeEnvironment.getApplication().getString(id)
 
-    private fun show(base: BrowserUiState, tab: Tab) {
+    private fun show(base: BrowserUiState, tab: Tab, theme: ThemeMode = ThemeMode.LIGHT) {
         // The page has already answered the media probe, so the menu opens at once.
         val state = base.copy(tabMedia = base.tabMedia ?: TabMediaProbe(tab.id, null))
         composeRule.setContent {
-            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+            JestkBrowserTheme(themeMode = theme) {
                 // Opening the menu starts the media watch; these tests are about the other actions.
                 val actions = tabMenuSiteActions(tab, state) { if (it !is WatchTabMedia && it !is UnwatchTabMedia) events += it }
                 TabContextMenu(
@@ -68,6 +69,7 @@ class TabContextMenuSiteActionsTest {
                     onWebPrefsChange = actions.onWebPrefsChange,
                     onFindInPage = actions.onFindInPage,
                     media = actions.media,
+                    darkening = actions.darkening,
                 )
             }
         }
@@ -181,6 +183,47 @@ class TabContextMenuSiteActionsTest {
         node("tab_context_close").assertExists()
         assertThat(events).isEmpty()
         assertThat(dismissed).isFalse()
+    }
+
+    @Test
+    fun darkThemeOffersTheDarkeningSwitchForTheSite() {
+        val (state, tabs) = stateOf("https://news.example.com/a")
+        show(state, tabs.first(), theme = ThemeMode.DARK)
+
+        openSiteSettings()
+        node("tab_context_darkening").assertIsOn()
+        node("tab_context_darkening").performClick()
+
+        assertThat(events).containsExactly(ToggleSiteDarkening("https://news.example.com/a"))
+        assertThat(dismissed).isTrue()
+    }
+
+    @Test
+    fun aSiteWithoutDarkeningSaysSoAndTheSwitchIsOff() {
+        val (base, tabs) = stateOf("https://news.example.com/a")
+        show(base.copy(settings = base.settings.copy(darkeningOffSites = setOf("example.com"))), tabs.first(), theme = ThemeMode.DARK)
+
+        composeRule.onNodeWithText(string(R.string.tab_context_darkening_off), substring = true).assertExists()
+        openSiteSettings()
+        node("tab_context_darkening").assertIsOff()
+    }
+
+    @Test
+    fun lightThemeHasNoDarkeningSwitch() {
+        val (state, tabs) = stateOf("https://example.com/a")
+        show(state, tabs.first())
+
+        openSiteSettings()
+        node("tab_context_darkening").assertDoesNotExist()
+    }
+
+    @Test
+    fun darkeningSwitchedOffInSettingsHidesTheSiteSwitch() {
+        val (base, tabs) = stateOf("https://example.com/a")
+        show(base.copy(settings = base.settings.copy(isSiteDarkeningEnabled = false)), tabs.first(), theme = ThemeMode.DARK)
+
+        openSiteSettings()
+        node("tab_context_darkening").assertDoesNotExist()
     }
 
     @Test

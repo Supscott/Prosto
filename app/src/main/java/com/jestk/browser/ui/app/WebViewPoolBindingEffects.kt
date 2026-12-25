@@ -6,9 +6,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.jestk.browser.engine.IncognitoProfile
+import com.jestk.browser.engine.SiteDarkening
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.ServiceWorkerBlocking
+import com.jestk.browser.engine.updateSiteDarkening
 import com.jestk.browser.engine.updateTextZoom
 import com.jestk.browser.engine.userscript.syncUserScripts
 import com.jestk.browser.ui.viewmodel.BrowserUiState
@@ -47,6 +49,10 @@ internal fun WebViewPoolBindingEffects(
     val fontScale = LocalConfiguration.current.fontScale
     LaunchedEffect(uiState.settings.pageTextZoom, fontScale) {
         webViewPool.updateTextZoom(uiState.settings.pageTextZoom)
+    }
+
+    LaunchedEffect(uiState.settings.isSiteDarkeningEnabled, uiState.settings.darkeningOffSites) {
+        webViewPool.updateSiteDarkening(SiteDarkening(uiState.settings.isSiteDarkeningEnabled, uiState.settings.darkeningOffSites))
     }
 
     // These two are process-wide: the window in front owns them, the browser's or a shortcut's.

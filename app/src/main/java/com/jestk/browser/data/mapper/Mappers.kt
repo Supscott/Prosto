@@ -201,6 +201,8 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
 
     return BrowserSettings(
         openInAppExcludedSites = parseSiteSet(map[SettingKeys.OPEN_IN_APP_EXCLUDED_SITES]),
+        isSiteDarkeningEnabled = map[SettingKeys.SITE_DARKENING_ENABLED]?.toBooleanStrictOrNull() ?: true,
+        darkeningOffSites = parseSiteSet(map[SettingKeys.DARKENING_OFF_SITES]),
         openInAppDismissCounts = parseSiteCounts(map[SettingKeys.OPEN_IN_APP_DISMISS_COUNTS]),
         themeMode = themeMode,
         searchEngine = searchEngine,

@@ -275,6 +275,20 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun siteDarkening_defaultsToOnForEverySiteAndPersists() =
+        runTest(testDispatcher) {
+            assertThat(repository.getCurrentSettings().isSiteDarkeningEnabled).isTrue()
+            assertThat(repository.getCurrentSettings().darkeningOffSites).isEmpty()
+
+            repository.setSiteDarkeningEnabled(false)
+            repository.setDarkeningOffSites(setOf("example.com", "other.test"))
+
+            val settings = repository.getCurrentSettings()
+            assertThat(settings.isSiteDarkeningEnabled).isFalse()
+            assertThat(settings.darkeningOffSites).containsExactly("example.com", "other.test")
+        }
+
+    @Test
     fun festiveTheme_defaultsToNoChoiceAndPersists() =
         runTest(testDispatcher) {
             assertThat(repository.getCurrentSettings().festiveThemeChoice).isNull()

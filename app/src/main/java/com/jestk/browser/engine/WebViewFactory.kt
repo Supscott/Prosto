@@ -89,10 +89,10 @@ private fun WebViewPool.setupAdBlocker(webView: WebView) {
  * Activity theme (see `MainActivity.applyAppNightMode`), so no script is injected here: a
  * patched `window.matchMedia` is a bot-detection signal (review finding BOT-1).
  */
-fun WebViewPool.applyThemeMode(webView: WebView, isDark: Boolean) {
+fun WebViewPool.applyThemeMode(webView: WebView, isDark: Boolean, url: String? = webView.url) {
     try {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, isDark)
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, isDark && siteDarkening.allows(url))
         }
     } catch (t: Throwable) {
         Log.w(TAG, "Failed to apply theme mode", t)

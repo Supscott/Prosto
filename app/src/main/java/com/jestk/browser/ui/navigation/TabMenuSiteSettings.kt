@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -40,7 +41,7 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
 private val RowShape = RoundedCornerShape(20.dp)
 
 /**
- * The tab menu's way into the site settings page. It hides three switches, so it names under its title,
+ * The tab menu's way into the site settings page. It hides the switches, so it names under its title,
  * in the accent colour, whatever differs from a plain page. A null [prefs] means they cannot be changed here.
  */
 @Composable
@@ -48,12 +49,14 @@ internal fun TabMenuSiteSettingsRow(
     isSiteAllowlisted: Boolean,
     prefs: WebPrefs?,
     onClick: () -> Unit,
+    isDarkeningOff: Boolean = false,
 ) {
     val changes =
         listOfNotNull(
             if (isSiteAllowlisted) stringResource(R.string.tab_context_blocking_off) else null,
             if (prefs?.javaScript == false) stringResource(R.string.tab_context_javascript_off) else null,
             if (prefs?.desktopUa == true) stringResource(R.string.tab_context_desktop_site) else null,
+            if (isDarkeningOff) stringResource(R.string.tab_context_darkening_off) else null,
         ).joinToString("\n")
     SiteSettingsRowLayout(
         icon = Icons.Default.Tune,
@@ -68,13 +71,14 @@ internal fun TabMenuSiteSettingsRow(
     )
 }
 
-/** The second page of the tab menu: the blocking, JavaScript and desktop site switches of that tab. */
+/** The second page of the tab menu: the blocking, JavaScript, desktop site and darkening switches of that tab. */
 internal fun MenuGroups.tabMenuSiteSettingsPage(
     onBack: () -> Unit,
     isSiteAllowlisted: Boolean,
     onToggleBlocking: (() -> Unit)?,
     prefs: WebPrefs,
     onWebPrefsChange: ((WebPrefs) -> Unit)?,
+    darkening: TabMenuDarkening? = null,
 ) {
     group {
         PopupMenuItem(
@@ -109,6 +113,15 @@ internal fun MenuGroups.tabMenuSiteSettingsPage(
                 checked = prefs.desktopUa,
                 testTag = "tab_context_user_agent",
                 onToggle = { onWebPrefsChange(prefs.copy(desktopUa = !prefs.desktopUa)) },
+            )
+        }
+        if (darkening != null) {
+            SiteSwitchRow(
+                icon = Icons.Default.DarkMode,
+                label = stringResource(R.string.tab_context_site_darkening),
+                checked = darkening.isDarkened,
+                testTag = "tab_context_darkening",
+                onToggle = darkening.onToggle,
             )
         }
     }

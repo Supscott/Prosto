@@ -179,6 +179,16 @@ class SettingsRepositoryImpl(
             settingDao.setSetting(SettingEntity(SettingKeys.PAGE_TEXT_ZOOM, percent.toString()))
         }
 
+    override suspend fun setSiteDarkeningEnabled(enabled: Boolean) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.SITE_DARKENING_ENABLED, enabled.toString()))
+        }
+
+    override suspend fun setDarkeningOffSites(sites: Set<String>) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.DARKENING_OFF_SITES, serializeSiteSet(sites)))
+        }
+
     override suspend fun setDockSwipeCount(count: Int) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.DOCK_SWIPE_COUNT, count.toString()))

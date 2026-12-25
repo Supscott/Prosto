@@ -714,4 +714,8 @@
     <string name="http_auth_sign_in">Войти</string>
     <string name="http_auth_show_password">Показать пароль</string>
     <string name="http_auth_hide_password">Скрыть пароль</string>
+    <string name="site_darkening_title">Затемнять сайты</string>
+    <string name="site_darkening_summary">В тёмной теме затемнять сайты, у которых нет своей тёмной темы</string>
+    <string name="tab_context_site_darkening">Затемнять сайт</string>
+    <string name="tab_context_darkening_off">Без затемнения</string>
 </resources>

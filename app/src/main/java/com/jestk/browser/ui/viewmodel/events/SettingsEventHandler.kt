@@ -31,6 +31,9 @@ import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SetHintSettings
 import com.jestk.browser.ui.viewmodel.SetSearchSuggestions
 import com.jestk.browser.ui.viewmodel.SetPageTextZoom
+import com.jestk.browser.ui.viewmodel.SetSiteDarkeningEnabled
+import com.jestk.browser.ui.viewmodel.ToggleSiteDarkening
+import com.jestk.browser.ui.viewmodel.allowlistSiteOf
 import com.jestk.browser.ui.viewmodel.SetTabSwitchAnimation
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
 import com.jestk.browser.ui.viewmodel.SiteDataEvent
@@ -107,6 +110,13 @@ internal class SettingsEventHandler(
                 updateUiState { it.copy(settings = it.settings.copy(pageTextZoom = event.percent)) }
                 scope.launch(ioDispatcher) { settingsRepository.setPageTextZoom(event.percent) }
             }
+
+            is SetSiteDarkeningEnabled -> {
+                updateUiState { it.copy(settings = it.settings.copy(isSiteDarkeningEnabled = event.enabled)) }
+                scope.launch(ioDispatcher) { settingsRepository.setSiteDarkeningEnabled(event.enabled) }
+            }
+
+            is ToggleSiteDarkening -> toggleSiteDarkening(event.url)
 
             DockSwipeOpened -> countDockSwipe()
 
@@ -348,6 +358,17 @@ internal class SettingsEventHandler(
     }
 
     /** Counts until the swipe is learned; the count is then left alone. */
+    private fun toggleSiteDarkening(url: String) {
+        val site = allowlistSiteOf(url) ?: return
+        var sites = emptySet<String>()
+        updateUiState {
+            val off = it.settings.darkeningOffSites
+            sites = if (site in off) off - site else off + site
+            it.copy(settings = it.settings.copy(darkeningOffSites = sites))
+        }
+        scope.launch(ioDispatcher) { settingsRepository.setDarkeningOffSites(sites) }
+    }
+
     private fun countDockSwipe() {
         var count = 0
         updateUiState {

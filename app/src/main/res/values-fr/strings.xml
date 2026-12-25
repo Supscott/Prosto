@@ -703,4 +703,8 @@
     <string name="http_auth_sign_in">Se connecter</string>
     <string name="http_auth_show_password">Afficher le mot de passe</string>
     <string name="http_auth_hide_password">Masquer le mot de passe</string>
+    <string name="site_darkening_title">Assombrir les sites</string>
+    <string name="site_darkening_summary">En thème sombre, assombrir les sites qui n’ont pas le leur</string>
+    <string name="tab_context_site_darkening">Assombrir ce site</string>
+    <string name="tab_context_darkening_off">Non assombri</string>
 </resources>

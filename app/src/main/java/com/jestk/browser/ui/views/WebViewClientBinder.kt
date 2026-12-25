@@ -11,6 +11,7 @@ import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.userscript.syncUserScripts
 import com.jestk.browser.ui.viewmodel.tabById
 import com.jestk.browser.engine.WindowTransportHandler
+import com.jestk.browser.engine.followSiteDarkening
 import com.jestk.browser.engine.currentNetworkPath
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.engine.webPrefsFor
@@ -76,7 +77,10 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
         tabId = tabId,
         hooks = WebViewClientHooks(
             isAdBlockerEnabled = { deps.uiState().settings.isAdBlockerEnabled },
-            onPageStarted = { id, url -> onEvent(BrowserUiEvent.OnPageStarted(id, url)) },
+            onPageStarted = { id, url ->
+                deps.webViewPool.followSiteDarkening(webView, url)
+                onEvent(BrowserUiEvent.OnPageStarted(id, url))
+            },
             onPageFinished = { id, url, title -> onEvent(BrowserUiEvent.OnPageFinished(id, url, title)) },
             onNavigationStateChanged = { id, canBack, canForward ->
                 onEvent(BrowserUiEvent.OnNavigationStateChanged(id, canBack, canForward))
