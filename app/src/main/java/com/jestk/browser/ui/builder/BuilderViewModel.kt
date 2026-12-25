@@ -10,6 +10,8 @@ import com.jestk.browser.engine.builder.BuilderAnswer
 import com.jestk.browser.engine.builder.BuilderCodeCheck
 import com.jestk.browser.engine.builder.BuilderGenerator
 import com.jestk.browser.engine.builder.BuilderRequest
+import com.jestk.browser.engine.builder.BuilderServerClient
+import com.jestk.browser.engine.builder.BuilderServerException
 import com.jestk.browser.engine.builder.BuilderSite
 import com.jestk.browser.engine.builder.BuilderSource
 import com.jestk.browser.engine.builder.BuilderStore
@@ -41,6 +43,12 @@ internal sealed interface BuilderError {
 
     data object Sensitive : BuilderError
 
+    /** The free generations are used up. */
+    data object Limit : BuilderError
+
+    /** Too many requests, or the server's spending cap for the day. */
+    data object Busy : BuilderError
+
     /** The model's own words on why it will not do it. */
     data class Declined(val explanation: String) : BuilderError
 }
@@ -65,6 +73,7 @@ private const val REPAIR_SETTLE_MS = 1_500L
 
 /** One run of the builder over a page. The WebView is passed in and never kept past a request. */
 internal class BuilderViewModel(
+    private val serverUrl: String = BuildConfig.BUILDER_SERVER_URL,
     private val generator: BuilderGenerator = BuilderGenerator(OpenRouterClient(BuildConfig.OPENROUTER_API_KEY)::complete),
     private val codeProblem: suspend (Context, String) -> String? = BuilderCodeCheck::problem,
     private val allowsJavaScript: () -> Boolean = ::isBuilderJavaScriptSupported,
@@ -151,22 +160,42 @@ internal class BuilderViewModel(
                             previousJs = base?.js,
                             previousError = base?.let { BuilderStore.reports.value[it.id]?.error }.orEmpty(),
                         )
-                    when (val answer = generator.generate(request) { pageProblem(webView, site, it) }) {
+                    // Without a server, a debug build asks the model itself with the developer's key.
+                    val server =
+                        serverUrl.takeIf { it.isNotEmpty() }?.let {
+                            BuilderServerClient(it, BuilderServerClient.deviceId(webView.context), site.origin, request)
+                        }
+                    val used = server?.let { client -> BuilderGenerator { messages, _ -> client.complete(messages) } } ?: generator
+                    when (val answer = used.generate(request) { pageProblem(webView, site, it) }) {
                         is BuilderAnswer.Script -> succeed(site, prompt, answer, base)
                         is BuilderAnswer.Declined -> fail(BuilderError.Declined(answer.explanation))
                         is BuilderAnswer.Invalid -> {
                             android.util.Log.w("BuilderViewModel", "The answer was refused: ${answer.problem}")
+                            server?.release()
                             fail(BuilderError.Invalid)
                         }
                     }
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: BuilderServerException) {
+                    android.util.Log.w("BuilderViewModel", "Generation refused: ${e.code}")
+                    refused(e.code)
                 } catch (e: Exception) {
                     android.util.Log.w("BuilderViewModel", "Generation failed: ${e.message}")
                     fail(BuilderError.Network)
                 }
             }
     }
+
+    private fun refused(code: Int) =
+        fail(
+            when (code) {
+                402 -> BuilderError.Limit
+                422 -> BuilderError.Invalid
+                429, 503 -> BuilderError.Busy
+                else -> BuilderError.Network
+            },
+        )
 
     /** What only the open page can tell: the engine parses every rule, a selector and a path match. */
     private suspend fun pageProblem(webView: WebView, site: BuilderSite, script: BuilderAnswer.Script): String? {

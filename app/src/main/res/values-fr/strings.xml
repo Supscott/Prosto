@@ -725,6 +725,8 @@
     <string name="builder_error_network">Cela n’a pas marché, réessayez</string>
     <string name="builder_error_invalid">Impossible de créer un script sûr. Précisez ce qu’il faut changer.</string>
     <string name="builder_error_sensitive">Le créateur est désactivé sur les pages de banque, de paiement et de connexion</string>
+    <string name="builder_error_limit">Vos générations gratuites sont épuisées. Les scripts enregistrés continuent de fonctionner.</string>
+    <string name="builder_error_busy">Trop de demandes pour le moment, réessayez plus tard</string>
     <string name="builder_scripts_title">Créés avec le créateur</string>
     <string name="builder_delete">Supprimer</string>
     <string name="builder_close">Fermer</string>

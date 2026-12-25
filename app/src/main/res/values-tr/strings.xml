@@ -718,6 +718,8 @@
     <string name="builder_error_network">Olmadı, yeniden deneyin</string>
     <string name="builder_error_invalid">Güvenli bir betik oluşturulamadı. Neyin değişeceğini daha açık yazın.</string>
     <string name="builder_error_sensitive">Oluşturucu banka, ödeme ve giriş sayfalarında kapalıdır</string>
+    <string name="builder_error_limit">Ücretsiz üretim hakkınız bitti. Kaydedilen komut dosyaları çalışmaya devam eder.</string>
+    <string name="builder_error_busy">Şu anda çok fazla istek var, daha sonra deneyin</string>
     <string name="builder_scripts_title">Oluşturucunun yaptıkları</string>
     <string name="builder_delete">Sil</string>
     <string name="builder_close">Kapat</string>

@@ -718,6 +718,8 @@
     <string name="builder_error_network">Das hat nicht geklappt, versuch es noch einmal</string>
     <string name="builder_error_invalid">Es ließ sich kein sicheres Skript erstellen. Beschreibe genauer, was sich ändern soll.</string>
     <string name="builder_error_sensitive">Auf Bank-, Zahlungs- und Anmeldeseiten ist der Baukasten aus</string>
+    <string name="builder_error_limit">Deine kostenlosen Versuche sind aufgebraucht. Gespeicherte Skripte funktionieren weiter.</string>
+    <string name="builder_error_busy">Gerade zu viele Anfragen, versuche es später</string>
     <string name="builder_scripts_title">Vom Baukasten erstellt</string>
     <string name="builder_delete">Löschen</string>
     <string name="builder_close">Schließen</string>

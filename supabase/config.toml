@@ -1,0 +1,6 @@
+# The AI builder's server. Nothing here is deployed yet; see supabase/README.md.
+project_id = "prosto-builder"
+
+[functions.scripts-generate]
+# The app has no user accounts: the function limits callers itself.
+verify_jwt = false

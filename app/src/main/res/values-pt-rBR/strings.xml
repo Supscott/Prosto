@@ -725,6 +725,8 @@
     <string name="builder_error_network">Não deu certo, tente de novo</string>
     <string name="builder_error_invalid">Não foi possível criar um script seguro. Diga com mais precisão o que mudar.</string>
     <string name="builder_error_sensitive">O criador fica desligado em páginas de banco, pagamento e login</string>
+    <string name="builder_error_limit">Suas gerações grátis acabaram. Os scripts salvos continuam funcionando.</string>
+    <string name="builder_error_busy">Há pedidos demais agora, tente mais tarde</string>
     <string name="builder_scripts_title">Feitos pelo criador</string>
     <string name="builder_delete">Excluir</string>
     <string name="builder_close">Fechar</string>

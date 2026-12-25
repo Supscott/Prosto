@@ -188,7 +188,7 @@ internal object BuilderSource {
 }
 
 /** Stage 1: only a debug build holding the developer's key has the builder, on a WebView that can run it. */
-fun isBuilderAvailable(): Boolean = BuildConfig.OPENROUTER_API_KEY.isNotEmpty() && areUserScriptsSupported()
+fun isBuilderAvailable(): Boolean = (BuildConfig.OPENROUTER_API_KEY.isNotEmpty() || BuildConfig.BUILDER_SERVER_URL.isNotEmpty()) && areUserScriptsSupported()
 
 /** JavaScript needs a world of its own; without it the builder makes styles only. */
 fun isBuilderJavaScriptSupported(): Boolean = WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD)

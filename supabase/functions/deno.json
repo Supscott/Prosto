@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "acorn": "npm:acorn@8.19.0",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.121.0"
+  }
+}
