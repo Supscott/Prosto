@@ -206,6 +206,8 @@ class WebViewPool(
         isDeviceAudioActive = { applicationContext.getSystemService(AudioManager::class.java)?.isMusicActive != false },
         isPlayerOpen = { tabMedia.isOpen },
     )
+    /** The WebView of the open Clean YouTube Player, for the headset's buttons. */
+    internal val cleanPlayer = MutableStateFlow<WebView?>(null)
     internal var currentIsDark: Boolean? = null
         private set
     internal var siteDarkening = SiteDarkening()

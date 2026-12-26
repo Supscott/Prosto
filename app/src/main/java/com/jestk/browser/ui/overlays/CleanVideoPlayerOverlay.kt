@@ -103,6 +103,8 @@ fun CleanVideoPlayerOverlay(
     onOpenOnWeb: (String) -> Unit,
     modifier: Modifier = Modifier,
     keepPlayingInBackground: Boolean = false,
+    /** The player's WebView, and null before it is destroyed. */
+    onPlayerChanged: (WebView?) -> Unit = {},
     /** The WebView profile of the tab this opened over, so incognito leaves nothing in the default one. */
     profileName: String? = null,
 ) {
@@ -189,6 +191,7 @@ fun CleanVideoPlayerOverlay(
             } catch (_: Exception) {}
             customView = null
             customViewCallback = null
+            onPlayerChanged(null)
             playerWebView?.apply {
                 // A WebView whose renderer died may only be destroyed.
                 if (!isRendererGone) {
@@ -369,6 +372,7 @@ fun CleanVideoPlayerOverlay(
                                 val embedHtml = YouTubeUrlHelper.buildEmbedHtml(videoId, startSeconds)
                                 loadDataWithBaseURL("https://www.youtube-nocookie.com", embedHtml, "text/html", "UTF-8", null)
                                 playerWebView = this
+                                onPlayerChanged(this)
                             }
                         },
                         update = { wv ->

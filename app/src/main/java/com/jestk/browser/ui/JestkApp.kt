@@ -270,7 +270,7 @@ fun JestkApp(
 
                 // The Home miniatures of the tab grid and the workspace switcher follow the festive theme too.
                 CompositionLocalProvider(LocalFestiveState provides festiveState, LocalFestiveClock provides festiveClock, LocalFestiveFade provides festiveFade) {
-                    AppOverlays(uiState, handleUiEvent, workspaceSwitcher) { dockSheet.expectsWorkspaces }
+                    AppOverlays(uiState, handleUiEvent, workspaceSwitcher, { webViewPool.cleanPlayer.value = it }) { dockSheet.expectsWorkspaces }
                 }
 
                 FindInPageHost(uiState, handleUiEvent, webViewPool, Modifier.align(Alignment.BottomCenter))
