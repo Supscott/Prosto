@@ -13,16 +13,20 @@ function checkBuilderCode(acorn, code) {
   var WINDOW = set('innerWidth innerHeight scrollX scrollY pageXOffset pageYOffset scrollTo scrollBy addEventListener ' +
     'removeEventListener getComputedStyle setTimeout setInterval clearTimeout clearInterval requestAnimationFrame matchMedia');
   var LOCATION = set('href pathname search hash host hostname origin protocol');
-  var OBJECT = set('keys values entries fromEntries');
+  // Not values or entries: of `document` they hand out its location.
+  var OBJECT = set('keys fromEntries');
+  // Checked by their arguments, so they may only be called where they are named: a stored one is not checked.
+  var DIRECT = set('createElement setAttribute toggleAttribute setProperty setTimeout setInterval');
+  var TIMER = /^set(Timeout|Interval)$/;
   var BANNED = set('cookie localStorage sessionStorage indexedDB caches open submit requestSubmit defaultView constructor ' +
     'prototype __proto__ __defineGetter__ __defineSetter__ __lookupGetter__ __lookupSetter__ contentWindow contentDocument ' +
     'view parent frames opener self globalThis window location navigator fetch XMLHttpRequest WebSocket EventSource ' +
     'sendBeacon postMessage eval Function value elements files innerHTML outerHTML insertAdjacentHTML write writeln ' +
     'execCommand setHTML setHTMLUnsafe parseHTMLUnsafe createContextualFragment parseFromString importNode adoptNode ' +
-    'createElementNS createAttribute setAttributeNode setAttributeNodeNS setAttributeNS attributes insertRule addRule ' +
+    'valueAsNumber valueAsDate defaultValue createElementNS createAttribute setAttributeNode setAttributeNodeNS setAttributeNS attributes insertRule addRule ' +
     'replaceSync adoptedStyleSheets styleSheets sheet attributeStyleMap call apply bind prostoBridge');
   var UNWRITABLE = set('src srcset href action formAction srcdoc data poster ping code codeBase search pathname host ' +
-    'hostname protocol port hash username password');
+    'hostname protocol port hash username password type text');
   // Style properties that can load an address: only a fixed text may be written to them.
   var LOADING = set('style cssText background backgroundImage borderImage borderImageSource listStyle listStyleImage ' +
     'cursor content mask maskImage webkitMask webkitMaskImage shapeOutside offsetPath filter backdropFilter clipPath ' +
@@ -35,6 +39,11 @@ function checkBuilderCode(acorn, code) {
     var line = code.slice(0, node.start).split('\n').length;
     throw new Error('line ' + line + ': ' + message);
   }
+
+  // Backslashes spell `url(` past the pattern.
+  function isAddress(text) { return ADDRESS.test(text) || text.indexOf('\\') >= 0; }
+
+  function isCalled(node, parent) { return !!parent && parent.type === 'CallExpression' && parent.callee === node; }
 
   function fixedText(node) {
     if (!node) return null;
@@ -136,9 +145,12 @@ function checkBuilderCode(acorn, code) {
     var name = keyOf(target, target.property, target.computed, scope);
     if (name === null) return;
     if (UNWRITABLE.has(name)) fail(target, 'writing .' + name + ' is not allowed');
-    if (LOADING.has(name)) {
+    // A style answers to `background-image` and `-webkit-mask` too.
+    var camel = name.replace(/^-/, '').replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); });
+    var bare = camel.replace(/^webkit([A-Z])/i, function (_, c) { return c.toLowerCase(); });
+    if (LOADING.has(camel) || LOADING.has(bare)) {
       var text = fixedText(value);
-      if (operator !== '=' || text === null || ADDRESS.test(text)) fail(target, '.' + name + ' may only be set to a fixed text without addresses');
+      if (operator !== '=' || text === null || isAddress(text)) fail(target, '.' + name + ' may only be set to a fixed text without addresses');
     }
   }
 
@@ -147,23 +159,25 @@ function checkBuilderCode(acorn, code) {
     var args = node.arguments;
     var method = callee.type === 'MemberExpression' ? keyOf(callee, callee.property, callee.computed, scope) : null;
     var plain = callee.type === 'Identifier' ? callee.name : method;
-    if (/^(setTimeout|setInterval)$/.test(plain || '') && args[0] && !/Function|Identifier|MemberExpression/.test(args[0].type)) fail(node, plain + ' takes a function');
+    if (TIMER.test(plain || '') && args[0] && !/^(Arrow)?FunctionExpression$/.test(args[0].type)) fail(node, plain + ' takes an inline function, such as () => run()');
     if (method === 'createElement' && !TAGS.has(String(fixedText(args[0])).toLowerCase())) fail(node, 'createElement takes one of: ' + Array.from(TAGS).join(', '));
     if (method === 'setAttribute' || method === 'toggleAttribute') {
       var attribute = String(fixedText(args[0])).toLowerCase();
-      var isStyle = attribute === 'style' && args[1] && fixedText(args[1]) !== null && !ADDRESS.test(fixedText(args[1]));
+      var isStyle = attribute === 'style' && args[1] && fixedText(args[1]) !== null && !isAddress(fixedText(args[1]));
       if (!ATTRIBUTE.test(attribute) && !isStyle) fail(node, method + ' is not allowed for this attribute');
     }
     var isStyleCall = method === 'style' && callee.object.type === 'Identifier' && callee.object.name === 'prosto';
     if (method === 'setProperty' || isStyleCall) {
-      args.forEach(function (a) { var t = fixedText(a); if (t === null || ADDRESS.test(t)) fail(node, method + ' takes fixed texts without addresses'); });
+      args.forEach(function (a) { var t = fixedText(a); if (t === null || isAddress(t)) fail(node, method + ' takes fixed texts without addresses'); });
     }
   }
 
-  function member(node, scope) {
+  function member(node, scope, parent) {
     var object = node.object;
     var name = keyOf(node, node.property, node.computed, scope);
     var root = object.type === 'Identifier' && !declared(scope, object.name) ? object.name : null;
+    if ((DIRECT.has(name) || root === 'prosto') && !isCalled(node, parent)) fail(node, name + ' may only be called directly');
+    if (root === 'prosto') return;
     if (root === 'window') { if (!WINDOW.has(name)) fail(node, 'window.' + name + ' is not allowed'); return; }
     if (root === 'location') { if (!LOCATION.has(name)) fail(node, 'location.' + name + ' is not allowed'); return; }
     if (root === 'Object') { if (!OBJECT.has(name)) fail(node, 'Object.' + name + ' is not allowed'); return; }
@@ -178,7 +192,8 @@ function checkBuilderCode(acorn, code) {
       case 'Identifier': {
         if (declared(scope, node.name)) return;
         if (!GLOBALS.has(node.name)) fail(node, node.name + ' is not allowed');
-        if (/^(window|location|Object)$/.test(node.name)) fail(node, node.name + ' may only be used to read its properties');
+        if (/^(window|location|Object|prosto)$/.test(node.name)) fail(node, node.name + ' may only be used to read its properties');
+        if (TIMER.test(node.name) && !isCalled(node, parent)) fail(node, node.name + ' may only be called directly');
         return;
       }
       case 'ImportExpression': case 'ImportDeclaration': case 'MetaProperty': case 'WithStatement': case 'DebuggerStatement':
@@ -191,7 +206,7 @@ function checkBuilderCode(acorn, code) {
         if (ADDRESS.test(node.value.cooked || '')) fail(node, 'addresses are not allowed in texts');
         return;
       case 'MemberExpression':
-        member(node, scope);
+        member(node, scope, parent);
         return;
       case 'AssignmentExpression':
         checkWrite(node.left, node.operator, node.right, scope);
@@ -212,7 +227,7 @@ function checkBuilderCode(acorn, code) {
       case 'Property': case 'PropertyDefinition': case 'MethodDefinition':
         if (parent && parent.type === 'ObjectPattern') {
           var read = keyOf(node, node.key, node.computed, scope);
-          if (read !== null && BANNED.has(read)) fail(node, '.' + read + ' is not allowed');
+          if (read !== null && (BANNED.has(read) || DIRECT.has(read))) fail(node, '.' + read + ' is not allowed');
         }
         if (node.computed) walk(node.key, scope, node);
         walk(node.value, scope, node);

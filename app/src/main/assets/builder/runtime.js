@@ -22,6 +22,41 @@ function runBuilderScript(id, paths, code) {
       window[name] = function (fn) { return typeof fn === 'function' ? real.apply(null, arguments) : 0; };
     });
     HTMLFormElement.prototype.submit = HTMLFormElement.prototype.requestSubmit = function () {};
+    // Behind the check: a script or frame made in this world would still load in the page.
+    var make = Document.prototype.createElement;
+    var allowed = new Set('div span button p ul ol li h1 h2 h3 h4 h5 h6 b i strong em small section label br hr'.split(' '));
+    Document.prototype.createElement = function (tag) {
+      var name = String(tag).toLowerCase();
+      return make.call(this, allowed.has(name) ? name : 'span');
+    };
+    Document.prototype.createElementNS = undefined;
+    // An empty or data script already in the page would run once it gets text or is inserted again.
+    var isScript = function (node) {
+      if (!(node instanceof Node)) return false;
+      if (/^script$/i.test(node.nodeName) || (node.parentNode && /^script$/i.test(node.parentNode.nodeName))) return true;
+      return !!(node.querySelector && node.querySelector('script'));
+    };
+    var refuse = function (proto, names) {
+      names.split(' ').forEach(function (name) {
+        var own = proto && Object.getOwnPropertyDescriptor(proto, name);
+        if (!own) return;
+        var real = own.set || own.value;
+        var guarded = function () {
+          if (isScript(this) || Array.prototype.some.call(arguments, isScript)) return undefined;
+          return real.apply(this, arguments);
+        };
+        if (own.set) own.set = guarded; else own.value = guarded;
+        own.configurable = false;
+        Object.defineProperty(proto, name, own);
+      });
+    };
+    refuse(Node.prototype, 'appendChild insertBefore replaceChild textContent nodeValue normalize');
+    refuse(Element.prototype, 'append prepend before after replaceWith replaceChildren insertAdjacentElement insertAdjacentText moveBefore');
+    refuse(DocumentFragment.prototype, 'append prepend replaceChildren moveBefore');
+    refuse(CharacterData.prototype, 'data appendData insertData replaceData before after replaceWith');
+    refuse(HTMLElement.prototype, 'innerText outerText');
+    refuse(HTMLScriptElement.prototype, 'text textContent innerText type');
+    refuse(window.Range && Range.prototype, 'insertNode surroundContents');
     var click = HTMLElement.prototype.click;
     HTMLElement.prototype.click = function () {
       var control = this.closest('button, input');
@@ -56,9 +91,17 @@ function runBuilderScript(id, paths, code) {
     report();
   }
 
+  // A field may appear after the script has started. Asked at most twice a second: the walk is not free.
+  var checkedAt = 0, sensitive = false;
+  function isPrivatePage() {
+    var now = Date.now();
+    if (now - checkedAt > 500) { checkedAt = now; sensitive = isSensitivePage(); }
+    return sensitive;
+  }
+
   function guard(fn) {
     return function () {
-      if (stopped) return undefined;
+      if (stopped || isPrivatePage()) return undefined;
       try { return fn.apply(this, arguments); } catch (e) { failed(e); return undefined; }
     };
   }
@@ -73,7 +116,7 @@ function runBuilderScript(id, paths, code) {
       var seen = new WeakSet(), queued = false, call = guard(fn);
       var scan = function () {
         queued = false;
-        if (stopped) return;
+        if (stopped || isPrivatePage()) return;
         document.querySelectorAll(selector).forEach(function (el) {
           if (seen.has(el)) return;
           seen.add(el);

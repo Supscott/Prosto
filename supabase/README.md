@@ -21,7 +21,7 @@ the phone, the used ones too, and survives a reinstall. The hourly limit and the
 
 ## Deployed
 Project `prosto-builder`.
-- Secrets: `OPENROUTER_API_KEY`; optional `DAILY_CAP_USD` (2), `HOURLY_LIMIT` (20), `FREE_GENERATIONS` (3), `BUILDER_MODEL`.
+- Secrets: `OPENROUTER_API_KEY`; optional `DAILY_CAP_USD` (2), `HOURLY_LIMIT` (20), `FREE_GENERATIONS` (3), `BUILDER_MODEL`, `ADDRESS_DAILY_LIMIT` (100 calls a day from one address).
 - Authentication settings: anonymous sign-ins on.
 - `ALLOW_UNVERIFIED_APPS=true` is needed for the functions to answer; without it they return 503.
 - App (debug builds), in `local.properties`: `builder.serverUrl=https://<ref>.supabase.co/functions/v1/scripts-generate`

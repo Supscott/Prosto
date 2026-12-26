@@ -38,7 +38,9 @@ internal object PageScripts {
           var labelOf = function (el) {
             var tag = el.tagName;
             var isLabelled = /^(H[1-6]|BUTTON|SUMMARY)$/.test(tag) || el.getAttribute('role') === 'button' || el.getAttribute('role') === 'tab';
-            return isLabelled ? (el.textContent || '').slice(0, 200) : '';
+            // Text the user is typing is not a label.
+            var isTyped = el.isContentEditable || !!el.querySelector('textarea, [contenteditable]:not([contenteditable="false"])');
+            return isLabelled && !isTyped ? (el.textContent || '').slice(0, 200) : '';
           };
           var walk = function (el, depth) {
             left--;

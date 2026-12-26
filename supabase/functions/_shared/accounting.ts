@@ -6,9 +6,12 @@ export interface Limits {
   hourly: number;
   dailyCapUsd: number;
   releasesPerDay: number;
+  addressDaily: number;
 }
 
 export interface Store {
+  /** Counts a call from an address; false when it has had too many today. */
+  addressAllowed(address: string): Promise<boolean>;
   begin(args: {
     requestId: string;
     device: string;
@@ -45,6 +48,7 @@ export function accounting() {
     hourly: Number(Deno.env.get("HOURLY_LIMIT") ?? 20),
     dailyCapUsd: Number(Deno.env.get("DAILY_CAP_USD") ?? 2),
     releasesPerDay: 3,
+    addressDaily: Number(Deno.env.get("ADDRESS_DAILY_LIMIT") ?? 100),
   };
   const db = createClient(env("SUPABASE_URL"), JSON.parse(env("SUPABASE_SECRET_KEYS"))["default"]);
 
@@ -54,7 +58,14 @@ export function accounting() {
     return data as T;
   }
 
+  // Salted with a secret, or the few IPv4 addresses could be found again from their hashes.
+  const salt = env("SUPABASE_SECRET_KEYS");
   const store: Store = {
+    addressAllowed: async (address) => {
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + address));
+      const hash = Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+      return await rpc<boolean>("builder_ip_hit", { p_ip: hash, p_daily: limits.addressDaily });
+    },
     begin: async (a) =>
       (await rpc<{ status: string }>("builder_begin", {
         p_request_id: a.requestId,

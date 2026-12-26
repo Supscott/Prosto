@@ -128,6 +128,8 @@ internal class BuilderGenerator(private val complete: suspend (List<ChatMessage>
               prosto.button({ text, onClick })      adds a floating button; restyle it with css `#prosto-buttons button`
               prosto.copy(text)                     copies text; works only inside a button's onClick
               prosto.style(css)                     adds styles; css must be a plain string literal
+            Call createElement, setAttribute, setProperty, setTimeout, setInterval and prosto helpers where they are named:
+            never store or pass them on. setTimeout and setInterval take an inline function.
             A check refuses anything else: fetch, XMLHttpRequest, storage, cookies, eval, window.open, navigator,
             innerHTML, setting src, href or location, reading .value, creating elements other than div, span, button,
             p, lists and headings, computed keys like obj[name] (use Map, Set or for...of), URLs inside strings.

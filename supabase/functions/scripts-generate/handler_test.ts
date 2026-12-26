@@ -1,6 +1,6 @@
 import * as acorn from "acorn";
 import { checkBuilderCode } from "./check.js";
-import { answerProblem, type Deps, handle, parseInput, userMessage } from "./handler.ts";
+import { address, answerProblem, type Deps, handle, parseInput, userMessage } from "./handler.ts";
 import { SYSTEM } from "./system.ts";
 
 const app = new URL("../../../app/src/main/", import.meta.url);
@@ -35,6 +35,7 @@ function fake(replies: string[], status = "ok") {
       return Promise.resolve({ content: replies.shift()!, tokens: 10, cost: 0.001 });
     },
     store: {
+      addressAllowed: (a) => Promise.resolve(a !== "6.6.6.6"),
       begin: () => Promise.resolve(status),
       finish: (a) => {
         finished.push(a.ok);
@@ -130,4 +131,22 @@ Deno.test("a change tells the model what was asked before, in the app's words", 
   const kotlin = await Deno.readTextFile(new URL("java/com/jestk/browser/engine/builder/BuilderGenerator.kt", app));
   const fixed = message.split("\n").filter((line) => /^The (request|user|app)/.test(line));
   equal([fixed.length, fixed.filter((line) => !kotlin.includes(`"${line}"`))], [4, []]);
+});
+
+Deno.test("an address over its daily limit never reaches the model", async () => {
+  const { deps, asked } = fake([script()]);
+  const request = new Request("http://x", {
+    method: "POST",
+    headers: { "Authorization": "Bearer good", "cf-connecting-ip": "6.6.6.6" },
+    body: JSON.stringify(body),
+  });
+  const response = await handle(request, deps);
+  equal([response.status, asked.length], [429, 0]);
+});
+
+Deno.test("an IPv6 address counts as its /64", () => {
+  const of = (ip: string) => address(new Headers({ "cf-connecting-ip": ip }));
+  equal(of("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2");
+  equal(of("2001:db8::7"), "2001:db8:0:0");
+  equal(address(new Headers({ "x-forwarded-for": "1.1.1.1, 2.2.2.2" })), "2.2.2.2");
 });
