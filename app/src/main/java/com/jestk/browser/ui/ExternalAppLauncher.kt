@@ -18,7 +18,8 @@ private const val TAG = "ExternalAppLauncher"
 internal fun Context.launchExternalApp(prompt: ExternalAppPrompt) {
     try {
         val intent = Intent.parseUri(prompt.intentUri, Intent.URI_INTENT_SCHEME).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // Replaced, not added: nothing a page put into the address survives.
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         startActivity(intent)
         return

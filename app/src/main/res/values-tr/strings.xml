@@ -588,7 +588,7 @@
     <string name="dock_previews_turn_off">Sekme önizlemelerini kapat</string>
     <string name="previews_off_pill">Önizlemeler kapalı. Ayarlardan açabilirsin</string>
     <string name="settings_category_scripts">Kullanıcı betikleri</string>
-    <string name="user_scripts_note">Yalnızca güvendiğin kodu ekle: bir betik, çalıştığı sayfalardaki her şeyi okuyabilir ve değiştirebilir. Değişiklikler sayfa yeniden yüklendiğinde uygulanır.</string>
+    <string name="user_scripts_note">Yalnızca güvendiğin kodu ekle: bir betik, çalıştığı sayfalardaki her şeyi okuyabilir ve değiştirebilir. Değişiklikler sayfa yeniden yüklendiğinde uygulanır. Oturum açma sitelerinde ve parola veya kart alanı gösteren sayfalarda çalışmazlar.</string>
     <string name="user_scripts_unsupported">Kullanıcı betiklerini çalıştırmak için Android System WebView’i güncelle.</string>
     <string name="user_scripts_add">Betik ekle</string>
     <string name="user_scripts_add_file">Dosyadan ekle</string>

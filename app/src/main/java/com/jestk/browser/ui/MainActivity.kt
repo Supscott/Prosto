@@ -302,8 +302,9 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
         if (forwardSiteShortcut(intent)) return
         // The launcher icon asks for the browser itself: a page shown without the dock becomes its tab.
         if (intent?.action == Intent.ACTION_MAIN) viewModel.onEvent(KeepSimpleWindowAsTab)
-        val data = intent?.dataString
-        if (!data.isNullOrEmpty()) {
+        // Only web links: an explicit intent can carry any address, `javascript:` too.
+        val data = intent?.dataString?.takeIf(::isWebLink)
+        if (data != null) {
             linkOpenedSinceStop = true
             // Our own links (Settings "About", feedback) reach us here too; they are not external.
             val openedByExternalApp = referrer?.host != packageName

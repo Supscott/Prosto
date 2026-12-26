@@ -179,6 +179,8 @@ object ExternalAppResolver {
         parsedIntent.addCategory(Intent.CATEGORY_BROWSABLE)
         parsedIntent.component = null
         parsedIntent.selector = null
+        // A page chooses the flags too, and URI grant flags would open our own files to the app.
+        parsedIntent.flags = 0
 
         val excludedPackages = genericBrowserPackages + selfPackageName
         val domain = extractDomain(url).ifBlank { targetPackages.firstOrNull().orEmpty() }
