@@ -32,9 +32,9 @@ internal class OpenRouterClient(
         JSONObject()
             .put("model", MODEL)
             .put("messages", JSONArray(messages.map { JSONObject().put("role", it.role).put("content", it.content) }))
-            .put("max_tokens", 6000)
+            .put("max_tokens", 16_000)
             .put("temperature", 0.2)
-            .put("reasoning", JSONObject().put("enabled", false))
+            .put("reasoning", JSONObject().put("effort", "low"))
             // Only providers that keep no data and honour the schema.
             .put("provider", JSONObject().put("data_collection", "deny").put("require_parameters", true))
             .put(

@@ -26,9 +26,10 @@ export async function askModel(
     body: JSON.stringify({
       model,
       messages,
-      max_tokens: 6000,
+      // The reasoning counts towards it: a hard request once took 6771.
+      max_tokens: 16_000,
       temperature: 0.2,
-      reasoning: { enabled: false },
+      reasoning: { effort: "low" },
       // Only providers that keep no data and honour the schema.
       provider: { data_collection: "deny", require_parameters: true },
       response_format: { type: "json_schema", json_schema: { name: schemaName, strict: true, schema } },
