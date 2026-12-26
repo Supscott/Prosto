@@ -604,7 +604,7 @@
     <string name="dock_previews_turn_off">Выключить превью вкладок</string>
     <string name="previews_off_pill">Превью выключены. Вы можете включить их в настройках</string>
     <string name="settings_category_scripts">Скрипты</string>
-    <string name="user_scripts_note">Добавляйте только код, которому доверяете: скрипт видит и меняет всё на страницах, где работает. Изменения вступают в силу после перезагрузки страницы.</string>
+    <string name="user_scripts_note">Добавляйте только код, которому доверяете: скрипт видит и меняет всё на страницах, где работает. Изменения вступают в силу после перезагрузки страницы. Они не запускаются на сайтах входа и на страницах, где показано поле пароля или карты.</string>
     <string name="user_scripts_unsupported">Чтобы скрипты работали, обновите Android System WebView.</string>
     <string name="user_scripts_add">Добавить скрипт</string>
     <string name="user_scripts_add_file">Добавить из файла</string>

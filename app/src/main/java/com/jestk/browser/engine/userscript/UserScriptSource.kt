@@ -4,11 +4,14 @@ import com.jestk.browser.domain.model.UserScriptHeader
 import com.jestk.browser.domain.model.UserScriptRunAt
 import com.jestk.browser.engine.adblock.AuthDomainAllowlist
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * The document-start script of one user script. The user's code is an argument of the guard, so it
  * sees no name of ours, and nothing is left on `window`. The guard decides the address, keeps off
- * bot checks and sign-in pages, and waits for the script's `@run-at`.
+ * bot checks, sign-in pages and documents (frames too) that show a password or card field, and waits
+ * for the script's `@run-at`. The fields are looked for once, when the script starts: a field added
+ * later, or a `document-start` script, is not covered.
  */
 internal object UserScriptSource {
     /** Hosts that only sign people in; the bot-check hosts come from [AuthDomainAllowlist]. */
@@ -25,6 +28,19 @@ internal object UserScriptSource {
             "auth.mail.ru",
             "id.rambler.ru",
         )
+
+    /** Fields a password or a payment card is typed into. */
+    private val SECRET_FIELDS =
+        listOf(
+            "type=\"password\"",
+            "autocomplete\$=\"password\"",
+            "autocomplete*=\"cc-\"",
+            "name*=\"cardnumber\"",
+            "name*=\"card_number\"",
+            "name*=\"card-number\"",
+            "name*=\"cvv\"",
+            "name*=\"cvc\"",
+        ).joinToString { "input[$it i]" }
 
     fun build(code: String): String {
         val header = UserScriptHeader.parse(code)
@@ -58,6 +74,9 @@ internal object UserScriptSource {
             |    var run = function () {
             |      if (window._cf_chl_opt || document.title === 'Just a moment...' ||
             |          document.getElementById('challenge-stage') || document.getElementById('challenge-form')) return;
+            |      // Shown fields only: many sites keep a closed sign-in form on every page.
+            |      var secrets = document.querySelectorAll(${JSONObject.quote(SECRET_FIELDS)});
+            |      if (Array.prototype.some.call(secrets, function (f) { return f.getClientRects().length > 0; })) return;
             |      try { script.call(window); } catch (e) { console.error(e); }
             |    };
             |    $start
