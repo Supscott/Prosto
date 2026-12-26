@@ -594,7 +594,7 @@
     <string name="dock_previews_turn_off">Désactiver les aperçus des onglets</string>
     <string name="previews_off_pill">Aperçus désactivés. Vous pouvez les activer dans les paramètres</string>
     <string name="settings_category_scripts">Scripts utilisateur</string>
-    <string name="user_scripts_note">N’ajoutez que du code de confiance : un script peut lire et modifier tout le contenu des pages où il s’exécute. Les changements s’appliquent au rechargement de la page.</string>
+    <string name="user_scripts_note">N’ajoutez que du code de confiance : un script peut lire et modifier tout le contenu des pages où il s’exécute. Les changements s’appliquent au rechargement de la page. Ils ne s’exécutent pas sur les sites de connexion ni sur les pages qui affichent un champ de mot de passe ou de carte.</string>
     <string name="user_scripts_unsupported">Mettez à jour Android System WebView pour exécuter des scripts utilisateur.</string>
     <string name="user_scripts_add">Ajouter un script</string>
     <string name="user_scripts_add_file">Ajouter depuis un fichier</string>

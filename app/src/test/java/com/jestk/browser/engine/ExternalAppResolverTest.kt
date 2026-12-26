@@ -89,6 +89,26 @@ class ExternalAppResolverTest {
     }
 
     @Test
+    fun resolve_intentScheme_dropsTheFlagsThePageChose() {
+        val telegramIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("tg://resolve?domain=test"))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+        val resolveInfo = ResolveInfo().apply {
+            activityInfo = ActivityInfo().apply {
+                packageName = "org.telegram.messenger"
+                name = "org.telegram.ui.LaunchActivity"
+                applicationInfo = ApplicationInfo().apply { packageName = "org.telegram.messenger" }
+            }
+        }
+        shadowOf(packageManager).addResolveInfoForIntent(telegramIntent, resolveInfo)
+
+        // 0x3 grants the target read and write access to the URI.
+        val url = "intent://resolve?domain=test#Intent;scheme=tg;launchFlags=0x3;end"
+        val offer = ExternalAppResolver.resolve(context, url, "tab_1") as ExternalAppResolution.Offer
+
+        assertThat(offer.prompt.intentUri).doesNotContain("launchFlags")
+    }
+
+    @Test
     fun resolve_dedicatedAppForHttps_returnsOfferWithNotCustomScheme() {
         val youtubeUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         val viewIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(youtubeUrl)).apply {

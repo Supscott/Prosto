@@ -594,7 +594,7 @@
     <string name="dock_previews_turn_off">Desactivar las vistas previas de pestañas</string>
     <string name="previews_off_pill">Vistas previas desactivadas. Puedes activarlas en los ajustes</string>
     <string name="settings_category_scripts">Scripts de usuario</string>
-    <string name="user_scripts_note">Añade solo código de confianza: un script puede leer y cambiar todo en las páginas donde se ejecuta. Los cambios se aplican al recargar la página.</string>
+    <string name="user_scripts_note">Añade solo código de confianza: un script puede leer y cambiar todo en las páginas donde se ejecuta. Los cambios se aplican al recargar la página. No se ejecutan en sitios de inicio de sesión ni en páginas que muestran un campo de contraseña o de tarjeta.</string>
     <string name="user_scripts_unsupported">Actualiza Android System WebView para ejecutar scripts de usuario.</string>
     <string name="user_scripts_add">Añadir script</string>
     <string name="user_scripts_add_file">Añadir desde archivo</string>

@@ -594,7 +594,7 @@
     <string name="dock_previews_turn_off">Desativar as prévias das abas</string>
     <string name="previews_off_pill">Prévias desativadas. Você pode ativá-las nas configurações</string>
     <string name="settings_category_scripts">Scripts de usuário</string>
-    <string name="user_scripts_note">Adicione apenas código em que você confia: um script pode ler e alterar tudo nas páginas em que é executado. As alterações valem quando a página é recarregada.</string>
+    <string name="user_scripts_note">Adicione apenas código em que você confia: um script pode ler e alterar tudo nas páginas em que é executado. As alterações valem quando a página é recarregada. Eles não são executados em sites de login nem em páginas que mostram um campo de senha ou de cartão.</string>
     <string name="user_scripts_unsupported">Atualize o Android System WebView para executar scripts de usuário.</string>
     <string name="user_scripts_add">Adicionar script</string>
     <string name="user_scripts_add_file">Adicionar de um arquivo</string>

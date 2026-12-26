@@ -65,4 +65,12 @@ class UserScriptInjectorTest {
 
         assertThat(UserScriptSource.build(code)).contains(code)
     }
+
+    @Test
+    fun theGuardLooksForPasswordAndCardFields() {
+        val source = UserScriptSource.build(first.code)
+
+        assertThat(source).contains("""input[type=\"password\" i]""")
+        assertThat(source).contains("""input[autocomplete*=\"cc-\" i]""")
+    }
 }

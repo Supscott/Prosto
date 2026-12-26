@@ -588,7 +588,7 @@
     <string name="dock_previews_turn_off">Tab-Vorschauen ausschalten</string>
     <string name="previews_off_pill">Vorschauen sind aus. Du kannst sie in den Einstellungen einschalten</string>
     <string name="settings_category_scripts">Benutzerskripte</string>
-    <string name="user_scripts_note">Füge nur Code hinzu, dem du vertraust: Ein Skript kann alles auf den Seiten lesen und ändern, auf denen es läuft. Änderungen gelten, sobald eine Seite neu geladen wird.</string>
+    <string name="user_scripts_note">Füge nur Code hinzu, dem du vertraust: Ein Skript kann alles auf den Seiten lesen und ändern, auf denen es läuft. Änderungen gelten, sobald eine Seite neu geladen wird. Auf Anmeldeseiten und auf Seiten mit einem sichtbaren Passwort- oder Kartenfeld laufen sie nicht.</string>
     <string name="user_scripts_unsupported">Aktualisiere Android System WebView, um Benutzerskripte auszuführen.</string>
     <string name="user_scripts_add">Skript hinzufügen</string>
     <string name="user_scripts_add_file">Aus Datei hinzufügen</string>
