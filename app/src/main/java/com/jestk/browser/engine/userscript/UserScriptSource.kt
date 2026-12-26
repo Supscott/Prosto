@@ -29,8 +29,8 @@ internal object UserScriptSource {
             "id.rambler.ru",
         )
 
-    /** Fields a password or a payment card is typed into. */
-    private val SECRET_FIELDS =
+    /** Fields a password or a payment card is typed into; the AI builder keeps off them too. */
+    val SECRET_FIELDS =
         listOf(
             "type=\"password\"",
             "autocomplete\$=\"password\"",

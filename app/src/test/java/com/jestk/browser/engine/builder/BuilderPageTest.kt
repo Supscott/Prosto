@@ -49,7 +49,7 @@ class BuilderPageTest {
         val source = BuilderSource.build(script)
 
         assertThat(source).contains("window.top !== window.self")
-        assertThat(source).contains("input[type=password]")
+        assertThat(source).contains("input[type=\"password\" i]")
         assertThat(Regex(BuilderSource.pathPattern("/watch*")).containsMatchIn("/watch/1")).isTrue()
         assertThat(Regex(BuilderSource.pathPattern("/watch*")).containsMatchIn("/a/watch")).isFalse()
     }

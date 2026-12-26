@@ -1,5 +1,6 @@
 package com.jestk.browser.engine.builder
 
+import com.jestk.browser.engine.userscript.UserScriptSource
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -16,7 +17,7 @@ internal object PageScripts {
         function isSensitivePage() {
           var fields = [];
           (function collect(root) {
-            var found = root.querySelectorAll('input[type=password], input[autocomplete^="cc-"], input[autocomplete="one-time-code"]');
+            var found = root.querySelectorAll('${UserScriptSource.SECRET_FIELDS}, input[autocomplete="one-time-code"]');
             Array.prototype.push.apply(fields, found);
             Array.prototype.forEach.call(root.querySelectorAll('*'), function (el) { if (el.shadowRoot) collect(el.shadowRoot); });
           })(document);

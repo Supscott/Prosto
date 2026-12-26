@@ -31,10 +31,10 @@ function runBuilderScript(id, paths, code) {
     };
     Document.prototype.createElementNS = undefined;
     // An empty or data script already in the page would run once it gets text or is inserted again.
-    var isScript = function (node) {
-      if (!(node instanceof Node)) return false;
-      if (/^script$/i.test(node.nodeName) || (node.parentNode && /^script$/i.test(node.parentNode.nodeName))) return true;
-      return !!(node.querySelector && node.querySelector('script'));
+    var isScript = function (node) { return !!node && /^script$/i.test(node.nodeName); };
+    var insideScript = function (node) { return isScript(node) || isScript(node && node.parentNode); };
+    var bringsScript = function (node) {
+      return node instanceof Node && (isScript(node) || !!(node.querySelector && node.querySelector('script')));
     };
     var refuse = function (proto, names) {
       names.split(' ').forEach(function (name) {
@@ -42,7 +42,7 @@ function runBuilderScript(id, paths, code) {
         if (!own) return;
         var real = own.set || own.value;
         var guarded = function () {
-          if (isScript(this) || Array.prototype.some.call(arguments, isScript)) return undefined;
+          if (insideScript(this) || Array.prototype.some.call(arguments, bringsScript)) return undefined;
           return real.apply(this, arguments);
         };
         if (own.set) own.set = guarded; else own.value = guarded;
