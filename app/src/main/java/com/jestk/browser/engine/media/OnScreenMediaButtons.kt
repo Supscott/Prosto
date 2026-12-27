@@ -64,6 +64,9 @@ internal class OnScreenMediaButtons(
     fun onAudio(value: DockAudio?) {
         val last = audio
         audio = value
+        if (last?.isPlaying == true && value?.isPlaying == false && value.tabId == last.tabId) {
+            pool.getWebView(value.tabId)?.let { pool.pausedStreams.onPaused(it) }
+        }
         if (value != null) {
             heldTabId = null
         } else if (last != null) {
@@ -75,6 +78,7 @@ internal class OnScreenMediaButtons(
 
     /** The WebView of the Clean YouTube Player, null once it is closed. */
     fun setCleanPlayer(webView: WebView?) {
+        cleanPlayer?.let(pool.pausedStreams::forget)
         cleanPlayer = webView
         cleanPlayerState = MediaPageState.NONE
         publish()
@@ -84,10 +88,20 @@ internal class OnScreenMediaButtons(
     override fun onSetPlaying(playing: Boolean) {
         val player = cleanPlayer?.takeIf { cleanPlayerState != MediaPageState.NONE }
         if (player != null) {
+            if (playing) pool.pausedStreams.onPlay(player)
             evaluate(player, if (playing) CleanPlayerScripts.PLAY else CleanPlayerScripts.PAUSE, null)
+            if (!playing) pool.pausedStreams.onPaused(player, CleanPlayerScripts.PROBE)
         } else {
             val tabId = shownTabId() ?: return publish()
-            pool.tabMedia.send(tabId, TabMediaCommand.SetPlaying(playing))
+            if (playing) {
+                pool.tabMedia.send(tabId, TabMediaCommand.SetPlaying(true))
+            } else {
+                // Everything on the page: the mini-player's pause takes only the first of several players.
+                pool.getWebView(tabId)?.let { webView ->
+                    evaluate(webView, MediaPageScripts.PAUSE, null)
+                    pool.pausedStreams.onPaused(webView)
+                }
+            }
             if (tabId == heldTabId) checkHeldTab()
         }
         publish(isPlaying = playing)
@@ -132,6 +146,9 @@ internal class OnScreenMediaButtons(
             if (cleanPlayer !== player) return@evaluate
             val state = MediaPageState.parse(raw)
             if (state == cleanPlayerState) return@evaluate
+            if (state == MediaPageState.PAUSED && cleanPlayerState == MediaPageState.PLAYING) {
+                pool.pausedStreams.onPaused(player, CleanPlayerScripts.PROBE)
+            }
             cleanPlayerState = state
             publish()
         }

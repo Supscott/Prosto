@@ -140,7 +140,9 @@ internal class BackgroundPlaybackController(
     private fun setPlaying(playing: Boolean) {
         val current = session ?: return
         val webView = webViewOf(current) ?: return stop()
+        if (playing) webViewPool.pausedStreams.onPlay(webView)
         webView.evaluateJavascript(if (playing) MediaPageScripts.PLAY else MediaPageScripts.PAUSE, null)
+        if (!playing) webViewPool.pausedStreams.onPaused(webView)
         handler.removeCallbacks(poll)
         handler.postDelayed(poll, SETTLE_DELAY_MS)
     }
@@ -191,6 +193,7 @@ internal class BackgroundPlaybackController(
             }
             if (playing != current.isPlaying) {
                 current.isPlaying = playing
+                if (!playing) webViewPool.pausedStreams.onPaused(webView)
                 showNotification()
             }
             readTrack(current, webView)

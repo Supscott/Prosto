@@ -66,7 +66,7 @@ class OnScreenMediaButtonsTest {
         assertThat(state).isEqualTo(PlaybackStateCompat.STATE_PLAYING)
 
         buttons.onSetPlaying(false)
-        assertThat(page.scripts).contains(setPlaying(false))
+        assertThat(page.scripts).contains(MediaPageScripts.PAUSE)
         // Known at once, so a headset with one toggle button asks for play next.
         assertThat(state).isEqualTo(PlaybackStateCompat.STATE_PAUSED)
 
