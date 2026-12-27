@@ -45,18 +45,47 @@ private val FieldRowHeight = 40.dp
 private const val BLOCKS = 8
 private const val WAITING_BLOCKS = 3
 
-/** True inside an address bar drawn as a window: a title bar over an address field. */
-internal val LocalAddressWindow = staticCompositionLocalOf { false }
+/** How a skin with title bars draws the address bar: a window of two rows, or its title bar alone. */
+internal enum class AddressWindowStyle { TWO_ROWS, STRIP }
 
-/** What this skin adds to the height of the address bar; the page gives up as much. */
-internal val Skin?.addressExtra: Dp get() = if (this?.titleBar != null) WindowExtraHeight else 0.dp
+internal val LocalAddressWindow = staticCompositionLocalOf<AddressWindowStyle?> { null }
+
+/** Under a dock the bar stands at the bottom as a whole window; over one it is a title bar alone. */
+internal fun addressWindowStyle(dockAtTop: Boolean): AddressWindowStyle =
+    if (dockAtTop) AddressWindowStyle.TWO_ROWS else AddressWindowStyle.STRIP
+
+/** What a window adds to the height of the address bar; the page gives up as much. */
+internal fun windowExtra(
+    hasWindow: Boolean,
+    dockAtTop: Boolean,
+): Dp = if (hasWindow && addressWindowStyle(dockAtTop) == AddressWindowStyle.TWO_ROWS) WindowExtraHeight else 0.dp
+
+/** The bar of a skin with title bars, in the style the layout calls for. */
+@Composable
+internal fun WindowBar(
+    style: AddressWindowStyle?,
+    skin: Skin,
+    page: AddressPage,
+    showClose: Boolean,
+    onOpen: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    onClose: () -> Unit,
+    icon: @Composable () -> Unit,
+) {
+    if (style == AddressWindowStyle.STRIP) {
+        AddressStrip(skin, page, showClose, onOpen, onLongPress, onClose, icon)
+    } else {
+        val address = page.host.ifEmpty { page.url }
+        AddressWindow(skin, page.title, address, page.isLoading, page.progress, page.isIndeterminate, showClose, onOpen, onLongPress, onClose, icon)
+    }
+}
 
 /**
  * The tab as a window: its title and close button, then the address and the loading blocks.
  * A tap anywhere but the close button opens search, a long press the tab menu.
  */
 @Composable
-internal fun AddressWindow(
+private fun AddressWindow(
     skin: Skin,
     title: String,
     address: String,

@@ -37,6 +37,34 @@ internal fun extractDomain(url: String): String {
     return host?.removePrefix("www.") ?: url
 }
 
+/**
+ * The host [url] leads to, with its port and without "www." or user info: what stands for the address
+ * where there is no room for a path. Empty for anything that is not a web page.
+ */
+internal fun displayHost(url: String): String {
+    val head = url.take(MAX_ADDRESS_LENGTH * 2)
+    val prefix = WEB_PREFIX.find(head) ?: return ""
+    return head.substring(prefix.value.length)
+        .takeWhile { it != '/' && it != '?' && it != '#' }
+        .substringAfterLast('@')
+        .removePrefix("www.")
+}
+
+/**
+ * [host] in at most [maxWidth]: cut from the start, never the end, so what is left is the end of the
+ * name, where the site's own domain is. [width] measures a text.
+ */
+internal fun cutFromStart(
+    host: String,
+    maxWidth: Int,
+    width: (String) -> Int,
+): String {
+    if (width(host) <= maxWidth) return host
+    var from = 1
+    while (from < host.length - 1 && width("…" + host.substring(from)) > maxWidth) from++
+    return "…" + host.substring(from)
+}
+
 /** [URI] gives no host for non-ASCII names and rejects characters that addresses may carry. */
 private fun unparsedWebHost(url: String): String? {
     val prefix = WEB_PREFIX.find(url) ?: return null

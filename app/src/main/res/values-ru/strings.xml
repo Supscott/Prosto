@@ -760,4 +760,5 @@
     <string name="address_window_label">Адрес:</string>
     <string name="search_window_title">Поиск</string>
     <string name="search_window_find">Найти</string>
+    <string name="a11y_not_secure">Не защищено</string>
 </resources>

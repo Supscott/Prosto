@@ -749,4 +749,5 @@
     <string name="address_window_label">Adresse :</string>
     <string name="search_window_title">Recherche</string>
     <string name="search_window_find">Chercher</string>
+    <string name="a11y_not_secure">Non sécurisé</string>
 </resources>

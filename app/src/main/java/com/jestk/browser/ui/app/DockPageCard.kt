@@ -75,7 +75,7 @@ internal fun rememberDockPageCard(
             with(density) {
                 val top = statusBars.getTop(this)
                 val bottom = navigationBars.getBottom(this)
-                val addressBar = if (hasAddressBar) SkinRoom.active().addressAreaHeight.toPx() else 0f
+                val addressBar = if (hasAddressBar) SkinRoom.active().addressAreaHeight(atTop).toPx() else 0f
                 val farPx = (if (atTop) bottom else top) + addressBar + CardEdgeGap.toPx()
                 val dockPx =
                     (if (atTop) top else bottom) + DockBottomMargin.toPx() + sheet.liftPx + DockCapsuleHeight.toPx() +

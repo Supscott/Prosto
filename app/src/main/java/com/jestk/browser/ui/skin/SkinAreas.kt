@@ -69,12 +69,13 @@ internal fun Modifier.skinAddressPanel(
 @Composable
 internal fun SkinAddressPill(
     skin: Skin?,
+    dockAtTop: Boolean,
     content: @Composable () -> Unit,
 ) {
     if (skin == null) return content()
     CompositionLocalProvider(
         LocalSkin provides skin.copy(pill = skin.field),
-        LocalAddressWindow provides (skin.titleBar != null),
+        LocalAddressWindow provides skin.titleBar?.let { addressWindowStyle(dockAtTop) },
         content = content,
     )
 }

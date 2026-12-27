@@ -7,8 +7,8 @@ import com.jestk.browser.ui.components.DockNoticeBottom
 import com.jestk.browser.ui.components.DockTopAboveNavBar
 import com.jestk.browser.ui.skin.ActiveSkin
 import com.jestk.browser.ui.skin.SkinDock
-import com.jestk.browser.ui.skin.addressExtra
 import com.jestk.browser.ui.skin.pageExtra
+import com.jestk.browser.ui.skin.windowExtra
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /** The bar of a window without a dock, and its form on a scrolled page. */
@@ -23,11 +23,11 @@ internal data class DockChrome(val top: Dp, val bottom: Dp) {
 }
 
 /** What a skin adds to the chrome: its panel behind the dock and the height of its address bar. */
-internal data class SkinRoom(val dock: SkinDock? = null, val barExtra: Dp = 0.dp) {
-    val addressAreaHeight: Dp get() = AddressBarAreaHeight + barExtra + dock.pageExtra
+internal data class SkinRoom(val dock: SkinDock? = null, val hasWindow: Boolean = false) {
+    fun addressAreaHeight(dockAtTop: Boolean): Dp = AddressBarAreaHeight + windowExtra(hasWindow, dockAtTop) + dock.pageExtra
 
     companion object {
-        fun active() = SkinRoom(ActiveSkin.current?.dock, ActiveSkin.current.addressExtra)
+        fun active() = SkinRoom(ActiveSkin.current?.dock, ActiveSkin.current?.titleBar != null)
     }
 }
 
@@ -55,7 +55,7 @@ private fun BrowserUiState.simpleWindowChrome(): DockChrome {
 
 private fun BrowserUiState.chrome(hasBar: Boolean, skin: SkinRoom): DockChrome {
     val dock = DockTopAboveNavBar + skin.dock.pageExtra
-    val bar = if (hasBar) skin.addressAreaHeight else 0.dp
+    val bar = if (hasBar) skin.addressAreaHeight(settings.dockLayout.isDockAtTop) else 0.dp
     return if (settings.dockLayout.isDockAtTop) {
         DockChrome(top = dock, bottom = bar)
     } else {

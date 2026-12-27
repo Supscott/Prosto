@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.domain.model.BrowserSettings
+import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.testing.capturePreview
@@ -148,6 +150,25 @@ class ThemePackPreviewTest {
                 UnifiedBottomBar(uiState = state, onEvent = {})
             }
         }
+
+    private fun strip(
+        name: String,
+        fontScale: Float,
+        url: String,
+        title: String,
+    ) = render("retro", name, fontScale) {
+        val tab = Tab(id = "t", title = title, url = url, isActive = true)
+        val page = state.copy(tabs = listOf(tab), activeTabId = "t", currentUrl = url, pageTitle = title, isLoading = true, loadingProgress = 0.6f)
+        AddressBar(uiState = page.copy(settings = BrowserSettings(dockLayout = DockLayout.ADDRESS_TOP)), onEvent = {}, modifier = Modifier.padding(top = 40.dp))
+    }
+
+    @Test fun retroStrip() = strip("strip", 1f, "https://nebo.example/a", "Почему небо светится по ночам")
+
+    @Test fun retroStripPhoneFont() = strip("strip_long", 1.15f, "https://accounts.login.security.verification.long-example-domain.co.uk/x", "Вход в личный кабинет")
+
+    @Test fun retroStripLargeFont() = strip("strip_http", 1.3f, "http://192.168.100.200:8080/admin", "Настройки маршрутизатора")
+
+    @Test fun retroStripUntitled() = strip("strip_untitled", 1.3f, "https://very-long-subdomain.of.another.example.com/", "")
 
     @Test fun spaceHome() = home("space")
 

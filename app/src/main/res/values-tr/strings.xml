@@ -742,4 +742,5 @@
     <string name="address_window_label">Adres:</string>
     <string name="search_window_title">Arama</string>
     <string name="search_window_find">Bul</string>
+    <string name="a11y_not_secure">Güvenli değil</string>
 </resources>
