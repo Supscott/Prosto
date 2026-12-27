@@ -1,5 +1,6 @@
 package com.jestk.browser.debugtheme
 
+import com.jestk.browser.ui.skin.SkinHeader
 import android.util.Log
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -81,6 +82,11 @@ internal object ThemePackLoader {
             titleBar = json.optJSONObject("titleBar")?.let { SkinTitleBar(it.color("fill")!!, it.color("content")!!) },
             scene = art[json.optString("scene")],
             headArt = art[json.optString("headArt")],
+            header =
+                json.optJSONObject("header")?.let {
+                    SkinHeader(art[it.optString("vector")], it.color("notch"))
+                } ?: SkinHeader(),
+            menuIconDisc = json.color("menuIconDisc"),
             sceneLayers =
                 json.optJSONArray("layers")?.objects().orEmpty().map {
                     SkinLayer(SkinMotion.valueOf(it.getString("motion").uppercase()), art.getValue(it.getString("vector")))

@@ -64,9 +64,16 @@ internal data class SkinGlyph(
     val tintable: Boolean,
 )
 
+/** What the address bar's panel carries besides the dock's frame. */
+internal data class SkinHeader(
+    /** Art across the panel, from the screen's edge. */
+    val art: ImageVector? = null,
+    /** Notches along a stepped outline on the page's side. */
+    val notch: Color? = null,
+)
+
 internal enum class SkinLoading { SATELLITE, SEGMENTS }
 
-/** A window's title bar. */
 /** The blinking cursor of the search field, its size in dp. */
 internal data class SkinCaret(
     val color: Color,
@@ -80,6 +87,7 @@ internal data class SkinLayer(
     val art: ImageVector,
 )
 
+/** A window's title bar. */
 internal data class SkinTitleBar(
     val fill: Color,
     val content: Color,
@@ -116,6 +124,9 @@ internal data class Skin(
     val glyphs: Map<String, SkinGlyph> = emptyMap(),
     val sceneLayers: List<SkinLayer> = emptyList(),
     val cursor: SkinCaret? = null,
+    val header: SkinHeader = SkinHeader(),
+    /** A disc behind each icon of a menu row. */
+    val menuIconDisc: Color? = null,
     val titleFont: FontFamily? = null,
     val textFont: FontFamily? = null,
     /** Factor for the text size: pixel fonts run small. */

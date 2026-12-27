@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.skinIconDisc
 import com.jestk.browser.ui.skin.SkinIcon
 import com.jestk.browser.ui.skin.skinArc
 import androidx.compose.foundation.shape.CircleShape
@@ -198,7 +199,7 @@ fun PopupMenuItem(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconColor,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.skinIconDisc().size(20.dp),
             )
             Text(
                 text = label,

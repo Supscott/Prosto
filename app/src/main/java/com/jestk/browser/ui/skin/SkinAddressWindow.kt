@@ -84,10 +84,7 @@ internal fun AddressWindow(
             icon()
             // The stripes run the whole room and the title covers their start.
             Box(
-                Modifier.weight(1f).drawBehind {
-                    val top = (size.height - 10.dp.toPx()) / 2
-                    repeat(4) { drawRect(bar.content.copy(alpha = 0.45f), Offset(0f, top + it * 3.dp.toPx()), Size(size.width, 1.dp.toPx())) }
-                },
+                Modifier.weight(1f).drawBehind { drawPinstripes(bar.content) },
             ) {
                 Text(
                     text = title,

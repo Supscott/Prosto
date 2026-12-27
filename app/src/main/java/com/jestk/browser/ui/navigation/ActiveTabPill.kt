@@ -406,6 +406,7 @@ fun ActiveTabPill(
                 onRemoveFromFolder = onRemoveFromFolder,
                 availableWorkspaces = availableWorkspaces,
                 onMoveToWorkspace = onMoveToWorkspace,
+                caption = domain,
             )
         }
     }

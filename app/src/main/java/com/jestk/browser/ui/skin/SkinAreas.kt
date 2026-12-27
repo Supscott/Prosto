@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.skin
 
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,6 +35,7 @@ internal fun Modifier.skinAddressPanel(
 ): Modifier {
     val status = WindowInsets.statusBars
     val navigation = WindowInsets.navigationBars
+    val art = skin.header.art?.let { rememberVectorPainter(it) }
     return drawBehind {
         // The bar stands at the edge the dock does not.
         val margin = 8.dp.toPx()
@@ -43,6 +45,23 @@ internal fun Modifier.skinAddressPanel(
         val edge = if (dockAtTop) rise - lip else size.height + lip - rise
         val end = if (dockAtTop) size.height + margin * 2 + navigation.getBottom(this) else -margin - status.getTop(this)
         drawSkinDock(panel, edge, end, outset = 16.dp.toPx(), atTop = !dockAtTop)
+        if (art != null) {
+            val width = size.width + 32.dp.toPx()
+            val height = width * art.intrinsicSize.height / art.intrinsicSize.width
+            translate(-16.dp.toPx(), if (dockAtTop) 0f else -status.getTop(this).toFloat()) {
+                with(art) { draw(Size(width, height)) }
+            }
+        }
+        skin.header.notch?.let { color ->
+            // Within the outline, so the notches reach no further toward the page than it does.
+            val band = panel.outline.toPx()
+            val top = if (dockAtTop) edge - band else edge
+            var x = -16.dp.toPx()
+            while (x < size.width + 16.dp.toPx()) {
+                drawRect(color, Offset(x, top), Size(16.dp.toPx(), band))
+                x += 32.dp.toPx()
+            }
+        }
     }
 }
 
@@ -104,12 +123,14 @@ internal fun SkinHeadWindow(
 internal fun SkinFieldBox(
     skin: Skin?,
     modifier: Modifier,
+    onFind: () -> Unit,
     content: @Composable (Color?) -> Unit,
 ) {
     if (skin == null) {
         Box(modifier) { content(null) }
         return
     }
+    skin.titleBar?.let { return SearchWindow(skin, it, modifier, onFind) { content(Color.Transparent) } }
     Box(modifier.padding(2.dp).drawBehind { drawSkinFrame(skin.field) }) {
         OnFill(skin.field.fill) { content(Color.Transparent) }
     }

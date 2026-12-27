@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.skin.contrastBetween
 import androidx.compose.ui.graphics.RectangleShape
 import com.jestk.browser.ui.skin.skinBox
 import com.jestk.browser.ui.skin.currentSkin
@@ -60,6 +61,8 @@ import kotlin.math.sin
 
 /** The one thing the scene of Home shows: an event, or the blocker while there is none. */
 internal enum class HomeStage { TUTORIAL, DOWNLOAD, UPDATE, FEEDBACK, TIP, BLOCKER, NONE }
+
+private const val MIN_SHAPE_CONTRAST = 1.5f
 
 /** The first event in this order holds the later ones back. Over a wallpaper the blocker is only a line, so the photo stays clear. */
 internal fun homeStage(
@@ -218,8 +221,12 @@ internal fun HomeStageCard(
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(modifier = Modifier.size(EventShapeSize), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(EventShapeSize).graphicsLayer { rotationZ = turn() }.background(shapeColor, CookieShape(bumps)))
-                Icon(imageVector = icon, contentDescription = null, tint = iconColor, modifier = iconModifier.size(32.dp))
+                // A frame as pale as the card would hide the shape.
+                val faint = skin != null && contrastBetween(shapeColor, skin.menu.fill) < MIN_SHAPE_CONTRAST
+                val back = if (faint) MaterialTheme.colorScheme.primary else shapeColor
+                val front = if (faint) MaterialTheme.colorScheme.onPrimary else iconColor
+                Box(Modifier.size(EventShapeSize).graphicsLayer { rotationZ = turn() }.background(back, CookieShape(bumps)))
+                Icon(imageVector = icon, contentDescription = null, tint = front, modifier = iconModifier.size(32.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row {

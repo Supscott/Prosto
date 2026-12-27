@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.menuStripRoom
+import com.jestk.browser.ui.skin.LocalMenuCaption
+import androidx.compose.runtime.CompositionLocalProvider
 import com.jestk.browser.ui.components.GroupedMenu
 import androidx.compose.ui.graphics.toArgb
 import com.jestk.browser.ui.theme.workspaceSwatchColor
@@ -77,6 +80,7 @@ fun TabContextMenu(
     onAddToHomeScreen: (() -> Unit)? = null,
     media: TabMenuMedia = TabMenuMedia.None,
     darkening: TabMenuDarkening? = null,
+    caption: String? = null,
 ) {
     if (!expanded) return
 
@@ -131,6 +135,7 @@ fun TabContextMenu(
                 onAddToHomeScreen = onAddToHomeScreen,
                 media = media,
                 darkening = darkening,
+                caption = caption,
             )
         }
     }
@@ -164,6 +169,7 @@ internal fun TabContextMenuCard(
     onAddToHomeScreen: (() -> Unit)? = null,
     media: TabMenuMedia = TabMenuMedia.None,
     darkening: TabMenuDarkening? = null,
+    caption: String? = null,
 ) {
     // Only a dark page can be darkened.
     val siteDarkening = darkening.takeIf { LocalIsDarkTheme.current }
@@ -177,161 +183,163 @@ internal fun TabContextMenuCard(
     val canAddToFolder = folderId == null && availableFolders.isNotEmpty() && onAddToFolder != null
     val canRemoveFromFolder = folderId != null && onRemoveFromFolder != null
 
-    GroupedMenu(
-        elevation = 0.dp,
-        // Scrolls where the window is too low for it, as in landscape.
-        modifier = Modifier.widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH).width(IntrinsicSize.Max)
-            .verticalScroll(rememberScrollState()),
-    ) {
-        if (showSiteSettings) {
-            tabMenuSiteSettingsPage(
-                onBack = { showSiteSettings = false },
-                isSiteAllowlisted = isSiteAllowlisted,
-                onToggleBlocking = onToggleBlocking?.let { toggle -> { onDismissRequest(); toggle() } },
-                prefs = webPrefs,
-                onWebPrefsChange = onWebPrefsChange?.let { change -> { prefs -> onDismissRequest(); change(prefs) } },
-                darkening = siteDarkening?.let { it.copy(onToggle = { onDismissRequest(); it.onToggle() }) },
-            )
-        } else if (showWorkspacePicker) {
-            group {
-                PopupMenuItem(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    label = stringResource(R.string.tab_context_move_to_workspace_title),
-                    isActive = false,
-                    onClick = { showWorkspacePicker = false },
-                    modifier = Modifier.testTag("tab_context_workspace_back"),
+    CompositionLocalProvider(LocalMenuCaption provides caption) {
+        GroupedMenu(
+            elevation = 0.dp,
+            // Scrolls where the window is too low for it, as in landscape.
+            modifier = Modifier.widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH + menuStripRoom(caption)).width(IntrinsicSize.Max)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            if (showSiteSettings) {
+                tabMenuSiteSettingsPage(
+                    onBack = { showSiteSettings = false },
+                    isSiteAllowlisted = isSiteAllowlisted,
+                    onToggleBlocking = onToggleBlocking?.let { toggle -> { onDismissRequest(); toggle() } },
+                    prefs = webPrefs,
+                    onWebPrefsChange = onWebPrefsChange?.let { change -> { prefs -> onDismissRequest(); change(prefs) } },
+                    darkening = siteDarkening?.let { it.copy(onToggle = { onDismissRequest(); it.onToggle() }) },
                 )
-            }
-            group {
-                availableWorkspaces.forEach { ws ->
-                    TabMenuPickerRow(workspaceSwatchColor(ws.color).toArgb(), workspaceDisplayName(ws), "tab_context_pick_workspace_${ws.id}") {
-                        onDismissRequest()
-                        onMoveToWorkspace?.invoke(ws.id)
-                    }
-                }
-            }
-        } else if (showFolderPicker) {
-            group {
-                PopupMenuItem(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    label = stringResource(R.string.tab_context_add_to_folder),
-                    isActive = false,
-                    onClick = { showFolderPicker = false },
-                    modifier = Modifier.testTag("tab_context_folder_back"),
-                )
-            }
-            group {
-                availableFolders.forEach { folder ->
-                    TabMenuPickerRow(
-                        color = folder.color,
-                        title = folder.title.ifBlank { stringResource(R.string.folder_new_title) },
-                        testTag = "tab_context_pick_folder_${folder.id}",
-                    ) {
-                        onDismissRequest()
-                        onAddToFolder?.invoke(folder.id)
-                    }
-                }
-            }
-        } else {
-            group {
-                TabMenuTopRow(
-                    onCloseTab = {
-                        onDismissRequest()
-                        onCloseTab()
-                    },
-                    onReload = onReload?.let { reload -> { onDismissRequest(); reload() } },
-                    isLoading = isLoading,
-                    onToggleMute = mediaInfo?.takeIf { it.canMute }?.let { info -> { media.onCommand(TabMediaCommand.SetMuted(!info.isMuted)) } },
-                    isMuted = mediaInfo?.isMuted == true,
-                )
-            }
-
-            if (onToggleBlocking != null || onWebPrefsChange != null) {
+            } else if (showWorkspacePicker) {
                 group {
-                    TabMenuSiteSettingsRow(
-                        isSiteAllowlisted = isSiteAllowlisted,
-                        prefs = webPrefs.takeIf { onWebPrefsChange != null },
-                        isDarkeningOff = siteDarkening?.isDarkened == false,
-                        onClick = { showSiteSettings = true },
+                    PopupMenuItem(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        label = stringResource(R.string.tab_context_move_to_workspace_title),
+                        isActive = false,
+                        onClick = { showWorkspacePicker = false },
+                        modifier = Modifier.testTag("tab_context_workspace_back"),
                     )
                 }
-            }
-
-            if (onFindInPage != null || onAddToHomeScreen != null || onChangeSite != null) {
                 group {
-                    TabMenuPageRows(
-                        onFindInPage = onFindInPage?.let { find -> { onDismissRequest(); find() } },
-                        onChangeSite = onChangeSite?.let { change -> { onDismissRequest(); change() } },
-                        onAddToHomeScreen = onAddToHomeScreen?.let { add -> { onDismissRequest(); add() } },
-                    )
-                }
-            }
-
-            if (canMove || canNewFolder || canAddToFolder || canRemoveFromFolder || onFreeze != null) {
-                group {
-                    if (canNewFolder) {
-                        PopupMenuItem(
-                            icon = Icons.Default.Add,
-                            label = stringResource(R.string.tab_context_new_folder),
-                            isActive = false,
-                            onClick = {
-                                onDismissRequest()
-                                onCreateFolder?.invoke()
-                            },
-                            modifier = Modifier.testTag("tab_context_new_folder"),
-                        )
-                    }
-                    if (canAddToFolder) {
-                        PopupMenuItem(
-                            icon = Icons.Default.FilterNone,
-                            label = stringResource(R.string.tab_context_add_to_folder),
-                            isActive = false,
-                            onClick = { showFolderPicker = true },
-                            modifier = Modifier.testTag("tab_context_add_to_folder"),
-                        )
-                    }
-                    if (canRemoveFromFolder) {
-                        PopupMenuItem(
-                            icon = Icons.Default.Close,
-                            label = stringResource(R.string.tab_context_remove_from_folder),
-                            isActive = false,
-                            onClick = {
-                                onDismissRequest()
-                                onRemoveFromFolder?.invoke()
-                            },
-                            modifier = Modifier.testTag("tab_context_remove_from_folder"),
-                        )
-                    }
-                    if (onFreeze != null) {
-                        TabMenuFreezeRow {
+                    availableWorkspaces.forEach { ws ->
+                        TabMenuPickerRow(workspaceSwatchColor(ws.color).toArgb(), workspaceDisplayName(ws), "tab_context_pick_workspace_${ws.id}") {
                             onDismissRequest()
-                            onFreeze()
+                            onMoveToWorkspace?.invoke(ws.id)
                         }
                     }
-                    if (canMove) {
-                        PopupMenuItem(
-                            icon = Icons.AutoMirrored.Filled.ArrowForward,
-                            label = stringResource(R.string.tab_context_move_to_workspace),
-                            isActive = false,
-                            onClick = { showWorkspacePicker = true },
-                            modifier = Modifier.testTag("tab_context_move_to_workspace"),
+                }
+            } else if (showFolderPicker) {
+                group {
+                    PopupMenuItem(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        label = stringResource(R.string.tab_context_add_to_folder),
+                        isActive = false,
+                        onClick = { showFolderPicker = false },
+                        modifier = Modifier.testTag("tab_context_folder_back"),
+                    )
+                }
+                group {
+                    availableFolders.forEach { folder ->
+                        TabMenuPickerRow(
+                            color = folder.color,
+                            title = folder.title.ifBlank { stringResource(R.string.folder_new_title) },
+                            testTag = "tab_context_pick_folder_${folder.id}",
+                        ) {
+                            onDismissRequest()
+                            onAddToFolder?.invoke(folder.id)
+                        }
+                    }
+                }
+            } else {
+                group {
+                    TabMenuTopRow(
+                        onCloseTab = {
+                            onDismissRequest()
+                            onCloseTab()
+                        },
+                        onReload = onReload?.let { reload -> { onDismissRequest(); reload() } },
+                        isLoading = isLoading,
+                        onToggleMute = mediaInfo?.takeIf { it.canMute }?.let { info -> { media.onCommand(TabMediaCommand.SetMuted(!info.isMuted)) } },
+                        isMuted = mediaInfo?.isMuted == true,
+                    )
+                }
+
+                if (onToggleBlocking != null || onWebPrefsChange != null) {
+                    group {
+                        TabMenuSiteSettingsRow(
+                            isSiteAllowlisted = isSiteAllowlisted,
+                            prefs = webPrefs.takeIf { onWebPrefsChange != null },
+                            isDarkeningOff = siteDarkening?.isDarkened == false,
+                            onClick = { showSiteSettings = true },
                         )
                     }
                 }
-            }
 
-            group {
-                TabMenuLinkRow(
-                    onCopyUrl = {
-                        onDismissRequest()
-                        onCopyUrl()
-                    },
-                    onShareLink = onShareLink?.let { share -> { onDismissRequest(); share() } },
-                    isFavorite = isFavorite,
-                    onToggleFavorite = onToggleFavorite?.let { toggle -> { onDismissRequest(); toggle() } },
-                )
-            }
+                if (onFindInPage != null || onAddToHomeScreen != null || onChangeSite != null) {
+                    group {
+                        TabMenuPageRows(
+                            onFindInPage = onFindInPage?.let { find -> { onDismissRequest(); find() } },
+                            onChangeSite = onChangeSite?.let { change -> { onDismissRequest(); change() } },
+                            onAddToHomeScreen = onAddToHomeScreen?.let { add -> { onDismissRequest(); add() } },
+                        )
+                    }
+                }
 
+                if (canMove || canNewFolder || canAddToFolder || canRemoveFromFolder || onFreeze != null) {
+                    group {
+                        if (canNewFolder) {
+                            PopupMenuItem(
+                                icon = Icons.Default.Add,
+                                label = stringResource(R.string.tab_context_new_folder),
+                                isActive = false,
+                                onClick = {
+                                    onDismissRequest()
+                                    onCreateFolder?.invoke()
+                                },
+                                modifier = Modifier.testTag("tab_context_new_folder"),
+                            )
+                        }
+                        if (canAddToFolder) {
+                            PopupMenuItem(
+                                icon = Icons.Default.FilterNone,
+                                label = stringResource(R.string.tab_context_add_to_folder),
+                                isActive = false,
+                                onClick = { showFolderPicker = true },
+                                modifier = Modifier.testTag("tab_context_add_to_folder"),
+                            )
+                        }
+                        if (canRemoveFromFolder) {
+                            PopupMenuItem(
+                                icon = Icons.Default.Close,
+                                label = stringResource(R.string.tab_context_remove_from_folder),
+                                isActive = false,
+                                onClick = {
+                                    onDismissRequest()
+                                    onRemoveFromFolder?.invoke()
+                                },
+                                modifier = Modifier.testTag("tab_context_remove_from_folder"),
+                            )
+                        }
+                        if (onFreeze != null) {
+                            TabMenuFreezeRow {
+                                onDismissRequest()
+                                onFreeze()
+                            }
+                        }
+                        if (canMove) {
+                            PopupMenuItem(
+                                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                                label = stringResource(R.string.tab_context_move_to_workspace),
+                                isActive = false,
+                                onClick = { showWorkspacePicker = true },
+                                modifier = Modifier.testTag("tab_context_move_to_workspace"),
+                            )
+                        }
+                    }
+                }
+
+                group {
+                    TabMenuLinkRow(
+                        onCopyUrl = {
+                            onDismissRequest()
+                            onCopyUrl()
+                        },
+                        onShareLink = onShareLink?.let { share -> { onDismissRequest(); share() } },
+                        isFavorite = isFavorite,
+                        onToggleFavorite = onToggleFavorite?.let { toggle -> { onDismissRequest(); toggle() } },
+                    )
+                }
+
+            }
         }
     }
 }

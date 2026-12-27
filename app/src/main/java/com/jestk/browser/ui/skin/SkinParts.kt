@@ -115,3 +115,19 @@ internal fun Modifier.skinArc(): Modifier {
         if (half > 0f) side = ((it.positionInRoot().x + it.size.width / 2f - half) / half).coerceIn(-1f, 1f)
     }.graphicsLayer { translationY = arc.dp.toPx() * side * side }
 }
+
+/** The disc a skin puts behind a menu row's icon; it takes no room of its own. */
+@Composable
+internal fun Modifier.skinIconDisc(): Modifier {
+    val color = currentSkin()?.menuIconDisc ?: return this
+    return drawBehind { drawCircle(color, radius = 16.dp.toPx()) }
+}
+
+internal fun contrastBetween(
+    a: Color,
+    b: Color,
+): Float {
+    val x = a.luminance()
+    val y = b.luminance()
+    return (maxOf(x, y) + 0.05f) / (minOf(x, y) + 0.05f)
+}

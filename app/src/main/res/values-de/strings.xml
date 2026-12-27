@@ -740,4 +740,6 @@
     <string name="tab_context_site_darkening">Website abdunkeln</string>
     <string name="tab_context_darkening_off">Nicht abgedunkelt</string>
     <string name="address_window_label">Adresse:</string>
+    <string name="search_window_title">Suche</string>
+    <string name="search_window_find">Suchen</string>
 </resources>

@@ -747,4 +747,6 @@
     <string name="tab_context_site_darkening">Assombrir ce site</string>
     <string name="tab_context_darkening_off">Non assombri</string>
     <string name="address_window_label">Adresse :</string>
+    <string name="search_window_title">Recherche</string>
+    <string name="search_window_find">Chercher</string>
 </resources>

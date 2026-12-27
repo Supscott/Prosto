@@ -154,10 +154,11 @@ private fun HomeScreenContent(
         val lower: @Composable () -> Unit = {
             Column(modifier = Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (settings.isHomeSearchFieldEnabled) {
-                    SkinFieldBox(skin, Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)) { fill ->
+                    val openSearch = { onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = false)) }
+                    SkinFieldBox(skin, Modifier.fillMaxWidth().padding(horizontal = ScreenGutter), openSearch) { fill ->
                         HomeSearchField(
                             engineName = settings.searchEngine.displayName,
-                            onClick = { onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = false)) },
+                            onClick = openSearch,
                             containerColor = fill ?: MaterialTheme.colorScheme.surfaceContainerLowest,
                             modifier = Modifier.fillMaxWidth(),
                         )

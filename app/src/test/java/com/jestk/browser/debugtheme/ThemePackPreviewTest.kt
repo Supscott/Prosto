@@ -141,6 +141,7 @@ class ThemePackPreviewTest {
                             onCreateFolder = {},
                             onFindInPage = {},
                             onAddToHomeScreen = {},
+                            caption = "nebo.example",
                         )
                     }
                 }

@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.skin
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,9 +26,20 @@ internal fun SkinMenu(
     // Room for a stepped frame's outline, which lies outside its box.
     val outline = if (frame.kind == FrameKind.STEPPED) frame.corner.dp else 0.dp
     val box = Modifier.fillMaxWidth().drawBehind { drawSkinFrame(frame) }
+    val caption = LocalMenuCaption.current
+    val bar = skin.titleBar
+    val measurer = rememberTextMeasurer()
+    val captionStyle = MaterialTheme.typography.titleMedium
+    val room = menuStripRoom(caption)
+    val strip =
+        if (bar == null || caption.isNullOrEmpty()) {
+            Modifier
+        } else {
+            Modifier.drawBehind { drawMenuStrip(bar, caption, measurer, captionStyle) }.padding(start = room)
+        }
     OnFill(frame.fill) {
         if (skin.joinedMenu) {
-            Column(modifier = modifier.padding(outline).then(box).padding(6.dp)) {
+            Column(modifier = modifier.padding(outline).then(box).padding(6.dp).then(strip)) {
                 groups.forEachIndexed { index, content ->
                     if (index > 0) MenuSeparator(frame)
                     Column(content = content)

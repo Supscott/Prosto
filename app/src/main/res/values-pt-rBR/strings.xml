@@ -747,4 +747,6 @@
     <string name="tab_context_site_darkening">Escurecer este site</string>
     <string name="tab_context_darkening_off">Sem escurecimento</string>
     <string name="address_window_label">Endereço:</string>
+    <string name="search_window_title">Pesquisa</string>
+    <string name="search_window_find">Buscar</string>
 </resources>
