@@ -20,6 +20,8 @@ object DownloadFileNameResolver {
     private val RFC2616_QUOTED_PATTERN = Pattern.compile("filename\\s*=\\s*\"([^\"]*)\"", Pattern.CASE_INSENSITIVE)
     private val RFC2616_TOKEN_PATTERN = Pattern.compile("filename\\s*=\\s*([^;\\s]+)", Pattern.CASE_INSENSITIVE)
 
+    private val MEDIA_PREFIXES = listOf("image/", "video/", "audio/")
+
     private val KNOWN_AUDIO_EXTENSIONS = setOf(
         "mp3", "m4a", "aac", "ogg", "wav", "flac", "opus", "wma", "mid", "midi", "amr"
     )
@@ -33,7 +35,7 @@ object DownloadFileNameResolver {
         "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "apk", "dmg", "iso"
     )
     private val KNOWN_IMAGE_EXTENSIONS = setOf(
-        "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico", "tiff"
+        "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico", "tiff", "avif", "heic"
     )
 
     private val KNOWN_EXTENSIONS = KNOWN_AUDIO_EXTENSIONS +
@@ -74,7 +76,8 @@ object DownloadFileNameResolver {
         "image/png" to "png",
         "image/webp" to "webp",
         "image/gif" to "gif",
-        "image/svg+xml" to "svg"
+        "image/svg+xml" to "svg",
+        "image/avif" to "avif"
     )
 
     /**
@@ -133,6 +136,20 @@ object DownloadFileNameResolver {
             if (!fromSystem.isNullOrBlank()) return fromSystem
         }
         return cleanMime?.ifBlank { null } ?: "*/*"
+    }
+
+    /**
+     * [fileName] with the extension of the picture, video or audio type the server sent, when the
+     * name has no extension of its own. Android types a file by its extension, so the gallery never
+     * lists a picture saved as "images", which is how Google's thumbnail addresses end.
+     */
+    fun withMediaExtension(fileName: String, mimeType: String?): String {
+        val mime = mimeType?.substringBefore(';')?.trim()?.lowercase() ?: return fileName
+        if (MEDIA_PREFIXES.none { mime.startsWith(it) }) return fileName
+        val current = fileName.substringAfterLast('.', "").lowercase()
+        if (current in KNOWN_EXTENSIONS) return fileName
+        val extension = MIME_TO_EXT_MAP[mime] ?: MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
+        return if (extension.isNullOrBlank()) fileName else "$fileName.$extension"
     }
 
     /**
