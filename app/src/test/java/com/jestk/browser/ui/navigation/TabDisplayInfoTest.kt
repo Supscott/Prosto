@@ -26,6 +26,7 @@ class TabDisplayInfoTest {
             homeTitle = "Home",
             fallbackTitle = "Prosto",
             certificateTitle = "Connection is not secure",
+            insecureTitle = "Not secure",
         )
 
     @Test
@@ -74,5 +75,20 @@ class TabDisplayInfoTest {
 
         assertThat(resolve(withError.copy(settings = addressMode)).title).isEqualTo("Connection is not secure")
         assertThat(resolve(state.copy(settings = addressMode)).title).isEqualTo("wrong.host.badssl.com/?c=1")
+    }
+
+    @Test
+    fun aPlainHttpPageIsTitledNotSecureOverItsDomain() {
+        val http = "http://bank.example/login"
+        val page = state.copy(currentUrl = http, pageTitle = "Bank login")
+        val addressMode = page.copy(settings = BrowserSettings(dockOptions = DockOptions(showAddress = true)))
+
+        for (uiState in listOf(page, addressMode)) {
+            val info = resolve(uiState)
+
+            assertThat(info).isEqualTo(TabDisplayInfo(title = "Not secure", url = http, domain = "bank.example", isInsecure = true))
+        }
+        assertThat(resolve(page, isHome = true).isInsecure).isFalse()
+        assertThat(resolve(state).isInsecure).isFalse()
     }
 }

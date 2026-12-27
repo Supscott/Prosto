@@ -388,6 +388,9 @@
     <string name="winter_theme_turn_off">Выключить зимнюю тему</string>
     <string name="workspaces_title">Пространства</string>
     <string name="workspaces_shared_logins_note">Cookie и входы общие: обновите WebView</string>
+    <string name="connection_insecure_short">Не защищено</string>
+    <string name="connection_insecure_title">Соединение не защищено</string>
+    <string name="connection_insecure_hint">Не вводите здесь пароли и данные карт.</string>
     <string name="workspace_personal">Личное</string>
     <string name="workspace_work">Рабочее</string>
     <string name="move_to_workspace">Переместить в пространство…</string>

@@ -380,6 +380,9 @@
     <string name="winter_theme_turn_off">Turn off winter theme</string>
     <string name="workspaces_title">Workspaces</string>
     <string name="workspaces_shared_logins_note">Shared cookies and sign-ins: update WebView</string>
+    <string name="connection_insecure_short">Not secure</string>
+    <string name="connection_insecure_title">Connection is not secure</string>
+    <string name="connection_insecure_hint">Don\'t enter passwords or card details here.</string>
     <string name="workspace_personal">Personal</string>
     <string name="workspace_work">Work</string>
     <string name="move_to_workspace">Move to workspace…</string>

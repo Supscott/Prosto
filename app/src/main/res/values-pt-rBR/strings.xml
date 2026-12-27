@@ -381,6 +381,9 @@
     <string name="winter_theme_turn_off">Desativar o tema de inverno</string>
     <string name="workspaces_title">Espaços de trabalho</string>
     <string name="workspaces_shared_logins_note">Cookies e logins comuns: atualize o WebView</string>
+    <string name="connection_insecure_short">Não seguro</string>
+    <string name="connection_insecure_title">A conexão não é segura</string>
+    <string name="connection_insecure_hint">Não digite senhas nem dados de cartão aqui.</string>
     <string name="workspace_personal">Pessoal</string>
     <string name="workspace_work">Trabalho</string>
     <string name="move_to_workspace">Mover para espaço de trabalho…</string>

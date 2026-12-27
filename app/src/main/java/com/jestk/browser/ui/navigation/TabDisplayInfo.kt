@@ -23,6 +23,7 @@ internal data class TabDisplayInfo(
     val url: String,
     val domain: String,
     val isCertificateError: Boolean = false,
+    val isInsecure: Boolean = false,
 )
 
 internal fun resolveTabDisplayInfo(
@@ -33,6 +34,7 @@ internal fun resolveTabDisplayInfo(
     homeTitle: String,
     fallbackTitle: String,
     certificateTitle: String,
+    insecureTitle: String,
 ): TabDisplayInfo {
     // Display only: the tab keeps its stored title and address under the certificate error screen.
     val certificateError = uiState.certificateErrorsByTab[tab.id]?.takeUnless { isHome }
@@ -46,6 +48,10 @@ internal fun resolveTabDisplayInfo(
         }
     val currentUrl = if (isActive && uiState.currentUrl.isNotEmpty()) uiState.currentUrl else tab.url
     val currentDomain = if (isHome) "" else extractDomain(certificateError?.failedUrl ?: currentUrl)
+    // As with a certificate warning, on plain http the title is the message and the line under it says whose page it is.
+    if (!isHome && certificateError == null && isInsecurePage(currentUrl)) {
+        return TabDisplayInfo(title = insecureTitle, url = currentUrl, domain = currentDomain, isInsecure = true)
+    }
     // The certificate warning keeps its own title: it is the message.
     if (uiState.settings.dockOptions.showAddress && !isHome && certificateError == null) {
         val address = displayAddress(currentUrl)
