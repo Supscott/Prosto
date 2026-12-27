@@ -25,6 +25,7 @@ import java.io.File
 
 private const val PREFS = "debug_themes"
 private const val KEY = "pack"
+private val PACKS = listOf("space", "pixel", "retro")
 
 /**
  * Debug builds only: loads theme packs from `Android/data/<package>/files/theme-packs` and offers the
@@ -36,6 +37,8 @@ class DebugThemes : ContentProvider() {
 
     override fun onCreate(): Boolean {
         val context = context ?: return false
+        // Made by the app, so that `adb push` can fill them: the shell may not create folders here.
+        root(context)?.let { root -> PACKS.forEach { File(root, it).mkdirs() } }
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val kept = prefs.getString(KEY, null)
         if (kept != null) select(context, kept)
@@ -76,11 +79,12 @@ class DebugThemes : ContentProvider() {
     }
 
     private fun load(context: Context): List<Pair<String, Skin>> {
-        val root = File(context.getExternalFilesDir(null) ?: return emptyList(), "theme-packs")
-        return root.listFiles().orEmpty().filter(File::isDirectory).sortedBy(File::getName).mapNotNull { folder ->
+        return root(context)?.listFiles().orEmpty().filter(File::isDirectory).sortedBy(File::getName).mapNotNull { folder ->
             ThemePackLoader.load(folder)?.let { folder.name to it }
         }
     }
+
+    private fun root(context: Context): File? = context.getExternalFilesDir(null)?.let { File(it, "theme-packs") }
 
     private fun select(
         context: Context,
