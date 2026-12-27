@@ -19,13 +19,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+internal val FadeWidth = 8.dp
+
 @Composable
 internal fun FadingSingleLineText(
     text: String,
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
-    fadeWidth: Dp = 8.dp,
+    fadeWidth: Dp = FadeWidth,
 ) {
     var overflows by remember(text) { mutableStateOf(false) }
     val density = LocalDensity.current

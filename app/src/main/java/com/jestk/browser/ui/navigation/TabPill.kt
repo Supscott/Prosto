@@ -58,6 +58,7 @@ internal fun TabPill(
     ActiveTabPill(
         title = displayInfo.title,
         domain = displayInfo.domain,
+        titleHostLength = displayInfo.titleHostLength,
         url = displayInfo.url,
         faviconUrl = tab.faviconUrl,
         isHome = tabIsHome,

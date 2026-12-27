@@ -117,6 +117,7 @@ fun ActiveTabPill(
     isIndeterminate: Boolean = false,
     isCertificateError: Boolean = false,
     isInsecure: Boolean = false,
+    titleHostLength: Int = 0,
     /** Null in the dock, where the strip's own gesture handles the long press. */
     onLongClick: (() -> Unit)? = null,
     showClose: Boolean = true,
@@ -246,8 +247,9 @@ fun ActiveTabPill(
                             .padding(vertical = 2.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    FadingSingleLineText(
+                    AddressText(
                         text = title,
+                        hostLength = titleHostLength,
                         style =
                             typography.labelMd.copy(
                                 fontSize = if (domain.isEmpty()) ActiveTabPillDefaults.TitleFontSizeStandard else ActiveTabPillDefaults.TitleFontSizeWithDomain,
@@ -256,8 +258,9 @@ fun ActiveTabPill(
                         color = if (isInsecure) MaterialTheme.colorScheme.error else titleColor,
                     )
                     if (domain.isNotEmpty()) {
-                        FadingSingleLineText(
+                        AddressText(
                             text = domain,
+                            hostLength = domain.length,
                             style =
                                 typography.bodySm.copy(
                                     fontSize = ActiveTabPillDefaults.DomainFontSize,

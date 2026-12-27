@@ -40,4 +40,31 @@ class DisplayTitleTest {
         assertThat(displayAddress("about:blank")).isEmpty()
         assertThat(displayAddress("data:text/plain," + "x".repeat(10_000)).length).isEqualTo(200)
     }
+
+    @Test
+    fun aLongHostKeepsItsEnd() {
+        val host = "login.bank.example.${"a".repeat(60)}.${"b".repeat(60)}.${"c".repeat(60)}.evil.example"
+        val userInfo = "bank.example".repeat(30)
+
+        assertThat(displayAddress("https://$host/path")).isEqualTo("$host/path")
+        assertThat(displayAddress("https://$userInfo@$host/")).isEqualTo(host)
+        assertThat(displayAddress("https://example.com/" + "x".repeat(10_000)).length).isEqualTo("example.com".length + 200)
+    }
+
+    @Test
+    fun theHostOfAnAddressIsKnownByItsLength() {
+        val hosts =
+            mapOf(
+                "https://www.example.com/a?b" to "example.com",
+                "https://192.168.0.1:8443/a" to "192.168.0.1:8443",
+                "https://пример.рф?q" to "пример.рф",
+                "https://user@example.com" to "example.com",
+                "file:///sdcard/a.html" to "",
+                "about:blank" to "",
+            )
+
+        for ((url, host) in hosts) {
+            assertThat(displayAddress(url).take(displayAddressHostLength(url))).isEqualTo(host)
+        }
+    }
 }
