@@ -6,7 +6,9 @@ import com.jestk.browser.ui.components.AddressBarAreaHeight
 import com.jestk.browser.ui.components.DockNoticeBottom
 import com.jestk.browser.ui.components.DockTopAboveNavBar
 import com.jestk.browser.ui.skin.ActiveSkin
+import com.jestk.browser.ui.skin.SkinDock
 import com.jestk.browser.ui.skin.addressExtra
+import com.jestk.browser.ui.skin.pageExtra
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /** The bar of a window without a dock, and its form on a scrolled page. */
@@ -20,16 +22,25 @@ internal data class DockChrome(val top: Dp, val bottom: Dp) {
     }
 }
 
+/** What a skin adds to the chrome: its panel behind the dock and the height of its address bar. */
+internal data class SkinRoom(val dock: SkinDock? = null, val barExtra: Dp = 0.dp) {
+    val addressAreaHeight: Dp get() = AddressBarAreaHeight + barExtra + dock.pageExtra
+
+    companion object {
+        fun active() = SkinRoom(ActiveSkin.current?.dock, ActiveSkin.current.addressExtra)
+    }
+}
+
 /**
  * The chrome around a web page. The bar's room is reserved on Home too, where no bar is drawn: the
  * hidden WebView then does not change size when a page opens from Home.
  */
-internal fun BrowserUiState.pageChrome(): DockChrome =
-    if (isSimpleWindow) simpleWindowChrome() else chrome(hasBar = settings.dockLayout.hasAddressBar)
+internal fun BrowserUiState.pageChrome(skin: SkinRoom = SkinRoom.active()): DockChrome =
+    if (isSimpleWindow) simpleWindowChrome() else chrome(hasBar = settings.dockLayout.hasAddressBar, skin)
 
 /** The chrome that is drawn now: Home has no address bar. */
 internal fun BrowserUiState.drawnChrome(): DockChrome =
-    if (isSimpleWindow) simpleWindowChrome() else chrome(hasBar = settings.dockLayout.hasAddressBar && !isHomeDrawn)
+    if (isSimpleWindow) simpleWindowChrome() else chrome(hasBar = settings.dockLayout.hasAddressBar && !isHomeDrawn, SkinRoom.active())
 
 /** A window without a dock has its bar at the top, the domain alone once the page is scrolled down. */
 private fun BrowserUiState.simpleWindowChrome(): DockChrome {
@@ -42,12 +53,13 @@ private fun BrowserUiState.simpleWindowChrome(): DockChrome {
     return DockChrome(top = top, bottom = 0.dp)
 }
 
-private fun BrowserUiState.chrome(hasBar: Boolean): DockChrome {
-    val bar = if (hasBar) AddressBarAreaHeight + ActiveSkin.current.addressExtra else 0.dp
+private fun BrowserUiState.chrome(hasBar: Boolean, skin: SkinRoom): DockChrome {
+    val dock = DockTopAboveNavBar + skin.dock.pageExtra
+    val bar = if (hasBar) skin.addressAreaHeight else 0.dp
     return if (settings.dockLayout.isDockAtTop) {
-        DockChrome(top = DockTopAboveNavBar, bottom = bar)
+        DockChrome(top = dock, bottom = bar)
     } else {
-        DockChrome(top = bar, bottom = DockTopAboveNavBar)
+        DockChrome(top = bar, bottom = dock)
     }
 }
 

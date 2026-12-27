@@ -107,6 +107,7 @@ internal object ThemePackLoader {
             margin = json.optDouble("margin", 0.0).toFloat(),
             arc = json.optDouble("arc", 0.0).toFloat(),
             orbit = json.color("orbit"),
+            backdrop = json.color("backdrop"),
         )
 
     private fun frame(json: JSONObject) =

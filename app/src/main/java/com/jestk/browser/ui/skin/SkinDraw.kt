@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 /** Draws [frame] over [rect]. A stepped frame's outline lies just outside it. */
 internal fun DrawScope.drawSkinFrame(
@@ -98,6 +99,11 @@ internal fun DrawScope.drawSkinDock(dock: SkinDock, edge: Float, end: Float, out
     val right = size.width + outset - margin
     val rise = dock.arc.dp.toPx()
     val direction = if (atTop) -1f else 1f
+    // Between the page's edge and the panel nothing of the window shows through.
+    dock.backdrop?.let {
+        val page = edge - direction * (rise + dock.outline.toPx())
+        drawRect(it, Offset(-outset, minOf(page, end)), Size(size.width + 2 * outset, abs(end - page)))
+    }
     if (rise == 0f) {
         drawSkinFrame(dock.frame, Rect(left, minOf(edge, end), right, maxOf(edge, end)))
         return

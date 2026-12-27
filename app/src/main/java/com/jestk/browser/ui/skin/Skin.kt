@@ -39,6 +39,8 @@ internal data class SkinDock(
     val arc: Float = 0f,
     /** A dotted line along the arc, under the items. */
     val orbit: Color? = null,
+    /** Fills the strip between the page and the panel, beside an arc or a gap at the sides. */
+    val backdrop: Color? = null,
 )
 
 /**

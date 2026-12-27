@@ -94,7 +94,7 @@ internal fun Modifier.skinDockPanel(
         val margin = DockBottomMargin.toPx()
         val rise = skin.dock.arc.dp.toPx()
         // Just outside the capsule, so the arc's top clears the items.
-        val lip = 4.dp.toPx()
+        val lip = SkinLip.toPx()
         val edge = if (atTop) size.height - rise + lip else rise - lip
         // The raised menu stands beyond the capsule, so the panel runs on to the screen's edge, however far.
         val beyond = margin + DockReach.toPx()

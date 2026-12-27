@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.skin
 
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,12 +33,16 @@ internal fun Modifier.skinAddressPanel(
     dockAtTop: Boolean,
 ): Modifier {
     val status = WindowInsets.statusBars
+    val navigation = WindowInsets.navigationBars
     return drawBehind {
         // The bar stands at the edge the dock does not.
         val margin = 8.dp.toPx()
-        val edge = if (dockAtTop) -margin else size.height + margin
-        val end = if (dockAtTop) size.height + margin * 6 else -margin - status.getTop(this)
-        drawSkinDock(skin.dock.copy(orbit = null, margin = 0f), edge, end, outset = 16.dp.toPx(), atTop = !dockAtTop)
+        val panel = skin.dock.copy(orbit = null, margin = 0f, arc = skin.dock.addressArc)
+        val lip = SkinLip.toPx()
+        val rise = panel.arc.dp.toPx()
+        val edge = if (dockAtTop) rise - lip else size.height + lip - rise
+        val end = if (dockAtTop) size.height + margin * 2 + navigation.getBottom(this) else -margin - status.getTop(this)
+        drawSkinDock(panel, edge, end, outset = 16.dp.toPx(), atTop = !dockAtTop)
     }
 }
 
