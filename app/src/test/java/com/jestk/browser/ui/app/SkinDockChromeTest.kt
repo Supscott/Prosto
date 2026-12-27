@@ -1,7 +1,6 @@
 package com.jestk.browser.ui.app
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertWithMessage
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockLayout
@@ -29,26 +28,17 @@ class SkinDockChromeTest {
         for (dock in docks) {
             for (layout in DockLayout.entries) {
                 val state = BrowserUiState(settings = BrowserSettings(dockLayout = layout))
-                val chrome = state.pageChrome(SkinRoom(dock, hasWindow = true))
+                val chrome = state.pageChrome(dock)
                 val dockSide = if (layout.isDockAtTop) chrome.top else chrome.bottom
                 val barSide = if (layout.isDockAtTop) chrome.bottom else chrome.top
                 val name = "${dock.frame.kind} arc ${dock.arc} $layout"
                 assertWithMessage(name).that(dockSide.value).isAtLeast((DockBottomMargin + DockCapsuleHeight + dock.reach).value)
                 if (layout.hasAddressBar) {
-                    // Over a dock the window has its second row; under one it is a title bar alone.
-                    val row = if (layout.isDockAtTop) 28.dp else 0.dp
-                    val bar = DockBottomMargin + AddressBarCapsuleHeight + row + dock.reach
+                    val bar = DockBottomMargin + AddressBarCapsuleHeight + dock.reach
                     assertWithMessage(name).that(barSide.value).isAtLeast(bar.value)
                 }
             }
         }
-    }
-
-    @Test
-    fun aTitleBarAloneCostsThePageNoRoom() {
-        val state = BrowserUiState(settings = BrowserSettings(dockLayout = DockLayout.ADDRESS_TOP))
-
-        assertWithMessage("strip").that(state.pageChrome(SkinRoom(hasWindow = true))).isEqualTo(state.pageChrome(SkinRoom()))
     }
 
     @Test

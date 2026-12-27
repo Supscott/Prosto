@@ -65,17 +65,16 @@ internal fun Modifier.skinAddressPanel(
     }
 }
 
-/** The pill of the address bar: a window in a skin with a title bar, else the field's frame. */
+/** The pill of the address bar: a title bar in a skin that has one, else the field's frame. */
 @Composable
 internal fun SkinAddressPill(
     skin: Skin?,
-    dockAtTop: Boolean,
     content: @Composable () -> Unit,
 ) {
     if (skin == null) return content()
     CompositionLocalProvider(
         LocalSkin provides skin.copy(pill = skin.field),
-        LocalAddressWindow provides skin.titleBar?.let { addressWindowStyle(dockAtTop) },
+        LocalAddressWindow provides (skin.titleBar != null),
         content = content,
     )
 }

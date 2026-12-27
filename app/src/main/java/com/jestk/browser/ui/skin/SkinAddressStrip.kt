@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -35,6 +36,9 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.registrableDomain
 import com.jestk.browser.util.cutFromStart
 import com.jestk.browser.util.displayHost
+
+/** True inside an address bar drawn as a title bar. */
+internal val LocalAddressWindow = staticCompositionLocalOf { false }
 
 private const val LINE_BLOCK_DP = 6f
 private val MinTitleWidth = 48.dp

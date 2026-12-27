@@ -743,7 +743,6 @@
     <string name="site_darkening_summary">In the dark theme, darken sites that have no dark theme of their own</string>
     <string name="tab_context_site_darkening">Darken this site</string>
     <string name="tab_context_darkening_off">Not darkened</string>
-    <string name="address_window_label">Address:</string>
     <string name="search_window_title">Search</string>
     <string name="search_window_find">Find</string>
     <string name="a11y_not_secure">Not secure</string>

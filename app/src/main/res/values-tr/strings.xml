@@ -739,7 +739,6 @@
     <string name="site_darkening_summary">Koyu temada, kendi koyu teması olmayan siteleri karart</string>
     <string name="tab_context_site_darkening">Bu siteyi karart</string>
     <string name="tab_context_darkening_off">Karartılmıyor</string>
-    <string name="address_window_label">Adres:</string>
     <string name="search_window_title">Arama</string>
     <string name="search_window_find">Bul</string>
     <string name="a11y_not_secure">Güvenli değil</string>

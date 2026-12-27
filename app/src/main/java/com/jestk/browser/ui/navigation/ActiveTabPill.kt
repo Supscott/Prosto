@@ -1,9 +1,7 @@
 package com.jestk.browser.ui.navigation
 
 import com.jestk.browser.ui.skin.AddressPage
-import com.jestk.browser.ui.skin.AddressWindowStyle
-import com.jestk.browser.ui.skin.WindowBar
-import com.jestk.browser.ui.skin.AddressWindowHeight
+import com.jestk.browser.ui.skin.AddressStrip
 import com.jestk.browser.ui.skin.FrameKind
 import com.jestk.browser.ui.skin.LocalAddressWindow
 import com.jestk.browser.ui.skin.SkinIcon
@@ -150,8 +148,7 @@ fun ActiveTabPill(
 
     val skin = currentSkin()
     val pillShape = if (skin == null || skin.pill.kind == FrameKind.ROUND) CircleShape else RectangleShape
-    val windowStyle = LocalAddressWindow.current
-    val window = skin?.takeIf { windowStyle != null }
+    val window = skin?.takeIf { LocalAddressWindow.current }
     // The strip hides a pill's background while a page shot stands in for it.
     val skinned = skin != null && window == null && backgroundColor != Color.Transparent
     Surface(
@@ -159,7 +156,7 @@ fun ActiveTabPill(
         color = if (skin == null) backgroundColor else Color.Transparent,
         modifier =
             modifier
-                .height(if (windowStyle == AddressWindowStyle.TWO_ROWS) AddressWindowHeight else pillHeight)
+                .height(pillHeight)
                 .then(if (skinned) Modifier.drawBehind { drawSkinFrame(skin!!.pill) } else Modifier)
                 .then(if (skin != null && window == null) Modifier.skinLoading(skin, isLoading, loadingProgress, isIndeterminate) else Modifier)
                 .incognitoPillMarks(isIncognito, DockPillHeight / 2),
@@ -314,7 +311,7 @@ fun ActiveTabPill(
 
             if (window != null) {
                 val page = AddressPage(title, url, domain, isCertificateError, isLoading, loadingProgress, isIndeterminate)
-                WindowBar(windowStyle, window, page, showClose, onOpenSearch, onLongClick, onClose) {
+                AddressStrip(window, page, showClose, onOpenSearch, onLongClick, onClose) {
                     if (isCertificateError) {
                         CertificateWarningIcon(tint = window.titleBar!!.content, size = 17.dp)
                     } else {

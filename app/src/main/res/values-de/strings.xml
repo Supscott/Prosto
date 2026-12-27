@@ -739,7 +739,6 @@
     <string name="site_darkening_summary">Im dunklen Design Websites ohne eigenes dunkles Design abdunkeln</string>
     <string name="tab_context_site_darkening">Website abdunkeln</string>
     <string name="tab_context_darkening_off">Nicht abgedunkelt</string>
-    <string name="address_window_label">Adresse:</string>
     <string name="search_window_title">Suche</string>
     <string name="search_window_find">Suchen</string>
     <string name="a11y_not_secure">Nicht sicher</string>

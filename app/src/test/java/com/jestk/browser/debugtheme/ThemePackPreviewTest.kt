@@ -170,6 +170,13 @@ class ThemePackPreviewTest {
 
     @Test fun retroStripUntitled() = strip("strip_untitled", 1.3f, "https://very-long-subdomain.of.another.example.com/", "")
 
+    @Test fun retroStripBottom() =
+        render("retro", "strip_bottom", 1.15f) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                AddressBar(uiState = state.copy(settings = BrowserSettings(dockLayout = DockLayout.ADDRESS_BOTTOM)), onEvent = {})
+            }
+        }
+
     @Test fun spaceHome() = home("space")
 
     @Test fun spaceSite() = site("space")

@@ -746,7 +746,6 @@
     <string name="site_darkening_summary">Con el tema oscuro, oscurecer los sitios que no tienen uno propio</string>
     <string name="tab_context_site_darkening">Oscurecer este sitio</string>
     <string name="tab_context_darkening_off">Sin oscurecer</string>
-    <string name="address_window_label">Dirección:</string>
     <string name="search_window_title">Búsqueda</string>
     <string name="search_window_find">Buscar</string>
     <string name="a11y_not_secure">No seguro</string>

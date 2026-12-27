@@ -757,7 +757,6 @@
     <string name="site_darkening_summary">В тёмной теме затемнять сайты, у которых нет своей тёмной темы</string>
     <string name="tab_context_site_darkening">Затемнять сайт</string>
     <string name="tab_context_darkening_off">Без затемнения</string>
-    <string name="address_window_label">Адрес:</string>
     <string name="search_window_title">Поиск</string>
     <string name="search_window_find">Найти</string>
     <string name="a11y_not_secure">Не защищено</string>

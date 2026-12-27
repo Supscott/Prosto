@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.app
 
+import com.jestk.browser.ui.components.AddressBarAreaHeight
+import com.jestk.browser.ui.skin.ActiveSkin
+import com.jestk.browser.ui.skin.pageExtra
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,7 +78,7 @@ internal fun rememberDockPageCard(
             with(density) {
                 val top = statusBars.getTop(this)
                 val bottom = navigationBars.getBottom(this)
-                val addressBar = if (hasAddressBar) SkinRoom.active().addressAreaHeight(atTop).toPx() else 0f
+                val addressBar = if (hasAddressBar) (AddressBarAreaHeight + ActiveSkin.current?.dock.pageExtra).toPx() else 0f
                 val farPx = (if (atTop) bottom else top) + addressBar + CardEdgeGap.toPx()
                 val dockPx =
                     (if (atTop) top else bottom) + DockBottomMargin.toPx() + sheet.liftPx + DockCapsuleHeight.toPx() +
