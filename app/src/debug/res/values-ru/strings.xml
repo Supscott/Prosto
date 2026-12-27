@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Prosto dev</string>
+    <string name="debug_themes">Темы (debug)</string>
+    <string name="debug_theme_base">Базовая</string>
+    <string name="debug_theme_keep">Оставить</string>
+    <string name="debug_theme_cancel">Отмена</string>
+    <string name="debug_theme_none">На устройстве нет пакетов тем</string>
 </resources>

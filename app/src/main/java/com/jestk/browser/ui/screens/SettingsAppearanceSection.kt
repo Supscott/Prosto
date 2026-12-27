@@ -28,6 +28,7 @@ import com.jestk.browser.ui.viewmodel.SetDockLayout
 import com.jestk.browser.ui.viewmodel.SetPageTextZoom
 import com.jestk.browser.ui.viewmodel.SetSiteDarkeningEnabled
 import com.jestk.browser.ui.viewmodel.SetTabSwitchAnimation
+import com.jestk.browser.ui.skin.ActiveSkin
 
 /** Settings "Appearance": theme, workspace colour, page text size, the dock, tab look and the home card. */
 @Composable
@@ -40,6 +41,7 @@ internal fun SettingsAppearanceSection(
         selectedMode = uiState.settings.themeMode,
         onSelectMode = { onEvent(BrowserUiEvent.SetThemeMode(it)) },
     )
+    ActiveSkin.pickerRow?.invoke { onEvent(BrowserUiEvent.DismissOverlay) }
     if (!LocalFestiveState.current.inSeason) {
         Spacer(modifier = Modifier.height(8.dp))
         WinterThemeButton(onEvent = onEvent)
