@@ -65,6 +65,19 @@ internal data class SkinGlyph(
 internal enum class SkinLoading { SATELLITE, SEGMENTS }
 
 /** A window's title bar. */
+/** The blinking cursor of the search field, its size in dp. */
+internal data class SkinCaret(
+    val color: Color,
+    val width: Float,
+    val height: Float,
+)
+
+/** Art drawn over the scene, in the scene's own viewport. */
+internal data class SkinLayer(
+    val motion: SkinMotion,
+    val art: ImageVector,
+)
+
 internal data class SkinTitleBar(
     val fill: Color,
     val content: Color,
@@ -99,6 +112,8 @@ internal data class Skin(
     val headArt: ImageVector? = null,
     /** Icons by the name of the Material icon they stand in for. */
     val glyphs: Map<String, SkinGlyph> = emptyMap(),
+    val sceneLayers: List<SkinLayer> = emptyList(),
+    val cursor: SkinCaret? = null,
     val titleFont: FontFamily? = null,
     val textFont: FontFamily? = null,
     /** Factor for the text size: pixel fonts run small. */

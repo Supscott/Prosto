@@ -1,5 +1,10 @@
 package com.jestk.browser.ui.views
 
+import androidx.compose.ui.graphics.RectangleShape
+import com.jestk.browser.ui.skin.skinBox
+import com.jestk.browser.ui.skin.currentSkin
+import com.jestk.browser.ui.skin.SkinCardColors
+import com.jestk.browser.ui.skin.FrameKind
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
@@ -203,11 +208,13 @@ internal fun HomeStageCard(
     secondary: @Composable () -> Unit = {},
 ) {
     val typography = LocalProstoTypography.current
+    val skin = currentSkin()
+    SkinCardColors(skin) {
     Surface(
-        shape = RoundedCornerShape(HomeCardCorner),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = if (skin == null || skin.menu.kind == FrameKind.ROUND) RoundedCornerShape(HomeCardCorner) else RectangleShape,
+        color = if (skin == null) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
+        modifier = if (skin == null) modifier else modifier.skinBox(skin.menu),
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(modifier = Modifier.size(EventShapeSize), contentAlignment = Alignment.Center) {
@@ -235,6 +242,7 @@ internal fun HomeStageCard(
                 }
             }
         }
+    }
     }
 }
 

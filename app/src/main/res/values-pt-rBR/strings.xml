@@ -746,4 +746,5 @@
     <string name="site_darkening_summary">No tema escuro, escurecer os sites que não têm um próprio</string>
     <string name="tab_context_site_darkening">Escurecer este site</string>
     <string name="tab_context_darkening_off">Sem escurecimento</string>
+    <string name="address_window_label">Endereço:</string>
 </resources>

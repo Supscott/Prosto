@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.skinBox
+import com.jestk.browser.ui.skin.inkOn
+import com.jestk.browser.ui.skin.currentSkin
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.animation.expandHorizontally
@@ -132,18 +135,25 @@ private fun mediaOf(
 /** The shape with the note: only the shape turns. [angle] is read in the layer alone, so a turn recomposes nothing. */
 @Composable
 internal fun DockAudioGlyph(angle: () -> Float, contentDescription: String? = null) {
+    val skin = currentSkin()
     Box(contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .size(ShapeSize)
-                .graphicsLayer { rotationZ = angle() }
-                .background(MaterialTheme.colorScheme.primary, AudioShape),
+                .then(
+                    if (skin == null) {
+                        Modifier.graphicsLayer { rotationZ = angle() }.background(MaterialTheme.colorScheme.primary, AudioShape)
+                    } else {
+                        Modifier.skinBox(skin.menuButton)
+                    },
+                ),
         )
         Icon(
             imageVector = Icons.Default.MusicNote,
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(18.dp),
+            tint = skin?.let { inkOn(it.menuButton.fill) } ?: MaterialTheme.colorScheme.onPrimary,
+            // A skin's frame stands still: the note turns instead, and so still says that the audio plays.
+            modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = if (skin == null) 0f else angle() },
         )
     }
 }

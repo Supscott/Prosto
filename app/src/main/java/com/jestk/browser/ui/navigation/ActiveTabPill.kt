@@ -1,6 +1,9 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.AddressWindow
+import com.jestk.browser.ui.skin.AddressWindowHeight
 import com.jestk.browser.ui.skin.FrameKind
+import com.jestk.browser.ui.skin.LocalAddressWindow
 import com.jestk.browser.ui.skin.SkinIcon
 import com.jestk.browser.ui.skin.currentSkin
 import com.jestk.browser.ui.skin.drawSkinFrame
@@ -145,16 +148,17 @@ fun ActiveTabPill(
 
     val skin = currentSkin()
     val pillShape = if (skin == null || skin.pill.kind == FrameKind.ROUND) CircleShape else RectangleShape
+    val window = skin?.takeIf { LocalAddressWindow.current }
     // The strip hides a pill's background while a page shot stands in for it.
-    val skinned = skin != null && backgroundColor != Color.Transparent
+    val skinned = skin != null && window == null && backgroundColor != Color.Transparent
     Surface(
         shape = pillShape,
         color = if (skin == null) backgroundColor else Color.Transparent,
         modifier =
             modifier
-                .height(pillHeight)
+                .height(if (window != null) AddressWindowHeight else pillHeight)
                 .then(if (skinned) Modifier.drawBehind { drawSkinFrame(skin!!.pill) } else Modifier)
-                .then(if (skin != null) Modifier.skinLoading(skin, isLoading, loadingProgress, isIndeterminate) else Modifier)
+                .then(if (skin != null && window == null) Modifier.skinLoading(skin, isLoading, loadingProgress, isIndeterminate) else Modifier)
                 .incognitoPillMarks(isIncognito, DockPillHeight / 2),
     ) {
         Box(
@@ -174,7 +178,7 @@ fun ActiveTabPill(
 
             // Pill Content Row
             AnimatedVisibility(
-                visible = !isCompact,
+                visible = !isCompact && window == null,
                 enter = fadeIn(Motion.standard(Motion.SHORT2)),
                 exit = fadeOut(Motion.standard(Motion.SHORT1)),
                 modifier = Modifier.fillMaxSize(),
@@ -302,6 +306,18 @@ fun ActiveTabPill(
                         )
                     }
                 }
+                }
+            }
+
+            if (window != null) {
+                AddressWindow(window, title, domain.ifEmpty { url }, isLoading, loadingProgress, isIndeterminate, showClose, onOpenSearch, onLongClick, onClose) {
+                    if (isCertificateError) {
+                        CertificateWarningIcon(tint = window.titleBar!!.content, size = 17.dp)
+                    } else {
+                        SiteFavicon(faviconUrl = faviconUrl, imageSize = 18.dp) {
+                            SkinIcon(Icons.Default.Language, contentDescription = null, tint = window.titleBar!!.content, modifier = Modifier.size(16.dp))
+                        }
+                    }
                 }
             }
 

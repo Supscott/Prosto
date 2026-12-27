@@ -16,11 +16,14 @@ import com.jestk.browser.data.theme.ThemeTemplateCodec
 import com.jestk.browser.domain.model.ThemeParseResult
 import com.jestk.browser.ui.skin.FrameKind
 import com.jestk.browser.ui.skin.Skin
+import com.jestk.browser.ui.skin.SkinCaret
 import com.jestk.browser.ui.skin.SkinChip
 import com.jestk.browser.ui.skin.SkinDock
 import com.jestk.browser.ui.skin.SkinFrame
 import com.jestk.browser.ui.skin.SkinGlyph
+import com.jestk.browser.ui.skin.SkinLayer
 import com.jestk.browser.ui.skin.SkinLoading
+import com.jestk.browser.ui.skin.SkinMotion
 import com.jestk.browser.ui.skin.SkinTitleBar
 import org.json.JSONArray
 import org.json.JSONObject
@@ -78,6 +81,14 @@ internal object ThemePackLoader {
             titleBar = json.optJSONObject("titleBar")?.let { SkinTitleBar(it.color("fill")!!, it.color("content")!!) },
             scene = art[json.optString("scene")],
             headArt = art[json.optString("headArt")],
+            sceneLayers =
+                json.optJSONArray("layers")?.objects().orEmpty().map {
+                    SkinLayer(SkinMotion.valueOf(it.getString("motion").uppercase()), art.getValue(it.getString("vector")))
+                },
+            cursor =
+                json.optJSONObject("cursor")?.let {
+                    SkinCaret(it.color("color")!!, it.getDouble("width").toFloat(), it.getDouble("height").toFloat())
+                },
             glyphs =
                 glyphs.keys().asSequence().associateWith {
                     val glyph = glyphs.getJSONObject(it)

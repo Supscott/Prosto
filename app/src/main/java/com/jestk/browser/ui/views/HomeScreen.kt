@@ -208,7 +208,7 @@ private fun HomeScreenContent(
                 else -> MaterialTheme.colorScheme.primaryContainer
             }
         BoxWithConstraints(modifier = modifier.fillMaxSize().background(sceneColor)) {
-            if (skin != null) SkinScene(skin) else if (wallpaper != null) HomeWallpaper(wallpaper, look.veil)
+            if (skin != null) SkinScene(skin, animate = !isPreview) else if (wallpaper != null) HomeWallpaper(wallpaper, look.veil)
             CompositionLocalProvider(LocalIsDarkTheme provides look.isBackdropDark) { FestiveHomeSnow(isPreview = isPreview) }
 
             val isScene = maxHeight >= SceneMinHeight + SceneMinHeightPerFontScale * density.fontScale

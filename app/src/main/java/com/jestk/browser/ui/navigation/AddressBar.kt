@@ -2,6 +2,7 @@ package com.jestk.browser.ui.navigation
 
 import com.jestk.browser.ui.skin.SkinTheme
 import com.jestk.browser.ui.skin.SkinAddressPill
+import com.jestk.browser.ui.skin.addressExtra
 import com.jestk.browser.ui.skin.currentSkin
 import com.jestk.browser.ui.skin.skinAddressPanel
 import androidx.compose.foundation.background
@@ -54,7 +55,7 @@ fun AddressBar(
                     modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .height(AddressBarCapsuleHeight)
+                        .height(AddressBarCapsuleHeight + skin.addressExtra)
                         .then(
                             if (skin == null) {
                                 Modifier.background(MaterialTheme.colorScheme.primaryContainer, CircleShape)

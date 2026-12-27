@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -43,27 +41,17 @@ internal fun Modifier.skinAddressPanel(
     }
 }
 
-/** The pill of the address bar: a title bar in a skin that has one, else the field's frame. */
+/** The pill of the address bar: a window in a skin with a title bar, else the field's frame. */
 @Composable
 internal fun SkinAddressPill(
     skin: Skin?,
     content: @Composable () -> Unit,
 ) {
     if (skin == null) return content()
-    val pill = skin.titleBar?.let { SkinFrame(FrameKind.ROUND, fill = it.fill) } ?: skin.field
-    CompositionLocalProvider(LocalSkin provides skin.copy(pill = pill), content = content)
-}
-
-/** The theme's scene behind Home, cropped from the top. */
-@Composable
-internal fun SkinScene(skin: Skin) {
-    val scene = skin.scene ?: return
-    Image(
-        painter = rememberVectorPainter(scene),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        alignment = Alignment.TopCenter,
-        modifier = Modifier.fillMaxSize(),
+    CompositionLocalProvider(
+        LocalSkin provides skin.copy(pill = skin.field),
+        LocalAddressWindow provides (skin.titleBar != null),
+        content = content,
     )
 }
 

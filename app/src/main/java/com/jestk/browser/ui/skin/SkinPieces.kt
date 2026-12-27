@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +93,16 @@ internal fun Modifier.chipIconPlace(
 /** The colour a letter or glyph on a chip reads in. */
 internal fun Skin.chipInk(): Color = inkOn(chip.disc ?: chip.frame?.fill ?: dock.frame.fill)
 
+/** Runs to and fro while a page has not answered; null otherwise. */
+@Composable
+internal fun skinSweep(running: Boolean): State<Float>? =
+    if (running) {
+        rememberInfiniteTransition(label = "SkinLoading")
+            .animateFloat(0f, 1f, infiniteRepeatable(Motion.loop(SATELLITE_PASS_MILLIS), RepeatMode.Reverse), label = "SkinLoadingSweep")
+    } else {
+        null
+    }
+
 /** Page loading in the skin's own shape, drawn over the pill that holds the address. */
 @Composable
 internal fun Modifier.skinLoading(
@@ -101,13 +112,7 @@ internal fun Modifier.skinLoading(
     isIndeterminate: Boolean,
 ): Modifier {
     if (!isLoading) return this
-    val sweep =
-        if (isIndeterminate) {
-            rememberInfiniteTransition(label = "SkinLoading")
-                .animateFloat(0f, 1f, infiniteRepeatable(Motion.loop(SATELLITE_PASS_MILLIS), RepeatMode.Reverse), label = "SkinLoadingSweep")
-        } else {
-            null
-        }
+    val sweep = skinSweep(isIndeterminate)
     val accent = rgb(skin.template.colors.accent)
     // A pill of the accent's own colour would swallow it.
     val fill = skin.titleBar?.fill?.takeIf { skin.pill.fill == it } ?: skin.pill.fill

@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.components.AddressBarAreaHeight
+import com.jestk.browser.ui.skin.ActiveSkin
+import com.jestk.browser.ui.skin.addressExtra
 import com.jestk.browser.ui.components.DockBottomMargin
 import com.jestk.browser.ui.components.DockCapsuleHeight
 import com.jestk.browser.ui.navigation.DockSheetState
@@ -76,7 +78,7 @@ internal fun rememberDockPageCard(
             with(density) {
                 val top = statusBars.getTop(this)
                 val bottom = navigationBars.getBottom(this)
-                val addressBar = if (hasAddressBar) AddressBarAreaHeight.toPx() else 0f
+                val addressBar = if (hasAddressBar) (AddressBarAreaHeight + ActiveSkin.current.addressExtra).toPx() else 0f
                 val farPx = (if (atTop) bottom else top) + addressBar + CardEdgeGap.toPx()
                 val dockPx =
                     (if (atTop) top else bottom) + DockBottomMargin.toPx() + sheet.liftPx + DockCapsuleHeight.toPx() +

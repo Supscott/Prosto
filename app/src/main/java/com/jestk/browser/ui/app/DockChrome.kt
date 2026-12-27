@@ -5,6 +5,8 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.components.AddressBarAreaHeight
 import com.jestk.browser.ui.components.DockNoticeBottom
 import com.jestk.browser.ui.components.DockTopAboveNavBar
+import com.jestk.browser.ui.skin.ActiveSkin
+import com.jestk.browser.ui.skin.addressExtra
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 
 /** The bar of a window without a dock, and its form on a scrolled page. */
@@ -41,7 +43,7 @@ private fun BrowserUiState.simpleWindowChrome(): DockChrome {
 }
 
 private fun BrowserUiState.chrome(hasBar: Boolean): DockChrome {
-    val bar = if (hasBar) AddressBarAreaHeight else 0.dp
+    val bar = if (hasBar) AddressBarAreaHeight + ActiveSkin.current.addressExtra else 0.dp
     return if (settings.dockLayout.isDockAtTop) {
         DockChrome(top = DockTopAboveNavBar, bottom = bar)
     } else {
