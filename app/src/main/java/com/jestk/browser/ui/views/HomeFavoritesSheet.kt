@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.skin.SkinSheetColors
+import com.jestk.browser.ui.skin.currentSkin
+import com.jestk.browser.ui.skin.skinSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -29,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
@@ -93,12 +97,14 @@ internal fun HomeFavoritesSheet(
     bottomRoom: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val color = MaterialTheme.colorScheme.surfaceContainerLow
+    val skin = currentSkin()
+    val color = skin?.sheet?.frame?.fill ?: MaterialTheme.colorScheme.surfaceContainerLow
+    SkinSheetColors(skin) {
     Surface(
         shape = RoundedCornerShape(topStart = HomeCardCorner, topEnd = HomeCardCorner),
-        color = color,
-        shadowElevation = 1.dp,
-        modifier = modifier.fillMaxWidth().testTag("home_favorites_sheet"),
+        color = if (skin == null) color else Color.Transparent,
+        shadowElevation = if (skin == null) 1.dp else 0.dp,
+        modifier = modifier.fillMaxWidth().then(if (skin != null) Modifier.skinSheet(skin) else Modifier).testTag("home_favorites_sheet"),
     ) {
         Box {
             Column(
@@ -136,6 +142,7 @@ internal fun HomeFavoritesSheet(
                     .background(Brush.verticalGradient(0f to color.copy(alpha = 0f), 0.5f to color)),
             )
         }
+    }
     }
 }
 

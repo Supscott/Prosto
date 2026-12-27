@@ -1,5 +1,9 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.SkinTheme
+import com.jestk.browser.ui.skin.SkinAddressPill
+import com.jestk.browser.ui.skin.currentSkin
+import com.jestk.browser.ui.skin.skinAddressPanel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,40 +42,51 @@ fun AddressBar(
     modifier: Modifier = Modifier,
     isDark: Boolean = LocalIsDarkTheme.current,
 ) {
-    val tab = uiState.activeTab ?: return
-    val vibration = LocalVibrationFeedback.current
-    // Keyed by the tab: nothing of the previous tab's pill survives a switch.
-    key(tab.id) {
-        var menuExpanded by remember { mutableStateOf(false) }
-        Box(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(AddressBarCapsuleHeight)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-                    .semantics { testTagsAsResourceId = true }
-                    .padding(4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            TabPill(
-                tab = tab,
-                uiState = uiState,
-                onEvent = onEvent,
-                isDark = isDark,
-                menuExpanded = menuExpanded,
-                onMenuDismiss = { menuExpanded = false },
-                onLongClick = {
-                    vibration.confirm()
-                    menuExpanded = true
-                },
+    SkinTheme {
+        val tab = uiState.activeTab ?: return@SkinTheme
+        val skin = currentSkin()
+        val vibration = LocalVibrationFeedback.current
+        // Keyed by the tab: nothing of the previous tab's pill survives a switch.
+        key(tab.id) {
+            var menuExpanded by remember { mutableStateOf(false) }
+            Box(
                 modifier =
-                    Modifier
-                        .festivePillLift()
+                    modifier
                         .fillMaxWidth()
-                        .testTag("address_bar")
-                        .festiveGarland(),
-            )
+                        .padding(horizontal = 16.dp)
+                        .height(AddressBarCapsuleHeight)
+                        .then(
+                            if (skin == null) {
+                                Modifier.background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                            } else {
+                                Modifier.skinAddressPanel(skin, uiState.settings.dockLayout.isDockAtTop)
+                            },
+                        )
+                        .semantics { testTagsAsResourceId = true }
+                        .padding(4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                SkinAddressPill(skin) {
+                TabPill(
+                    tab = tab,
+                    uiState = uiState,
+                    onEvent = onEvent,
+                    isDark = isDark,
+                    menuExpanded = menuExpanded,
+                    onMenuDismiss = { menuExpanded = false },
+                    onLongClick = {
+                        vibration.confirm()
+                        menuExpanded = true
+                    },
+                    modifier =
+                        Modifier
+                            .festivePillLift()
+                            .fillMaxWidth()
+                            .testTag("address_bar")
+                            .festiveGarland(),
+                )
+                }
+            }
         }
     }
 }

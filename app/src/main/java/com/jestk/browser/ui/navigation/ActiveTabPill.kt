@@ -1,5 +1,11 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.FrameKind
+import com.jestk.browser.ui.skin.SkinIcon
+import com.jestk.browser.ui.skin.currentSkin
+import com.jestk.browser.ui.skin.drawSkinFrame
+import com.jestk.browser.ui.skin.inkOn
+import com.jestk.browser.ui.skin.skinLoading
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockPillHeight
 import com.jestk.browser.ui.components.DockTabSize
@@ -38,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -122,10 +130,11 @@ fun ActiveTabPill(
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
 
-    val titleColor = MaterialTheme.colorScheme.onSurface
-    val domainColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val iconTint = MaterialTheme.colorScheme.primary
-    val closeTint = MaterialTheme.colorScheme.onSurfaceVariant
+    val ink = currentSkin()?.let { inkOn(it.pill.fill) }
+    val titleColor = ink ?: MaterialTheme.colorScheme.onSurface
+    val domainColor = ink ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val iconTint = ink ?: MaterialTheme.colorScheme.primary
+    val closeTint = ink ?: MaterialTheme.colorScheme.onSurfaceVariant
     // A black site icon on a dark pill gets a light disc behind it.
     val iconBackdrop = MaterialTheme.colorScheme.inverseSurface.takeIf { isDark }
     val pillHeight by animateDpAsState(
@@ -135,24 +144,30 @@ fun ActiveTabPill(
         label = "ActiveTabDragHeight",
     )
 
+    val skin = currentSkin()
+    val pillShape = if (skin == null || skin.pill.kind == FrameKind.ROUND) CircleShape else RectangleShape
+    // The strip hides a pill's background while a page shot stands in for it.
+    val skinned = skin != null && backgroundColor != Color.Transparent
     Surface(
-        shape = CircleShape,
-        color = backgroundColor,
+        shape = pillShape,
+        color = if (skin == null) backgroundColor else Color.Transparent,
         modifier =
             modifier
                 .height(pillHeight)
+                .then(if (skinned) Modifier.drawBehind { drawSkinFrame(skin!!.pill) } else Modifier)
+                .then(if (skin != null) Modifier.skinLoading(skin, isLoading, loadingProgress, isIndeterminate) else Modifier)
                 .incognitoPillMarks(isIncognito, DockPillHeight / 2),
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .clip(CircleShape)
+                    .clip(pillShape)
                     // Closed to a circle, the pill keeps its tap.
                     .then(if (isCompact && onLongClick == null) Modifier.clickable(onClick = onOpenSearch) else Modifier),
         ) {
             PillLoadingFill(
-                isLoading = isLoading,
+                isLoading = isLoading && skin == null,
                 loadingProgress = loadingProgress,
                 isIndeterminate = isIndeterminate,
                 modifier = Modifier.matchParentSize(),
@@ -186,7 +201,7 @@ fun ActiveTabPill(
                         modifier = Modifier.size(18.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
+                        SkinIcon(
                             imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Home,
                             contentDescription = stringResource(if (isIncognito) R.string.tab_incognito_indicator else R.string.tab_home_title),
                             tint = iconTint,
@@ -203,7 +218,7 @@ fun ActiveTabPill(
                         placeholder = {
                             val initial = title.trim().firstOrNull()?.uppercaseChar()
                             if (isIncognito) {
-                                Icon(
+                                SkinIcon(
                                     imageVector = Icons.Outlined.VisibilityOff,
                                     contentDescription = stringResource(R.string.tab_incognito_indicator),
                                     tint = iconTint,
@@ -220,7 +235,7 @@ fun ActiveTabPill(
                                     color = iconTint,
                                 )
                             } else {
-                                Icon(
+                                SkinIcon(
                                     imageVector = Icons.Default.Lock,
                                     contentDescription = stringResource(R.string.a11y_secure_connection),
                                     tint = iconTint,
@@ -280,7 +295,7 @@ fun ActiveTabPill(
                                 ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
+                        SkinIcon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.a11y_close_tab),
                             tint = closeTint,
@@ -304,7 +319,7 @@ fun ActiveTabPill(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (crossAlpha > 0f) {
-                        Icon(
+                        SkinIcon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.a11y_remove_tab),
                             tint = closeTint,
@@ -319,7 +334,7 @@ fun ActiveTabPill(
                             contentAlignment = Alignment.Center,
                         ) {
                             if (isHome) {
-                                Icon(
+                                SkinIcon(
                                     imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Home,
                                     contentDescription = stringResource(if (isIncognito) R.string.tab_incognito_indicator else R.string.tab_home_title),
                                     tint = iconTint,
@@ -333,7 +348,7 @@ fun ActiveTabPill(
                                     imageSize = 18.dp,
                                     darkIconBackdrop = iconBackdrop,
                                     placeholder = {
-                                        Icon(
+                                        SkinIcon(
                                             imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Language,
                                             contentDescription = title,
                                             tint = iconTint,
@@ -385,7 +400,7 @@ fun ActiveTabPill(
 @Composable
 private fun CertificateWarningIcon(tint: Color, size: Dp) {
     Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-        Icon(
+        SkinIcon(
             imageVector = Icons.Rounded.WarningAmber,
             contentDescription = null,
             tint = tint,

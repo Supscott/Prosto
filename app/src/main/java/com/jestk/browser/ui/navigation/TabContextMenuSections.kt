@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.SkinIcon
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Search
@@ -144,7 +145,7 @@ private fun TabMenuIconButton(
                 .testTag(testTag),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        SkinIcon(
             imageVector = icon,
             contentDescription = description,
             tint = if (destructive) colors.error else if (isActive) colors.primary else colors.onSurfaceVariant,

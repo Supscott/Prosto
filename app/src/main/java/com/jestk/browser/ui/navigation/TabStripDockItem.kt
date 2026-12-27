@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.skinArc
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -225,6 +226,7 @@ internal fun LazyItemScope.TabStripDockItem(
                         modifier =
                             Modifier
                                 .testTag("tab_${tab.id}")
+                                .skinArc()
                                 .graphicsLayer {
                                     alpha = if (isElevated) 0f else 1f
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center

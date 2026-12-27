@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.skin.SkinIcon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,7 @@ internal fun HomeHead(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Icon(imageVector = Icons.Default.KeyboardArrowDown, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
+            SkinIcon(imageVector = Icons.Default.KeyboardArrowDown, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
         }
         if (line != null) {
             Row(
@@ -76,7 +77,7 @@ internal fun HomeHead(
                 modifier = Modifier.heightIn(min = 28.dp).padding(horizontal = 16.dp),
             ) {
                 if (line == HomeHeadLine.STATS) {
-                    Icon(imageVector = Icons.Default.Shield, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+                    SkinIcon(imageVector = Icons.Default.Shield, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
                 }
                 Text(
                     text =

@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.components
 
+import com.jestk.browser.ui.skin.SkinMenu
+import com.jestk.browser.ui.skin.currentSkin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -35,6 +37,11 @@ fun GroupedMenu(
     build: MenuGroups.() -> Unit,
 ) {
     val groups = MenuGroups().apply(build).groups
+    val skin = currentSkin()
+    if (skin != null) {
+        SkinMenu(skin, modifier, groups)
+        return
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(MenuGroupGap)) {
         groups.forEachIndexed { index, content ->
             Surface(

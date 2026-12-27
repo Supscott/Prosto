@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.SkinIcon
+import com.jestk.browser.ui.skin.skinArc
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockPillHeight
@@ -65,6 +67,7 @@ fun DockSideButton(
     Box(
         modifier =
             modifier
+                .skinArc()
                 .size(width = DockTabSize, height = DockPillHeight)
                 .clip(CircleShape)
                 .clickable(onClick = onClick),
@@ -73,7 +76,7 @@ fun DockSideButton(
         if (isActive) {
             Box(Modifier.size(DockTabSize).background(colors.surfaceContainerLowest, CircleShape))
         }
-        Icon(
+        SkinIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = if (isActive) colors.primary else colors.onPrimaryContainer,

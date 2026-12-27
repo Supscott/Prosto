@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.components
 
+import com.jestk.browser.ui.skin.OnFill
+import com.jestk.browser.ui.skin.SkinChipBox
+import com.jestk.browser.ui.skin.currentSkin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,16 +50,23 @@ fun FavoriteDial(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(LabelGap),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(FavoriteDialSize)
-                    .then(circleModifier)
-                    .clip(CircleShape)
-                    .background(circleColor),
-            contentAlignment = Alignment.Center,
-            content = content,
-        )
+        val skin = currentSkin()
+        if (skin != null) {
+            SkinChipBox(skin, index = label.hashCode(), size = FavoriteDialSize, active = false) {
+                OnFill(skin.chip.disc ?: skin.chip.frame?.fill ?: skin.sheet.frame.fill) { content() }
+            }
+        } else {
+            Box(
+                modifier =
+                    Modifier
+                        .size(FavoriteDialSize)
+                        .then(circleModifier)
+                        .clip(CircleShape)
+                        .background(circleColor),
+                contentAlignment = Alignment.Center,
+                content = content,
+            )
+        }
         Text(
             text = label,
             style = LocalProstoTypography.current.bodySm.copy(fontSize = 12.sp, lineHeight = LabelLine),

@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.skin.SkinIcon
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -101,7 +102,7 @@ fun HomeSearchField(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(lerp(16.dp, 4.dp, toPill)),
         ) {
-            Icon(
+            SkinIcon(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -116,7 +117,7 @@ fun HomeSearchField(
                 modifier = Modifier.weight(1f).padding(vertical = lerp(12.dp, 0.dp, toPill)),
             )
             Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                Icon(
+                SkinIcon(
                     imageVector = Icons.Default.Mic,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,

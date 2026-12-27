@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.SkinIcon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -171,7 +172,7 @@ private fun SiteSettingsRowLayout(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = if (changed) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        SkinIcon(icon, contentDescription = null, tint = if (changed) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
@@ -187,7 +188,7 @@ private fun SiteSettingsRowLayout(
         val trailingModifier = Modifier.size(20.dp)
         if (trailing != null) {
             val tint = if (trailingAccent) colors.primary else colors.onSurfaceVariant
-            Icon(trailing, contentDescription = null, tint = tint, modifier = trailingModifier)
+            SkinIcon(trailing, contentDescription = null, tint = tint, modifier = trailingModifier)
         } else {
             Spacer(trailingModifier)
         }

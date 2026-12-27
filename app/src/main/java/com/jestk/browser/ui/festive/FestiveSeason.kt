@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.festive
 
+import com.jestk.browser.ui.skin.currentSkin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -61,7 +62,9 @@ val LocalFestiveDateClock = staticCompositionLocalOf<Clock> { Clock.systemDefaul
 fun rememberFestiveState(choice: Boolean?, settingsLoaded: Boolean): FestiveState {
     val today = LocalDate.now(LocalFestiveDateClock.current)
     val motionAllowed = rememberFestiveMotionAllowed()
-    return remember(choice, settingsLoaded, today, motionAllowed) {
-        if (settingsLoaded) FestiveSeason.stateFor(choice, today).copy(motionAllowed = motionAllowed) else FestiveState.Off
+    // A skin of its own replaces the winter decorations.
+    val isSkinned = currentSkin() != null
+    return remember(choice, settingsLoaded, today, motionAllowed, isSkinned) {
+        if (settingsLoaded && !isSkinned) FestiveSeason.stateFor(choice, today).copy(motionAllowed = motionAllowed) else FestiveState.Off
     }
 }

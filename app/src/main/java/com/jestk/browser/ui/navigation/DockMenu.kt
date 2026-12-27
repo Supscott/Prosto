@@ -1,5 +1,10 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.FrameKind
+import com.jestk.browser.ui.skin.SkinIcon
+import com.jestk.browser.ui.skin.currentSkin
+import com.jestk.browser.ui.skin.drawSkinFrame
+import com.jestk.browser.ui.skin.inkOn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -31,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -153,6 +160,13 @@ private fun RowScope.DockMenuButton(
     badge: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val skin = currentSkin()
+    val frame = skin?.menuButton
+    // A bevelled button holds its label; the others stand it on the dock's panel.
+    val boxed = frame?.kind == FrameKind.BEVEL
+    val frameShape = if (frame == null || frame.kind == FrameKind.ROUND) CircleShape else RectangleShape
+    val iconInk = frame?.let { inkOn(it.fill) }
+    val labelInk = skin?.let { inkOn(if (boxed) it.menuButton.fill else it.dock.frame.fill) }
     // The ripple shows on the icon's pill: a clip around the whole item would cut the label and the badge.
     val interaction = remember { MutableInteractionSource() }
     Column(
@@ -161,7 +175,9 @@ private fun RowScope.DockMenuButton(
                 // Keeps the longest Russian label on one line at font scale 1.3 on a 360dp screen.
                 .weight(label.length.coerceAtLeast(EVEN_LABEL_LENGTH).toFloat())
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-                .heightIn(min = 48.dp),
+                .then(if (boxed) Modifier.padding(horizontal = 1.dp).drawBehind { drawSkinFrame(frame!!) } else Modifier)
+                .heightIn(min = 48.dp)
+                .then(if (boxed) Modifier.padding(vertical = 6.dp) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -170,15 +186,22 @@ private fun RowScope.DockMenuButton(
                 modifier =
                     Modifier
                         .size(width = 52.dp, height = 44.dp)
-                        .clip(CircleShape)
-                        .background(if (isActive) colors.primaryContainer else colors.surfaceContainerHighest)
+                        .then(if (frame != null && !boxed) Modifier.padding(horizontal = 4.dp).drawBehind { drawSkinFrame(frame) } else Modifier)
+                        .clip(frameShape)
+                        .background(
+                            when {
+                                frame != null -> Color.Transparent
+                                isActive -> colors.primaryContainer
+                                else -> colors.surfaceContainerHighest
+                            },
+                        )
                         .indication(interaction, ripple()),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                SkinIcon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isActive) colors.onPrimaryContainer else colors.onSurface,
+                    tint = iconInk ?: if (isActive) colors.onPrimaryContainer else colors.onSurface,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -201,7 +224,7 @@ private fun RowScope.DockMenuButton(
         Text(
             text = label,
             style = LocalProstoTypography.current.labelSm.copy(letterSpacing = 0.sp),
-            color = if (isActive) colors.primary else colors.onSurfaceVariant,
+            color = labelInk ?: if (isActive) colors.primary else colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
