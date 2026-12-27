@@ -10,9 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
-import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
-import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -34,17 +32,13 @@ class BackgroundPlaybackService : Service() {
         super.onCreate()
         running = this
         createChannel()
-        mediaSession =
-            MediaSessionCompat(this, "ProstoBackgroundPlayback").apply {
-                setCallback(
-                    object : MediaSessionCompat.Callback() {
-                        override fun onPlay() = requestPlaying(true)
+        val buttons =
+            object : MediaButtonListener {
+                override fun onSetPlaying(playing: Boolean) = requestPlaying(playing)
 
-                        override fun onPause() = requestPlaying(false)
-                    },
-                )
-                isActive = true
+                override fun onSkip(next: Boolean) = requestSkip(next)
             }
+        mediaSession = createMediaButtonSession(this, "ProstoBackgroundPlayback", buttons).apply { isActive = true }
     }
 
     override fun onStartCommand(
@@ -55,6 +49,8 @@ class BackgroundPlaybackService : Service() {
         when (intent?.action) {
             ACTION_PLAY -> requestPlaying(true)
             ACTION_PAUSE -> requestPlaying(false)
+            ACTION_PREVIOUS -> requestSkip(next = false)
+            ACTION_NEXT -> requestSkip(next = true)
             else -> {
                 val title = intent?.getStringExtra(EXTRA_TITLE).orEmpty()
                 val host = intent?.getStringExtra(EXTRA_HOST).orEmpty()
@@ -73,32 +69,23 @@ class BackgroundPlaybackService : Service() {
     }
 
     private fun requestPlaying(playing: Boolean) {
-        BackgroundPlaybackSession.onSetPlaying?.invoke(playing)
+        BackgroundPlaybackSession.listener?.onSetPlaying(playing)
     }
 
+    private fun requestSkip(next: Boolean) {
+        BackgroundPlaybackSession.listener?.onSkip(next)
+    }
+
+    private fun serviceAction(requestCode: Int, action: String): PendingIntent =
+        PendingIntent.getService(
+            this,
+            requestCode,
+            Intent(this, BackgroundPlaybackService::class.java).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
     private fun showNotification(info: BackgroundPlaybackInfo) {
-        mediaSession?.apply {
-            setMetadata(
-                MediaMetadataCompat
-                    .Builder()
-                    .putString(MediaMetadataCompat.METADATA_KEY_TITLE, info.title)
-                    .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, info.host)
-                    .build(),
-            )
-            setPlaybackState(
-                PlaybackStateCompat
-                    .Builder()
-                    .setActions(
-                        PlaybackStateCompat.ACTION_PLAY or
-                            PlaybackStateCompat.ACTION_PAUSE or
-                            PlaybackStateCompat.ACTION_PLAY_PAUSE,
-                    ).setState(
-                        if (info.isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
-                        PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN,
-                        1f,
-                    ).build(),
-            )
-        }
+        mediaSession?.publish(info)
 
         val openApp =
             PendingIntent.getActivity(
@@ -108,19 +95,12 @@ class BackgroundPlaybackService : Service() {
                     .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-        val toggle =
-            PendingIntent.getService(
-                this,
-                1,
-                Intent(this, BackgroundPlaybackService::class.java)
-                    .setAction(if (info.isPlaying) ACTION_PAUSE else ACTION_PLAY),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+        val toggle = serviceAction(1, if (info.isPlaying) ACTION_PAUSE else ACTION_PLAY)
         val actionIcon = if (info.isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
         val actionLabel =
             getString(if (info.isPlaying) R.string.background_playback_pause else R.string.background_playback_play)
 
-        val notification =
+        val builder =
             NotificationCompat
                 .Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_media_play)
@@ -132,11 +112,20 @@ class BackgroundPlaybackService : Service() {
                 .setSilent(true)
                 .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .addAction(actionIcon, actionLabel, toggle)
+        if (info.canPrevious) {
+            builder.addAction(android.R.drawable.ic_media_previous, getString(R.string.tab_media_previous), serviceAction(2, ACTION_PREVIOUS))
+        }
+        builder.addAction(actionIcon, actionLabel, toggle)
+        if (info.canNext) {
+            builder.addAction(android.R.drawable.ic_media_next, getString(R.string.tab_media_next), serviceAction(3, ACTION_NEXT))
+        }
+        val shown = IntArray(1 + listOf(info.canPrevious, info.canNext).count { it }) { it }
+        val notification =
+            builder
                 .setStyle(
                     MediaStyle()
                         .setMediaSession(mediaSession?.sessionToken)
-                        .setShowActionsInCompactView(0),
+                        .setShowActionsInCompactView(*shown),
                 ).build()
 
         val type =
@@ -162,6 +151,8 @@ class BackgroundPlaybackService : Service() {
         private const val NOTIFICATION_ID = 9002
         private const val ACTION_PLAY = "com.jestk.browser.action.BACKGROUND_PLAY"
         private const val ACTION_PAUSE = "com.jestk.browser.action.BACKGROUND_PAUSE"
+        private const val ACTION_PREVIOUS = "com.jestk.browser.action.BACKGROUND_PREVIOUS"
+        private const val ACTION_NEXT = "com.jestk.browser.action.BACKGROUND_NEXT"
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_HOST = "extra_host"
         private const val EXTRA_PLAYING = "extra_playing"

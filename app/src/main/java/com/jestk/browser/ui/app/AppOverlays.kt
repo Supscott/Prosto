@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.app
 
+import android.webkit.WebView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
@@ -31,6 +32,7 @@ internal fun AppOverlays(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
     workspaceSwitcher: WorkspaceSwitcherState,
+    onCleanPlayerChanged: (WebView?) -> Unit = {},
     prepareWorkspaces: () -> Boolean = { false },
 ) {
     // Overlays with smooth animated transitions
@@ -123,6 +125,7 @@ internal fun AppOverlays(
             onOpenOnWeb = { url -> onEvent(BrowserUiEvent.OpenCleanPlayerOnWeb(url)) },
             modifier = Modifier.fillMaxSize(),
             keepPlayingInBackground = uiState.settings.isBackgroundPlaybackEnabled,
+            onPlayerChanged = onCleanPlayerChanged,
             profileName = profileNameFor(uiState.activeTab, uiState.workspaces, uiState.activeWorkspaceId),
         )
     }
