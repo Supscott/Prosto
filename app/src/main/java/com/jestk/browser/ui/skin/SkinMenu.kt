@@ -42,9 +42,16 @@ internal fun SkinMenu(
                                 Modifier.drawBehind {
                                     // Joins the icons of a group of several rows.
                                     val half = 24.dp.toPx()
+                                    // Short of the icons themselves: from under one to above the next.
+                                    val clear = half + 14.dp.toPx()
                                     if (link != null && size.height >= 4 * half) {
                                         val x = 28.dp.toPx()
-                                        drawLine(link, Offset(x, half), Offset(x, size.height - half), 2.dp.toPx())
+                                        var top = clear
+                                        while (top < size.height - clear) {
+                                            val bottom = top + 2 * half - 28.dp.toPx()
+                                            drawLine(link, Offset(x, top), Offset(x, bottom), 2.dp.toPx())
+                                            top += 2 * half
+                                        }
                                     }
                                 },
                             content = content,

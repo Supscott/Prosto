@@ -78,7 +78,7 @@ internal fun SkinHeadWindow(
     content: @Composable (Dp) -> Unit,
 ) {
     val titleBar = skin?.titleBar ?: return content(statusBar)
-    val window = skin.field.copy(sunken = false)
+    val window = skin.menu
     Column(
         Modifier
             .fillMaxWidth()
@@ -95,6 +95,14 @@ internal fun SkinHeadWindow(
             }
         })
         content(0.dp)
+        skin.headArt?.let {
+            Image(
+                painter = rememberVectorPainter(it),
+                contentDescription = null,
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
+            )
+        }
     }
 }
 
@@ -132,6 +140,8 @@ internal fun Modifier.skinSheet(skin: Skin): Modifier =
         if (sheet.arc > 0f) {
             drawSkinDock(sheet, edge = sheet.arc.dp.toPx(), end = size.height, outset = 0f, atTop = false)
         } else {
-            drawSkinFrame(sheet.frame, Rect(Offset.Zero, size))
+            // Past the sides, so only the frame's top edge shows.
+            val out = sheet.frame.corner.dp.toPx() * 2
+            drawSkinFrame(sheet.frame, Rect(-out, 0f, size.width + out, size.height))
         }
     }

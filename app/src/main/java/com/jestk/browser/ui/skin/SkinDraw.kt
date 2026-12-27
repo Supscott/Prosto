@@ -99,8 +99,7 @@ internal fun DrawScope.drawSkinDock(dock: SkinDock, edge: Float, end: Float, out
     val rise = dock.arc.dp.toPx()
     val direction = if (atTop) -1f else 1f
     if (rise == 0f) {
-        val far = if (dock.margin > 0f) edge + direction * (size.height + 8.dp.toPx()) else end
-        drawSkinFrame(dock.frame, Rect(left, minOf(edge, far), right, maxOf(edge, far)))
+        drawSkinFrame(dock.frame, Rect(left, minOf(edge, end), right, maxOf(edge, end)))
         return
     }
     // A quadratic curve reaches half of its control point, so the point sits at twice the rise.

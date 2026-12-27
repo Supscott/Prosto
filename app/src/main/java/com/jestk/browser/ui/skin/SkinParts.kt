@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.components.DockBottomMargin
 import com.jestk.browser.ui.festive.festiveDockFrost
 
+/** Further than the raised menu reaches. */
+private val DockReach = 240.dp
+
 private val DarkInk = Color(0xFF1B1A18)
 
 /** Black or white, whichever reads better on [fill]: at least 4.5:1 on any opaque colour. */
@@ -93,7 +96,9 @@ internal fun Modifier.skinDockPanel(
         // Just outside the capsule, so the arc's top clears the items.
         val lip = 4.dp.toPx()
         val edge = if (atTop) size.height - rise + lip else rise - lip
-        val end = if (atTop) -margin - status.getTop(this) else size.height + margin + navigation.getBottom(this)
+        // The raised menu stands beyond the capsule, so the panel runs on to the screen's edge, however far.
+        val beyond = margin + DockReach.toPx()
+        val end = if (atTop) -beyond - status.getTop(this) else size.height + beyond + navigation.getBottom(this)
         drawSkinDock(skin.dock, edge, end, outset = 16.dp.toPx(), atTop = atTop)
     }
 }

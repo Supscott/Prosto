@@ -37,7 +37,7 @@ internal fun SkinTheme(content: @Composable () -> Unit) {
             surface = panel,
             onSurface = ink,
             onSurfaceVariant = lerp(ink, panel, 0.2f),
-            surfaceContainerLowest = skin.pill.fill,
+            surfaceContainerLowest = panel,
             surfaceContainerLow = panel,
             surfaceContainer = panel,
             surfaceContainerHigh = panel,

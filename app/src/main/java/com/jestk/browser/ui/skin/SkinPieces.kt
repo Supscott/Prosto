@@ -55,7 +55,11 @@ internal fun SkinChipBox(
                         val out = 2.dp.toPx()
                         drawSkinFrame(skin.chipActive, Rect(-out, -out, this.size.width + out, this.size.height + out))
                     } else {
-                        chip.frame?.let { drawSkinFrame(it) }
+                        chip.frame?.let {
+                            // A stepped outline lies outside its box: keep it inside the chip.
+                            val inset = if (it.kind == FrameKind.STEPPED) it.corner.dp.toPx() else 0f
+                            drawSkinFrame(it, Rect(inset, inset, this.size.width - inset, this.size.height - inset))
+                        }
                     }
                 },
         contentAlignment = Alignment.Center,
@@ -104,7 +108,10 @@ internal fun Modifier.skinLoading(
         } else {
             null
         }
-    val color = rgb(skin.template.colors.accent)
+    val accent = rgb(skin.template.colors.accent)
+    // A pill of the accent's own colour would swallow it.
+    val fill = skin.titleBar?.fill?.takeIf { skin.pill.fill == it } ?: skin.pill.fill
+    val color = if (fill == accent) inkOn(fill) else accent
     return drawWithContent {
         drawContent()
         val end = sweep?.value ?: progress.coerceIn(0f, 1f)

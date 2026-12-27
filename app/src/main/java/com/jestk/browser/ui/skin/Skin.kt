@@ -95,6 +95,8 @@ internal data class Skin(
     val menuLink: Color? = null,
     val titleBar: SkinTitleBar? = null,
     val scene: ImageVector? = null,
+    /** A picture inside the head's window, where the skin has a title bar. */
+    val headArt: ImageVector? = null,
     /** Icons by the name of the Material icon they stand in for. */
     val glyphs: Map<String, SkinGlyph> = emptyMap(),
     val titleFont: FontFamily? = null,
@@ -111,8 +113,8 @@ internal object ActiveSkin {
     /** Set by a build that offers a theme picker; drawn over the app. */
     var picker: (@Composable () -> Unit)? by mutableStateOf(null)
 
-    /** Set together with [picker]: opens it. */
-    var openPicker: (() -> Unit)? by mutableStateOf(null)
+    /** Set together with [picker]: its row in Settings. The argument leaves Settings. */
+    var pickerRow: (@Composable (leaveSettings: () -> Unit) -> Unit)? by mutableStateOf(null)
 }
 
 /** For previews and tests; the app uses [ActiveSkin]. */

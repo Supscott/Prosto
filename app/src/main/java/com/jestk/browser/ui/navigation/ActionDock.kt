@@ -194,7 +194,7 @@ fun PopupMenuItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Icon(
+            SkinIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconColor,
