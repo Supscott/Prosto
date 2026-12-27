@@ -12,8 +12,10 @@ internal fun CoroutineScope.bindWebViewPool(
     state: MutableStateFlow<BrowserUiState>,
     downloads: DownloadCoordinator,
     pageEvents: PageEvents,
+    onDownloadWithoutPage: (tabId: String) -> Unit = {},
 ) {
     pool.onHomeHoldDownload = pageEvents::resetHomeForDownload
+    pool.onDownloadWithoutPage = onDownloadWithoutPage
     pool.onDownloadStarted = { item -> downloads.onDownloadStarted(item) }
     pool.onDownloadFailed = { fileName, message -> downloads.onDownloadFailed(fileName, message) }
     pool.downloads.onDuplicateDownload = { existing, proceed -> downloads.onDuplicateDownload(existing, proceed) }
@@ -47,6 +49,7 @@ internal fun CoroutineScope.bindWebViewPool(
 
 internal fun WebViewPool.unbindViewModel() {
     onHomeHoldDownload = null
+    onDownloadWithoutPage = null
     onDownloadStarted = null
     onDownloadFailed = null
     downloads.onDuplicateDownload = null

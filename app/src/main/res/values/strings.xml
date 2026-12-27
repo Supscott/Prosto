@@ -295,7 +295,6 @@
     <string name="a11y_remove_tab">Remove Tab</string>
     <string name="tab_audio_playing">Playing audio</string>
     <string name="a11y_close_tab">Close tab</string>
-    <string name="a11y_secure_connection">Secure Connection</string>
     <string name="a11y_selected">Selected</string>
     <string name="a11y_reorder">Reorder</string>
     <string name="a11y_edit_provider">Edit Provider</string>
@@ -380,6 +379,7 @@
     <string name="winter_theme_try">Try winter theme</string>
     <string name="winter_theme_turn_off">Turn off winter theme</string>
     <string name="workspaces_title">Workspaces</string>
+    <string name="workspaces_shared_logins_note">Shared cookies and sign-ins: update WebView</string>
     <string name="workspace_personal">Personal</string>
     <string name="workspace_work">Work</string>
     <string name="move_to_workspace">Move to workspace…</string>

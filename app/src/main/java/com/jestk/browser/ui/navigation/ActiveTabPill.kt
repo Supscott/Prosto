@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -221,8 +220,9 @@ fun ActiveTabPill(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = stringResource(R.string.a11y_secure_connection),
+                                    // No lock here: this stands in for a missing icon and says nothing about the connection.
+                                    imageVector = Icons.Default.Language,
+                                    contentDescription = null,
                                     tint = iconTint,
                                     modifier = Modifier.size(15.dp),
                                 )

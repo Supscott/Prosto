@@ -295,7 +295,6 @@
     <string name="a11y_remove_tab">Remover aba</string>
     <string name="tab_audio_playing">Reproduzindo áudio</string>
     <string name="a11y_close_tab">Fechar aba</string>
-    <string name="a11y_secure_connection">Conexão segura</string>
     <string name="a11y_selected">Selecionado</string>
     <string name="a11y_reorder">Reordenar</string>
     <string name="a11y_edit_provider">Editar provedor</string>
@@ -381,6 +380,7 @@
     <string name="winter_theme_try">Experimentar o tema de inverno</string>
     <string name="winter_theme_turn_off">Desativar o tema de inverno</string>
     <string name="workspaces_title">Espaços de trabalho</string>
+    <string name="workspaces_shared_logins_note">Cookies e logins comuns: atualize o WebView</string>
     <string name="workspace_personal">Pessoal</string>
     <string name="workspace_work">Trabalho</string>
     <string name="move_to_workspace">Mover para espaço de trabalho…</string>

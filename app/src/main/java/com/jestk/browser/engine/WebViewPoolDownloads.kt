@@ -1,6 +1,8 @@
 package com.jestk.browser.engine
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.webkit.WebView
 
 fun WebViewPool.handleDownload(
@@ -28,7 +30,17 @@ internal fun WebViewPool.setupDownloadListener(webView: WebView) {
         // First the download: it reads the referer from the WebView, which ending the hold may reload.
         handleDownload(url, userAgent, contentDisposition, mimeType, contentLength, webView.context, webView)
         endFirstPaintHoldForDownload(webView)
+        reportDownloadWithoutPage(webView)
     }
+}
+
+/** A link that is a download commits nothing, so its tab would stay empty. */
+private fun WebViewPool.reportDownloadWithoutPage(webView: WebView) {
+    val tabId = webView.tag as? String ?: return
+    val page = webView.copyBackForwardList().currentItem?.url
+    if (page != null && page != "about:blank") return
+    // Posted: closing the tab destroys the WebView that is calling.
+    Handler(Looper.getMainLooper()).post { onDownloadWithoutPage?.invoke(tabId) }
 }
 
 /** A download commits no page and gets no finish, so a first-paint hold must not wait for either. */

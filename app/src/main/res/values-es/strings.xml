@@ -295,7 +295,6 @@
     <string name="a11y_remove_tab">Quitar pestaña</string>
     <string name="tab_audio_playing">Reproduciendo audio</string>
     <string name="a11y_close_tab">Cerrar pestaña</string>
-    <string name="a11y_secure_connection">Conexión segura</string>
     <string name="a11y_selected">Seleccionado</string>
     <string name="a11y_reorder">Reordenar</string>
     <string name="a11y_edit_provider">Editar proveedor</string>
@@ -381,6 +380,7 @@
     <string name="winter_theme_try">Probar el tema de invierno</string>
     <string name="winter_theme_turn_off">Desactivar el tema de invierno</string>
     <string name="workspaces_title">Espacios de trabajo</string>
+    <string name="workspaces_shared_logins_note">Cookies y sesiones comunes: actualiza WebView</string>
     <string name="workspace_personal">Personal</string>
     <string name="workspace_work">Trabajo</string>
     <string name="move_to_workspace">Mover a un espacio de trabajo…</string>
