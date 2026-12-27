@@ -130,6 +130,7 @@ internal fun TabStripDragOverlays(
             ActiveTabPill(
                 title = displayInfo.title,
                 domain = displayInfo.domain,
+                titleHostLength = displayInfo.titleHostLength,
                 url = displayInfo.url,
                 faviconUrl = elevatedTab.faviconUrl,
                 isHome = tabIsHome,

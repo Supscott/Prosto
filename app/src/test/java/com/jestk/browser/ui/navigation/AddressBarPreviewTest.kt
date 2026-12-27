@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockLayout
+import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.testing.renderComposePreview
@@ -37,18 +38,18 @@ class AddressBarPreviewTest {
             override fun confirm() {}
         }
 
-    private fun state(incognito: Boolean) =
+    private fun state(incognito: Boolean, url: String, showAddress: Boolean) =
         BrowserUiState(
             tabs = listOf("example.com", "github.com", "wikipedia.org", "habr.com").mapIndexed { i, host ->
                 Tab(id = "t$i", title = host, url = "https://$host", isIncognito = incognito && i < 2)
             },
             activeTabId = "t1",
-            currentUrl = "https://github.com/prosto/browser",
+            currentUrl = url,
             pageTitle = "A rather long page title that does not fit in one line of the bar",
-            settings = BrowserSettings(dockLayout = DockLayout.ADDRESS_TOP),
+            settings = BrowserSettings(dockLayout = DockLayout.ADDRESS_TOP, dockOptions = DockOptions(showAddress = showAddress)),
         )
 
-    private fun render(fileName: String, theme: ThemeMode, fontScale: Float = 1f) {
+    private fun render(fileName: String, theme: ThemeMode, fontScale: Float = 1f, url: String = "https://github.com/prosto/browser", showAddress: Boolean = false) {
         renderComposePreview(fileName, width = 1179, height = 1100, fontScale = fontScale) {
             CompositionLocalProvider(LocalVibrationFeedback provides vibration) {
                 JestkBrowserTheme(themeMode = theme) {
@@ -58,8 +59,8 @@ class AddressBarPreviewTest {
                     ) {
                         listOf(false, true).forEach { incognito ->
                             DockTheme(isIncognito = incognito) {
-                                AddressBar(uiState = state(incognito), onEvent = {})
-                                UnifiedBottomBar(uiState = state(incognito), onEvent = {})
+                                AddressBar(uiState = state(incognito, url, showAddress), onEvent = {})
+                                UnifiedBottomBar(uiState = state(incognito, url, showAddress), onEvent = {})
                             }
                         }
                     }
@@ -73,4 +74,15 @@ class AddressBarPreviewTest {
 
     @Test
     fun darkLargeFont() = render("address_bar_dark_font13.png", ThemeMode.DARK, fontScale = 1.3f)
+
+    @Test
+    fun longHost() = render("address_bar_long_host.png", ThemeMode.LIGHT, url = LONG_HOST)
+
+    @Test
+    fun longHostAsAddressLargeFont() =
+        render("address_bar_long_host_address_font13.png", ThemeMode.DARK, fontScale = 1.3f, url = LONG_HOST, showAddress = true)
+
+    private companion object {
+        const val LONG_HOST = "https://accounts.bank.example.com.session-check.secure-login.evil.example/signin?next=1"
+    }
 }

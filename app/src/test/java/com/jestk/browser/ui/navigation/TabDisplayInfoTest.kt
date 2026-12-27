@@ -75,6 +75,8 @@ class TabDisplayInfoTest {
 
         assertThat(resolve(withError.copy(settings = addressMode)).title).isEqualTo("Connection is not secure")
         assertThat(resolve(state.copy(settings = addressMode)).title).isEqualTo("wrong.host.badssl.com/?c=1")
+        assertThat(resolve(state.copy(settings = addressMode)).titleHostLength).isEqualTo("wrong.host.badssl.com".length)
+        assertThat(resolve(state).titleHostLength).isEqualTo(0)
     }
 
     @Test

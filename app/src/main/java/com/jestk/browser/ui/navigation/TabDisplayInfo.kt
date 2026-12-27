@@ -14,6 +14,7 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.displayAddress
+import com.jestk.browser.util.displayAddressHostLength
 import com.jestk.browser.util.displayTitle
 import com.jestk.browser.util.extractDomain
 import kotlinx.coroutines.isActive
@@ -24,6 +25,8 @@ internal data class TabDisplayInfo(
     val domain: String,
     val isCertificateError: Boolean = false,
     val isInsecure: Boolean = false,
+    /** When [title] is the page's address, the length of the host it starts with; otherwise 0. */
+    val titleHostLength: Int = 0,
 )
 
 internal fun resolveTabDisplayInfo(
@@ -55,7 +58,9 @@ internal fun resolveTabDisplayInfo(
     // The certificate warning keeps its own title: it is the message.
     if (uiState.settings.dockOptions.showAddress && !isHome && certificateError == null) {
         val address = displayAddress(currentUrl)
-        if (address.isNotEmpty()) return TabDisplayInfo(title = address, url = currentUrl, domain = "")
+        if (address.isNotEmpty()) {
+            return TabDisplayInfo(title = address, url = currentUrl, domain = "", titleHostLength = displayAddressHostLength(currentUrl))
+        }
     }
     return TabDisplayInfo(title = displayTitle(currentTitle), url = currentUrl, domain = currentDomain, isCertificateError = certificateError != null)
 }
