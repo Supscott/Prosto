@@ -91,6 +91,9 @@ internal class WebViewDownloads(
                 null
             }
 
+            // Read now: a tab whose link was only a download closes before the file is queued.
+            val profile = profileName ?: webView?.let(profileOf)
+
             if (downloadMgr != null) {
                 val enqueue: suspend () -> Unit = {
                     try {
@@ -102,7 +105,7 @@ internal class WebViewDownloads(
                             contentLength = contentLength,
                             referer = refererUrl,
                             customFileName = fileName,
-                            profileName = profileName ?: webView?.let(profileOf)
+                            profileName = profile
                         )
                         val item = downloadRepository()?.getDownloadById(downloadId)
                         if (item != null) {

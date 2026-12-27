@@ -56,10 +56,14 @@ internal fun activePillWidth(
     contentOverhead: Dp,
     inactiveItems: Int,
     isHome: Boolean,
+    isInsecure: Boolean = false,
 ): Dp {
     val desired = contentOverhead + textWidth
     val max =
-        if (showAddress) {
+        if (isInsecure) {
+            // A warning is not cut to keep the other tabs' circles in view: they give way and scroll.
+            strip * ActiveTabPillDefaults.MaxStripShareWarning
+        } else if (showAddress) {
             strip * ActiveTabPillDefaults.MaxStripShareAddress
         } else {
             activeTabMaxWidth(

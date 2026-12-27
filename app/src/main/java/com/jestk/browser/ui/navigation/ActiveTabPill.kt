@@ -24,8 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.NoEncryption
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
@@ -61,6 +61,7 @@ object ActiveTabPillDefaults {
     /** The widest the pill gets, as a share of the tab strip. */
     const val MaxStripShare = 0.45f
     const val MaxStripShareAddress = 0.55f
+    const val MaxStripShareWarning = 0.7f
     // Internal fixed overhead: start pad (14dp) + favicon (18dp) + spacing (8dp) + text-to-close spacing (4dp) + close button (22dp) + end pad (8dp) = 74dp
     val ContentOverhead = 74.dp
     // Without the close button: start pad (14dp) + favicon (18dp) + spacing (8dp) + end pad (14dp) = 54dp
@@ -115,6 +116,7 @@ fun ActiveTabPill(
     isIncognito: Boolean = false,
     isIndeterminate: Boolean = false,
     isCertificateError: Boolean = false,
+    isInsecure: Boolean = false,
     /** Null in the dock, where the strip's own gesture handles the long press. */
     onLongClick: (() -> Unit)? = null,
     showClose: Boolean = true,
@@ -195,6 +197,8 @@ fun ActiveTabPill(
                     }
                 } else if (isCertificateError) {
                     CertificateWarningIcon(tint = iconTint, size = 17.dp)
+                } else if (isInsecure) {
+                    InsecureLock(size = 16.dp)
                 } else {
                     SiteFavicon(
                         faviconUrl = faviconUrl,
@@ -221,8 +225,9 @@ fun ActiveTabPill(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = stringResource(R.string.a11y_secure_connection),
+                                    // No lock here: this stands in for a missing icon and says nothing about the connection.
+                                    imageVector = Icons.Default.Language,
+                                    contentDescription = null,
                                     tint = iconTint,
                                     modifier = Modifier.size(15.dp),
                                 )
@@ -248,7 +253,7 @@ fun ActiveTabPill(
                                 fontSize = if (domain.isEmpty()) ActiveTabPillDefaults.TitleFontSizeStandard else ActiveTabPillDefaults.TitleFontSizeWithDomain,
                                 fontWeight = FontWeight.Bold,
                             ),
-                        color = titleColor,
+                        color = if (isInsecure) MaterialTheme.colorScheme.error else titleColor,
                     )
                     if (domain.isNotEmpty()) {
                         FadingSingleLineText(
@@ -327,6 +332,14 @@ fun ActiveTabPill(
                                 )
                             } else if (isCertificateError) {
                                 CertificateWarningIcon(tint = iconTint, size = 18.dp)
+                            } else if (isInsecure) {
+                                // The collapsed circle takes its taps whole, so the lock here is only a mark.
+                                Icon(
+                                    imageVector = Icons.Default.NoEncryption,
+                                    contentDescription = stringResource(R.string.connection_insecure_short),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             } else {
                                 SiteFavicon(
                                     faviconUrl = faviconUrl,

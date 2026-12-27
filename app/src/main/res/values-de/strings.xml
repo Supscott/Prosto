@@ -292,7 +292,6 @@
     <string name="a11y_remove_tab">Tab entfernen</string>
     <string name="tab_audio_playing">Audio wird wiedergegeben</string>
     <string name="a11y_close_tab">Tab schließen</string>
-    <string name="a11y_secure_connection">Sichere Verbindung</string>
     <string name="a11y_selected">Ausgewählt</string>
     <string name="a11y_reorder">Neu anordnen</string>
     <string name="a11y_edit_provider">Anbieter bearbeiten</string>
@@ -377,6 +376,10 @@
     <string name="winter_theme_try">Winterdesign ausprobieren</string>
     <string name="winter_theme_turn_off">Winterdesign ausschalten</string>
     <string name="workspaces_title">Arbeitsbereiche</string>
+    <string name="workspaces_shared_logins_note">Cookies und Logins geteilt: WebView updaten</string>
+    <string name="connection_insecure_short">Nicht sicher</string>
+    <string name="connection_insecure_title">Verbindung ist nicht sicher</string>
+    <string name="connection_insecure_hint">Gib hier keine Passwörter oder Kartendaten ein.</string>
     <string name="workspace_personal">Privat</string>
     <string name="workspace_work">Arbeit</string>
     <string name="move_to_workspace">In Arbeitsbereich verschieben…</string>

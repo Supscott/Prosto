@@ -102,7 +102,7 @@ fun TabStripRow(
             isActive = true,
         )
         val activeTabIsHome = isHome || resolvedActiveTab.isHomeTab
-        val activeDisplayInfo = resolveTabDisplayInfo(tab = resolvedActiveTab, isActive = true, isHome = activeTabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
+        val activeDisplayInfo = resolveTabDisplayInfo(tab = resolvedActiveTab, isActive = true, isHome = activeTabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle, insecureTitle = stringResource(R.string.connection_insecure_short))
 
         val measuredTextWidthDp = rememberActiveTabTextWidth(activeDisplayInfo, density)
 
@@ -124,6 +124,7 @@ fun TabStripRow(
                 contentOverhead = contentOverheadDp,
                 inactiveItems = (dockItemCount - 1).coerceAtLeast(0),
                 isHome = activeTabIsHome,
+                isInsecure = activeDisplayInfo.isInsecure,
             )
         }
 

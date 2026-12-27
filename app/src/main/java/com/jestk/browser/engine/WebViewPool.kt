@@ -147,6 +147,9 @@ class WebViewPool(
     /** Resets a tab whose Home hold ends in a download; false when the tab holds no Home. */
     var onHomeHoldDownload: ((tabId: String) -> Boolean)? = null
 
+    /** A download started in a tab whose WebView has shown no page. */
+    var onDownloadWithoutPage: ((tabId: String) -> Unit)? = null
+
     /** Live WebViews kept before the least recently used one is evicted (see [WebViewPoolSizing]). */
     internal var maxWebViews: Int = WebViewPoolSizing.maxWebViews(applicationContext)
 
