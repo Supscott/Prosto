@@ -1,5 +1,5 @@
 * Gespeicherte Bilder erscheinen in der Galerie
-* Die Seite bleibt nicht als kleine Karte hängen, Workspaces schließen immer
+* Die Seite bleibt nicht als kleine Karte hängen, Arbeitsbereiche schließen immer
 * Kopfhörertasten steuern den Ton
 * Unverschlüsselte Seiten: „Nicht sicher“
 * Standort mit deiner Zustimmung, Anmeldung über HTTP
