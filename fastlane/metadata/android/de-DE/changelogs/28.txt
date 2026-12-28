@@ -1,0 +1,10 @@
+* Gespeicherte Bilder erscheinen in der Galerie
+* Die Seite bleibt nicht als kleine Karte hängen, Workspaces schließen immer
+* Kopfhörertasten steuern den Ton
+* Unverschlüsselte Seiten: „Nicht sicher“
+* Standort mit deiner Zustimmung, Anmeldung über HTTP
+* Suchvorschläge: aus, bis du sie einschaltest
+* Adresse im Verlauf per langem Druck löschen
+* Abdunkeln für eine Website ausschaltbar
+* Verknüpfungen öffnen im eigenen Fenster
+* Skripte meiden Seiten mit Passwort- oder Kartenfeld

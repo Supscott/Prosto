@@ -1,0 +1,10 @@
+* Les images enregistrées apparaissent dans la galerie
+* La page ne reste plus en petite carte, les espaces se ferment toujours
+* Les boutons du casque commandent le son
+* Pages non chiffrées : « Non sécurisé »
+* Localisation avec votre accord, connexion HTTP
+* Suggestions de recherche, désactivées par défaut
+* Appui long : supprimer une adresse de l’historique
+* Assombrissement désactivable par site
+* Raccourcis dans leur propre fenêtre
+* Pas de scripts sur les pages avec mot de passe ou carte
