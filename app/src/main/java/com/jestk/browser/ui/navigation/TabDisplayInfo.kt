@@ -14,6 +14,7 @@ import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.displayAddress
+import com.jestk.browser.util.displayAddressHostLength
 import com.jestk.browser.util.displayTitle
 import com.jestk.browser.util.extractDomain
 import kotlinx.coroutines.isActive
@@ -23,6 +24,9 @@ internal data class TabDisplayInfo(
     val url: String,
     val domain: String,
     val isCertificateError: Boolean = false,
+    val isInsecure: Boolean = false,
+    /** When [title] is the page's address, the length of the host it starts with; otherwise 0. */
+    val titleHostLength: Int = 0,
 )
 
 internal fun resolveTabDisplayInfo(
@@ -33,6 +37,7 @@ internal fun resolveTabDisplayInfo(
     homeTitle: String,
     fallbackTitle: String,
     certificateTitle: String,
+    insecureTitle: String,
 ): TabDisplayInfo {
     // Display only: the tab keeps its stored title and address under the certificate error screen.
     val certificateError = uiState.certificateErrorsByTab[tab.id]?.takeUnless { isHome }
@@ -46,10 +51,16 @@ internal fun resolveTabDisplayInfo(
         }
     val currentUrl = if (isActive && uiState.currentUrl.isNotEmpty()) uiState.currentUrl else tab.url
     val currentDomain = if (isHome) "" else extractDomain(certificateError?.failedUrl ?: currentUrl)
+    // As with a certificate warning, on plain http the title is the message and the line under it says whose page it is.
+    if (!isHome && certificateError == null && isInsecurePage(currentUrl)) {
+        return TabDisplayInfo(title = insecureTitle, url = currentUrl, domain = currentDomain, isInsecure = true)
+    }
     // The certificate warning keeps its own title: it is the message.
     if (uiState.settings.dockOptions.showAddress && !isHome && certificateError == null) {
         val address = displayAddress(currentUrl)
-        if (address.isNotEmpty()) return TabDisplayInfo(title = address, url = currentUrl, domain = "")
+        if (address.isNotEmpty()) {
+            return TabDisplayInfo(title = address, url = currentUrl, domain = "", titleHostLength = displayAddressHostLength(currentUrl))
+        }
     }
     return TabDisplayInfo(title = displayTitle(currentTitle), url = currentUrl, domain = currentDomain, isCertificateError = certificateError != null)
 }

@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import com.jestk.browser.JestkApplication
 import com.jestk.browser.R
 import com.jestk.browser.engine.media.BackgroundPlaybackController
+import com.jestk.browser.engine.media.OnScreenMediaButtons
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.engine.AdBlockerEngine
 import com.jestk.browser.engine.WebViewPool
@@ -50,6 +51,7 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
     protected lateinit var viewModel: BrowserViewModel
         private set
     private lateinit var backgroundPlayback: BackgroundPlaybackController
+    private lateinit var mediaButtons: OnScreenMediaButtons
     private val backgroundStamps by lazy { BackgroundStampStore(this) }
 
     /** A link arrived since the last stop; that return is not a plain return to the app. */
@@ -192,6 +194,9 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
 
         viewModel = createViewModel()
         backgroundPlayback = BackgroundPlaybackController(this, webViewPool)
+        mediaButtons = OnScreenMediaButtons(this, webViewPool, ::describeMedia)
+        lifecycleScope.launch { webViewPool.dockAudio.audio.collect(mediaButtons::onAudio) }
+        lifecycleScope.launch { webViewPool.cleanPlayer.collect(mediaButtons::setCleanPlayer) }
         viewModel.updateDefaultBrowserStatus(DefaultBrowserHelper.isDefaultBrowser(this))
         checkNotificationPermission()
         viewModel.sitePermissions.osPermissions = siteOsPermissions
@@ -248,9 +253,17 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
         )
     }
 
+    /** Title and site of a tab's media (of the Clean YouTube Player without [tabId]); an incognito tab is not named. */
+    private fun describeMedia(tabId: String?): Pair<String, String> {
+        if (tabId == null) return getString(R.string.clean_player_title) to ""
+        val tab = viewModel.uiState.value.tabs.find { it.id == tabId }?.takeIf { !it.isIncognito }
+        return (tab?.title ?: getString(R.string.app_name)) to tab?.url?.let { Uri.parse(it).host }.orEmpty()
+    }
+
     override fun onStart() {
         super.onStart()
         webViewPool.dockAudio.start()
+        mediaButtons.start()
         viewModel.onAppResume()
         onReturnedToForeground()
     }
@@ -379,6 +392,7 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
     override fun onStop() {
         super.onStop()
         webViewPool.dockAudio.stop()
+        mediaButtons.stop()
         backgroundPlayback.onActivityStopped()
         linkOpenedSinceStop = false
         val state = viewModel.uiState.value
@@ -396,6 +410,7 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
         super.onDestroy()
         // Not there in an Activity that only forwarded a shortcut.
         if (isFinishing && ::backgroundPlayback.isInitialized) backgroundPlayback.stop()
+        if (::mediaButtons.isInitialized) mediaButtons.release()
         filePathCallback?.onReceiveValue(null)
         filePathCallback = null
     }

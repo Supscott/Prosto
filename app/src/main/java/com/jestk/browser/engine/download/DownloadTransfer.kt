@@ -125,26 +125,30 @@ internal suspend fun HoriDownloadManager.runDownloadTransfer(
             item = item.copy(mimeType = initialResolvedMime)
         }
 
-        // If server redirected to a better filename via Content-Disposition, refine filename
-        if (!respDisposition.isNullOrBlank()) {
-            val serverSuggestedName = DownloadFileNameResolver.resolveFileName(response.request.url.toString(), respDisposition, respMime)
-            if (serverSuggestedName.isNotBlank() && serverSuggestedName != item.fileName) {
-                // Stays beside the current target: Downloads, or this download's staging folder.
-                val targetDir = targetDestinationFile.parentFile ?: partFile.parentFile!!
-                val newFinalFile = DownloadFileNameResolver.resolveUniqueFile(targetDir, serverSuggestedName)
-                targetDestinationFile = newFinalFile
-                // The part follows the file: resume, cancel and delete look for it by the record's path.
-                val renamedPart = File("${newFinalFile.absolutePath}.crdownload")
-                if (partFile.exists()) partFile.renameTo(renamedPart)
-                partFile = renamedPart
-                val updatedMime = DownloadFileNameResolver.resolveMimeType(newFinalFile.name, respMime ?: item.mimeType)
-                item = item.copy(
-                    fileName = newFinalFile.name,
-                    filePath = newFinalFile.absolutePath,
-                    mimeType = updatedMime
-                )
-                downloadRepository.updateFilePath(id, newFinalFile.name, newFinalFile.absolutePath)
-            }
+        // The server may give a better name in Content-Disposition, or say the file is media that
+        // the current name does not show.
+        val suggestedName = if (respDisposition.isNullOrBlank()) {
+            item.fileName
+        } else {
+            DownloadFileNameResolver.resolveFileName(response.request.url.toString(), respDisposition, respMime)
+        }
+        val finalName = DownloadFileNameResolver.withMediaExtension(suggestedName, respMime)
+        if (finalName.isNotBlank() && finalName != item.fileName) {
+            // Stays beside the current target: Downloads, or this download's staging folder.
+            val targetDir = targetDestinationFile.parentFile ?: partFile.parentFile!!
+            val newFinalFile = DownloadFileNameResolver.resolveUniqueFile(targetDir, finalName)
+            targetDestinationFile = newFinalFile
+            // The part follows the file: resume, cancel and delete look for it by the record's path.
+            val renamedPart = File("${newFinalFile.absolutePath}.crdownload")
+            if (partFile.exists()) partFile.renameTo(renamedPart)
+            partFile = renamedPart
+            val updatedMime = DownloadFileNameResolver.resolveMimeType(newFinalFile.name, respMime ?: item.mimeType)
+            item = item.copy(
+                fileName = newFinalFile.name,
+                filePath = newFinalFile.absolutePath,
+                mimeType = updatedMime
+            )
+            downloadRepository.updateFilePath(id, newFinalFile.name, newFinalFile.absolutePath)
         }
 
         val inputStream = responseBody.byteStream()

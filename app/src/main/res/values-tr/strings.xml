@@ -292,7 +292,6 @@
     <string name="a11y_remove_tab">Sekmeyi kaldır</string>
     <string name="tab_audio_playing">Ses çalıyor</string>
     <string name="a11y_close_tab">Sekmeyi kapat</string>
-    <string name="a11y_secure_connection">Güvenli bağlantı</string>
     <string name="a11y_selected">Seçili</string>
     <string name="a11y_reorder">Yeniden sırala</string>
     <string name="a11y_edit_provider">Sağlayıcıyı düzenle</string>
@@ -377,6 +376,10 @@
     <string name="winter_theme_try">Kış temasını dene</string>
     <string name="winter_theme_turn_off">Kış temasını kapat</string>
     <string name="workspaces_title">Çalışma alanları</string>
+    <string name="workspaces_shared_logins_note">Çerezler ortak: WebView\'ı güncelleyin</string>
+    <string name="connection_insecure_short">Güvenli değil</string>
+    <string name="connection_insecure_title">Bağlantı güvenli değil</string>
+    <string name="connection_insecure_hint">Buraya parola veya kart bilgisi girmeyin.</string>
     <string name="workspace_personal">Kişisel</string>
     <string name="workspace_work">İş</string>
     <string name="move_to_workspace">Çalışma alanına taşı…</string>

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NoEncryption
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -121,14 +121,13 @@ private fun Halves(
         page.title.isNotBlank() && page.title != page.host && page.title != host && page.host.isNotEmpty() &&
             page.title != stringResource(R.string.app_name)
     val insecure = page.isCertificateError || page.url.startsWith("http://", ignoreCase = true)
-    val secure = !insecure && page.url.startsWith("https://", ignoreCase = true)
     val style = MaterialTheme.typography.bodyMedium
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         val width = { text: String -> measurer.measure(text, style, maxLines = 1).size.width }
         val all = constraints.maxWidth
-        val mark = with(density) { if (secure || insecure) 18.dp.roundToPx() else 0 }
+        val mark = with(density) { if (insecure) 18.dp.roundToPx() else 0 }
         val between = with(density) { 17.dp.roundToPx() }
         val essential = (if (page.isCertificateError) null else registrableDomain(page.url)) ?: host
         // The ellipsis that may stand before the domain is measured with it.
@@ -158,10 +157,10 @@ private fun Halves(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (secure || insecure) {
+                    if (insecure) {
                         SkinIcon(
-                            imageVector = if (secure) Icons.Default.Lock else Icons.Default.Warning,
-                            contentDescription = stringResource(if (secure) R.string.a11y_secure_connection else R.string.a11y_not_secure),
+                            imageVector = if (page.isCertificateError) Icons.Default.Warning else Icons.Default.NoEncryption,
+                            contentDescription = stringResource(R.string.a11y_not_secure),
                             tint = bar.content,
                             modifier = Modifier.size(14.dp),
                         )

@@ -26,6 +26,7 @@ internal fun tabDisplayInfo(
         homeTitle = stringResource(R.string.tab_home_title),
         fallbackTitle = stringResource(R.string.app_name),
         certificateTitle = stringResource(R.string.certificate_error_title),
+        insecureTitle = stringResource(R.string.connection_insecure_short),
     )
 }
 
@@ -57,6 +58,7 @@ internal fun TabPill(
     ActiveTabPill(
         title = displayInfo.title,
         domain = displayInfo.domain,
+        titleHostLength = displayInfo.titleHostLength,
         url = displayInfo.url,
         faviconUrl = tab.faviconUrl,
         isHome = tabIsHome,
@@ -67,6 +69,7 @@ internal fun TabPill(
         loadingProgress = uiState.loadingProgress,
         isIndeterminate = uiState.isAwaitingResponse,
         isCertificateError = displayInfo.isCertificateError,
+        isInsecure = displayInfo.isInsecure,
         showClose = uiState.showsCloseButton(tabIsHome),
         onOpenSearch = { onEvent(openSearchFor(displayInfo.url)) },
         onLongClick = onLongClick,

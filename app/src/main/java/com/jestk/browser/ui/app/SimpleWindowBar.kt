@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.siteName
+import com.jestk.browser.ui.navigation.InsecureLock
+import com.jestk.browser.ui.navigation.isInsecurePage
 import com.jestk.browser.ui.navigation.copyUrlToClipboard
 import com.jestk.browser.ui.navigation.shareWebpageUrl
 import com.jestk.browser.ui.theme.LocalProstoTypography
@@ -108,7 +110,6 @@ internal fun SimpleWindowLayer(uiState: BrowserUiState, onEvent: (BrowserUiEvent
 private fun SimpleWindowBar(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit, height: Dp) {
     val url = uiState.currentUrl
     val name = siteName(url) ?: url
-    val isSecure = url.startsWith("https:")
     // The status bar's strip above is painted by the page strips, in the same colour.
     Box(
         Modifier
@@ -125,7 +126,7 @@ private fun SimpleWindowBar(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -
                     IconButton(onClick = { onEvent(CloseSimpleWindow) }) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.simple_window_close))
                     }
-                    SiteLabel(name, isSecure, isSlim = false, Modifier.weight(1f).padding(horizontal = 4.dp))
+                    SiteLabel(name, url, isSlim = false, Modifier.weight(1f).padding(horizontal = 4.dp))
                     val openLabel = stringResource(R.string.simple_window_open)
                     FilledTonalButton(
                         onClick = { onEvent(KeepSimpleWindowAsTab) },
@@ -142,7 +143,7 @@ private fun SimpleWindowBar(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -
                 // A tap brings the whole bar back.
                 SiteLabel(
                     name,
-                    isSecure,
+                    url,
                     isSlim = true,
                     Modifier
                         .fillMaxSize()
@@ -155,19 +156,35 @@ private fun SimpleWindowBar(uiState: BrowserUiState, onEvent: (BrowserUiEvent) -
 }
 
 @Composable
-private fun SiteLabel(name: String, isSecure: Boolean, isSlim: Boolean, modifier: Modifier) {
+private fun SiteLabel(name: String, url: String, isSlim: Boolean, modifier: Modifier) {
+    val isSecure = url.startsWith("https:")
+    val isInsecure = isInsecurePage(url)
     Row(
         modifier,
         horizontalArrangement = if (isSlim) Arrangement.Center else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = if (isSecure) Icons.Default.Lock else Icons.Default.LockOpen,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(if (isSlim) 11.dp else 14.dp),
-        )
+        val iconSize = if (isSlim) 11.dp else 14.dp
+        if (isInsecure) {
+            InsecureLock(size = iconSize, slot = iconSize)
+        } else {
+            Icon(
+                imageVector = if (isSecure) Icons.Default.Lock else Icons.Default.LockOpen,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(iconSize),
+            )
+        }
         Spacer(Modifier.width(6.dp))
+        if (isInsecure) {
+            Text(
+                text = stringResource(R.string.connection_insecure_short),
+                style = LocalProstoTypography.current.bodyMd.copy(fontSize = if (isSlim) 12.sp else 14.sp, fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 1,
+            )
+            Spacer(Modifier.width(6.dp))
+        }
         Text(
             text = name,
             style = LocalProstoTypography.current.bodyMd.copy(

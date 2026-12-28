@@ -283,7 +283,7 @@ class BrowserViewModel(
         )
 
     init {
-        webViewPool?.let { viewModelScope.bindWebViewPool(it, _uiState, downloadCoordinator, tabCoordinator.pageEvents) }
+        webViewPool?.let { viewModelScope.bindWebViewPool(it, _uiState, downloadCoordinator, tabCoordinator.pageEvents, tabCoordinator.closing::closeTabLeftByDownload) }
         viewModelScope.launchDomainGroupSuggestions(_uiState, ioDispatcher)
         viewModelScope.launchSearchSuggestions(_uiState, ioDispatcher)
         viewModelScope.launch { _uiState.collect(sitePermissions::onStateChanged) }

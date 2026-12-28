@@ -295,7 +295,6 @@
     <string name="a11y_remove_tab">Retirer l’onglet</string>
     <string name="tab_audio_playing">Lecture audio en cours</string>
     <string name="a11y_close_tab">Fermer l’onglet</string>
-    <string name="a11y_secure_connection">Connexion sécurisée</string>
     <string name="a11y_selected">Sélectionné</string>
     <string name="a11y_reorder">Réorganiser</string>
     <string name="a11y_edit_provider">Modifier le fournisseur</string>
@@ -381,6 +380,10 @@
     <string name="winter_theme_try">Essayer le thème d’hiver</string>
     <string name="winter_theme_turn_off">Désactiver le thème d’hiver</string>
     <string name="workspaces_title">Espaces de travail</string>
+    <string name="workspaces_shared_logins_note">Cookies partagés : mettez WebView à jour</string>
+    <string name="connection_insecure_short">Non sécurisé</string>
+    <string name="connection_insecure_title">La connexion n’est pas sécurisée</string>
+    <string name="connection_insecure_hint">Ne saisissez ici ni mots de passe ni données de carte.</string>
     <string name="workspace_personal">Personnel</string>
     <string name="workspace_work">Travail</string>
     <string name="move_to_workspace">Déplacer vers un espace de travail…</string>

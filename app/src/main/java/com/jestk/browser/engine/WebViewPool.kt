@@ -25,6 +25,7 @@ import com.jestk.browser.domain.repository.DownloadRepository
 import com.jestk.browser.engine.download.HoriDownloadManager
 import com.jestk.browser.engine.media.HiddenMediaKeeper
 import com.jestk.browser.engine.media.DockAudioTracker
+import com.jestk.browser.engine.media.PausedStreamCloser
 import com.jestk.browser.engine.media.TabMediaPanel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -146,6 +147,9 @@ class WebViewPool(
     /** Resets a tab whose Home hold ends in a download; false when the tab holds no Home. */
     var onHomeHoldDownload: ((tabId: String) -> Boolean)? = null
 
+    /** A download started in a tab whose WebView has shown no page. */
+    var onDownloadWithoutPage: ((tabId: String) -> Unit)? = null
+
     /** Live WebViews kept before the least recently used one is evicted (see [WebViewPoolSizing]). */
     internal var maxWebViews: Int = WebViewPoolSizing.maxWebViews(applicationContext)
 
@@ -186,7 +190,12 @@ class WebViewPool(
     internal val mediaPlayingTabs = ConcurrentHashMap.newKeySet<String>()
 
     /** The dock's mini-player and the tab menu's mute button (open ones only). */
-    internal val tabMedia = TabMediaPanel(webViewOf = { pool[it] }, onPlayRequested = { hiddenMedia.onPlayRequested(it) })
+    internal val tabMedia = TabMediaPanel(webViewOf = { pool[it] }, onPlayRequested = { tabId ->
+        hiddenMedia.onPlayRequested(tabId)
+        pool[tabId]?.let(pausedStreams::onPlay)
+    })
+    internal val pausedStreams: PausedStreamCloser =
+        PausedStreamCloser(isMutedFromMenu = { view -> (view.tag as? String)?.let(tabMedia::isMutedFromMenu) == true })
     /** Keeps a hidden tab playing when the Background playback setting is on (PRO-524). */
     internal val hiddenMedia: HiddenMediaKeeper = HiddenMediaKeeper(
         webViewOf = { pool[it] },
@@ -206,6 +215,8 @@ class WebViewPool(
         isDeviceAudioActive = { applicationContext.getSystemService(AudioManager::class.java)?.isMusicActive != false },
         isPlayerOpen = { tabMedia.isOpen },
     )
+    /** The WebView of the open Clean YouTube Player, for the headset's buttons. */
+    internal val cleanPlayer = MutableStateFlow<WebView?>(null)
     internal var currentIsDark: Boolean? = null
         private set
     internal var siteDarkening = SiteDarkening()

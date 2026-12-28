@@ -125,11 +125,12 @@ internal fun TabStripDragOverlays(
 
         val circlesOnly = uiState.hasCircleTabs()
         if (isElevatedActive && !circlesOnly) {
-            val displayInfo = resolveTabDisplayInfo(tab = elevatedTab, isActive = isElevatedActive, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
+            val displayInfo = resolveTabDisplayInfo(tab = elevatedTab, isActive = isElevatedActive, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle, insecureTitle = stringResource(R.string.connection_insecure_short))
 
             ActiveTabPill(
                 title = displayInfo.title,
                 domain = displayInfo.domain,
+                titleHostLength = displayInfo.titleHostLength,
                 url = displayInfo.url,
                 faviconUrl = elevatedTab.faviconUrl,
                 isHome = tabIsHome,
@@ -139,6 +140,7 @@ internal fun TabStripDragOverlays(
                 loadingProgress = uiState.loadingProgress,
                 isIndeterminate = uiState.isAwaitingResponse,
                 isCertificateError = displayInfo.isCertificateError,
+                isInsecure = displayInfo.isInsecure,
                 showClose = uiState.showsCloseButton(tabIsHome),
                 onOpenSearch = {},
                 onClose = {},

@@ -19,16 +19,21 @@ internal fun displayTitle(title: String): String {
  */
 internal fun displayAddress(url: String): String {
     if (url.isEmpty() || url == "about:blank") return ""
-    val head = url.take(MAX_ADDRESS_LENGTH)
-    val prefix = WEB_PREFIX.find(head) ?: return head
-    val rest = head.substring(prefix.value.length)
-    val authority = rest.takeWhile { it != '/' && it != '?' && it != '#' }
-    val tail = rest.substring(authority.length).takeUnless { it == "/" }.orEmpty()
+    val prefix = WEB_PREFIX.find(url) ?: return url.take(MAX_ADDRESS_LENGTH)
+    // The host is never cut: its end says whose page it is.
+    val authority = url.substring(prefix.value.length).takeWhile { it !in AUTHORITY_END }
+    val tail = url.substring(prefix.value.length + authority.length).take(MAX_ADDRESS_LENGTH).takeUnless { it == "/" }.orEmpty()
     val scheme = prefix.value.takeUnless { it.startsWith("https", ignoreCase = true) }.orEmpty()
     return scheme + authority.substringAfterLast('@').removePrefix("www.") + tail
 }
 
+/** How many first characters of [displayAddress] of [url] are its host and port; 0 for an address without "https://". */
+internal fun displayAddressHostLength(url: String): Int =
+    if (url.startsWith("https://", ignoreCase = true)) displayAddress(url).takeWhile { it !in AUTHORITY_END }.length else 0
+
 private const val MAX_ADDRESS_LENGTH = 200
+
+private const val AUTHORITY_END = "/?#"
 
 /** The host of [url] without "www.", or [url] itself when it has none. */
 internal fun extractDomain(url: String): String {
