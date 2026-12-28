@@ -728,6 +728,7 @@
     <string name="builder_error_limit">Your free generations are used up. Saved scripts keep working.</string>
     <string name="builder_device_code">Device code: %1$s. Send it to the developer to get more.</string>
     <string name="builder_error_busy">Too many requests right now, try later</string>
+    <string name="builder_error_not_from_play">This works only in Prosto installed from Google Play</string>
     <string name="builder_scripts_title">Made by the builder</string>
     <string name="builder_delete">Delete</string>
     <string name="builder_close">Close</string>

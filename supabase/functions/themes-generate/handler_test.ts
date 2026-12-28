@@ -17,6 +17,7 @@ function fake(replies: string[], status = "ok") {
   const asked: string[][] = [];
   const deps: Deps = {
     account: (token) => Promise.resolve(token === "good" ? "user-1" : null),
+    app: (token) => Promise.resolve(token === "forged" ? "refused" : token === "late" ? "unavailable" : "ok"),
     model: (messages) => {
       asked.push(messages.map((m) => m.content));
       const content = replies.shift();
@@ -95,4 +96,16 @@ Deno.test("what a theme cannot do without", () => {
   equal(answerProblem("[]", false), "the reply is not a JSON object");
   equal(answerProblem(JSON.stringify({ palette: { ink: "#000" } }), false), "palette lacks background, surface, muted, accent");
   equal(answerProblem(JSON.stringify({ summary: "none" }), true), "nothing was changed");
+});
+
+Deno.test("only the real app reaches the limits and the model", async () => {
+  for (const [token, code] of [["forged", 412], ["late", 503]] as const) {
+    const { deps, asked } = fake([]);
+    const request = new Request("http://x", {
+      method: "POST",
+      headers: { Authorization: "Bearer good", "X-Integrity-Token": token },
+      body: JSON.stringify(body),
+    });
+    equal([(await handle(request, deps)).status, asked], [code, []]);
+  }
 });

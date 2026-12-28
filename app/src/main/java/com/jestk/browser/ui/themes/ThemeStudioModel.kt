@@ -15,6 +15,7 @@ import com.jestk.browser.engine.builder.BuilderServerException
 import com.jestk.browser.engine.builder.BuilderTransport
 import com.jestk.browser.engine.builder.ThemeGenerator
 import com.jestk.browser.engine.builder.ThemeResult
+import com.jestk.browser.engine.builder.appProof
 import com.jestk.browser.ui.gentheme.GenSkin
 import java.util.Locale
 import java.util.UUID
@@ -30,7 +31,7 @@ import kotlinx.coroutines.withContext
 
 internal enum class StudioStep { SHELF, REQUEST, CONSENT, EDIT }
 
-internal enum class StudioError { NETWORK, INVALID, LIMIT, BUSY }
+internal enum class StudioError { NETWORK, INVALID, LIMIT, BUSY, NOT_FROM_PLAY }
 
 /** A theme with everything loaded to paint it. */
 internal class ShownTheme(val theme: SavedTheme, val skin: GenSkin)
@@ -215,6 +216,7 @@ internal class ThemeStudioModel(
         fun errorOf(code: Int) =
             when (code) {
                 402 -> StudioError.LIMIT
+                412 -> StudioError.NOT_FROM_PLAY
                 422 -> StudioError.INVALID
                 429, 503 -> StudioError.BUSY
                 else -> StudioError.NETWORK
@@ -223,7 +225,7 @@ internal class ThemeStudioModel(
         fun serverRequest(app: Application): ThemeRequest = { prompt, base ->
             val scripts = BuildConfig.BUILDER_SERVER_URL
             val account = BuilderAccount(app.getSharedPreferences("builder_account", Context.MODE_PRIVATE), scripts, BuildConfig.BUILDER_SERVER_KEY)
-            val server = BuilderTransport(ThemeGenerator.url(scripts), account::token)
+            val server = BuilderTransport(ThemeGenerator.url(scripts), account::token, { hash -> appProof(app, hash) })
             ThemeGenerator(BuilderServerClient.deviceId(app), ThemeGenerator.language(Locale.getDefault().toLanguageTag()), server::post).generate(prompt, base)
         }
     }

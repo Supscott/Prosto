@@ -23,7 +23,13 @@ the phone, the used ones too, and survives a reinstall. The hourly limit and the
 Project `prosto-builder`.
 - Secrets: `OPENROUTER_API_KEY`; optional `DAILY_CAP_USD` (2), `HOURLY_LIMIT` (20), `FREE_GENERATIONS` (3), `BUILDER_MODEL`, `ADDRESS_DAILY_LIMIT` (100 calls a day from one address).
 - Authentication settings: anonymous sign-ins on.
-- `ALLOW_UNVERIFIED_APPS=true` is needed for the functions to answer; without it they return 503.
+- The functions answer only the app that Google Play installed (`functions/_shared/integrity.ts`): the app sends a Play
+  Integrity token made for that very request, and the server has Google read it. Secrets: `GOOGLE_SERVICE_ACCOUNT`, the
+  whole JSON key of a service account in the Cloud project linked to the app in Play Console; `TRUSTED_DEVICES`,
+  comma-separated `device_hash` values that need no token (a developer's phone); `ALLOW_UNVERIFIED_APPS=true` lets
+  every build in and only logs what Google says. With neither the key nor that switch the functions answer 503.
+- The Play bundle is the `play` build type (`./gradlew bundlePlay`); it reads `builder.serverUrl`, `builder.serverKey` and
+  `play.cloudProjectNumber` from `local.properties`. `release`, for F-Droid and GitHub, has no Google library and no builder.
 - Themes: `functions/themes-generate` (Muse Ember; `THEMES_MODEL` overrides it) takes the words, the browser's language
   and, for a change, the theme itself; it answers with the theme's JSON or the changed part of it. Its generations are
   counted apart from the scripts' (`theme_*` functions, `FREE_THEMES`, 3 by default; more for one phone:

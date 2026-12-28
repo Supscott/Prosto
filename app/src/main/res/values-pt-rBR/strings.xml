@@ -731,6 +731,7 @@
     <string name="builder_error_limit">Suas gerações grátis acabaram. Os scripts salvos continuam funcionando.</string>
     <string name="builder_device_code">Código do aparelho: %1$s. Envie ao desenvolvedor para ganhar mais.</string>
     <string name="builder_error_busy">Há pedidos demais agora, tente mais tarde</string>
+    <string name="builder_error_not_from_play">Isso só funciona no Prosto instalado pelo Google Play</string>
     <string name="builder_scripts_title">Feitos pelo criador</string>
     <string name="builder_delete">Excluir</string>
     <string name="builder_close">Fechar</string>

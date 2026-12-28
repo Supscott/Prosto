@@ -2,7 +2,6 @@ package com.jestk.browser.engine.builder
 
 import android.content.Context
 import android.provider.Settings
-import java.security.MessageDigest
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -21,10 +20,11 @@ internal class BuilderServerClient(
     private val request: BuilderRequest,
     /** The account's token; true asks for a new one. */
     token: suspend (Boolean) -> String,
+    proof: suspend (String) -> String? = { null },
 ) {
     private val requestId = UUID.randomUUID().toString()
     private var calls = 0
-    private val server = BuilderTransport(url, token)
+    private val server = BuilderTransport(url, token, proof)
 
     private val mode =
         when {
@@ -82,8 +82,5 @@ internal class BuilderServerClient(
 
         /** What names this phone to whoever sets limits: the start of the server's key for it. */
         fun deviceCode(deviceId: String): String = sha256(deviceId).take(8)
-
-        private fun sha256(text: String): String =
-            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 }

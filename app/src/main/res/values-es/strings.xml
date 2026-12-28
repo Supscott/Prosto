@@ -731,6 +731,7 @@
     <string name="builder_error_limit">Se han agotado tus generaciones gratuitas. Los scripts guardados siguen funcionando.</string>
     <string name="builder_device_code">Código del dispositivo: %1$s. Envíalo al desarrollador para conseguir más.</string>
     <string name="builder_error_busy">Hay demasiadas solicitudes, inténtalo más tarde</string>
+    <string name="builder_error_not_from_play">Esto solo funciona en Prosto instalado desde Google Play</string>
     <string name="builder_scripts_title">Hechos con el creador</string>
     <string name="builder_delete">Eliminar</string>
     <string name="builder_close">Cerrar</string>

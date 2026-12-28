@@ -209,6 +209,7 @@ private fun errorText(error: BuilderError): String =
         BuilderError.Network -> stringResource(R.string.builder_error_network)
         BuilderError.Invalid -> stringResource(R.string.builder_error_invalid)
         BuilderError.Limit -> stringResource(R.string.builder_error_limit)
+        BuilderError.NotFromPlay -> stringResource(R.string.builder_error_not_from_play)
         BuilderError.Busy -> stringResource(R.string.builder_error_busy)
         BuilderError.Sensitive -> stringResource(R.string.builder_error_sensitive)
         is BuilderError.Declined -> error.explanation

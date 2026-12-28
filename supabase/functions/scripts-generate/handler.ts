@@ -1,4 +1,5 @@
 import { REFUSALS, type Store } from "../_shared/accounting.ts";
+import { APP_REFUSALS, type AppVerdict } from "../_shared/integrity.ts";
 import type { Message, Reply } from "../_shared/openrouter.ts";
 import { address, json, sha256 } from "../_shared/request.ts";
 import { SYSTEM } from "./system.ts";
@@ -7,6 +8,8 @@ export interface Deps {
   store: Store;
   /** The account a token belongs to, or null. The app signs in anonymously at its first request. */
   account(token: string): Promise<string | null>;
+  /** Whether the request comes from the real app: Google's token, the body as sent and the hashed device. */
+  app(token: string | null, body: string, device: string): Promise<AppVerdict>;
   model(messages: Message[], allowsJavaScript: boolean): Promise<Reply>;
   /** Null when the JavaScript may run, otherwise why not. */
   codeProblem(code: string): string | null;
@@ -178,6 +181,11 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (!input) return json(400, { error: "bad_request" });
   if (!await deps.store.addressAllowed(address(request.headers))) return json(429, { error: "rate" });
   const device = await sha256(input.deviceId);
+  const verdict = await deps.app(request.headers.get("X-Integrity-Token"), raw, device);
+  if (verdict !== "ok") {
+    const [code, error] = APP_REFUSALS[verdict];
+    return json(code, { error });
+  }
   // A repair sends the script's first request again, so its hash is the one stored at creation.
   const scriptHash = await sha256(`${input.origin}\n${input.prompt}`);
   const { retry, ...rest } = input;

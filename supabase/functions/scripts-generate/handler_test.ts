@@ -31,6 +31,7 @@ function fake(replies: string[], status = "ok") {
   const deps: Deps = {
     codeProblem,
     account: (token) => Promise.resolve(token === "good" ? "user-1" : null),
+    app: (token) => Promise.resolve(token === "forged" ? "refused" : token === "late" ? "unavailable" : "ok"),
     model: (messages) => {
       asked.push(messages.length);
       return Promise.resolve({ content: replies.shift()!, tokens: 10, cost: 0.001 });
@@ -150,4 +151,16 @@ Deno.test("an IPv6 address counts as its /64", () => {
   equal(of("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2");
   equal(of("2001:db8::7"), "2001:db8:0:0");
   equal(address(new Headers({ "x-forwarded-for": "1.1.1.1, 2.2.2.2" })), "2.2.2.2");
+});
+
+Deno.test("only the real app reaches the limits and the model", async () => {
+  for (const [token, code] of [["forged", 412], ["late", 503]] as const) {
+    const { deps, asked } = fake([]);
+    const request = new Request("http://x", {
+      method: "POST",
+      headers: { Authorization: "Bearer good", "X-Integrity-Token": token },
+      body: JSON.stringify(body),
+    });
+    equal([(await handle(request, deps)).status, asked], [code, []]);
+  }
 });

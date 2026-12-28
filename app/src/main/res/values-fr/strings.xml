@@ -731,6 +731,7 @@
     <string name="builder_error_limit">Vos générations gratuites sont épuisées. Les scripts enregistrés continuent de fonctionner.</string>
     <string name="builder_device_code">Code de l’appareil : %1$s. Envoyez-le au développeur pour en obtenir d’autres.</string>
     <string name="builder_error_busy">Trop de demandes pour le moment, réessayez plus tard</string>
+    <string name="builder_error_not_from_play">Cela ne marche que dans Prosto installé depuis Google Play</string>
     <string name="builder_scripts_title">Créés avec le créateur</string>
     <string name="builder_delete">Supprimer</string>
     <string name="builder_close">Fermer</string>

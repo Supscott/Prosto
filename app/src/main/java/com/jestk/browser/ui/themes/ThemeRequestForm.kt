@@ -77,6 +77,7 @@ internal fun StudioNote(state: StudioState) {
         StudioError.INVALID -> R.string.themes_error_invalid
         StudioError.LIMIT -> R.string.themes_error_limit
         StudioError.BUSY -> R.string.builder_error_busy
+        StudioError.NOT_FROM_PLAY -> R.string.builder_error_not_from_play
     }
     Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
     if (error == StudioError.LIMIT) {

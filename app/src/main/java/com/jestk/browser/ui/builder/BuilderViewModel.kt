@@ -20,6 +20,7 @@ import com.jestk.browser.engine.builder.CssCheck
 import com.jestk.browser.engine.builder.DomOutline
 import com.jestk.browser.engine.builder.OpenRouterClient
 import com.jestk.browser.engine.builder.PageScripts
+import com.jestk.browser.engine.builder.appProof
 import com.jestk.browser.engine.builder.isBuilderJavaScriptSupported
 import java.util.Locale
 import java.util.UUID
@@ -46,6 +47,9 @@ internal sealed interface BuilderError {
 
     /** The free generations are used up. */
     data object Limit : BuilderError
+
+    /** The server answers only the app that Google Play installed. */
+    data object NotFromPlay : BuilderError
 
     /** Too many requests, or the server's spending cap for the day. */
     data object Busy : BuilderError
@@ -171,7 +175,7 @@ internal class BuilderViewModel(
                         serverUrl.takeIf { it.isNotEmpty() }?.let {
                             val context = webView.context.applicationContext
                             val account = BuilderAccount(context.getSharedPreferences("builder_account", Context.MODE_PRIVATE), it, serverKey)
-                            BuilderServerClient(it, BuilderServerClient.deviceId(context), site.origin, request, account::token)
+                            BuilderServerClient(it, BuilderServerClient.deviceId(context), site.origin, request, account::token) { hash -> appProof(context, hash) }
                         }
                     val used = server?.let { client -> BuilderGenerator { messages, _ -> client.complete(messages) } } ?: generator
                     when (val answer = used.generate(request) { pageProblem(webView, site, it) }) {
@@ -199,6 +203,7 @@ internal class BuilderViewModel(
         fail(
             when (code) {
                 402 -> BuilderError.Limit
+                412 -> BuilderError.NotFromPlay
                 422 -> BuilderError.Invalid
                 429, 503 -> BuilderError.Busy
                 else -> BuilderError.Network

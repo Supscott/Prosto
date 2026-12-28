@@ -742,6 +742,7 @@
     <string name="builder_error_limit">Бесплатные генерации закончились. Сохранённые скрипты работают дальше.</string>
     <string name="builder_device_code">Код устройства: %1$s. Отправьте его разработчику, чтобы получить больше попыток.</string>
     <string name="builder_error_busy">Сейчас слишком много запросов, попробуйте позже</string>
+    <string name="builder_error_not_from_play">Это работает только в Prosto, установленном из Google Play</string>
     <string name="builder_scripts_title">Сделаны билдером</string>
     <string name="builder_delete">Удалить</string>
     <string name="builder_close">Закрыть</string>

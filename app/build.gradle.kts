@@ -15,24 +15,19 @@ composePreview {
     enabled.set(true)
 }
 
+val localProperties =
+    Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+
+// Public by design: the address of the builder's server and the key that only lets the app reach its sign-in.
+val builderServerUrl: String = localProperties.getProperty("builder.serverUrl", "").trim()
+val builderServerKey: String = localProperties.getProperty("builder.serverKey", "").trim()
+
+// The number of the Google Cloud project linked to the app in Play Console; also public.
+val cloudProjectNumber: Long = localProperties.getProperty("play.cloudProjectNumber", "").trim().toLongOrNull() ?: 0L
+
 // The developer's OpenRouter key for the AI script builder (stage 1). It goes into debug builds only:
-// a build with a key must not be published, so release and benchmark builds always get an empty one.
-val builderServerUrl: String =
-    Properties()
-        .apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
-        .getProperty("builder.serverUrl", "")
-
-// Public by design: it only lets the app reach the server's sign-in.
-val builderServerKey: String =
-    Properties()
-        .apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
-        .getProperty("builder.serverKey", "")
-
-val openRouterKey: String =
-    Properties()
-        .apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
-        .getProperty("openrouter.apiKey", "")
-        .trim()
+// a build with a key must not be published, so every other build always gets an empty one.
+val openRouterKey: String = localProperties.getProperty("openrouter.apiKey", "").trim()
 
 android {
     namespace = "com.jestk.browser"
@@ -90,6 +85,15 @@ android {
             matchingFallbacks += listOf("release")
             isDebuggable = false
         }
+        // The bundle for Google Play: release code plus Google's proprietary Play Integrity library, with
+        // which the builder's server knows the app. F-Droid and GitHub get `release`, which has neither.
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            buildConfigField("String", "BUILDER_SERVER_URL", "\"$builderServerUrl\"")
+            buildConfigField("String", "BUILDER_SERVER_KEY", "\"$builderServerKey\"")
+            buildConfigField("Long", "CLOUD_PROJECT_NUMBER", "${cloudProjectNumber}L")
+        }
     }
 
     compileOptions {
@@ -115,6 +119,8 @@ android {
     // (android_merged_assets in test_config.properties), so the schemas (188 KB) ship in debug builds only.
     sourceSets {
         getByName("debug").assets.srcDir("$projectDir/schemas")
+        // `appProof` without Google's library; src/play has the one with it.
+        listOf("debug", "release", "benchmark").forEach { getByName(it).java.srcDir("src/noplay/java") }
     }
 
     testOptions {
@@ -153,6 +159,11 @@ dependencies {
     // Network & HTTP Client
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+
+    // Proprietary, so in the Google Play build only.
+    "playImplementation"("com.google.android.play:integrity:1.7.0")
+    // The library brings an old Fragment, with which registerForActivityResult loses results.
+    constraints { "playImplementation"("androidx.fragment:fragment:1.8.5") }
 
     // AndroidX Core & Lifecycle
     implementation("androidx.core:core-ktx:1.15.0")
