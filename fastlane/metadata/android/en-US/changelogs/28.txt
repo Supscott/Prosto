@@ -1,0 +1,10 @@
+* Saved images show up in the gallery
+* The page no longer sticks as a small card, and Workspaces always closes
+* Headset buttons control sound in Prosto
+* Pages without encryption are marked "Not secure"
+* Location, with your consent, and sign-in on HTTP sites
+* Search suggestions, off until you turn them on
+* Delete an address from history with a long press
+* Turn off darkening for a site
+* A shortcut opens in a window of its own
+* User scripts stay off password and card pages

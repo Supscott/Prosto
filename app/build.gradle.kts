@@ -37,8 +37,8 @@ android {
         applicationId = "com.jestk.browser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "0.21.0"
+        versionCode = 28
+        versionName = "0.22.0"
 
         buildConfigField("String", "OPENROUTER_API_KEY", "\"\"")
         buildConfigField("String", "BUILDER_SERVER_URL", "\"\"")
