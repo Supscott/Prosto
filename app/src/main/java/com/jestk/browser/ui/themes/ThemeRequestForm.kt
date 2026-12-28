@@ -49,7 +49,7 @@ internal fun ThemeRequestForm(state: StudioState, actions: StudioActions) {
             TextButton(onClick = actions.onStop) { Text(stringResource(R.string.cancel)) }
             return@Column
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             EXAMPLES.forEach { id ->
                 val example = stringResource(id)
                 SuggestionChip(onClick = { actions.onPrompt(example) }, label = { Text(example, Modifier.padding(vertical = 6.dp)) })
