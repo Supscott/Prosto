@@ -12,27 +12,32 @@ export type Message = { role: "system" | "user" | "assistant"; content: string }
 export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1214";
 
 /** An answer in the given JSON schema, and what it cost. */
-export async function askModel(
-  apiKey: string,
-  model: string,
-  messages: Message[],
-  schemaName: string,
-  schema: unknown,
-): Promise<Reply> {
+export function askModel(apiKey: string, model: string, messages: Message[], schemaName: string, schema: unknown): Promise<Reply> {
+  return ask(apiKey, {
+    model,
+    messages,
+    // The reasoning counts towards it: a hard request once took 6771.
+    max_tokens: 16_000,
+    temperature: 0.2,
+    response_format: { type: "json_schema", json_schema: { name: schemaName, strict: true, schema } },
+  }, 60_000);
+}
+
+/** Any JSON object: for an answer too free for a schema, such as a theme. */
+export function askForObject(apiKey: string, model: string, messages: Message[]): Promise<Reply> {
+  return ask(apiKey, { model, messages, max_tokens: 40_000, temperature: 0.7, response_format: { type: "json_object" } }, 110_000);
+}
+
+async function ask(apiKey: string, request: Record<string, unknown>, timeout: number): Promise<Reply> {
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(timeout),
     body: JSON.stringify({
-      model,
-      messages,
-      // The reasoning counts towards it: a hard request once took 6771.
-      max_tokens: 16_000,
-      temperature: 0.2,
+      ...request,
       reasoning: { effort: "low" },
-      // Only providers that keep no data and honour the schema.
+      // Only providers that keep no data and honour every parameter.
       provider: { data_collection: "deny", require_parameters: true },
-      response_format: { type: "json_schema", json_schema: { name: schemaName, strict: true, schema } },
       usage: { include: true },
     }),
   });

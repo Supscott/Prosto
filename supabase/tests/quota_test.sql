@@ -61,4 +61,26 @@ select expect('its last call', public.builder_ip_hit('ip', 2)::text, 'true');
 select expect('over the limit', public.builder_ip_hit('ip', 2)::text, 'false');
 select expect('another address', public.builder_ip_hit('ip2', 2)::text, 'true');
 select expect('the app cannot count', has_function_privilege('authenticated', 'public.builder_ip_hit(text, integer)', 'execute')::text, 'false');
+-- Themes: counted apart from scripts, on the same device and account.
+insert into auth.users values ('00000000-0000-0000-0000-000000000003');
+create function tbegin(id text, input text default 'i', retry boolean default false) returns text language sql as $$
+    select public.theme_begin(id, 'tdev', '00000000-0000-0000-0000-000000000003', 'create', input, retry, 2, 100, 5, 0.003)->>'status';
+$$;
+create function tfinish(id text, ok boolean default true) returns text language sql as $$
+    select public.theme_finish(id, 'tdev', '00000000-0000-0000-0000-000000000003', ok, 100, 0.002, 2)::text;
+$$;
+select expect('first theme', tbegin('t1'), 'ok');
+select expect('first theme charged', tfinish('t1'), '1');
+select expect('scripts are untouched', public.builder_remaining('tdev', '00000000-0000-0000-0000-000000000003', 3)::text, '3');
+select expect('a refused theme is free', tbegin('t2') || tfinish('t2', false), 'ok1');
+select expect('its correction', tbegin('t2', retry => true) || tfinish('t2'), 'ok0');
+select expect('out of themes', tbegin('t3'), 'limit');
+select expect('a script still goes', begin_('ts', usr => '00000000-0000-0000-0000-000000000003', dev => 'tdev'), 'ok');
+select expect('a script cannot be finished as a theme', tfinish('ts'), '0');
+select expect('a theme given back', public.theme_release('t2', 'tdev', '00000000-0000-0000-0000-000000000003', 3, 2)::text, '1');
+select expect('no script given back', (select used::text from public.builder_devices where device_hash = 'tdev'), '0');
+insert into public.builder_devices (device_hash) values ('fedcba9876543210');
+select expect('theme limit', public.theme_set_limit('fedcba98', 100), 'theme limit 100, used 0');
+select expect('it holds for themes only', public.theme_remaining('fedcba9876543210', null, 3) || '/' || public.builder_remaining('fedcba9876543210', null, 3), '100/3');
+select expect('the app cannot count themes', has_function_privilege('authenticated', 'public.theme_finish(text, text, uuid, boolean, integer, numeric, integer)', 'execute')::text, 'false');
 select 'quota tests passed';

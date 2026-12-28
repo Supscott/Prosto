@@ -1,6 +1,7 @@
 import * as acorn from "acorn";
 import { checkBuilderCode } from "./check.js";
-import { address, answerProblem, type Deps, handle, parseInput, userMessage } from "./handler.ts";
+import { address } from "../_shared/request.ts";
+import { answerProblem, type Deps, handle, parseInput, userMessage } from "./handler.ts";
 import { SYSTEM } from "./system.ts";
 
 const app = new URL("../../../app/src/main/", import.meta.url);
