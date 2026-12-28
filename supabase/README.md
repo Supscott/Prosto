@@ -24,5 +24,9 @@ Project `prosto-builder`.
 - Secrets: `OPENROUTER_API_KEY`; optional `DAILY_CAP_USD` (2), `HOURLY_LIMIT` (20), `FREE_GENERATIONS` (3), `BUILDER_MODEL`, `ADDRESS_DAILY_LIMIT` (100 calls a day from one address).
 - Authentication settings: anonymous sign-ins on.
 - `ALLOW_UNVERIFIED_APPS=true` is needed for the functions to answer; without it they return 503.
+- Themes: `functions/themes-generate` (Muse Ember; `THEMES_MODEL` overrides it) takes the words, the browser's language
+  and, for a change, the theme itself; it answers with the theme's JSON or the changed part of it. Its generations are
+  counted apart from the scripts' (`theme_*` functions, `FREE_THEMES`, 3 by default; more for one phone:
+  `select theme_set_limit('<code>', 100)`). The hourly limit, the limit per address and the daily cap are shared.
 - App (debug builds), in `local.properties`: `builder.serverUrl=https://<ref>.supabase.co/functions/v1/scripts-generate`
   and `builder.serverKey=<publishable key>`.

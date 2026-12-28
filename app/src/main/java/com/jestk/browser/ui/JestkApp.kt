@@ -52,6 +52,7 @@ import com.jestk.browser.ui.app.WebViewPoolBindingEffects
 import com.jestk.browser.ui.app.rememberSystemBarsEffects
 import com.jestk.browser.ui.festive.LocalFestiveClock
 import com.jestk.browser.ui.skin.ActiveSkin
+import com.jestk.browser.ui.themes.ThemeStudioHost
 import com.jestk.browser.ui.festive.LocalFestiveFade
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.rememberFestiveClock
@@ -296,6 +297,7 @@ fun JestkApp(
                 DockPromptHost(uiState, handleUiEvent)
 
                 ActiveSkin.picker?.invoke()
+                ThemeStudioHost(uiState.favorites) { handleUiEvent(BrowserUiEvent.DismissOverlay) }
 
                 // Fullscreen Custom View (HTML5 Video Fullscreen)
                 val customView = uiState.fullscreenCustomView

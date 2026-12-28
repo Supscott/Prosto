@@ -24,6 +24,7 @@ import com.jestk.browser.ui.gentheme.GenLook
 import com.jestk.browser.ui.gentheme.GenSkin
 import com.jestk.browser.ui.skin.ActiveSkin
 import com.jestk.browser.ui.skin.Skin
+import com.jestk.browser.ui.themes.ThemeShelf
 import java.io.File
 
 private const val PREFS = "debug_themes"
@@ -49,6 +50,7 @@ class DebugThemes : ContentProvider() {
         fun close(keep: String?) {
             select(context, keep)
             prefs.edit().putString(KEY, keep).apply()
+            ThemeShelf(context).forget()
             ActiveSkin.picker = null
         }
 

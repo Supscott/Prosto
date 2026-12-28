@@ -64,7 +64,7 @@ internal class PartPainter(private val skin: GenSkin, private val part: GenPart,
 
 /** The parts of a generated theme as the browser's own dock, tabs, address bar and menus use them. */
 @Immutable
-internal class GenLook(val skin: GenSkin) {
+internal class GenLook(val skin: GenSkin, val isAnimated: Boolean = false) {
     val home: Color = skin.homeColor
     val dock: PartColors = skin.colorsOf(skin.part("dock"), home)
     val address: PartColors = skin.colorsOf(skin.part("addressBar"), home)

@@ -40,6 +40,7 @@ import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.components.SiteLetterTile
 import com.jestk.browser.ui.gentheme.FullHeroRoom
 import com.jestk.browser.ui.gentheme.GenLook
+import com.jestk.browser.ui.gentheme.ThemeDrift
 import com.jestk.browser.ui.gentheme.ThemeFullHero
 import com.jestk.browser.ui.gentheme.ThemeHomeBackground
 import com.jestk.browser.ui.gentheme.ThemeHomeBlocks
@@ -86,6 +87,7 @@ internal fun ThemedHome(
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         ThemeHomeBackground(skin)
         ThemeFullHero(skin, maxWidth)
+        if (look.isAnimated && !isPreview) ThemeDrift(skin)
         val viewport = maxHeight - bars.top - topRoom - bottomRoom
         Column(
             Modifier

@@ -29,6 +29,11 @@ import com.jestk.browser.ui.viewmodel.SetPageTextZoom
 import com.jestk.browser.ui.viewmodel.SetSiteDarkeningEnabled
 import com.jestk.browser.ui.viewmodel.SetTabSwitchAnimation
 import com.jestk.browser.ui.skin.ActiveSkin
+import com.jestk.browser.ui.themes.ThemeStudio
+import com.jestk.browser.ui.themes.hasThemeStudio
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 
 /** Settings "Appearance": theme, workspace colour, page text size, the dock, tab look and the home card. */
 @Composable
@@ -41,6 +46,20 @@ internal fun SettingsAppearanceSection(
         selectedMode = uiState.settings.themeMode,
         onSelectMode = { onEvent(BrowserUiEvent.SetThemeMode(it)) },
     )
+    if (hasThemeStudio(LocalContext.current)) {
+        Spacer(modifier = Modifier.height(8.dp))
+        SettingsGroup {
+            row {
+                SettingClickableRow(
+                    icon = Icons.Default.Palette,
+                    title = stringResource(R.string.themes_title),
+                    summary = stringResource(R.string.themes_summary),
+                    onClick = { ThemeStudio.isOpen = true },
+                    modifier = Modifier.testTag("settings_themes"),
+                )
+            }
+        }
+    }
     ActiveSkin.pickerRow?.invoke { onEvent(BrowserUiEvent.DismissOverlay) }
     if (!LocalFestiveState.current.inSeason) {
         Spacer(modifier = Modifier.height(8.dp))

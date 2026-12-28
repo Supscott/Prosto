@@ -23,12 +23,13 @@ private const val STATUS_BAR = 46
 
 /** The home screen as [skin] paints it, with sample sites: what a person sees before they apply a theme. */
 @Composable
-internal fun ThemeHomePreview(skin: GenSkin, sites: List<ThemeSite>, openDock: Boolean, modifier: Modifier = Modifier) {
+internal fun ThemeHomePreview(skin: GenSkin, sites: List<ThemeSite>, openDock: Boolean, modifier: Modifier = Modifier, isAnimated: Boolean = false) {
     val home = skin.homeColor
     val coloured = remember(skin, sites) { sites.mapIndexed { i, site -> site.copy(color = skin.siteColor(i, site.color)) } }
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         ThemeHomeBackground(skin)
         ThemeFullHero(skin, maxWidth)
+        if (isAnimated) ThemeDrift(skin)
         Column(Modifier.fillMaxSize()) {
             BoxWithConstraints(Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = STATUS_BAR.dp, bottom = 12.dp)) {
                 ThemeHomeBlocks(skin, maxHeight) { block, heroHeight ->
