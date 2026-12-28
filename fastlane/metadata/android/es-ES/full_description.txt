@@ -1,0 +1,27 @@
+Prosto es un navegador para quienes tienen muchas pestañas abiertas. El dock de la parte inferior de la pantalla las muestra todas: cambia con un toque o un deslizamiento, con una sola mano.
+
+<b>Pestañas</b>
+* Toca una pestaña en el dock para cambiar, arrástrala para reordenarla o tira de ella hacia arriba para cerrarla. Puedes deshacer el cierre.
+* Agrupa pestañas en carpetas. Se abren ahí mismo, en el dock y en la cuadrícula de pestañas.
+* El dock puede ir abajo o arriba, y se oculta al desplazarte por la página.
+
+<b>Espacios de trabajo</b>
+* Cada espacio de trabajo tiene sus propias pestañas, favoritos e historial, con cookies e inicios de sesión separados.
+* Un color por espacio de trabajo o los colores de tu fondo de pantalla (Android 12+).
+
+<b>Bloqueo</b>
+* Los anuncios y rastreadores los bloquea adblock-rust, el motor de Brave, con EasyList, EasyPrivacy, uBlock Origin, AdGuard y RU AdList.
+* Las ventanas emergentes se bloquean y los avisos de cookies se responden con un rechazo. Puedes desactivar el bloqueo en cualquier sitio.
+
+<b>Y además</b>
+* Pestañas de incógnito en un perfil aparte, que se borra al cerrarlas.
+* Scripts de usuario, búsqueda en la página, reproducción en segundo plano, imagen en imagen.
+* Buscadores que puedes cambiar mientras escribes y tus propias plantillas de URL.
+* Descargas que se pausan y se reanudan.
+* Exportación de pestañas, historial y ajustes a un archivo, e importación de vuelta.
+* Interfaz Material 3, temas claro y oscuro, siete idiomas: español, alemán, francés, inglés, portugués (Brasil), ruso y turco.
+
+<b>Privacidad</b>
+Prosto no tiene analíticas ni telemetría. Las pestañas, el historial y los ajustes se quedan en tu teléfono. Además de las páginas que abres, la app descarga listas de filtros de sus editores más o menos una vez al día y pide a los sitios sus iconos. Las sugerencias de búsqueda están desactivadas hasta que las actives; entonces, lo que escribes en la página de búsqueda se envía a tu buscador.
+
+Las páginas las muestra Android System WebView, así que mantenlo actualizado. Aún no hay extensiones ni sincronización.

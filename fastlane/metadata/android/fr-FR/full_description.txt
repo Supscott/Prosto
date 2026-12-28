@@ -1,0 +1,27 @@
+Prosto est un navigateur pour ceux qui gardent beaucoup d’onglets ouverts. Le dock en bas de l’écran les montre tous : changez d’onglet d’un appui ou d’un balayage, d’une seule main.
+
+<b>Onglets</b>
+* Touchez un onglet dans le dock pour l’afficher, faites-le glisser pour le déplacer, tirez-le vers le haut pour le fermer. La fermeture peut être annulée.
+* Regroupez les onglets dans des dossiers. Ils s’ouvrent sur place, dans le dock et dans la grille d’onglets.
+* Le dock se place en bas ou en haut de l’écran et se masque pendant le défilement.
+
+<b>Espaces de travail</b>
+* Chaque espace de travail a ses propres onglets, favoris et historique, avec des cookies et des connexions séparés.
+* Une couleur par espace de travail, ou les couleurs de votre fond d’écran (Android 12+).
+
+<b>Blocage</b>
+* Les publicités et les traqueurs sont bloqués par adblock-rust, le moteur de Brave, avec EasyList, EasyPrivacy, uBlock Origin, AdGuard et RU AdList.
+* Les pop-ups sont bloqués et les bannières de cookies reçoivent un refus. Vous pouvez désactiver le blocage pour n’importe quel site.
+
+<b>Et aussi</b>
+* Onglets de navigation privée dans un profil séparé, effacé à leur fermeture.
+* Scripts utilisateur, recherche dans la page, lecture en arrière-plan, image dans l’image.
+* Moteurs de recherche à changer pendant la saisie, et vos propres modèles d’URL.
+* Téléchargements à mettre en pause et à reprendre.
+* Export des onglets, de l’historique et des paramètres dans un fichier, et import en retour.
+* Interface Material 3, thèmes clair et sombre, sept langues : français, allemand, anglais, espagnol, portugais (Brésil), russe et turc.
+
+<b>Confidentialité</b>
+Prosto n’a ni outil d’analyse ni télémétrie. Les onglets, l’historique et les paramètres restent sur votre téléphone. En plus des pages que vous ouvrez, l’application télécharge environ une fois par jour les listes de filtres auprès de leurs éditeurs et demande aux sites leurs icônes. Les suggestions de recherche sont désactivées jusqu’à ce que vous les activiez ; ce que vous tapez sur la page de recherche est alors envoyé à votre moteur de recherche.
+
+Les pages sont affichées par Android System WebView, gardez-le donc à jour. Il n’y a pas encore d’extensions ni de synchronisation.
