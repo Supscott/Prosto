@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
@@ -37,14 +36,16 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.domain.model.GenFigure
 import com.jestk.browser.domain.model.GenHero
 import com.jestk.browser.domain.model.GenShape
-import com.jestk.browser.domain.model.GenTiles
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.sin
 
 /** One site of the home screen as a theme shows it. */
-internal data class ThemeSite(val name: String, val letter: String, val color: Color)
+internal data class ThemeSite(
+    val name: String,
+    val letter: String,
+    val color: Color,
+    /** The site's real icon, shown in place of its letter. */
+    val icon: (@Composable () -> Unit)? = null,
+)
 
 private const val SMALLEST = .72f
 
@@ -111,7 +112,7 @@ internal fun heroCanvasHeight(skin: GenSkin): Float {
 
 /** The heading of the home screen: workspace name, counters and the picture of the theme. */
 @Composable
-internal fun ThemeHomeCard(skin: GenSkin, name: String, stats: String, base: Color, heroHeight: Dp, modifier: Modifier = Modifier, titleBar: @Composable () -> Unit = {}) {
+internal fun ThemeHomeCard(skin: GenSkin, name: String, stats: String?, base: Color, heroHeight: Dp, modifier: Modifier = Modifier, titleModifier: Modifier = Modifier, titleBar: @Composable () -> Unit = {}) {
     val part = skin.part("homeCard")
     val plain = part.layers.isEmpty()
     val layout = skin.theme.layout
@@ -119,18 +120,19 @@ internal fun ThemeHomeCard(skin: GenSkin, name: String, stats: String, base: Col
     val corner = if (plain) skin.theme.radius else max(0f, skin.theme.radius - 8f)
     ThemedBox(skin, part, base, modifier.fillMaxWidth()) { colors ->
         val title: @Composable () -> Unit = {
-            ThemedBox(skin, skin.part("homeTitle"), colors.background, Modifier.fillMaxWidth(), minimum = ThemeInk.ICON_CONTRAST) { own ->
+            ThemedBox(skin, skin.part("homeTitle"), colors.background, titleModifier.fillMaxWidth(), minimum = ThemeInk.ICON_CONTRAST) { own ->
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = if (plain) 4.dp else 6.dp, vertical = 2.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = if (plain) 4.dp else 6.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, if (layout.centeredTitle) Alignment.CenterHorizontally else Alignment.Start),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ThemeText(skin, name, own.ink, 36f, Modifier.weight(1f, fill = false), title = true)
+                    ThemeText(skin, name, own.ink, 36f, Modifier.weight(1f, fill = false), title = true, shrink = true)
+                    ThemeIcon(skin, "chevron", own, Modifier.rotate(90f), size = 20.dp)
                 }
             }
         }
         val counters: @Composable () -> Unit = {
-            ThemedBox(skin, skin.part("stats"), colors.background, Modifier.fillMaxWidth()) { own ->
+            if (stats != null) ThemedBox(skin, skin.part("stats"), colors.background, Modifier.fillMaxWidth()) { own ->
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = if (plain) 4.dp else 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, if (layout.centeredTitle) Alignment.CenterHorizontally else Alignment.Start),
@@ -171,12 +173,12 @@ internal fun ThemeHomeCard(skin: GenSkin, name: String, stats: String, base: Col
 }
 
 @Composable
-internal fun ThemeSearchCard(skin: GenSkin, hint: String, base: Color, modifier: Modifier = Modifier, titleBar: @Composable () -> Unit = {}) {
+internal fun ThemeSearchCard(skin: GenSkin, hint: String, base: Color, modifier: Modifier = Modifier, fieldModifier: Modifier = Modifier, titleBar: @Composable () -> Unit = {}) {
     val joined = skin.theme.layout.joinedSearch
     ThemedBox(skin, skin.part("searchCard"), base, modifier.fillMaxWidth()) { colors ->
         Column {
             titleBar()
-            Box(Modifier.fillMaxWidth().padding(6.dp), contentAlignment = Alignment.CenterEnd) {
+            Box(fieldModifier.fillMaxWidth().padding(6.dp), contentAlignment = Alignment.CenterEnd) {
                 ThemedBox(
                     skin, skin.part("searchField"), colors.background,
                     Modifier.fillMaxWidth().padding(end = if (joined) 0.dp else 58.dp).heightIn(min = 50.dp),
@@ -188,7 +190,7 @@ internal fun ThemeSearchCard(skin: GenSkin, hint: String, base: Color, modifier:
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ThemeIcon(skin, "search", own, size = 20.dp)
-                        ThemeText(skin, hint, own.ink, 15f)
+                        ThemeText(skin, hint, own.ink, 15f, shrink = true)
                     }
                 }
                 ThemedBox(
@@ -196,109 +198,6 @@ internal fun ThemeSearchCard(skin: GenSkin, hint: String, base: Color, modifier:
                     if (joined) Modifier.padding(end = 4.dp).size(42.dp) else Modifier.size(50.dp),
                     minimum = ThemeInk.ICON_CONTRAST, leaf = true, contentAlignment = Alignment.Center,
                 ) { own -> ThemeIcon(skin, "mic", own, size = 22.dp) }
-            }
-        }
-    }
-}
-
-/** The part of a tile; without the site's colour anywhere in it, its letter takes that colour. */
-internal fun GenSkin.tilePart() = part("tile").let { tile ->
-    val branded = tile.text == ThemeInk.SITE || tile.layers.any { layer ->
-        layer.fill == ThemeInk.SITE || layer.stroke?.color == ThemeInk.SITE || layer.pattern?.color == ThemeInk.SITE ||
-            layer.gradient?.colors?.contains(ThemeInk.SITE) == true || layer.shadows.any { it.color == ThemeInk.SITE }
-    }
-    if (branded) tile else tile.copy(text = ThemeInk.SITE)
-}
-
-internal fun GenSkin.siteColor(index: Int, own: Color): Color {
-    val colors = theme.layout.tileColors.mapNotNull { ink.color(it) }
-    return if (colors.isEmpty()) own else colors[index % colors.size]
-}
-
-@Composable
-internal fun ThemeTile(skin: GenSkin, site: ThemeSite?, base: Color, size: Dp, modifier: Modifier = Modifier) {
-    ThemedBox(
-        skin, if (site == null) skin.part("addTile") else skin.tilePart(), base, modifier.size(size),
-        site = site?.color, minimum = ThemeInk.ICON_CONTRAST, leaf = true, contentAlignment = Alignment.Center,
-    ) { own ->
-        if (site == null) ThemeIcon(skin, "plus", own, size = 26.dp) else ThemeText(skin, site.letter, own.ink, 24f, title = true, letter = true)
-    }
-}
-
-/** The favourite sites in the arrangement the theme asks for; null at the end is the "add" tile. */
-@Composable
-internal fun ThemeTiles(skin: GenSkin, sites: List<ThemeSite>, addLabel: String, base: Color, modifier: Modifier = Modifier) {
-    val layout = skin.theme.layout
-    val items = sites + null
-    val label: @Composable (ThemeSite?, Modifier) -> Unit = { site, place ->
-        ThemedBox(skin, skin.part("tileLabel"), base, place) { own ->
-            ThemeText(skin, site?.name ?: addLabel, own.ink, 12.5f, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), align = TextAlign.Center, shrink = true)
-        }
-    }
-    val cell: @Composable (ThemeSite?, Modifier) -> Unit = { site, place ->
-        Column(place, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            ThemeTile(skin, site, base, layout.tileSize.dp)
-            label(site, Modifier)
-        }
-    }
-    when (layout.tiles) {
-        GenTiles.RING -> if (items.size == 8) {
-            Box(modifier.fillMaxWidth().height(306.dp), contentAlignment = Alignment.TopCenter) {
-                items.forEachIndexed { i, site ->
-                    val angle = -PI / 2 + i * PI / 4
-                    cell(site, Modifier.offset((cos(angle) * 132).dp, (112 + sin(angle) * 112).dp).width(80.dp))
-                }
-            }
-        } else {
-            Rows(items, 4, 4.dp, 10.dp, modifier) { site, _, place -> cell(site, place) }
-        }
-        GenTiles.BLOCKS -> Rows(items, 2, 8.dp, 8.dp, modifier) { site, _, place ->
-            ThemedBox(
-                skin, if (site == null) skin.part("addTile") else skin.tilePart(), base, place.heightIn(min = 56.dp),
-                site = site?.color, contentAlignment = Alignment.CenterStart,
-            ) { own ->
-                Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    if (site == null) ThemeIcon(skin, "plus", own, size = 22.dp) else ThemeText(skin, site.letter, own.ink, 22f, title = true, letter = true)
-                    ThemeText(skin, site?.name ?: addLabel, own.ink, 14.5f, bold = true)
-                }
-            }
-        }
-        GenTiles.LIST -> Rows(items, 2, 10.dp, 6.dp, modifier) { site, _, place ->
-            Row(place, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                ThemeTile(skin, site, base, 44.dp)
-                label(site, Modifier.weight(1f, fill = false))
-            }
-        }
-        GenTiles.BIG -> Rows(items, 3, 6.dp, 12.dp, modifier) { site, _, place -> cell(site, place) }
-        else -> {
-            val loose = layout.tiles != GenTiles.GRID
-            Rows(items, 4, 4.dp, if (loose) 18.dp else 10.dp, if (loose) modifier.padding(top = 8.dp, bottom = 11.dp) else modifier) { site, i, place ->
-                val (dx, dy) = tileShift(layout.tiles, i)
-                cell(site, place.offset(dx.dp, dy.dp))
-            }
-        }
-    }
-}
-
-private fun tileShift(tiles: GenTiles, index: Int): Pair<Float, Float> {
-    val column = index % 4
-    val fromCentre = column / 1.5f - 1
-    return when (tiles) {
-        GenTiles.WAVE -> 0f to listOf(-8f, 2f, 10f, 2f)[column]
-        GenTiles.STAGGERED -> 0f to if (column % 2 == 1) 9f else -5f
-        GenTiles.ARC -> 0f to fromCentre * fromCentre * 16 - 6
-        GenTiles.SCATTER -> listOf(4f, -3f, 5f, -5f, -2f, 6f, -4f, 3f)[index % 8] to listOf(-5f, 6f, -2f, 7f, 4f, -5f, 6f, -3f)[index % 8]
-        else -> 0f to 0f
-    }
-}
-
-@Composable
-private fun Rows(items: List<ThemeSite?>, columns: Int, across: Dp, down: Dp, modifier: Modifier, cell: @Composable (ThemeSite?, Int, Modifier) -> Unit) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(down)) {
-        items.withIndex().chunked(columns).forEach { row ->
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(across), Alignment.CenterVertically) {
-                row.forEach { (i, site) -> cell(site, i, Modifier.weight(1f).defaultMinSize(minWidth = 1.dp)) }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
