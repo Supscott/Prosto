@@ -37,8 +37,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowSystemClock
-import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
 /** A link from another app that is a download must not leave an empty tab behind. */
@@ -109,10 +107,19 @@ class ExternalDownloadTabTest {
     private suspend fun TestScope.openOwnTab(): String {
         coordinator.sessionSync.restoreSession(BrowserSettings(), SearchEngine.DEFAULT_ENGINES)
         advanceUntilIdle()
-        ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+        waitForTheClockToTick()
         coordinator.opening.openNewTab("https://mine.example.com")
         advanceUntilIdle()
         return state.value.activeTabId!!
+    }
+
+    /**
+     * "Used last" is read from the wall clock, which Robolectric leaves real: two tabs used within
+     * one millisecond are a tie that no user can produce and a fast test can.
+     */
+    private fun waitForTheClockToTick() {
+        val now = System.currentTimeMillis()
+        while (System.currentTimeMillis() <= now) Thread.sleep(1)
     }
 
     private fun TestScope.openLink(window: SimpleWindow? = null): String {
@@ -132,6 +139,13 @@ class ExternalDownloadTabTest {
     fun aDownloadLinkFromAnotherAppLeavesNoTabAndNoUndo() = runTest(testDispatcher) {
         start()
         val own = openOwnTab()
+        // Another tab after it: going back to the tab used last is not going to the neighbour.
+        coordinator.opening.openNewTab("https://other.example.com")
+        advanceUntilIdle()
+        waitForTheClockToTick()
+        coordinator.activation.selectTab(own)
+        advanceUntilIdle()
+        waitForTheClockToTick()
         val link = openLink()
 
         download(webViewPool.getOrCreateWebView(link, activity))
