@@ -329,6 +329,17 @@
     <string name="downloads_sort_date">Önce en yeni</string>
     <string name="downloads_sort_name">Ada göre</string>
     <string name="downloads_sort_size">Önce en büyük</string>
+    <string name="downloads_notifications_off">Bildirimler kapalı olduğu için indirme ilerlemesini göremezsiniz</string>
+    <string name="downloads_notifications_open">Aç</string>
+    <string name="downloads_selected_count">Seçilen: %1$d</string>
+    <string name="downloads_selection_close">Seçimi iptal et</string>
+    <string name="downloads_share">Paylaş</string>
+    <string name="downloads_delete_selected">Sil</string>
+    <string name="downloads_delete_summary">Dosyalar cihazınızdan da silinecek.</string>
+    <plurals name="downloads_delete_question">
+        <item quantity="one">%d dosya silinsin mi?</item>
+        <item quantity="other">%d dosya silinsin mi?</item>
+    </plurals>
     <plurals name="downloads_count">
         <item quantity="one">%d dosya</item>
         <item quantity="other">%d dosya</item>

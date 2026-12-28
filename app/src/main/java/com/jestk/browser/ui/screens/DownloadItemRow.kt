@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -7,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Pause
@@ -21,9 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,7 +52,10 @@ internal fun DownloadItemRow(
     position: RowPosition,
     item: DownloadItem,
     progressInfo: DownloadProgressInfo?,
+    selecting: Boolean,
+    selected: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onCancel: () -> Unit,
@@ -90,8 +100,24 @@ internal fun DownloadItemRow(
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
         }
 
-    GroupedRow(index = position.index, count = position.count, onClick = onClick) {
-        DownloadFileTile(fileName = item.fileName, mimeType = item.mimeType)
+    GroupedRow(
+        index = position.index,
+        count = position.count,
+        modifier = if (selecting) Modifier.semantics { this.selected = selected } else Modifier,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        color =
+            if (selected) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+    ) {
+        if (selected) {
+            SelectedTile()
+        } else {
+            DownloadFileTile(fileName = item.fileName, mimeType = item.mimeType)
+        }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -121,6 +147,9 @@ internal fun DownloadItemRow(
             }
         }
 
+        // While selecting, a tap anywhere on the row marks it: no other button to hit by mistake.
+        if (selecting) return@GroupedRow
+
         Row(verticalAlignment = Alignment.CenterVertically) {
             when {
                 isDownloading -> {
@@ -141,6 +170,22 @@ internal fun DownloadItemRow(
                 else -> DownloadAction(Icons.Default.DeleteOutline, R.string.a11y_delete_download, onDelete)
             }
         }
+    }
+}
+
+/** Takes the file tile's place on a selected row. */
+@Composable
+private fun SelectedTile() {
+    Box(
+        modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Default.Check,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
