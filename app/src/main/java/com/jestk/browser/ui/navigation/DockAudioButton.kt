@@ -1,7 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.ink
 import com.jestk.browser.ui.skin.skinBox
-import com.jestk.browser.ui.skin.inkOn
 import com.jestk.browser.ui.skin.currentSkin
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
@@ -151,7 +151,7 @@ internal fun DockAudioGlyph(angle: () -> Float, contentDescription: String? = nu
         Icon(
             imageVector = Icons.Default.MusicNote,
             contentDescription = contentDescription,
-            tint = skin?.let { inkOn(it.menuButton.fill) } ?: MaterialTheme.colorScheme.onPrimary,
+            tint = skin?.let { it.menuButton.ink } ?: MaterialTheme.colorScheme.onPrimary,
             // A skin's frame stands still: the note turns instead, and so still says that the audio plays.
             modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = if (skin == null) 0f else angle() },
         )

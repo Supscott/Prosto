@@ -5,13 +5,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import com.jestk.browser.domain.model.ThemeTemplate
+import com.jestk.browser.ui.gentheme.GenLook
 
 /** How a box of a skin is drawn: a soft rectangle, stepped pixel corners or a raised or sunken bevel. */
 internal enum class FrameKind { ROUND, STEPPED, BEVEL }
+
+/** Paints a box of a skin in place of its [SkinFrame]'s own fields. */
+internal fun interface FramePainter {
+    fun DrawScope.paint(rect: Rect)
+}
 
 /**
  * One box of a skin. [light] and [shade] are the inner edges of a stepped or bevelled frame, and
@@ -28,7 +37,15 @@ internal data class SkinFrame(
     val corner: Float = 0f,
     val sunken: Boolean = false,
     val dither: Color? = null,
+    val painter: FramePainter? = null,
+    /** Text and icons on this box; null takes black or white by [fill]. */
+    val textColor: Color? = null,
+    /** Keeps the content of a small box inside a shape that is not a rectangle. */
+    val fit: Modifier? = null,
 )
+
+/** What text and icons on this box are painted with. */
+internal val SkinFrame.ink: Color get() = textColor ?: inkOn(fill)
 
 /** The panel behind the dock, which reaches the screen's edge. */
 internal data class SkinDock(
@@ -41,6 +58,8 @@ internal data class SkinDock(
     val orbit: Color? = null,
     /** Fills the strip between the page and the panel, beside an arc or a gap at the sides. */
     val backdrop: Color? = null,
+    /** How far in dp a shape of its own stands above the straight edge. */
+    val rise: Float = 0f,
 )
 
 /**
@@ -132,6 +151,8 @@ internal data class Skin(
     /** Factor for the text size: pixel fonts run small. */
     val textScale: Float = 1f,
     val titleScale: Float = 1f,
+    /** Set for a generated theme: the parts that a skin has no field for. */
+    val gen: GenLook? = null,
 )
 
 /** The skin the user chose. Null is the base look, which the winter theme decorates. */

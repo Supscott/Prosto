@@ -1,10 +1,13 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.defaultMinSize
+import com.jestk.browser.ui.skin.skinBox
+import com.jestk.browser.ui.skin.ink
 import com.jestk.browser.ui.skin.FrameKind
 import com.jestk.browser.ui.skin.SkinIcon
 import com.jestk.browser.ui.skin.currentSkin
 import com.jestk.browser.ui.skin.drawSkinFrame
-import com.jestk.browser.ui.skin.inkOn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -104,10 +107,12 @@ internal fun DockMenuRow(
         onEvent(event)
         onEvent(BrowserUiEvent.SetMenuExpanded(false))
     }
+    val look = currentSkin()?.gen
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(look?.let { Modifier.padding(it.menuRoom()) } ?: Modifier)
                 // Narrow margins: the longest Russian label stays on one line at font scale 1.3.
                 .padding(horizontal = 4.dp)
                 .padding(top = 12.dp, bottom = 6.dp)
@@ -162,10 +167,11 @@ private fun RowScope.DockMenuButton(
     val skin = currentSkin()
     val frame = skin?.menuButton
     // A bevelled button holds its label; the others stand it on the dock's panel.
-    val boxed = frame?.kind == FrameKind.BEVEL
+    val gen = skin?.gen
+    val boxed = frame?.kind == FrameKind.BEVEL || gen?.labelsInside == true
     val frameShape = if (frame == null || frame.kind == FrameKind.ROUND) CircleShape else RectangleShape
-    val iconInk = frame?.let { inkOn(it.fill) }
-    val labelInk = skin?.let { inkOn(if (boxed) it.menuButton.fill else it.dock.frame.fill) }
+    val iconInk = frame?.ink
+    val labelInk = skin?.let { if (boxed) it.menuButton.ink else gen?.dockLabel?.ink ?: it.dock.frame.ink }
     // The ripple shows on the icon's pill: a clip around the whole item would cut the label and the badge.
     val interaction = remember { MutableInteractionSource() }
     Column(
@@ -201,21 +207,21 @@ private fun RowScope.DockMenuButton(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconInk ?: if (isActive) colors.onPrimaryContainer else colors.onSurface,
-                    modifier = Modifier.size(22.dp),
+                    modifier = (frame?.fit?.takeIf { !boxed } ?: Modifier).size(if (gen == null) 22.dp else 26.dp),
                 )
             }
             badge?.let {
                 Text(
                     text = it,
                     style = LocalProstoTypography.current.labelSm.copy(fontWeight = FontWeight.Bold),
-                    color = colors.onPrimary,
+                    color = gen?.badge?.ink ?: colors.onPrimary,
                     textAlign = TextAlign.Center,
                     modifier =
                         Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = 6.dp, y = (-4).dp)
-                            .background(colors.primary, CircleShape)
-                            .widthIn(min = 18.dp)
+                            .then(if (gen != null) Modifier.skinBox(gen.badge) else Modifier.background(colors.primary, CircleShape))
+                            .then(if (gen == null) Modifier.widthIn(min = 18.dp) else Modifier.defaultMinSize(24.dp, 24.dp).wrapContentHeight())
                             .padding(horizontal = 4.dp),
                 )
             }
@@ -227,6 +233,7 @@ private fun RowScope.DockMenuButton(
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = if (gen != null && !boxed) Modifier.skinBox(gen.dockLabel) else Modifier,
         )
     }
 }

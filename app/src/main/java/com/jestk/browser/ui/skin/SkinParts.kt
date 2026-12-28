@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.findRootCoordinates
@@ -26,6 +27,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.ui.components.DockBottomMargin
 import com.jestk.browser.ui.festive.festiveDockFrost
+import com.jestk.browser.ui.gentheme.GenIcon
+import com.jestk.browser.ui.gentheme.genDockPanel
 
 /** Further than the raised menu reaches. */
 private val DockReach = 240.dp
@@ -39,9 +42,9 @@ internal fun inkOn(fill: Color): Color = if (fill.luminance() > 0.18f) DarkInk e
 @Composable
 internal fun OnFill(
     fill: Color,
+    ink: Color = inkOn(fill),
     content: @Composable () -> Unit,
 ) {
-    val ink = inkOn(fill)
     val scheme =
         MaterialTheme.colorScheme.copy(
             primary = ink,
@@ -49,7 +52,7 @@ internal fun OnFill(
             onSurfaceVariant = ink,
             onPrimaryContainer = ink,
             onSecondaryContainer = ink,
-        )
+        ).let { if (currentSkin()?.gen == null) it else it.copy(primaryContainer = lerp(fill, ink, 0.12f), error = if (contrastBetween(it.error, fill) < 3f) ink else it.error) }
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalContentColor provides ink, content = content)
     }
@@ -63,7 +66,9 @@ internal fun SkinIcon(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current,
 ) {
-    val glyph = currentSkin()?.glyphs?.get(imageVector.name)
+    val skin = currentSkin()
+    skin?.gen?.let { return GenIcon(it, imageVector, contentDescription, modifier, tint) }
+    val glyph = skin?.glyphs?.get(imageVector.name)
     if (glyph == null) {
         Icon(imageVector, contentDescription, modifier, tint)
     } else {
@@ -83,11 +88,13 @@ internal fun Modifier.skinDockPanel(
     restCorner: Dp,
     grownCorner: Dp,
     atTop: Boolean,
+    lift: () -> Float,
     corner: () -> Dp,
 ): Modifier {
     val skin = currentSkin()
         ?: return drawBehind { drawRoundRect(capsule, cornerRadius = CornerRadius(corner().toPx())) }
             .festiveDockFrost(grown, previewRoom, restCorner, grownCorner)
+    skin.gen?.let { return genDockPanel(it, skin.dock.rise, atTop, lift) }
     val navigation = WindowInsets.navigationBars
     val status = WindowInsets.statusBars
     return drawBehind {
@@ -106,7 +113,8 @@ internal fun Modifier.skinDockPanel(
 /** Sets an item of an arched dock lower the further it stands from the screen's middle. */
 @Composable
 internal fun Modifier.skinArc(): Modifier {
-    val arc = currentSkin()?.dock?.arc ?: return this
+    val skin = currentSkin() ?: return this
+    val arc = skin.gen?.skin?.theme?.layout?.dockCurve ?: skin.dock.arc
     if (arc == 0f) return this
     // -1 at one side of the screen, 0 in the middle, 1 at the other side.
     var side by remember { mutableFloatStateOf(0f) }

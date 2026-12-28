@@ -27,7 +27,7 @@ internal fun SkinCardColors(
     content: @Composable () -> Unit,
 ) {
     if (skin == null) return content()
-    val ink = inkOn(skin.menu.fill)
+    val ink = skin.menu.ink
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme.copy(onSurface = ink, onSurfaceVariant = ink),
         typography = MaterialTheme.typography,

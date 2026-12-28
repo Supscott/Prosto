@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.ink
 import com.jestk.browser.ui.skin.SkinChipBox
 import com.jestk.browser.ui.skin.SkinIcon
 import com.jestk.browser.ui.skin.chipIconPlace
@@ -103,7 +104,11 @@ fun TabCircleButton(
     val iconBackdrop = MaterialTheme.colorScheme.inverseSurface
     // The ornament's inner disc is light in both themes: use the dark slate on it.
     val baseTint = lerp(plainTint, FestiveDiscTint, fade)
-    val tabTint = skin?.chipInk() ?: baseTint
+    val look = skin?.gen
+    // An icon of the browser's own lies right on the theme's shape; only a site's icon needs the disc.
+    val isOwnIcon = look != null && (isHome || tab.isIncognito && tab.faviconUrl == null || isRemovePending)
+    val shape = look?.let { if (isActive) it.tabActive else it.tab(tab.id.hashCode()) }
+    val tabTint = shape?.takeIf { isOwnIcon || skin.chip.disc == null }?.ink ?: skin?.chipInk() ?: baseTint
     val normalTint = if (isGray) tabTint.copy(alpha = 0.6f) else tabTint
     // On an ornament the icon is a circle covering the white disc.
     val iconSize = lerp(18.dp, OrnamentDiscDiameter, fade)
@@ -164,7 +169,7 @@ fun TabCircleButton(
             }
             if (crossAlpha < 1f) {
                 Box(
-                    modifier = Modifier.graphicsLayer { alpha = 1f - crossAlpha }.chipIconPlace(skin, DockTabSize),
+                    modifier = Modifier.graphicsLayer { alpha = 1f - crossAlpha }.then(shape?.fit ?: Modifier).chipIconPlace(skin, DockTabSize, hasDisc = !isOwnIcon),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (tab.isIncognito && (isHome || tab.faviconUrl == null)) {

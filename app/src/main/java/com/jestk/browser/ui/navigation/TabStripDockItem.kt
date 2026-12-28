@@ -1,5 +1,9 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.foundation.layout.padding
+import com.jestk.browser.ui.gentheme.GenActiveOut
+import com.jestk.browser.ui.gentheme.genTabLoading
+import com.jestk.browser.ui.skin.currentSkin
 import com.jestk.browser.ui.skin.skinArc
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
@@ -53,7 +57,8 @@ internal fun LazyItemScope.TabStripDockItem(
     shot: NewTabShot?,
 ) {
     val isHome = uiState.isHome
-    val circlesOnly = uiState.settings.dockLayout.hasAddressBar
+    val circlesOnly = uiState.hasCircleTabs()
+    val look = currentSkin()?.gen
     var contextMenuTabId by contextMenuTabIdState
     var contextMenuFolderId by contextMenuFolderIdState
     var folderToRevealId by folderToRevealIdState
@@ -225,8 +230,16 @@ internal fun LazyItemScope.TabStripDockItem(
                         siteActions = menuSiteActions,
                         modifier =
                             Modifier
+                                .then(if (look != null && isActiveCircle) Modifier.padding(horizontal = GenActiveOut) else Modifier)
                                 .testTag("tab_${tab.id}")
                                 .skinArc()
+                                .then(
+                                    if (look != null && isActiveCircle && !uiState.settings.dockLayout.hasAddressBar) {
+                                        Modifier.genTabLoading(look, uiState.isLoading, uiState.loadingProgress, uiState.isAwaitingResponse)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .graphicsLayer {
                                     alpha = if (isElevated) 0f else 1f
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center

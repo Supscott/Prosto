@@ -22,7 +22,7 @@ internal val SkinDock.outline: Dp
         }
 
 /** The highest point of the skin's panel, measured from the capsule toward the page. */
-internal val SkinDock.reach: Dp get() = SkinLip + outline
+internal val SkinDock.reach: Dp get() = SkinLip + outline + rise.dp
 
 /** What the page viewport gives up, at each edge with a panel, so that the panel never covers it. */
 internal val SkinDock?.pageExtra: Dp

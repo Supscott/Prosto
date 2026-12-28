@@ -24,8 +24,8 @@ import org.json.JSONObject
 @Immutable
 internal class GenSkin(
     val theme: GenTheme,
-    private val titleFont: FontFamily?,
-    private val bodyFont: FontFamily?,
+    val titleFont: FontFamily?,
+    val bodyFont: FontFamily?,
     private val icons: Map<String, List<Pair<Path, Float>>>,
 ) {
     val ink = ThemeInk(theme)

@@ -38,7 +38,6 @@ internal data class PresetFavorite(
     val iconUrl: String? = null,
 )
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HomeFavoriteDial(
     item: PresetFavorite,
@@ -48,6 +47,31 @@ internal fun HomeFavoriteDial(
     modifier: Modifier = Modifier,
     onDelete: (() -> Unit)? = null,
     onMoveToWorkspace: ((String) -> Unit)? = null,
+) {
+    FavoriteTouch(item, workspaces, activeWorkspaceId, onClick, onDelete, onMoveToWorkspace, modifier) { touch ->
+        FavoriteDial(
+            label = item.title,
+            circleColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            circleModifier = Modifier.festiveSnowCap(FavoriteDialSize / 2, 4.dp, seed = item.id.hashCode()),
+            modifier = touch,
+        ) {
+            FavoriteDialIcon(site = item.url, faviconUrl = item.iconUrl)
+        }
+    }
+}
+
+/** The tap on a favourite and its long-press menu, opened where the finger is; [content] is the tile itself. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun FavoriteTouch(
+    item: PresetFavorite,
+    workspaces: List<Workspace>,
+    activeWorkspaceId: String,
+    onClick: () -> Unit,
+    onDelete: (() -> Unit)?,
+    onMoveToWorkspace: ((String) -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier) -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var tileOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -59,28 +83,22 @@ internal fun HomeFavoriteDial(
     }
 
     Box(modifier = modifier) {
-        FavoriteDial(
-            label = item.title,
-            circleColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            circleModifier = Modifier.festiveSnowCap(FavoriteDialSize / 2, 4.dp, seed = item.id.hashCode()),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .onGloballyPositioned { tileOrigin = it.positionInWindow() }
-                    .pointerInput(Unit) {
-                        // Observe only: records where the finger went down so the long-press
-                        // menu can open there; the click handling below still gets the event.
-                        awaitEachGesture {
-                            pressOffset = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
-                        }
+        content(
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { tileOrigin = it.positionInWindow() }
+                .pointerInput(Unit) {
+                    // Observe only: records where the finger went down so the long-press
+                    // menu can open there; the click handling below still gets the event.
+                    awaitEachGesture {
+                        pressOffset = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
                     }
-                    .combinedClickable(
-                        onClick = onClick,
-                        onLongClick = { showMenu = true },
-                    ),
-        ) {
-            FavoriteDialIcon(site = item.url, faviconUrl = item.iconUrl)
-        }
+                }
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { showMenu = true },
+                ),
+        )
 
         if (showMenu) {
             HomeFavoriteContextMenuPopup(

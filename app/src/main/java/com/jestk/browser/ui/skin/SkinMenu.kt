@@ -23,8 +23,12 @@ internal fun SkinMenu(
     groups: List<@Composable ColumnScope.() -> Unit>,
 ) {
     val frame = skin.menu
-    // Room for a stepped frame's outline, which lies outside its box.
-    val outline = if (frame.kind == FrameKind.STEPPED) frame.corner.dp else 0.dp
+    // Room for a painted shadow, or for a stepped frame's outline, which lies outside its box.
+    val outline = when {
+        skin.gen != null -> 6.dp
+        frame.kind == FrameKind.STEPPED -> frame.corner.dp
+        else -> 0.dp
+    }
     val box = Modifier.fillMaxWidth().drawBehind { drawSkinFrame(frame) }
     val caption = LocalMenuCaption.current
     val bar = skin.titleBar
@@ -37,9 +41,9 @@ internal fun SkinMenu(
         } else {
             Modifier.drawBehind { drawMenuStrip(bar, caption, measurer, captionStyle) }.padding(start = room)
         }
-    OnFill(frame.fill) {
+    OnFill(frame.fill, frame.ink) {
         if (skin.joinedMenu) {
-            Column(modifier = modifier.padding(outline).then(box).padding(6.dp).then(strip)) {
+            Column(modifier = modifier.padding(outline).then(box).padding(if (skin.gen == null) 6.dp else 8.dp).then(strip)) {
                 groups.forEachIndexed { index, content ->
                     if (index > 0) MenuSeparator(frame)
                     Column(content = content)

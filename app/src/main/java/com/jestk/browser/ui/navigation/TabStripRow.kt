@@ -1,6 +1,9 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.ui.graphics.RectangleShape
+import com.jestk.browser.ui.gentheme.GenActiveOut
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.jestk.browser.ui.skin.currentSkin
 import com.jestk.browser.ui.festive.festivePillLift
 import com.jestk.browser.ui.components.DockCapsuleHeight
 import com.jestk.browser.ui.components.DockTabSize
@@ -113,9 +116,10 @@ fun TabStripRow(
                 ActiveTabPillDefaults.ContentOverheadNoClose
             }
         val dockItemCount = remember(uiState.tabs, uiState.folders) { computeDockItems(uiState.tabs, uiState.folders).size }
-        val circlesOnly = uiState.settings.dockLayout.hasAddressBar
+        val circlesOnly = uiState.hasCircleTabs()
+        val isThemed = currentSkin()?.gen != null
         val activeTabWidth = if (circlesOnly) {
-            DockTabSize
+            if (isThemed) DockTabSize + GenActiveOut * 2 else DockTabSize
         } else {
             activePillWidth(
                 textWidth = measuredTextWidthDp,
@@ -336,7 +340,7 @@ fun TabStripRow(
                     .testTag("dock_tab_strip")
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(DockCapsuleHeight / 2))
+                    .clip(if (isThemed) RectangleShape else RoundedCornerShape(DockCapsuleHeight / 2))
                     .graphicsLayer {
                         compositingStrategy =
                             if (isFadeActive) {
@@ -435,3 +439,7 @@ fun TabStripRow(
         )
     }
 }
+
+/** Every tab is a circle: the address stands in a bar of its own, or the theme's active tab is a figure without a title. */
+@Composable
+internal fun BrowserUiState.hasCircleTabs(): Boolean = settings.dockLayout.hasAddressBar || currentSkin()?.gen?.compactTab == true

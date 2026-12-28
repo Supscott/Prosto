@@ -67,7 +67,7 @@ internal fun DockCapsule(
                 scaleX = 1f - DOCK_PULL_SQUEEZE * stretch
                 scaleY = 1f + DOCK_PULL_STRETCH * stretch
             }
-            .skinDockPanel(color, grown, PreviewRoom, DockCapsuleHeight / 2, GrownCorner, atTop, corner)
+            .skinDockPanel(color, grown, PreviewRoom, DockCapsuleHeight / 2, GrownCorner, atTop, { sheet.liftPx }, corner)
             .systemGestureExclusion(),
     ) {
         if (!atTop) room()

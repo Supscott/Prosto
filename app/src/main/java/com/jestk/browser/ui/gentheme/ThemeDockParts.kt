@@ -61,7 +61,7 @@ private fun DockLetter(skin: GenSkin, site: ThemeSite, holder: String, colors: P
     ) { own -> ThemeText(skin, site.letter, own.ink, 13f, title = true, letter = true) }
 }
 
-private fun apart(skin: GenSkin, color: Color, behind: Color): Color {
+internal fun apart(skin: GenSkin, color: Color, behind: Color): Color {
     if (contrast(color, behind) >= 1.35f) return color
     return lerp(color, if (contrast(skin.ink.ink, behind) > 3f) skin.ink.ink else Color.White, .28f)
 }

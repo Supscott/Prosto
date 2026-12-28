@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.components
 
+import com.jestk.browser.ui.skin.chipInk
 import com.jestk.browser.ui.skin.OnFill
 import com.jestk.browser.ui.skin.SkinChipBox
 import com.jestk.browser.ui.skin.currentSkin
@@ -53,7 +54,7 @@ fun FavoriteDial(
         val skin = currentSkin()
         if (skin != null) {
             SkinChipBox(skin, index = label.hashCode(), size = FavoriteDialSize, active = false) {
-                OnFill(skin.chip.disc ?: skin.chip.frame?.fill ?: skin.sheet.frame.fill) { content() }
+                OnFill(skin.chip.disc ?: skin.chip.frame?.fill ?: skin.sheet.frame.fill, skin.chipInk()) { content() }
             }
         } else {
             Box(

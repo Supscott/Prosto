@@ -22,6 +22,12 @@ internal fun skinBarIcons(
 ): SkinBarIcons {
     if (skin == null) return SkinBarIcons()
     val colors = skin.template.colors
+    skin.gen?.let { look ->
+        // A floating dock leaves the edge to what is behind it.
+        val dock = if (!hasDock) null else if (!look.floatingDock) look.dock.background.isLight() else look.home.isLight().takeIf { onHome }
+        val bar = if (hasDock && hasAddressBar) (if (look.floatingAddress) look.home else look.address.background).isLight() else null
+        return SkinBarIcons((if (dockAtTop) dock else bar) ?: look.home.isLight().takeIf { onHome }, if (dockAtTop) bar else dock)
+    }
     val panel = if (hasDock) rgb(colors.panel).isLight() else null
     val other = if (hasDock && hasAddressBar) panel else null
     val status = if (dockAtTop) panel else other

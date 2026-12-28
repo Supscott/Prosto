@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.skin
 
+import com.jestk.browser.ui.gentheme.GenActiveOut
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -53,10 +54,10 @@ internal fun SkinChipBox(
                 .drawBehind {
                     if (active) {
                         // A little outside the chip, so it shows around the art.
-                        val out = 2.dp.toPx()
+                        val out = if (skin.gen == null) 2.dp.toPx() else GenActiveOut.toPx()
                         drawSkinFrame(skin.chipActive, Rect(-out, -out, this.size.width + out, this.size.height + out))
                     } else {
-                        chip.frame?.let {
+                        (skin.gen?.tab(index) ?: chip.frame)?.let {
                             // A stepped outline lies outside its box: keep it inside the chip.
                             val inset = if (it.kind == FrameKind.STEPPED) it.corner.dp.toPx() else 0f
                             drawSkinFrame(it, Rect(inset, inset, this.size.width - inset, this.size.height - inset))
@@ -78,7 +79,7 @@ internal fun SkinChipBox(
                 Modifier
                     .offset(y = size * chip.iconDrop)
                     .size(icon)
-                    .drawBehind { chip.disc?.let { drawCircle(it, radius = this.size.minDimension * 0.62f) } },
+                    .drawBehind { chip.disc?.takeIf { skin.gen == null }?.let { drawCircle(it, radius = this.size.minDimension * 0.62f) } },
             contentAlignment = Alignment.Center,
         ) { content(icon) }
     }
@@ -88,10 +89,11 @@ internal fun SkinChipBox(
 internal fun Modifier.chipIconPlace(
     skin: Skin?,
     size: Dp,
-): Modifier = if (skin == null) this else offset(y = size * skin.chip.iconDrop).drawBehind { skin.chip.disc?.let { drawCircle(it, radius = (size * skin.chip.iconFraction).toPx() * 0.62f) } }
+    hasDisc: Boolean = true,
+): Modifier = if (skin == null || !hasDisc) this else offset(y = size * skin.chip.iconDrop).drawBehind { skin.chip.disc?.let { drawCircle(it, radius = (size * skin.chip.iconFraction).toPx() * 0.62f) } }
 
 /** The colour a letter or glyph on a chip reads in. */
-internal fun Skin.chipInk(): Color = inkOn(chip.disc ?: chip.frame?.fill ?: dock.frame.fill)
+internal fun Skin.chipInk(): Color = chip.disc?.let(::inkOn) ?: (chip.frame ?: dock.frame).ink
 
 /** Runs to and fro while a page has not answered; null otherwise. */
 @Composable
@@ -116,7 +118,7 @@ internal fun Modifier.skinLoading(
     val accent = rgb(skin.template.colors.accent)
     // A pill of the accent's own colour would swallow it.
     val fill = skin.titleBar?.fill?.takeIf { skin.pill.fill == it } ?: skin.pill.fill
-    val color = if (fill == accent) inkOn(fill) else accent
+    val color = if (fill == accent) inkOn(fill) else if (skin.gen == null) accent else skin.pill.ink
     return drawWithContent {
         drawContent()
         val end = sweep?.value ?: progress.coerceIn(0f, 1f)

@@ -77,15 +77,15 @@ fun HomeScreen(
     val appIsDark = LocalIsDarkTheme.current
     // Incognito keeps its own violet.
     val tone = if (wallpaper == null || uiState.activeTab?.isIncognito == true) WallpaperTone.UNKNOWN else WallpaperTone.of(wallpaper)
-    val look = homeLook(tone, appIsDark)
+    val backdrop = homeLook(tone, appIsDark)
     // Only what lies right on the photo takes its colours from here; what has a surface of its own keeps the app's theme.
     val photoColors =
-        if (look.isBackdropDark == appIsDark) {
+        if (backdrop.isBackdropDark == appIsDark) {
             MaterialTheme.colorScheme
         } else {
-            rememberWorkspaceColorScheme(uiState.activeWorkspace?.color, look.isBackdropDark)
+            rememberWorkspaceColorScheme(uiState.activeWorkspace?.color, backdrop.isBackdropDark)
         }
-    HomeScreenContent(uiState, onEvent, modifier, isPreview, wallpaper, look, photoColors)
+    HomeScreenContent(uiState, onEvent, modifier, isPreview, wallpaper, backdrop, photoColors)
 }
 
 @Composable
@@ -95,7 +95,7 @@ private fun HomeScreenContent(
     modifier: Modifier,
     isPreview: Boolean,
     wallpaper: String?,
-    look: HomeLook,
+    backdrop: HomeLook,
     photoColors: ColorScheme,
 ) {
     SkinTheme {
@@ -130,10 +130,20 @@ private fun HomeScreenContent(
         val bars = homeBars()
         val bottomRoom = bars.bottom + dockRoom
 
+        val title = activeWorkspace?.let { workspaceDisplayName(it) } ?: stringResource(R.string.home_greeting)
+        val frequent: @Composable (Modifier) -> Unit = { placed ->
+            FrequentSitesStrip(
+                domains = frequentSites,
+                onSelectUrl = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
+                onPin = { domain -> onEvent(PinFrequentSite(domain)) },
+                onRemove = { domain -> onEvent(RemoveFrequentSite(domain)) },
+                modifier = placed,
+            )
+        }
         val head: @Composable (statusBar: Dp) -> Unit = { statusBar ->
             SkinHeadWindow(skin, statusBar) { topInset ->
             HomeHead(
-                title = activeWorkspace?.let { workspaceDisplayName(it) } ?: stringResource(R.string.home_greeting),
+                title = title,
                 line =
                     when {
                         stage == HomeStage.BLOCKER -> HomeHeadLine.BLOCKED
@@ -164,26 +174,48 @@ private fun HomeScreenContent(
                         )
                     }
                 }
-                FrequentSitesStrip(
-                    domains = frequentSites,
-                    onSelectUrl = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
-                    onPin = { domain -> onEvent(PinFrequentSite(domain)) },
-                    onRemove = { domain -> onEvent(RemoveFrequentSite(domain)) },
-                )
+                frequent(Modifier)
             }
         }
         val canBookmark = uiState.currentUrl.isNotEmpty() && !uiState.currentUrl.startsWith("about:")
+        val favoriteActions =
+            HomeFavoriteActions(
+                onSelect = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
+                onDelete = { id -> onEvent(BrowserUiEvent.RemoveFavorite(id)) },
+                onMoveToWorkspace = { id, workspaceId -> onEvent(BrowserUiEvent.MoveFavoriteToWorkspace(id, workspaceId)) },
+                onAdd = { onEvent(BrowserUiEvent.ShowAddFavoritePrompt) },
+                onBookmarkCurrent = if (canBookmark) ({ onEvent(BrowserUiEvent.AddCurrentTabToFavorites) }) else null,
+            )
+        val look = skin?.gen
+        if (look != null) {
+            val content =
+                ThemedHomeContent(
+                    title = title,
+                    stats = if (hasStats) stringResource(R.string.home_stats_line, formatStatCount(uiState.blockedAdsCount), formatStatCount(uiState.blockedTrackersCount)) else null,
+                    searchHint = if (settings.isHomeSearchFieldEnabled) stringResource(R.string.search_with_engine, settings.searchEngine.displayName) else null,
+                    favorites = uiState.favorites,
+                    workspaces = uiState.workspaces,
+                    activeWorkspaceId = uiState.activeWorkspaceId,
+                    // The heading already carries what the blocker has done.
+                    event = if (stage == HomeStage.NONE || stage == HomeStage.BLOCKER) null else ({ HomeStageContent(stage, tip, uiState, onEvent, gutter = 0.dp) }),
+                    frequentSites = if (frequentSites.isEmpty()) null else frequent,
+                )
+            ThemedHome(
+                look, content, favoriteActions,
+                onTitleClick = { onEvent(BrowserUiEvent.OpenWorkspacesOverview) },
+                onSearch = { onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = false)) },
+                bars = bars,
+                topRoom = if (dockAtTop) DockTopAboveNavBar + 12.dp else 12.dp,
+                bottomRoom = bottomRoom,
+                isPreview = isPreview,
+                modifier = modifier,
+            )
+            return@SkinTheme
+        }
         val sheet: @Composable (HomeSheetState?) -> Unit = { pull ->
             HomeFavoritesSheet(
                 favorites = uiState.favorites,
-                actions =
-                    HomeFavoriteActions(
-                        onSelect = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
-                        onDelete = { id -> onEvent(BrowserUiEvent.RemoveFavorite(id)) },
-                        onMoveToWorkspace = { id, workspaceId -> onEvent(BrowserUiEvent.MoveFavoriteToWorkspace(id, workspaceId)) },
-                        onAdd = { onEvent(BrowserUiEvent.ShowAddFavoritePrompt) },
-                        onBookmarkCurrent = if (canBookmark) ({ onEvent(BrowserUiEvent.AddCurrentTabToFavorites) }) else null,
-                    ),
+                actions = favoriteActions,
                 workspaces = uiState.workspaces,
                 activeWorkspaceId = uiState.activeWorkspaceId,
                 pull = pull,
@@ -192,7 +224,7 @@ private fun HomeScreenContent(
         }
 
         val themeToggle: @Composable (Modifier) -> Unit = { placed ->
-            CompositionLocalProvider(LocalIsDarkTheme provides look.isBackdropDark) {
+            CompositionLocalProvider(LocalIsDarkTheme provides backdrop.isBackdropDark) {
                 FestiveThemeToggle(onEvent = onEvent, modifier = placed.padding(top = if (dockAtTop) DockTopAboveNavBar else 4.dp, end = 4.dp))
             }
         }
@@ -209,8 +241,8 @@ private fun HomeScreenContent(
                 else -> MaterialTheme.colorScheme.primaryContainer
             }
         BoxWithConstraints(modifier = modifier.fillMaxSize().background(sceneColor)) {
-            if (skin != null) SkinScene(skin, animate = !isPreview) else if (wallpaper != null) HomeWallpaper(wallpaper, look.veil)
-            CompositionLocalProvider(LocalIsDarkTheme provides look.isBackdropDark) { FestiveHomeSnow(isPreview = isPreview) }
+            if (skin != null) SkinScene(skin, animate = !isPreview) else if (wallpaper != null) HomeWallpaper(wallpaper, backdrop.veil)
+            CompositionLocalProvider(LocalIsDarkTheme provides backdrop.isBackdropDark) { FestiveHomeSnow(isPreview = isPreview) }
 
             val isScene = maxHeight >= SceneMinHeight + SceneMinHeightPerFontScale * density.fontScale
             // The photo and the snow run to the screen's edges; what is read or tapped keeps clear of the bars there.
@@ -257,8 +289,8 @@ private fun HomeScreenContent(
 }
 
 @Composable
-private fun HomeStageContent(stage: HomeStage, tip: FeatureTip?, uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit) {
-    val cardModifier = Modifier.fillMaxWidth().padding(horizontal = ScreenGutter)
+private fun HomeStageContent(stage: HomeStage, tip: FeatureTip?, uiState: BrowserUiState, onEvent: (BrowserUiEvent) -> Unit, gutter: Dp = ScreenGutter) {
+    val cardModifier = Modifier.fillMaxWidth().padding(horizontal = gutter)
     HomeStageSwitcher(stage = stage, modifier = Modifier.fillMaxWidth()) { shown, turn ->
         when (shown) {
             HomeStage.TUTORIAL ->

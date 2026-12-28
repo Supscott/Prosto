@@ -117,7 +117,7 @@ internal fun SearchWindow(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(Modifier.fillMaxWidth().drawBehind { drawSkinFrame(skin.field) }) {
-                OnFill(skin.field.fill, field)
+                OnFill(skin.field.fill, content = field)
             }
             val label = stringResource(R.string.search_window_find)
             Box(

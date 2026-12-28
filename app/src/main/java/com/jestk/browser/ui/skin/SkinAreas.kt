@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.gentheme.genAddressPanel
 
 private val TitleStripHeight = 20.dp
 
@@ -33,6 +34,7 @@ internal fun Modifier.skinAddressPanel(
     skin: Skin,
     dockAtTop: Boolean,
 ): Modifier {
+    skin.gen?.let { return genAddressPanel(it, dockAtTop) }
     val status = WindowInsets.statusBars
     val navigation = WindowInsets.navigationBars
     val art = skin.header.art?.let { rememberVectorPainter(it) }
@@ -132,7 +134,7 @@ internal fun SkinFieldBox(
     }
     skin.titleBar?.let { return SearchWindow(skin, it, modifier, onFind) { content(Color.Transparent) } }
     Box(modifier.padding(2.dp).drawBehind { drawSkinFrame(skin.field) }) {
-        OnFill(skin.field.fill) { content(Color.Transparent) }
+        OnFill(skin.field.fill, skin.field.ink) { content(Color.Transparent) }
     }
 }
 

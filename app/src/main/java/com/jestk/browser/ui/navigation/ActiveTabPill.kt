@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.ink
 import com.jestk.browser.ui.skin.AddressPage
 import com.jestk.browser.ui.skin.AddressStrip
 import com.jestk.browser.ui.skin.FrameKind
@@ -7,7 +8,6 @@ import com.jestk.browser.ui.skin.LocalAddressWindow
 import com.jestk.browser.ui.skin.SkinIcon
 import com.jestk.browser.ui.skin.currentSkin
 import com.jestk.browser.ui.skin.drawSkinFrame
-import com.jestk.browser.ui.skin.inkOn
 import com.jestk.browser.ui.skin.skinLoading
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockPillHeight
@@ -132,7 +132,7 @@ fun ActiveTabPill(
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
 
-    val ink = currentSkin()?.let { inkOn(it.pill.fill) }
+    val ink = currentSkin()?.pill?.ink
     val titleColor = ink ?: MaterialTheme.colorScheme.onSurface
     val domainColor = ink ?: MaterialTheme.colorScheme.onSurfaceVariant
     val iconTint = ink ?: MaterialTheme.colorScheme.primary

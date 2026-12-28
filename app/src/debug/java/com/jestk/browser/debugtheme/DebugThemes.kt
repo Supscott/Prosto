@@ -19,6 +19,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.data.theme.GenThemeCodec
+import com.jestk.browser.ui.gentheme.GenLook
+import com.jestk.browser.ui.gentheme.GenSkin
 import com.jestk.browser.ui.skin.ActiveSkin
 import com.jestk.browser.ui.skin.Skin
 import java.io.File
@@ -78,11 +81,17 @@ class DebugThemes : ContentProvider() {
         return true
     }
 
-    private fun load(context: Context): List<Pair<String, Skin>> {
-        return root(context)?.listFiles().orEmpty().filter(File::isDirectory).sortedBy(File::getName).mapNotNull { folder ->
-            ThemePackLoader.load(folder)?.let { folder.name to it }
+    /** Folders are drawn packs, `.json` files generated themes. */
+    private fun load(context: Context): List<Pair<String, Skin>> =
+        root(context)?.listFiles().orEmpty().sortedBy(File::getName).mapNotNull { file ->
+            val skin =
+                if (file.isDirectory) {
+                    ThemePackLoader.load(file)
+                } else {
+                    GenThemeCodec.decode(file.readText())?.let { GenLook(GenSkin.load(context, it)).toSkin() }
+                }
+            skin?.let { file.name to it }
         }
-    }
 
     private fun root(context: Context): File? = context.getExternalFilesDir(null)?.let { File(it, "theme-packs") }
 

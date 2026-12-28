@@ -120,7 +120,7 @@ internal fun ThemedBox(
 }
 
 /** The ornament at its place, or a little smaller or aside when a text is there; none when it fits nowhere. */
-private fun DrawScope.paintOrnament(ornament: GenOrnament, figures: List<ArtFigure>, box: Size, taken: List<Rect>) {
+internal fun DrawScope.paintOrnament(ornament: GenOrnament, figures: List<ArtFigure>, box: Size, taken: List<Rect>) {
     val width = min(ornament.width, box.width + 48)
     val height = min(ornament.height, min(box.height + 30, 160f))
     val x = when {
@@ -163,6 +163,9 @@ private fun DrawScope.paintOrnament(ornament: GenOrnament, figures: List<ArtFigu
 
 private val NUDGES = listOf(0 to 0, 0 to -6, 0 to 6, 6 to 0, -6 to 0, 0 to -12, 0 to 12, 12 to 0, -12 to 0, 0 to -18, 18 to 0, -18 to 0, 0 to 18)
 private const val PRECISION = 4f
+
+/** [fitInto] for a control of the browser that a part is painted behind. */
+internal fun GenSkin.fit(part: GenPart): Modifier = Modifier.fitInto(this, part, small = false)
 
 /** Shrinks the content until its box lies inside the shape of the part, off the places the shape narrows at. */
 private fun Modifier.fitInto(skin: GenSkin, part: GenPart, small: Boolean) = layout { measurable, constraints ->

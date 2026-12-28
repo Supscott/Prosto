@@ -68,7 +68,7 @@ fun FolderDockIndicator(
 ) {
     val folderBgColor = Color(folder.color)
     // A skin gives the shape; the colour stays the folder's own.
-    val frame = currentSkin()?.menuButton?.copy(fill = folderBgColor)
+    val frame = currentSkin()?.menuButton?.copy(fill = folderBgColor, painter = null)
     val contentColor = getContrastingFolderContentColor(folderBgColor)
     val typography = LocalProstoTypography.current
 

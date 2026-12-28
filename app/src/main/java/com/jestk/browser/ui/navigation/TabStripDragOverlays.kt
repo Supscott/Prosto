@@ -123,7 +123,7 @@ internal fun TabStripDragOverlays(
             label = "OverlayActiveTabDragWidth",
         )
 
-        val circlesOnly = uiState.settings.dockLayout.hasAddressBar
+        val circlesOnly = uiState.hasCircleTabs()
         if (isElevatedActive && !circlesOnly) {
             val displayInfo = resolveTabDisplayInfo(tab = elevatedTab, isActive = isElevatedActive, isHome = tabIsHome, uiState = uiState, homeTitle = homeTitle, fallbackTitle = fallbackTitle, certificateTitle = certificateTitle)
 

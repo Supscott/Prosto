@@ -19,6 +19,10 @@ internal fun DrawScope.drawSkinFrame(
     frame: SkinFrame,
     rect: Rect = Rect(Offset.Zero, size),
 ) {
+    frame.painter?.let { painter ->
+        with(painter) { paint(rect) }
+        return
+    }
     when (frame.kind) {
         FrameKind.ROUND -> {
             val radius = CornerRadius(minOf(frame.corner.dp.toPx(), rect.height / 2))

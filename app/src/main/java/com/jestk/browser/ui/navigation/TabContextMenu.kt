@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.currentSkin
 import com.jestk.browser.ui.skin.menuStripRoom
 import com.jestk.browser.ui.skin.LocalMenuCaption
 import androidx.compose.runtime.CompositionLocalProvider
@@ -187,7 +188,7 @@ internal fun TabContextMenuCard(
         GroupedMenu(
             elevation = 0.dp,
             // Scrolls where the window is too low for it, as in landscape.
-            modifier = Modifier.widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH + menuStripRoom(caption)).width(IntrinsicSize.Max)
+            modifier = Modifier.widthIn(min = ACTION_MENU_MIN_WIDTH, max = ACTION_MENU_MAX_WIDTH + menuStripRoom(caption) + if (currentSkin()?.gen == null) 0.dp else 16.dp).width(IntrinsicSize.Max)
                 .verticalScroll(rememberScrollState()),
         ) {
             if (showSiteSettings) {
