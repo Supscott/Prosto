@@ -332,6 +332,17 @@
     <string name="downloads_sort_date">Newest first</string>
     <string name="downloads_sort_name">By name</string>
     <string name="downloads_sort_size">Largest first</string>
+    <string name="downloads_notifications_off">Notifications are off, so you won’t see download progress</string>
+    <string name="downloads_notifications_open">Turn on</string>
+    <string name="downloads_selected_count">Selected: %1$d</string>
+    <string name="downloads_selection_close">Cancel selection</string>
+    <string name="downloads_share">Share</string>
+    <string name="downloads_delete_selected">Delete</string>
+    <string name="downloads_delete_summary">The files will also be removed from your device.</string>
+    <plurals name="downloads_delete_question">
+        <item quantity="one">Delete %d file?</item>
+        <item quantity="other">Delete %d files?</item>
+    </plurals>
     <plurals name="downloads_count">
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
