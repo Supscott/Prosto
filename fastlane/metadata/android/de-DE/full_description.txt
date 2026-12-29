@@ -1,0 +1,27 @@
+Prosto ist ein Browser für alle, die viele Tabs offen haben. Das Dock am unteren Bildschirmrand zeigt sie alle: Du wechselst mit einmal Tippen oder Wischen, mit einer Hand.
+
+<b>Tabs</b>
+* Tippe im Dock auf einen Tab, um zu wechseln, ziehe ihn zur Seite, um ihn zu verschieben, oder nach oben, um ihn zu schließen. Das Schließen lässt sich rückgängig machen.
+* Fasse Tabs in Ordnern zusammen. Sie öffnen sich direkt an Ort und Stelle, im Dock und in der Tab-Übersicht.
+* Das Dock kann unten oder oben sitzen und blendet sich beim Scrollen aus.
+
+<b>Arbeitsbereiche</b>
+* Jeder Arbeitsbereich hat eigene Tabs, Favoriten und einen eigenen Verlauf, mit getrennten Cookies und Anmeldungen.
+* Eine Farbe pro Arbeitsbereich oder die Farben deines Hintergrundbilds (Android 12+).
+
+<b>Blockieren</b>
+* Werbung und Tracker blockiert adblock-rust, die Engine hinter Brave, mit EasyList, EasyPrivacy, uBlock Origin, AdGuard und RU AdList.
+* Pop-ups werden blockiert und Cookie-Banner mit einer Ablehnung beantwortet. Du kannst das Blockieren für jede Website ausschalten.
+
+<b>Und außerdem</b>
+* Inkognito-Tabs in einem eigenen Profil, das beim Schließen gelöscht wird.
+* Benutzerskripte, Suche auf der Seite, Hintergrundwiedergabe, Bild-im-Bild.
+* Suchmaschinen, die du beim Tippen wechseln kannst, und eigene URL-Vorlagen.
+* Downloads, die sich anhalten und fortsetzen lassen.
+* Export von Tabs, Verlauf und Einstellungen in eine Datei und Import zurück.
+* Material-3-Oberfläche, helles und dunkles Design, sieben Sprachen: Deutsch, Englisch, Französisch, Portugiesisch (Brasilien), Russisch, Spanisch und Türkisch.
+
+<b>Datenschutz</b>
+Prosto hat keine Analyse und keine Telemetrie. Tabs, Verlauf und Einstellungen bleiben auf deinem Handy. Neben den Seiten, die du öffnest, lädt die App etwa einmal am Tag Filterlisten von deren Herausgebern und fragt Websites nach ihren Symbolen. Suchvorschläge sind aus, bis du sie einschaltest; danach geht das, was du auf der Suchseite tippst, an deine Suchmaschine.
+
+Seiten zeigt Android System WebView an, halte es also aktuell. Browser-Erweiterungen und Synchronisierung gibt es noch nicht.

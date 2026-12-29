@@ -1,0 +1,27 @@
+Prosto, çok sayıda sekmeyi açık tutanlar için bir tarayıcıdır. Ekranın altındaki dock hepsini gösterir: Tek elle, bir dokunuş veya kaydırmayla geçiş yaparsın.
+
+<b>Sekmeler</b>
+* Geçmek için dock’taki sekmeye dokun, sırasını değiştirmek için sürükle, kapatmak için yukarı çek. Kapatmayı geri alabilirsin.
+* Sekmeleri klasörlerde topla. Klasörler dock’ta ve sekme ızgarasında olduğu yerde açılır.
+* Dock ekranın altında veya üstünde durabilir ve sayfayı kaydırırken gizlenir.
+
+<b>Çalışma alanları</b>
+* Her çalışma alanının kendi sekmeleri, sık kullanılanları ve geçmişi vardır; çerezler ve oturumlar ayrıdır.
+* Her çalışma alanına bir renk veya duvar kâğıdının renkleri (Android 12+).
+
+<b>Engelleme</b>
+* Reklamları ve izleyicileri, Brave’in de kullandığı adblock-rust motoru EasyList, EasyPrivacy, uBlock Origin, AdGuard ve RU AdList ile engeller.
+* Açılır pencereler engellenir, çerez bildirimleri reddedilerek yanıtlanır. Engellemeyi istediğin site için kapatabilirsin.
+
+<b>Ayrıca</b>
+* Ayrı bir profilde açılan ve kapatınca silinen gizli sekmeler.
+* Kullanıcı betikleri, sayfada bulma, arka planda oynatma, pencere içinde pencere.
+* Yazarken değiştirebildiğin arama motorları ve kendi URL şablonların.
+* Duraklatılıp sürdürülebilen indirmeler.
+* Sekmeleri, geçmişi ve ayarları dosyaya aktarma ve geri yükleme.
+* Material 3 arayüzü, açık ve koyu tema, yedi dil: Türkçe, Almanca, Fransızca, İngilizce, İspanyolca, Portekizce (Brezilya) ve Rusça.
+
+<b>Gizlilik</b>
+Prosto’da analiz ve telemetri yoktur. Sekmeler, geçmiş ve ayarlar telefonunda kalır. Açtığın sayfaların dışında uygulama, filtre listelerini günde yaklaşık bir kez yayıncılarından indirir ve sitelerden simgelerini ister. Arama önerileri sen açana kadar kapalıdır; açtıktan sonra arama sayfasında yazdıkların arama motoruna gider.
+
+Sayfaları Android System WebView gösterir, bu yüzden onu güncel tut. Uzantılar ve eşitleme henüz yok.

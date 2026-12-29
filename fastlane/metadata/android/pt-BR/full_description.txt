@@ -1,0 +1,27 @@
+Prosto é um navegador para quem deixa muitas abas abertas. O dock na parte de baixo da tela mostra todas elas: você alterna com um toque ou deslize, com uma só mão.
+
+<b>Abas</b>
+* Toque em uma aba no dock para alternar, arraste para reordenar ou puxe para cima para fechar. Dá para desfazer o fechamento.
+* Agrupe abas em pastas. Elas abrem ali mesmo, no dock e na grade de abas.
+* O dock pode ficar embaixo ou em cima da tela e se esconde durante a rolagem.
+
+<b>Espaços de trabalho</b>
+* Cada espaço de trabalho tem suas próprias abas, favoritos e histórico, com cookies e logins separados.
+* Uma cor por espaço de trabalho ou as cores do seu papel de parede (Android 12+).
+
+<b>Bloqueio</b>
+* Anúncios e rastreadores são bloqueados pelo adblock-rust, o mecanismo do Brave, com EasyList, EasyPrivacy, uBlock Origin, AdGuard e RU AdList.
+* Pop-ups são bloqueados e avisos de cookies são respondidos com uma recusa. Você pode desativar o bloqueio em qualquer site.
+
+<b>E mais</b>
+* Abas anônimas em um perfil separado, apagado quando você as fecha.
+* Scripts de usuário, busca na página, reprodução em segundo plano, picture-in-picture.
+* Buscadores que você troca enquanto digita e seus próprios modelos de URL.
+* Downloads que podem ser pausados e retomados.
+* Exportação de abas, histórico e configurações para um arquivo, e importação de volta.
+* Interface Material 3, temas claro e escuro, sete idiomas: português (Brasil), alemão, espanhol, francês, inglês, russo e turco.
+
+<b>Privacidade</b>
+O Prosto não tem ferramentas de análise nem telemetria. Abas, histórico e configurações ficam no seu celular. Além das páginas que você abre, o app baixa listas de filtros de seus editores cerca de uma vez por dia e pede aos sites os ícones deles. As sugestões de pesquisa ficam desativadas até você ativá-las; depois disso, o que você digita na página de pesquisa vai para o seu buscador.
+
+As páginas são exibidas pelo Android System WebView, então mantenha-o atualizado. Ainda não há extensões nem sincronização.

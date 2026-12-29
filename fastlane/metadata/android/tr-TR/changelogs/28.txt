@@ -1,0 +1,10 @@
+* Kaydedilen resimler galeride görünüyor
+* Sayfa küçük kart olarak takılı kalmıyor, çalışma alanları her zaman kapanıyor
+* Kulaklık düğmeleri sesi yönetiyor
+* Şifrelenmemiş sayfalarda “Güvenli değil” işareti
+* İzninle konum ve HTTP ile oturum açma
+* Arama önerileri: sen açana kadar kapalı
+* Geçmişteki adresi uzun basarak sil
+* Karartmayı bir site için kapat
+* Kısayollar kendi penceresinde açılıyor
+* Betikler parola ve kart sayfalarında çalışmaz

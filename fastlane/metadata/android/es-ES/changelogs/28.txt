@@ -1,0 +1,10 @@
+* Las imágenes guardadas aparecen en la galería
+* La página ya no se queda pequeña y los espacios siempre se cierran
+* Los botones de los auriculares controlan el sonido
+* Páginas sin cifrar: «No seguro»
+* Ubicación con tu permiso e inicio de sesión HTTP
+* Sugerencias de búsqueda, desactivadas por defecto
+* Mantén pulsada una dirección del historial para borrarla
+* Desactiva el oscurecimiento en un sitio
+* Accesos directos en su propia ventana
+* Scripts fuera de páginas con contraseña o tarjeta

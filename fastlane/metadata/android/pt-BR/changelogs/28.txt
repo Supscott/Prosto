@@ -1,0 +1,10 @@
+* Imagens salvas aparecem na galeria
+* A página não fica presa como cartão pequeno e os espaços sempre fecham
+* Os botões do fone controlam o som
+* Páginas sem criptografia: “Não seguro”
+* Localização com sua permissão e login HTTP
+* Sugestões de pesquisa, desativadas por padrão
+* Exclua um endereço do histórico com toque longo
+* Desative o escurecimento em um site
+* Atalhos abrem em janela própria
+* Scripts ficam fora de páginas com senha ou cartão
