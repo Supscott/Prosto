@@ -1,6 +1,7 @@
 package com.jestk.browser.ui.screens
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +52,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.util.DownloadFileOpener
+import com.jestk.browser.util.DownloadSharer
 
 /** Statuses of the "In progress" section; every other download is listed under "Completed". */
 private val UNFINISHED_STATUSES =
@@ -75,6 +77,24 @@ fun DownloadsScreen(
         uiState.downloads.arranged(query, sort).partition { item ->
             (uiState.downloadProgressMap[item.id]?.status ?: item.status) in UNFINISHED_STATUSES
         }
+    val notificationsBlocked = rememberDownloadNotificationsBlocked()
+    var selectedIds by rememberSaveable { mutableStateOf(longArrayOf()) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    // Only rows on screen count: a search must not leave hidden files marked for deletion.
+    val selected = (unfinished + completed).filter { it.id in selectedIds }
+    val selecting = selected.isNotEmpty()
+
+    fun toggle(id: Long) {
+        selectedIds = if (id in selectedIds) selectedIds.filter { it != id }.toLongArray() else selectedIds + id
+    }
+
+    fun endSelection() {
+        selectedIds = longArrayOf()
+        confirmDelete = false
+    }
+
+    BackHandler(enabled = selecting, onBack = ::endSelection)
+
     val sections =
         listOf(
             R.string.downloads_section_in_progress to unfinished,
@@ -90,7 +110,24 @@ fun DownloadsScreen(
                 .navigationBarsPadding()
                 .imePadding(),
     ) {
-        ScreenBackButton(onClick = { onEvent(BrowserUiEvent.HandleBackPress) })
+        if (selecting) {
+            DownloadSelectionBar(
+                count = selected.size,
+                onClose = ::endSelection,
+                onShare =
+                    if (selected.none { it in unfinished }) {
+                        {
+                            DownloadSharer.share(context, selected)
+                            endSelection()
+                        }
+                    } else {
+                        null
+                    },
+                onDelete = { confirmDelete = true },
+            )
+        } else {
+            ScreenBackButton(onClick = { onEvent(BrowserUiEvent.HandleBackPress) })
+        }
 
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -102,6 +139,10 @@ fun DownloadsScreen(
                     title = stringResource(R.string.downloads_title),
                     note = if (count > 0) pluralStringResource(R.plurals.downloads_count, count, count) else null,
                 )
+            }
+
+            if (notificationsBlocked) {
+                item(key = "notifications") { DownloadNotificationsBanner(Modifier.padding(top = 12.dp)) }
             }
 
             if (count == 0) {
@@ -133,7 +174,14 @@ fun DownloadsScreen(
                         position = RowPosition(index, items.size),
                         item = item,
                         progressInfo = progressInfo,
-                        onClick = {
+                        selecting = selecting,
+                        selected = item.id in selectedIds,
+                        onLongClick = { toggle(item.id) },
+                        onClick = onClick@{
+                            if (selecting) {
+                                toggle(item.id)
+                                return@onClick
+                            }
                             val currentStatus = progressInfo?.status ?: item.status
                             if (currentStatus == DownloadStatus.DOWNLOADING || currentStatus == DownloadStatus.PENDING ||
                                 currentStatus == DownloadStatus.PAUSED
@@ -155,6 +203,17 @@ fun DownloadsScreen(
                 }
             }
         }
+    }
+
+    if (confirmDelete && selecting) {
+        DeleteDownloadsDialog(
+            count = selected.size,
+            onConfirm = {
+                selected.forEach { onEvent(BrowserUiEvent.DeleteDownload(it.id, deleteFile = true)) }
+                endSelection()
+            },
+            onDismiss = { confirmDelete = false },
+        )
     }
 }
 

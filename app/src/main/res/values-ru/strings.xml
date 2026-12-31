@@ -338,6 +338,19 @@
     <string name="downloads_sort_date">Сначала новые</string>
     <string name="downloads_sort_name">По имени</string>
     <string name="downloads_sort_size">Сначала крупные</string>
+    <string name="downloads_notifications_off">Уведомления выключены, поэтому вы не увидите ход загрузки</string>
+    <string name="downloads_notifications_open">Включить</string>
+    <string name="downloads_selected_count">Выбрано: %1$d</string>
+    <string name="downloads_selection_close">Отменить выделение</string>
+    <string name="downloads_share">Поделиться</string>
+    <string name="downloads_delete_selected">Удалить</string>
+    <string name="downloads_delete_summary">Файлы удалятся и с устройства.</string>
+    <plurals name="downloads_delete_question">
+        <item quantity="one">Удалить %d файл?</item>
+        <item quantity="few">Удалить %d файла?</item>
+        <item quantity="many">Удалить %d файлов?</item>
+        <item quantity="other">Удалить %d файла?</item>
+    </plurals>
     <plurals name="downloads_count">
         <item quantity="one">%d файл</item>
         <item quantity="few">%d файла</item>

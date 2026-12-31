@@ -332,6 +332,18 @@
     <string name="downloads_sort_date">Mais recentes primeiro</string>
     <string name="downloads_sort_name">Por nome</string>
     <string name="downloads_sort_size">Maiores primeiro</string>
+    <string name="downloads_notifications_off">As notificações estão desativadas, então você não verá o progresso dos downloads</string>
+    <string name="downloads_notifications_open">Ativar</string>
+    <string name="downloads_selected_count">Selecionados: %1$d</string>
+    <string name="downloads_selection_close">Cancelar seleção</string>
+    <string name="downloads_share">Compartilhar</string>
+    <string name="downloads_delete_selected">Excluir</string>
+    <string name="downloads_delete_summary">Os arquivos também serão removidos do dispositivo.</string>
+    <plurals name="downloads_delete_question">
+        <item quantity="one">Excluir %d arquivo?</item>
+        <item quantity="many">Excluir %d de arquivos?</item>
+        <item quantity="other">Excluir %d arquivos?</item>
+    </plurals>
     <plurals name="downloads_count">
         <item quantity="one">%d arquivo</item>
         <item quantity="many">%d arquivos</item>
