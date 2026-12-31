@@ -1,5 +1,14 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.ink
+import com.jestk.browser.ui.skin.AddressPage
+import com.jestk.browser.ui.skin.AddressStrip
+import com.jestk.browser.ui.skin.FrameKind
+import com.jestk.browser.ui.skin.LocalAddressWindow
+import com.jestk.browser.ui.skin.SkinIcon
+import com.jestk.browser.ui.skin.currentSkin
+import com.jestk.browser.ui.skin.drawSkinFrame
+import com.jestk.browser.ui.skin.skinLoading
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockPillHeight
 import com.jestk.browser.ui.components.DockTabSize
@@ -28,7 +37,6 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.NoEncryption
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -38,6 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -125,10 +135,11 @@ fun ActiveTabPill(
     val context = LocalContext.current
     val typography = LocalProstoTypography.current
 
-    val titleColor = MaterialTheme.colorScheme.onSurface
-    val domainColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val iconTint = MaterialTheme.colorScheme.primary
-    val closeTint = MaterialTheme.colorScheme.onSurfaceVariant
+    val ink = currentSkin()?.pill?.ink
+    val titleColor = ink ?: MaterialTheme.colorScheme.onSurface
+    val domainColor = ink ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val iconTint = ink ?: MaterialTheme.colorScheme.primary
+    val closeTint = ink ?: MaterialTheme.colorScheme.onSurfaceVariant
     // A black site icon on a dark pill gets a light disc behind it.
     val iconBackdrop = MaterialTheme.colorScheme.inverseSurface.takeIf { isDark }
     val pillHeight by animateDpAsState(
@@ -138,24 +149,31 @@ fun ActiveTabPill(
         label = "ActiveTabDragHeight",
     )
 
+    val skin = currentSkin()
+    val pillShape = if (skin == null || skin.pill.kind == FrameKind.ROUND) CircleShape else RectangleShape
+    val window = skin?.takeIf { LocalAddressWindow.current }
+    // The strip hides a pill's background while a page shot stands in for it.
+    val skinned = skin != null && window == null && backgroundColor != Color.Transparent
     Surface(
-        shape = CircleShape,
-        color = backgroundColor,
+        shape = pillShape,
+        color = if (skin == null) backgroundColor else Color.Transparent,
         modifier =
             modifier
                 .height(pillHeight)
+                .then(if (skinned) Modifier.drawBehind { drawSkinFrame(skin!!.pill) } else Modifier)
+                .then(if (skin != null && window == null) Modifier.skinLoading(skin, isLoading, loadingProgress, isIndeterminate) else Modifier)
                 .incognitoPillMarks(isIncognito, DockPillHeight / 2),
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .clip(CircleShape)
+                    .clip(pillShape)
                     // Closed to a circle, the pill keeps its tap.
                     .then(if (isCompact && onLongClick == null) Modifier.clickable(onClick = onOpenSearch) else Modifier),
         ) {
             PillLoadingFill(
-                isLoading = isLoading,
+                isLoading = isLoading && skin == null,
                 loadingProgress = loadingProgress,
                 isIndeterminate = isIndeterminate,
                 modifier = Modifier.matchParentSize(),
@@ -163,7 +181,7 @@ fun ActiveTabPill(
 
             // Pill Content Row
             AnimatedVisibility(
-                visible = !isCompact,
+                visible = !isCompact && window == null,
                 enter = fadeIn(Motion.standard(Motion.SHORT2)),
                 exit = fadeOut(Motion.standard(Motion.SHORT1)),
                 modifier = Modifier.fillMaxSize(),
@@ -189,7 +207,7 @@ fun ActiveTabPill(
                         modifier = Modifier.size(18.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
+                        SkinIcon(
                             imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Home,
                             contentDescription = stringResource(if (isIncognito) R.string.tab_incognito_indicator else R.string.tab_home_title),
                             tint = iconTint,
@@ -199,7 +217,7 @@ fun ActiveTabPill(
                 } else if (isCertificateError) {
                     CertificateWarningIcon(tint = iconTint, size = 17.dp)
                 } else if (isInsecure) {
-                    InsecureLock(size = 16.dp)
+                    InsecureLock(size = 16.dp, tint = ink ?: MaterialTheme.colorScheme.error)
                 } else {
                     SiteFavicon(
                         faviconUrl = faviconUrl,
@@ -208,7 +226,7 @@ fun ActiveTabPill(
                         placeholder = {
                             val initial = title.trim().firstOrNull()?.uppercaseChar()
                             if (isIncognito) {
-                                Icon(
+                                SkinIcon(
                                     imageVector = Icons.Outlined.VisibilityOff,
                                     contentDescription = stringResource(R.string.tab_incognito_indicator),
                                     tint = iconTint,
@@ -225,7 +243,7 @@ fun ActiveTabPill(
                                     color = iconTint,
                                 )
                             } else {
-                                Icon(
+                                SkinIcon(
                                     // No lock here: this stands in for a missing icon and says nothing about the connection.
                                     imageVector = Icons.Default.Language,
                                     contentDescription = null,
@@ -288,7 +306,7 @@ fun ActiveTabPill(
                                 ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
+                        SkinIcon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.a11y_close_tab),
                             tint = closeTint,
@@ -296,6 +314,19 @@ fun ActiveTabPill(
                         )
                     }
                 }
+                }
+            }
+
+            if (window != null) {
+                val page = AddressPage(title, url, domain, isCertificateError, isLoading, loadingProgress, isIndeterminate)
+                AddressStrip(window, page, showClose, onOpenSearch, onLongClick, onClose) {
+                    if (isCertificateError) {
+                        CertificateWarningIcon(tint = window.titleBar!!.content, size = 17.dp)
+                    } else {
+                        SiteFavicon(faviconUrl = faviconUrl, imageSize = 18.dp) {
+                            SkinIcon(Icons.Default.Language, contentDescription = null, tint = window.titleBar!!.content, modifier = Modifier.size(16.dp))
+                        }
+                    }
                 }
             }
 
@@ -312,7 +343,7 @@ fun ActiveTabPill(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (crossAlpha > 0f) {
-                        Icon(
+                        SkinIcon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.a11y_remove_tab),
                             tint = closeTint,
@@ -327,7 +358,7 @@ fun ActiveTabPill(
                             contentAlignment = Alignment.Center,
                         ) {
                             if (isHome) {
-                                Icon(
+                                SkinIcon(
                                     imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Home,
                                     contentDescription = stringResource(if (isIncognito) R.string.tab_incognito_indicator else R.string.tab_home_title),
                                     tint = iconTint,
@@ -337,10 +368,10 @@ fun ActiveTabPill(
                                 CertificateWarningIcon(tint = iconTint, size = 18.dp)
                             } else if (isInsecure) {
                                 // The collapsed circle takes its taps whole, so the lock here is only a mark.
-                                Icon(
+                                SkinIcon(
                                     imageVector = Icons.Default.NoEncryption,
                                     contentDescription = stringResource(R.string.connection_insecure_short),
-                                    tint = MaterialTheme.colorScheme.error,
+                                    tint = ink ?: MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(18.dp),
                                 )
                             } else {
@@ -349,7 +380,7 @@ fun ActiveTabPill(
                                     imageSize = 18.dp,
                                     darkIconBackdrop = iconBackdrop,
                                     placeholder = {
-                                        Icon(
+                                        SkinIcon(
                                             imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Default.Language,
                                             contentDescription = title,
                                             tint = iconTint,
@@ -381,6 +412,7 @@ fun ActiveTabPill(
                 onWebPrefsChange = siteActions.onWebPrefsChange,
                 onFreeze = siteActions.onFreeze,
                 onFindInPage = siteActions.onFindInPage,
+                onChangeSite = siteActions.onChangeSite,
                 onAddToHomeScreen = siteActions.onAddToHomeScreen,
                 media = siteActions.media,
                 darkening = siteActions.darkening,
@@ -391,6 +423,7 @@ fun ActiveTabPill(
                 onRemoveFromFolder = onRemoveFromFolder,
                 availableWorkspaces = availableWorkspaces,
                 onMoveToWorkspace = onMoveToWorkspace,
+                caption = domain,
             )
         }
     }
@@ -400,7 +433,7 @@ fun ActiveTabPill(
 @Composable
 private fun CertificateWarningIcon(tint: Color, size: Dp) {
     Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-        Icon(
+        SkinIcon(
             imageVector = Icons.Rounded.WarningAmber,
             contentDescription = null,
             tint = tint,

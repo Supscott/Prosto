@@ -26,6 +26,7 @@ internal enum class PageLayer(val cover: PageCover, val isShown: (BrowserUiState
     FullScreenSurface(PageCover.Full, ::isPageCoveredByOverlay),
     FirstPaintSnapshot(PageCover.Full, { it.firstPaintPlaceholder == FirstPaintPlaceholder.SNAPSHOT }),
     Menu(PageCover.Full, { it.isMenuExpanded }),
+    BuilderPanel(PageCover.Full, { it.builderTabId != null }),
     SearchEngineEditor(PageCover.Full, { it.isSearchEngineSwitcherEditExpanded }),
     LinkContextMenu(PageCover.Full, { it.linkContextMenuUrl != null }),
     ImageContextMenu(PageCover.Full, { it.selectedImageUrl != null }),

@@ -40,6 +40,7 @@ import com.jestk.browser.ui.overlays.LocalSearchOpenOrigin
 import com.jestk.browser.ui.overlays.SearchOpenOrigin
 import com.jestk.browser.ui.app.DockHost
 import com.jestk.browser.ui.app.FindInPageHost
+import com.jestk.browser.ui.builder.BuilderHost
 import com.jestk.browser.ui.app.drawnChrome
 import com.jestk.browser.ui.components.LocalDockBottomChrome
 import com.jestk.browser.ui.app.DockPromptHost
@@ -50,6 +51,8 @@ import com.jestk.browser.ui.app.PageStripsBackground
 import com.jestk.browser.ui.app.WebViewPoolBindingEffects
 import com.jestk.browser.ui.app.rememberSystemBarsEffects
 import com.jestk.browser.ui.festive.LocalFestiveClock
+import com.jestk.browser.ui.skin.ActiveSkin
+import com.jestk.browser.ui.themes.ThemeStudioHost
 import com.jestk.browser.ui.festive.LocalFestiveFade
 import com.jestk.browser.ui.festive.LocalFestiveState
 import com.jestk.browser.ui.festive.rememberFestiveClock
@@ -275,6 +278,8 @@ fun JestkApp(
 
                 FindInPageHost(uiState, handleUiEvent, webViewPool, Modifier.align(Alignment.BottomCenter))
 
+                BuilderHost(uiState, handleUiEvent, webViewPool)
+
                 // Over the blank surface of a window that is opening, a pill would be the browser showing through.
                 if (!hasDockPrompt(uiState) && !uiState.isSimpleWindowCoverShown) {
                     val pillDensity = LocalDensity.current
@@ -290,6 +295,9 @@ fun JestkApp(
                 AppDialogs(uiState, handleUiEvent, webViewPool)
 
                 DockPromptHost(uiState, handleUiEvent)
+
+                ActiveSkin.picker?.invoke()
+                ThemeStudioHost(uiState.favorites) { handleUiEvent(BrowserUiEvent.DismissOverlay) }
 
                 // Fullscreen Custom View (HTML5 Video Fullscreen)
                 val customView = uiState.fullscreenCustomView

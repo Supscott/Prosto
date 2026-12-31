@@ -1,0 +1,13 @@
+# The AI builder's server. See supabase/README.md.
+project_id = "prosto-builder"
+
+[auth]
+# The app makes an account at its first builder request, without asking anything.
+enable_anonymous_sign_ins = true
+
+[functions.scripts-generate]
+# The function checks the account's token itself: the platform check knows only the legacy keys.
+verify_jwt = false
+
+[functions.themes-generate]
+verify_jwt = false

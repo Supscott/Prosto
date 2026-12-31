@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
+        <!-- The theme picker (debug builds only): registers itself at start, see DebugThemes. -->
+        <provider
+            android:name=".debugtheme.DebugThemes"
+            android:authorities="${applicationId}.debugthemes"
+            android:exported="false" />
         <!-- exported matches src/main; lint checks this overlay on its own (IntentFilterExportedReceiver). -->
         <activity
             android:name=".ui.MainActivity"

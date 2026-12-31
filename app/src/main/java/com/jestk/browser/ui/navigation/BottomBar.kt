@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.SkinTheme
 import androidx.compose.foundation.layout.fillMaxHeight
 import com.jestk.browser.ui.app.shouldShowDomainGroupChip
 import com.jestk.browser.ui.components.DockBottomMargin
@@ -77,237 +78,239 @@ fun UnifiedBottomBar(
     stripState: LazyListState = rememberLazyListState(),
     previewAnchor: TabPreviewAnchor? = null,
 ) {
-    val currentOnEvent by rememberUpdatedState(onEvent)
-    val currentUiState by rememberUpdatedState(uiState)
-    val sheetScope = rememberCoroutineScope()
-    val vibration = LocalVibrationFeedback.current
-    val isDark = LocalIsDarkTheme.current
-    val isHome = uiState.isHome
-    val dockAtTop = uiState.settings.dockLayout.isDockAtTop
+    SkinTheme {
+        val currentOnEvent by rememberUpdatedState(onEvent)
+        val currentUiState by rememberUpdatedState(uiState)
+        val sheetScope = rememberCoroutineScope()
+        val vibration = LocalVibrationFeedback.current
+        val isDark = LocalIsDarkTheme.current
+        val isHome = uiState.isHome
+        val dockAtTop = uiState.settings.dockLayout.isDockAtTop
 
-    // The menu follows the state: the back button, a tap on the page or a scroll close it too.
-    LaunchedEffect(sheet, uiState.isMenuExpanded, sheet.menuHeightPx) {
-        if (!sheet.isDragging) sheet.settle(uiState.isMenuExpanded)
-    }
-    LaunchedEffect(sheet) {
-        snapshotFlow { sheet.isPastThreshold }.collect { past -> if (past && sheet.isDragging) vibration.tick() }
-    }
-    val swipe =
-        Modifier.dockSwipeUpGesture(
-            downward = dockAtTop,
-            isOpen = { currentUiState.isMenuExpanded },
-            onDragStart = { sheet.startDrag() },
-            onDrag = { dragPx -> sheetScope.launch { sheet.dragTo(dragPx) } },
-            onDragEnd = { velocity, cancelled ->
-                sheetScope.launch {
-                    val wasOpen = currentUiState.isMenuExpanded
-                    val release = sheet.release(velocity)
-                    val open = if (cancelled) wasOpen else release == DockRelease.MENU
-                    if (!cancelled && release == DockRelease.WORKSPACES) {
-                        currentOnEvent(BrowserUiEvent.OpenWorkspacesOverview)
-                    }
-                    if (open != wasOpen) currentOnEvent(BrowserUiEvent.SetMenuExpanded(open))
-                    val openedBySwipe = release == DockRelease.WORKSPACES || (release == DockRelease.MENU && !wasOpen)
-                    if (!cancelled && openedBySwipe) currentOnEvent(DockSwipeOpened)
-                    sheet.settle(open)
-                }
-            },
-        )
-
-    val workspaceHint: @Composable () -> Unit = {
-        // 1. "Swipe to change" workspace hint (on Home until the swipe is learned). The domain-group
-        // chip sits where it does, so the hint waits until the chip is answered.
-        AnimatedVisibility(
-            visible = uiState.settings.isDockSwipeHintDue() && isHome && !uiState.isMenuExpanded && !sheet.isRaised &&
-                !uiState.shouldShowDomainGroupChip(isBottomBarVisible = true),
-            enter = Motion.HintEnter,
-            exit = Motion.HintExit,
-            modifier = Modifier.padding(
-                top = if (dockAtTop) SwipeHintDockGap else SwipeHintOuterGap,
-                bottom = if (dockAtTop) SwipeHintOuterGap else SwipeHintDockGap,
-            )
-        ) {
-            SwipeUpHint(
-                downward = dockAtTop,
-                onClick = {
-                    onEvent(BrowserUiEvent.OpenWorkspacesOverview)
-                }
-            )
+        // The menu follows the state: the back button, a tap on the page or a scroll close it too.
+        LaunchedEffect(sheet, uiState.isMenuExpanded, sheet.menuHeightPx) {
+            if (!sheet.isDragging) sheet.settle(uiState.isMenuExpanded)
         }
-    }
-    val engineSwitcher: @Composable () -> Unit = {
-        // 2. Quick Search Engine Switcher (visible on search results page)
-        // The wrapper stays when the switcher leaves, so the dock's card learns that the room is free.
-        Box(Modifier.onSizeChanged { sheet.aboveDockPx = it.height.toFloat() }) {
-            val searchMatch = uiState.searchPageMatch
-            val isEditExpanded = uiState.isSearchEngineSwitcherEditExpanded
+        LaunchedEffect(sheet) {
+            snapshotFlow { sheet.isPastThreshold }.collect { past -> if (past && sheet.isDragging) vibration.tick() }
+        }
+        val swipe =
+            Modifier.dockSwipeUpGesture(
+                downward = dockAtTop,
+                isOpen = { currentUiState.isMenuExpanded },
+                onDragStart = { sheet.startDrag() },
+                onDrag = { dragPx -> sheetScope.launch { sheet.dragTo(dragPx) } },
+                onDragEnd = { velocity, cancelled ->
+                    sheetScope.launch {
+                        val wasOpen = currentUiState.isMenuExpanded
+                        val release = sheet.release(velocity)
+                        val open = if (cancelled) wasOpen else release == DockRelease.MENU
+                        if (!cancelled && release == DockRelease.WORKSPACES) {
+                            currentOnEvent(BrowserUiEvent.OpenWorkspacesOverview)
+                        }
+                        if (open != wasOpen) currentOnEvent(BrowserUiEvent.SetMenuExpanded(open))
+                        val openedBySwipe = release == DockRelease.WORKSPACES || (release == DockRelease.MENU && !wasOpen)
+                        if (!cancelled && openedBySwipe) currentOnEvent(DockSwipeOpened)
+                        sheet.settle(open)
+                    }
+                },
+            )
+
+        val workspaceHint: @Composable () -> Unit = {
+            // 1. "Swipe to change" workspace hint (on Home until the swipe is learned). The domain-group
+            // chip sits where it does, so the hint waits until the chip is answered.
             AnimatedVisibility(
-                visible = uiState.isSearchEngineSwitcherShown,
+                visible = uiState.settings.isDockSwipeHintDue() && isHome && !uiState.isMenuExpanded && !sheet.isRaised &&
+                    !uiState.shouldShowDomainGroupChip(isBottomBarVisible = true),
                 enter = Motion.HintEnter,
                 exit = Motion.HintExit,
-                modifier = Modifier.padding(vertical = 4.dp)
+                modifier = Modifier.padding(
+                    top = if (dockAtTop) SwipeHintDockGap else SwipeHintOuterGap,
+                    bottom = if (dockAtTop) SwipeHintOuterGap else SwipeHintDockGap,
+                )
             ) {
-                if (searchMatch != null) {
-                    val (selectedEngine, query) = searchMatch
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        val popup: @Composable () -> Unit = {
-                            SearchEngineSwitcherEditPopup(
-                                expanded = isEditExpanded,
-                                engines = uiState.searchEngines,
-                                hiddenEngineIds = uiState.settings.hiddenSearchPageEngineIds,
-                                isDark = isDark,
-                                onToggleEngine = { engineId, isVisible ->
-                                    onEvent(BrowserUiEvent.ToggleSearchPageEngineVisibility(engineId, isVisible))
-                                },
-                                onDismiss = {
-                                    onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
-                                },
-                                modifier = Modifier.padding(vertical = 4.dp).padding(end = 12.dp)
-                            )
-                        }
-                        val row: @Composable () -> Unit = {
-                            SearchEngineSwitcherRow(
-                                selectedEngine = selectedEngine,
-                                engines = uiState.visibleSearchPageEngines,
-                                onSelectEngine = { engine ->
-                                    onEvent(BrowserUiEvent.SwitchSearchEngineForQuery(engine, query))
-                                },
-                                isDark = isDark,
-                                elevation = 3.dp,
-                                isEditActive = isEditExpanded,
-                                onEditClick = {
-                                    onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(!isEditExpanded))
-                                }
-                            )
-                        }
-                        if (dockAtTop) {
-                            row()
-                            popup()
-                        } else {
-                            popup()
-                            row()
-                        }
+                SwipeUpHint(
+                    downward = dockAtTop,
+                    onClick = {
+                        onEvent(BrowserUiEvent.OpenWorkspacesOverview)
                     }
-                }
+                )
             }
         }
-    }
-    val showPreviews = uiState.settings.dockOptions.showPreviews
-    val menuLabel = stringResource(R.string.dock_menu)
-    val dock: @Composable () -> Unit = {
-        // 3. The dock and, under it (over it for a top dock), the menu it uncovers
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (dockAtTop) {
-                        Modifier.statusBarsPadding().padding(top = DockBottomMargin)
-                    } else {
-                        Modifier.navigationBarsPadding().padding(bottom = DockBottomMargin)
-                    },
-                ),
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            // New Year snow band behind the whole dock (the capsule draws over it); it lies on the ground only
-            if (!dockAtTop && !sheet.isRaised) FestiveDockSnow(Modifier.align(Alignment.TopStart))
-
-            val menu: @Composable () -> Unit = {
-                DockMenuSlot(sheet, uiState, onEvent, atTop = dockAtTop, modifier = swipe)
-            }
-            Column {
-                if (dockAtTop) menu()
-                DockCapsule(sheet, showPreviews, dockAtTop, swipe) {
-                    // Not clipped: a dragged tab and the folder menus leave the capsule.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(DockCapsuleHeight)
-                            // Test tags show up as resource ids in uiautomator dumps (tools/device.sh dock).
-                            .semantics {
-                                testTagsAsResourceId = true
-                                // The menu without a swipe, for TalkBack.
-                                contentDescription = menuLabel
-                                role = Role.Button
-                                onClick(label = menuLabel) {
-                                    currentOnEvent(BrowserUiEvent.ToggleMenu())
-                                    true
-                                }
-                            }
-                            .testTag("dock_bar")
-                            .padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Tab strip
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .testTag("dock_capsule")
-                                .reportStripBounds(previewAnchor)
+        val engineSwitcher: @Composable () -> Unit = {
+            // 2. Quick Search Engine Switcher (visible on search results page)
+            // The wrapper stays when the switcher leaves, so the dock's card learns that the room is free.
+            Box(Modifier.onSizeChanged { sheet.aboveDockPx = it.height.toFloat() }) {
+                val searchMatch = uiState.searchPageMatch
+                val isEditExpanded = uiState.isSearchEngineSwitcherEditExpanded
+                AnimatedVisibility(
+                    visible = uiState.isSearchEngineSwitcherShown,
+                    enter = Motion.HintEnter,
+                    exit = Motion.HintExit,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                ) {
+                    if (searchMatch != null) {
+                        val (selectedEngine, query) = searchMatch
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.End
                         ) {
-                            TabStripRow(
-                                uiState = uiState,
-                                onEvent = onEvent,
-                                isDark = isDark,
-                                pagePressCount = pagePressCount,
-                                lazyListState = stripState,
-                                collapse = { if (showPreviews) sheet.menuFraction else 0f },
-                            )
-                        }
-
-                        DockAudioButton(uiState, onEvent)
-
-                        if (uiState.settings.dockOptions.showTabsButton) {
-                            DockSideButton(
-                                icon = Icons.Default.GridView,
-                                contentDescription = stringResource(R.string.dock_tabs_button),
-                                isActive = false,
-                                onClick = { onEvent(BrowserUiEvent.OpenTabGrid) },
-                                modifier = Modifier.testTag("dock_tabs_button"),
-                            )
-                        }
-
-                        if (uiState.settings.dockOptions.showSearchButton) {
-                            DockSideButton(
-                                icon = Icons.Default.Search,
-                                contentDescription = stringResource(R.string.dock_search),
-                                isActive = false,
-                                onClick = {
-                                    onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = true))
-                                },
-                                modifier = Modifier.testTag("dock_search_button"),
-                            )
+                            val popup: @Composable () -> Unit = {
+                                SearchEngineSwitcherEditPopup(
+                                    expanded = isEditExpanded,
+                                    engines = uiState.searchEngines,
+                                    hiddenEngineIds = uiState.settings.hiddenSearchPageEngineIds,
+                                    isDark = isDark,
+                                    onToggleEngine = { engineId, isVisible ->
+                                        onEvent(BrowserUiEvent.ToggleSearchPageEngineVisibility(engineId, isVisible))
+                                    },
+                                    onDismiss = {
+                                        onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(false))
+                                    },
+                                    modifier = Modifier.padding(vertical = 4.dp).padding(end = 12.dp)
+                                )
+                            }
+                            val row: @Composable () -> Unit = {
+                                SearchEngineSwitcherRow(
+                                    selectedEngine = selectedEngine,
+                                    engines = uiState.visibleSearchPageEngines,
+                                    onSelectEngine = { engine ->
+                                        onEvent(BrowserUiEvent.SwitchSearchEngineForQuery(engine, query))
+                                    },
+                                    isDark = isDark,
+                                    elevation = 3.dp,
+                                    isEditActive = isEditExpanded,
+                                    onEditClick = {
+                                        onEvent(BrowserUiEvent.SetSearchEngineSwitcherEditExpanded(!isEditExpanded))
+                                    }
+                                )
+                            }
+                            if (dockAtTop) {
+                                row()
+                                popup()
+                            } else {
+                                popup()
+                                row()
+                            }
                         }
                     }
                 }
-                if (!dockAtTop) menu()
             }
         }
-    }
+        val showPreviews = uiState.settings.dockOptions.showPreviews
+        val menuLabel = stringResource(R.string.dock_menu)
+        val dock: @Composable () -> Unit = {
+            // 3. The dock and, under it (over it for a top dock), the menu it uncovers
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (dockAtTop) {
+                            Modifier.statusBarsPadding().padding(top = DockBottomMargin)
+                        } else {
+                            Modifier.navigationBarsPadding().padding(bottom = DockBottomMargin)
+                        },
+                    ),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                // New Year snow band behind the whole dock (the capsule draws over it); it lies on the ground only
+                if (!dockAtTop && !sheet.isRaised) FestiveDockSnow(Modifier.align(Alignment.TopStart))
 
-    val pullHint: @Composable () -> Unit = {
-        // Only under the finger: on the way back it would read "pull further" again.
-        if (sheet.isPulled && sheet.isDragging) DockPullHint(sheet, Modifier.padding(bottom = 22.dp, top = 22.dp))
-    }
+                val menu: @Composable () -> Unit = {
+                    DockMenuSlot(sheet, uiState, onEvent, atTop = dockAtTop, modifier = swipe)
+                }
+                Column {
+                    if (dockAtTop) menu()
+                    DockCapsule(sheet, showPreviews, dockAtTop, swipe) {
+                        // Not clipped: a dragged tab and the folder menus leave the capsule.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(DockCapsuleHeight)
+                                // Test tags show up as resource ids in uiautomator dumps (tools/device.sh dock).
+                                .semantics {
+                                    testTagsAsResourceId = true
+                                    // The menu without a swipe, for TalkBack.
+                                    contentDescription = menuLabel
+                                    role = Role.Button
+                                    onClick(label = menuLabel) {
+                                        currentOnEvent(BrowserUiEvent.ToggleMenu())
+                                        true
+                                    }
+                                }
+                                .testTag("dock_bar")
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Tab strip
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .testTag("dock_capsule")
+                                    .reportStripBounds(previewAnchor)
+                            ) {
+                                TabStripRow(
+                                    uiState = uiState,
+                                    onEvent = onEvent,
+                                    isDark = isDark,
+                                    pagePressCount = pagePressCount,
+                                    lazyListState = stripState,
+                                    collapse = { if (showPreviews) sheet.menuFraction else 0f },
+                                )
+                            }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // The hint and the engine switcher stand on the dock's inner side.
-        if (dockAtTop) {
-            dock()
-            pullHint()
-            engineSwitcher()
-            workspaceHint()
-        } else {
-            workspaceHint()
-            engineSwitcher()
-            pullHint()
-            dock()
+                            DockAudioButton(uiState, onEvent)
+
+                            if (uiState.settings.dockOptions.showTabsButton) {
+                                DockSideButton(
+                                    icon = Icons.Default.GridView,
+                                    contentDescription = stringResource(R.string.dock_tabs_button),
+                                    isActive = false,
+                                    onClick = { onEvent(BrowserUiEvent.OpenTabGrid) },
+                                    modifier = Modifier.testTag("dock_tabs_button"),
+                                )
+                            }
+
+                            if (uiState.settings.dockOptions.showSearchButton) {
+                                DockSideButton(
+                                    icon = Icons.Default.Search,
+                                    contentDescription = stringResource(R.string.dock_search),
+                                    isActive = false,
+                                    onClick = {
+                                        onEvent(BrowserUiEvent.OpenSearch(prefilledUrl = null, openInNewTab = true))
+                                    },
+                                    modifier = Modifier.testTag("dock_search_button"),
+                                )
+                            }
+                        }
+                    }
+                    if (!dockAtTop) menu()
+                }
+            }
+        }
+
+        val pullHint: @Composable () -> Unit = {
+            // Only under the finger: on the way back it would read "pull further" again.
+            if (sheet.isPulled && sheet.isDragging) DockPullHint(sheet, Modifier.padding(bottom = 22.dp, top = 22.dp))
+        }
+
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // The hint and the engine switcher stand on the dock's inner side.
+            if (dockAtTop) {
+                dock()
+                pullHint()
+                engineSwitcher()
+                workspaceHint()
+            } else {
+                workspaceHint()
+                engineSwitcher()
+                pullHint()
+                dock()
+            }
         }
     }
 }

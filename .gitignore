@@ -24,3 +24,6 @@ runs/
 
 # Native adblock-jni build output
 native/adblock-jni/target/
+
+# Supabase CLI state
+supabase/.temp/

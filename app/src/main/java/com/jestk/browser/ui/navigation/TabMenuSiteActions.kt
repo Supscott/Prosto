@@ -2,10 +2,12 @@ package com.jestk.browser.ui.navigation
 
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.WebPrefs
+import com.jestk.browser.engine.builder.isBuilderAvailable
 import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.AddToHomeScreen
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.OpenBuilder
 import com.jestk.browser.ui.viewmodel.OpenFindInPage
 import com.jestk.browser.ui.viewmodel.EnableBlockingForSite
 import com.jestk.browser.ui.viewmodel.FreezeTab
@@ -43,6 +45,8 @@ data class TabMenuSiteActions(
     /** Only for a loaded background tab: the active page stays, an unloaded one has nothing to drop. */
     val onFreeze: (() -> Unit)? = null,
     val onFindInPage: (() -> Unit)? = null,
+    /** "Change this site": the AI builder, for the page on screen, never a private one. */
+    val onChangeSite: (() -> Unit)? = null,
     /** Never on incognito tabs: a shortcut would outlive the private session. */
     val onAddToHomeScreen: (() -> Unit)? = null,
     val media: TabMenuMedia = TabMenuMedia.None,
@@ -71,6 +75,7 @@ fun tabMenuSiteActions(
         onFreeze = if (canFreeze) ({ onEvent(FreezeTab(tab.id)) }) else null,
         // The search bar belongs to the page on screen: an inactive tab has nothing to highlight.
         onFindInPage = if (tab.id == uiState.activeTabId) ({ onEvent(OpenFindInPage(tab.id)) }) else null,
+        onChangeSite = if (tab.id == uiState.activeTabId && !tab.isIncognito && isBuilderAvailable()) ({ onEvent(OpenBuilder(tab.id)) }) else null,
         onAddToHomeScreen = if (tab.isIncognito) null else ({ onEvent(AddToHomeScreen(tab.id)) }),
         isFavorite = canFavorite && uiState.favoriteOf(tab) != null,
         onToggleFavorite = if (canFavorite) ({ onEvent(ToggleTabFavorite(tab.id)) }) else null,

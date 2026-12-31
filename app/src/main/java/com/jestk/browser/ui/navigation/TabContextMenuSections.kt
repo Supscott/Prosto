@@ -1,5 +1,7 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.SkinIcon
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.AcUnit
@@ -143,7 +145,7 @@ private fun TabMenuIconButton(
                 .testTag(testTag),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        SkinIcon(
             imageVector = icon,
             contentDescription = description,
             tint = if (destructive) colors.error else if (isActive) colors.primary else colors.onSurfaceVariant,
@@ -222,7 +224,16 @@ internal fun TabMenuFreezeRow(onClick: () -> Unit) {
 }
 
 @Composable
-internal fun TabMenuPageRows(onFindInPage: (() -> Unit)?, onAddToHomeScreen: (() -> Unit)?) {
+internal fun TabMenuPageRows(onFindInPage: (() -> Unit)?, onAddToHomeScreen: (() -> Unit)?, onChangeSite: (() -> Unit)? = null) {
+    if (onChangeSite != null) {
+        PopupMenuItem(
+            icon = Icons.Default.AutoFixHigh,
+            label = stringResource(R.string.tab_context_change_site),
+            isActive = false,
+            onClick = onChangeSite,
+            modifier = Modifier.testTag("tab_context_change_site"),
+        )
+    }
     if (onFindInPage != null) {
         PopupMenuItem(
             icon = Icons.Default.Search,

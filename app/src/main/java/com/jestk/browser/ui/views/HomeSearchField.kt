@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.skin.SkinCursor
+import com.jestk.browser.ui.skin.SkinIcon
+import com.jestk.browser.ui.skin.currentSkin
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -101,22 +103,30 @@ fun HomeSearchField(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(lerp(16.dp, 4.dp, toPill)),
         ) {
-            Icon(
+            SkinIcon(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(iconSize),
             )
-            Text(
-                text = stringResource(R.string.search_with_engine, engineName),
-                style = LocalProstoTypography.current.bodyMd.let { if (toPill < 0.5f) it.copy(fontWeight = FontWeight.Medium) else it },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
                 modifier = Modifier.weight(1f).padding(vertical = lerp(12.dp, 0.dp, toPill)),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.search_with_engine, engineName),
+                    style = LocalProstoTypography.current.bodyMd.let { if (toPill < 0.5f) it.copy(fontWeight = FontWeight.Medium) else it },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                val skin = currentSkin()
+                if (skin != null && onClick != null) SkinCursor(skin)
+            }
             Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                Icon(
+                SkinIcon(
                     imageVector = Icons.Default.Mic,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,

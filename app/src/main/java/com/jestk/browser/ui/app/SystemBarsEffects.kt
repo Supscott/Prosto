@@ -21,6 +21,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.jestk.browser.domain.model.WallpaperTone
+import com.jestk.browser.ui.skin.currentSkin
+import com.jestk.browser.ui.skin.skinBarIcons
 import com.jestk.browser.ui.theme.DynamicBarColors
 import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.theme.ResolvedBarColors
@@ -79,6 +81,15 @@ internal fun rememberSystemBarsEffects(
             ?.takeIf { it == WallpaperTone.LIGHT || it == WallpaperTone.DARK }
             ?.let { tone -> !homeLook(tone, isDark).isBackdropDark }
 
+    val skinIcons =
+        skinBarIcons(
+            skin = currentSkin(),
+            dockAtTop = uiState.settings.dockLayout.isDockAtTop,
+            hasDock = uiState.isDockShown(),
+            hasAddressBar = uiState.settings.dockLayout.hasAddressBar && !uiState.isHomeDrawn,
+            onHome = uiState.isHomeContentVisible,
+        )
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         val isFullscreen = uiState.isFullscreenCustomView
@@ -92,8 +103,10 @@ internal fun rememberSystemBarsEffects(
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                 // Under the held picture of Home the icons stay as Home had them.
                 if (!isHomeHeld()) {
-                    insetsController.isAppearanceLightStatusBars = backdropBarsLight ?: homeStatusBarLight ?: isStatusBarLight
-                    insetsController.isAppearanceLightNavigationBars = backdropBarsLight ?: isNavigationBarLight
+                    insetsController.isAppearanceLightStatusBars =
+                        skinIcons.status ?: backdropBarsLight ?: homeStatusBarLight ?: isStatusBarLight
+                    insetsController.isAppearanceLightNavigationBars =
+                        skinIcons.navigation ?: backdropBarsLight ?: isNavigationBarLight
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

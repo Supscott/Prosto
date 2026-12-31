@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -38,7 +39,7 @@ internal fun isInsecurePage(url: String): Boolean = url.startsWith("http://", ig
  * it. A tap says what it means. It takes a [slot] of the icon's size and a touch area wider than it.
  */
 @Composable
-internal fun InsecureLock(size: Dp, modifier: Modifier = Modifier, slot: Dp = 18.dp) {
+internal fun InsecureLock(size: Dp, modifier: Modifier = Modifier, slot: Dp = 18.dp, tint: Color = MaterialTheme.colorScheme.error) {
     var isExplained by remember { mutableStateOf(false) }
     val typography = LocalProstoTypography.current
     Box(modifier = modifier.size(slot), contentAlignment = Alignment.Center) {
@@ -53,7 +54,7 @@ internal fun InsecureLock(size: Dp, modifier: Modifier = Modifier, slot: Dp = 18
             Icon(
                 imageVector = Icons.Default.NoEncryption,
                 contentDescription = stringResource(R.string.connection_insecure_short),
-                tint = MaterialTheme.colorScheme.error,
+                tint = tint,
                 modifier = Modifier.size(size),
             )
         }

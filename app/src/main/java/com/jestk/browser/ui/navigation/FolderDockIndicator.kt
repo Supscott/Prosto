@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.skinBox
+import com.jestk.browser.ui.skin.shape
+import com.jestk.browser.ui.skin.currentSkin
 import com.jestk.browser.ui.components.DockTabSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -64,6 +67,8 @@ fun FolderDockIndicator(
     isBlinking: Boolean = false,
 ) {
     val folderBgColor = Color(folder.color)
+    // A skin gives the shape; the colour stays the folder's own.
+    val frame = currentSkin()?.menuButton?.copy(fill = folderBgColor, painter = null)
     val contentColor = getContrastingFolderContentColor(folderBgColor)
     val typography = LocalProstoTypography.current
 
@@ -97,12 +102,13 @@ fun FolderDockIndicator(
 
     if (folder.title.isBlank()) {
         Surface(
-            shape = CircleShape,
-            color = folderBgColor,
+            shape = frame?.shape ?: CircleShape,
+            color = if (frame == null) folderBgColor else Color.Transparent,
             shadowElevation = 0.dp,
             modifier = blinkModifier
                 .size(DockTabSize)
-                .clip(CircleShape)
+                .clip(frame?.shape ?: CircleShape)
+                .then(frame?.let { Modifier.skinBox(it) } ?: Modifier)
                 .testTag("folder_indicator_${folder.id}")
                 .clickable(onClick = onClick),
         ) {
@@ -122,12 +128,13 @@ fun FolderDockIndicator(
         }
     } else {
         Surface(
-            shape = CircleShape,
-            color = folderBgColor,
+            shape = frame?.shape ?: CircleShape,
+            color = if (frame == null) folderBgColor else Color.Transparent,
             shadowElevation = 0.dp,
             modifier = blinkModifier
                 .height(DockTabSize)
-                .clip(CircleShape)
+                .clip(frame?.shape ?: CircleShape)
+                .then(frame?.let { Modifier.skinBox(it) } ?: Modifier)
                 .testTag("folder_indicator_${folder.id}")
                 .clickable(onClick = onClick),
         ) {

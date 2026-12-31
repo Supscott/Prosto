@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Prosto dev</string>
+    <string name="debug_themes">Themes (debug)</string>
+    <string name="debug_theme_base">Base</string>
+    <string name="debug_theme_keep">Keep</string>
+    <string name="debug_theme_cancel">Cancel</string>
+    <string name="debug_theme_none">No theme packs on this device</string>
 </resources>

@@ -1,5 +1,13 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.defaultMinSize
+import com.jestk.browser.ui.skin.skinBox
+import com.jestk.browser.ui.skin.ink
+import com.jestk.browser.ui.skin.FrameKind
+import com.jestk.browser.ui.skin.SkinIcon
+import com.jestk.browser.ui.skin.currentSkin
+import com.jestk.browser.ui.skin.drawSkinFrame
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -22,7 +30,6 @@ import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -31,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -98,10 +107,12 @@ internal fun DockMenuRow(
         onEvent(event)
         onEvent(BrowserUiEvent.SetMenuExpanded(false))
     }
+    val look = currentSkin()?.gen
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(look?.let { Modifier.padding(it.menuRoom()) } ?: Modifier)
                 // Narrow margins: the longest Russian label stays on one line at font scale 1.3.
                 .padding(horizontal = 4.dp)
                 .padding(top = 12.dp, bottom = 6.dp)
@@ -153,6 +164,14 @@ private fun RowScope.DockMenuButton(
     badge: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val skin = currentSkin()
+    val frame = skin?.menuButton
+    // A bevelled button holds its label; the others stand it on the dock's panel.
+    val gen = skin?.gen
+    val boxed = frame?.kind == FrameKind.BEVEL || gen?.labelsInside == true
+    val frameShape = if (frame == null || frame.kind == FrameKind.ROUND) CircleShape else RectangleShape
+    val iconInk = frame?.ink
+    val labelInk = skin?.let { if (boxed) it.menuButton.ink else gen?.dockLabel?.ink ?: it.dock.frame.ink }
     // The ripple shows on the icon's pill: a clip around the whole item would cut the label and the badge.
     val interaction = remember { MutableInteractionSource() }
     Column(
@@ -161,7 +180,9 @@ private fun RowScope.DockMenuButton(
                 // Keeps the longest Russian label on one line at font scale 1.3 on a 360dp screen.
                 .weight(label.length.coerceAtLeast(EVEN_LABEL_LENGTH).toFloat())
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-                .heightIn(min = 48.dp),
+                .then(if (boxed) Modifier.padding(horizontal = 1.dp).drawBehind { drawSkinFrame(frame!!) } else Modifier)
+                .heightIn(min = 48.dp)
+                .then(if (boxed) Modifier.padding(vertical = 6.dp) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -170,30 +191,37 @@ private fun RowScope.DockMenuButton(
                 modifier =
                     Modifier
                         .size(width = 52.dp, height = 44.dp)
-                        .clip(CircleShape)
-                        .background(if (isActive) colors.primaryContainer else colors.surfaceContainerHighest)
+                        .then(if (frame != null && !boxed) Modifier.padding(horizontal = 4.dp).drawBehind { drawSkinFrame(frame) } else Modifier)
+                        .clip(frameShape)
+                        .background(
+                            when {
+                                frame != null -> Color.Transparent
+                                isActive -> colors.primaryContainer
+                                else -> colors.surfaceContainerHighest
+                            },
+                        )
                         .indication(interaction, ripple()),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                SkinIcon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isActive) colors.onPrimaryContainer else colors.onSurface,
-                    modifier = Modifier.size(22.dp),
+                    tint = iconInk ?: if (isActive) colors.onPrimaryContainer else colors.onSurface,
+                    modifier = (frame?.fit?.takeIf { !boxed } ?: Modifier).size(if (gen == null) 22.dp else 26.dp),
                 )
             }
             badge?.let {
                 Text(
                     text = it,
                     style = LocalProstoTypography.current.labelSm.copy(fontWeight = FontWeight.Bold),
-                    color = colors.onPrimary,
+                    color = gen?.badge?.ink ?: colors.onPrimary,
                     textAlign = TextAlign.Center,
                     modifier =
                         Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = 6.dp, y = (-4).dp)
-                            .background(colors.primary, CircleShape)
-                            .widthIn(min = 18.dp)
+                            .then(if (gen != null) Modifier.skinBox(gen.badge) else Modifier.background(colors.primary, CircleShape))
+                            .then(if (gen == null) Modifier.widthIn(min = 18.dp) else Modifier.defaultMinSize(24.dp, 24.dp).wrapContentHeight())
                             .padding(horizontal = 4.dp),
                 )
             }
@@ -201,10 +229,11 @@ private fun RowScope.DockMenuButton(
         Text(
             text = label,
             style = LocalProstoTypography.current.labelSm.copy(letterSpacing = 0.sp),
-            color = if (isActive) colors.primary else colors.onSurfaceVariant,
+            color = labelInk ?: if (isActive) colors.primary else colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = if (gen != null && !boxed) Modifier.skinBox(gen.dockLabel) else Modifier,
         )
     }
 }

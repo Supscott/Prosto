@@ -1,5 +1,11 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.skinBox
+import com.jestk.browser.ui.skin.ink
+import com.jestk.browser.ui.skin.currentSkin
+import com.jestk.browser.ui.skin.skinIconDisc
+import com.jestk.browser.ui.skin.SkinIcon
+import com.jestk.browser.ui.skin.skinArc
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockPillHeight
@@ -61,23 +67,27 @@ fun DockSideButton(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val frame = currentSkin()?.gen?.dockAction
 
     Box(
         modifier =
             modifier
+                .skinArc()
                 .size(width = DockTabSize, height = DockPillHeight)
                 .clip(CircleShape)
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (isActive) {
+        if (frame != null) {
+            Box(Modifier.size(DockTabSize).skinBox(frame))
+        } else if (isActive) {
             Box(Modifier.size(DockTabSize).background(colors.surfaceContainerLowest, CircleShape))
         }
-        Icon(
+        SkinIcon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (isActive) colors.primary else colors.onPrimaryContainer,
-            modifier = Modifier.size(22.dp),
+            tint = frame?.ink ?: if (isActive) colors.primary else colors.onPrimaryContainer,
+            modifier = (frame?.fit ?: Modifier).size(22.dp),
         )
     }
 }
@@ -162,12 +172,13 @@ fun PopupMenuItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val tiled = isActive && activeTile
+    val row = currentSkin()?.gen?.menuRow
     val textColor =
         when {
             tiled -> colors.onPrimaryContainer
             isActive -> colors.primary
             destructive -> colors.error
-            else -> colors.onSurface
+            else -> row?.ink ?: colors.onSurface
         }
     val iconColor = if (!isActive && !destructive) colors.onSurfaceVariant else textColor
     val typography = LocalProstoTypography.current
@@ -178,6 +189,7 @@ fun PopupMenuItem(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(if (row != null && !tiled) Modifier.skinBox(row) else Modifier)
                 .clip(RoundedCornerShape(20.dp))
                 // One merged node: the row text is the label, the icon stays decorative (PRO-192).
                 .clickable(role = Role.Button, onClick = onClick),
@@ -191,11 +203,11 @@ fun PopupMenuItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Icon(
+            SkinIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconColor,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.skinIconDisc().size(20.dp),
             )
             Text(
                 text = label,

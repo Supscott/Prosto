@@ -1,5 +1,9 @@
 package com.jestk.browser.ui.views
 
+import com.jestk.browser.ui.skin.ink
+import com.jestk.browser.ui.skin.skinBox
+import com.jestk.browser.ui.skin.shape
+import com.jestk.browser.ui.skin.currentSkin
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -101,6 +105,7 @@ private fun FrequentSitePill(
     var tileOrigin by remember { mutableStateOf(Offset.Zero) }
     var pressOffset by remember { mutableStateOf(Offset.Zero) }
     val url = "https://$domain"
+    val frame = currentSkin()?.let { it.gen?.homePill ?: it.menuButton }
     Box(modifier = modifier) {
         Row(
             modifier =
@@ -112,8 +117,8 @@ private fun FrequentSitePill(
                         awaitEachGesture {
                             pressOffset = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
                         }
-                    }.clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    }.clip(frame?.shape ?: CircleShape)
+                    .then(frame?.let { Modifier.skinBox(it) } ?: Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest))
                     .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
                     .heightIn(min = 48.dp)
                     .padding(start = 12.dp, end = 16.dp),
@@ -126,7 +131,7 @@ private fun FrequentSitePill(
             Text(
                 text = domain,
                 style = LocalProstoTypography.current.bodyMd.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = frame?.ink ?: MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 200.dp),

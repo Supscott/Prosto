@@ -1,5 +1,6 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.skinDockPanel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -9,8 +10,6 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
@@ -18,7 +17,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.jestk.browser.ui.components.DockCapsuleHeight
-import com.jestk.browser.ui.festive.festiveDockFrost
 import kotlin.math.roundToInt
 
 /** How much the capsule narrows and grows at the end of the pull. */
@@ -69,8 +67,7 @@ internal fun DockCapsule(
                 scaleX = 1f - DOCK_PULL_SQUEEZE * stretch
                 scaleY = 1f + DOCK_PULL_STRETCH * stretch
             }
-            .drawBehind { drawRoundRect(color, cornerRadius = CornerRadius(corner().toPx())) }
-            .festiveDockFrost(grown, PreviewRoom, DockCapsuleHeight / 2, GrownCorner)
+            .skinDockPanel(color, grown, PreviewRoom, DockCapsuleHeight / 2, GrownCorner, atTop, { sheet.liftPx }, corner)
             .systemGestureExclusion(),
     ) {
         if (!atTop) room()

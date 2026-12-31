@@ -3,6 +3,7 @@ package com.jestk.browser
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.jestk.browser.ui.themes.ThemeShelf
 import com.jestk.browser.engine.addSiteIcons
 import com.jestk.browser.di.AppContainer
 import com.jestk.browser.di.DefaultAppContainer
@@ -33,6 +34,8 @@ open class JestkApplication : Application(), ImageLoaderFactory {
         WebViewStateStore.init(applicationContext)
         FaviconManager.init(applicationContext)
         container = DefaultAppContainer(applicationContext)
+        // Before the first frame, or the browser would start in its own look and then change.
+        runCatching { ThemeShelf(applicationContext).restore() }
         runCatching { FilterListServices.install(applicationContext) }
         val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         // The blocking hooks read an in-memory copy of the per-site allowlist; keep it current for the process lifetime.

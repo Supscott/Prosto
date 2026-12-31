@@ -1,5 +1,11 @@
 package com.jestk.browser.ui.navigation
 
+import com.jestk.browser.ui.skin.ink
+import com.jestk.browser.ui.skin.SkinChipBox
+import com.jestk.browser.ui.skin.SkinIcon
+import com.jestk.browser.ui.skin.chipIconPlace
+import com.jestk.browser.ui.skin.chipInk
+import com.jestk.browser.ui.skin.currentSkin
 import androidx.compose.material3.MaterialTheme
 import com.jestk.browser.ui.components.DockTabSize
 import androidx.compose.foundation.BorderStroke
@@ -90,14 +96,20 @@ fun TabCircleButton(
     val typography = LocalProstoTypography.current
     val isGray = grayUnloadedTabs && !isLoaded
     val contentAlpha = if (isGray) 0.60f else 1.0f
-    val isOrnament = LocalFestiveState.current.visible
+    val skin = currentSkin()
+    val isOrnament = skin == null && LocalFestiveState.current.visible
     // Read in composition: it changes only during the 400 ms of a theme switch.
     val fade = if (isOrnament) LocalFestiveFade.current.value else 0f
     val plainTint = MaterialTheme.colorScheme.onPrimaryContainer
     val iconBackdrop = MaterialTheme.colorScheme.inverseSurface
     // The ornament's inner disc is light in both themes: use the dark slate on it.
     val baseTint = lerp(plainTint, FestiveDiscTint, fade)
-    val normalTint = if (isGray) baseTint.copy(alpha = 0.6f) else baseTint
+    val look = skin?.gen
+    // An icon of the browser's own lies right on the theme's shape; only a site's icon needs the disc.
+    val isOwnIcon = look != null && (isHome || tab.isIncognito && tab.faviconUrl == null || isRemovePending)
+    val shape = look?.let { if (isActive) it.tabActive else it.tab(tab.id.hashCode()) }
+    val tabTint = shape?.takeIf { isOwnIcon || skin.chip.disc == null }?.ink ?: skin?.chipInk() ?: baseTint
+    val normalTint = if (isGray) tabTint.copy(alpha = 0.6f) else tabTint
     // On an ornament the icon is a circle covering the white disc.
     val iconSize = lerp(18.dp, OrnamentDiscDiameter, fade)
     val iconShape = RoundedCornerShape(lerp(4.dp, iconSize / 2, fade))
@@ -110,12 +122,20 @@ fun TabCircleButton(
 
     // The badge sits outside the circular clip so its corner is not cut off.
     Box(modifier = modifier.size(DockTabSize)) {
+    if (skin != null) {
+        SkinChipBox(skin, index = tab.id.hashCode(), size = DockTabSize, active = isActive) {}
+    }
     Surface(
         shape = CircleShape,
         // An opaque fill would hide the festive ornament ball: the ring alone marks the tab then.
-        color = if (isActive && !isOrnament) MaterialTheme.colorScheme.surfaceContainerLowest else backgroundColor,
+        color =
+            when {
+                skin != null -> Color.Transparent
+                isActive && !isOrnament -> MaterialTheme.colorScheme.surfaceContainerLowest
+                else -> backgroundColor
+            },
         border =
-            if (isActive) {
+            if (isActive && skin == null) {
                 BorderStroke(ActiveRingWidth, MaterialTheme.colorScheme.primary)
             } else {
                 IncognitoRingStroke.takeIf { tab.isIncognito }
@@ -149,7 +169,7 @@ fun TabCircleButton(
             }
             if (crossAlpha < 1f) {
                 Box(
-                    modifier = Modifier.graphicsLayer { alpha = 1f - crossAlpha },
+                    modifier = Modifier.graphicsLayer { alpha = 1f - crossAlpha }.then(shape?.fit ?: Modifier).chipIconPlace(skin, DockTabSize, hasDisc = !isOwnIcon),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (tab.isIncognito && (isHome || tab.faviconUrl == null)) {
@@ -160,7 +180,7 @@ fun TabCircleButton(
                             modifier = Modifier.size(18.dp),
                         )
                     } else if (isHome) {
-                        Icon(
+                        SkinIcon(
                             imageVector = Icons.Default.Home,
                             contentDescription = stringResource(R.string.tab_home_title),
                             tint = normalTint,
@@ -169,7 +189,7 @@ fun TabCircleButton(
                     } else {
                         SiteFavicon(
                             faviconUrl = tab.faviconUrl,
-                            imageSize = iconSize,
+                            imageSize = skin?.let { DockTabSize * it.chip.iconFraction } ?: iconSize,
                             shape = iconShape,
                             colorFilter = grayscaleFilter,
                             contentScale = if (isOrnament) ContentScale.Crop else ContentScale.Fit,
@@ -226,6 +246,7 @@ fun TabCircleButton(
                 onWebPrefsChange = siteActions.onWebPrefsChange,
                 onFreeze = siteActions.onFreeze,
                 onFindInPage = siteActions.onFindInPage,
+                onChangeSite = siteActions.onChangeSite,
                 onAddToHomeScreen = siteActions.onAddToHomeScreen,
                 media = siteActions.media,
                 darkening = siteActions.darkening,
@@ -271,7 +292,7 @@ fun AddTabDockButton(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            SkinIcon(
                 imageVector = Icons.Default.Add,
                 contentDescription = stringResource(R.string.action_new_tab),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,

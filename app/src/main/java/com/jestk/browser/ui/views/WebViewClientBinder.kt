@@ -8,6 +8,11 @@ import com.jestk.browser.engine.JestkWebViewClient
 import com.jestk.browser.engine.NestedWebView
 import com.jestk.browser.engine.WebViewClientHooks
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.engine.builder.BuilderHealth
+import com.jestk.browser.engine.builder.BuilderSite
+import com.jestk.browser.engine.builder.BuilderStore
+import com.jestk.browser.ui.viewmodel.OpenBuilder
+import com.jestk.browser.engine.builder.syncBuilderScripts
 import com.jestk.browser.engine.userscript.syncUserScripts
 import com.jestk.browser.ui.viewmodel.tabById
 import com.jestk.browser.engine.WindowTransportHandler
@@ -73,15 +78,24 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
         state.tabById(tabId)?.workspaceId ?: state.activeWorkspaceId
     }
     syncUserScripts(webView, deps.uiState().userScriptsFor(tabId))
+    syncBuilderScripts(webView, BuilderStore.scriptsFor(tabId, deps.uiState().tabById(tabId)?.isIncognito == true))
     webView.webViewClient = JestkWebViewClient(
         tabId = tabId,
         hooks = WebViewClientHooks(
             isAdBlockerEnabled = { deps.uiState().settings.isAdBlockerEnabled },
             onPageStarted = { id, url ->
                 deps.webViewPool.followSiteDarkening(webView, url)
+                BuilderHealth.onPageStarted(webView, BuilderStore.scriptsFor(id, deps.uiState().tabById(id)?.isIncognito == true))
                 onEvent(BrowserUiEvent.OnPageStarted(id, url))
             },
-            onPageFinished = { id, url, title -> onEvent(BrowserUiEvent.OnPageFinished(id, url, title)) },
+            onPageFinished = { id, url, title ->
+                onEvent(BrowserUiEvent.OnPageFinished(id, url, title))
+                BuilderHealth.onPageFinished(webView, id, deps.uiState().tabById(id)?.isIncognito == true)
+                val site = BuilderSite.of(url)
+                if (id == deps.uiState().activeTabId && site != null && BuilderStore.pendingRepair(site.origin) != null) {
+                    onEvent(OpenBuilder(id))
+                }
+            },
             onNavigationStateChanged = { id, canBack, canForward ->
                 onEvent(BrowserUiEvent.OnNavigationStateChanged(id, canBack, canForward))
             },
