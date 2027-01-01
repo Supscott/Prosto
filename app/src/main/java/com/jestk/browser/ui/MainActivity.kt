@@ -54,6 +54,9 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
     private lateinit var mediaButtons: OnScreenMediaButtons
     private val backgroundStamps by lazy { BackgroundStampStore(this) }
 
+    /** This window is one [ExitCleanup] counts; a forwarded shortcut makes none. */
+    private var isCountedWindow = false
+
     /** A link arrived since the last stop; that return is not a plain return to the app. */
     private var linkOpenedSinceStop = false
 
@@ -191,6 +194,9 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
 
         // Initialize Ad & Tracker blocker ruleset
         AdBlockerEngine.initialize(applicationContext)
+
+        container.exitCleanup.onWindowCreated(isRestored = savedInstanceState != null)
+        isCountedWindow = true
 
         viewModel = createViewModel()
         backgroundPlayback = BackgroundPlaybackController(this, webViewPool)
@@ -408,6 +414,7 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
 
     override fun onDestroy() {
         super.onDestroy()
+        if (isCountedWindow) container.exitCleanup.onWindowDestroyed()
         // Not there in an Activity that only forwarded a shortcut.
         if (isFinishing && ::backgroundPlayback.isInitialized) backgroundPlayback.stop()
         if (::mediaButtons.isInitialized) mediaButtons.release()

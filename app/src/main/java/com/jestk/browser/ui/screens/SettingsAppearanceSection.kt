@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FilterNone
@@ -25,6 +26,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.SetDockLayout
+import com.jestk.browser.ui.viewmodel.SetForceZoomEnabled
 import com.jestk.browser.ui.viewmodel.SetPageTextZoom
 import com.jestk.browser.ui.viewmodel.SetSiteDarkeningEnabled
 import com.jestk.browser.ui.viewmodel.SetTabSwitchAnimation
@@ -79,6 +81,18 @@ internal fun SettingsAppearanceSection(
         percent = uiState.settings.pageTextZoom,
         onChange = { onEvent(SetPageTextZoom(it)) },
     )
+    Spacer(modifier = Modifier.height(8.dp))
+    SettingsGroup {
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.ZoomIn,
+                title = stringResource(R.string.force_zoom_title),
+                summary = stringResource(R.string.force_zoom_summary),
+                checked = uiState.settings.isForceZoomEnabled,
+                onCheckedChange = { onEvent(SetForceZoomEnabled(it)) },
+            )
+        }
+    }
 
     Column(modifier = Modifier.settingsAnchor(SettingsTarget.DOCK)) {
         SettingsSectionHeader(title = stringResource(R.string.dock_layout_title))

@@ -35,6 +35,10 @@ data class BrowserSettings(
     val isSiteDarkeningEnabled: Boolean = true,
     /** Sites (registrable domains) the user switched that darkening off for. */
     val darkeningOffSites: Set<String> = emptySet(),
+    /** Pinch zoom also on the pages whose viewport forbids it. */
+    val isForceZoomEnabled: Boolean = false,
+    /** What the app forgets when it is opened again after it was closed. */
+    val clearOnExit: ClearOnExit = ClearOnExit(),
     /** Times the menu or the workspaces were opened by swiping the dock, up to [SWIPES_TO_LEARN] (PRO-492). */
     val dockSwipeCount: Int = 0,
     /** The finished download that Home still shows as a card; null once it was opened or dismissed (APP-598). */

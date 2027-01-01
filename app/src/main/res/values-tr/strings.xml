@@ -714,4 +714,10 @@
     <string name="site_darkening_summary">Koyu temada, kendi koyu teması olmayan siteleri karart</string>
     <string name="tab_context_site_darkening">Bu siteyi karart</string>
     <string name="tab_context_darkening_off">Karartılmıyor</string>
+    <string name="force_zoom_title">Her sayfada yakınlaştırma</string>
+    <string name="force_zoom_summary">Site engellese bile iki parmakla yakınlaştırın. Bundan sonra yüklenen sayfalarda geçerlidir</string>
+    <string name="clear_site_data_on_exit_title">Çıkışta çerezleri sil</string>
+    <string name="clear_site_data_on_exit_summary">Prosto\'yu kapatıp yeniden açtığınızda çerezler ve diğer site verileri silinmiş, oturumlar kapanmış olur</string>
+    <string name="clear_history_on_exit_title">Çıkışta geçmişi sil</string>
+    <string name="clear_history_on_exit_summary">Prosto\'yu kapatıp yeniden açtığınızda geçmiş boş olur</string>
 </resources>

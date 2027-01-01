@@ -136,6 +136,7 @@
 - **Material 3 design:** light, dark or system theme, and the interface takes the color of the current workspace. On Android 12 and newer that color can be your wallpaper's (Material You); a new install starts with it.
 - **User scripts:** add your own scripts in Settings → Advanced, typed in or from a `.js` or `.txt` file. They need a recent Android System WebView. They do not run on sign-in sites or on pages that show a password or card field.
 - **Site data and text size:** clear cookies, site data and cache for one workspace in Settings, and set the text size of pages with a slider.
+- **Zoom and clearing on exit:** a switch allows pinch zoom on pages that forbid it. Two more delete cookies with other site data, or the history, once you have closed the app. All are off by default.
 - **Export and import:** save workspaces, folders, tabs, favorites, history, settings and user scripts to one file in Settings → Advanced, and add them back after a reinstall or on another phone. No account, no server. The file is not encrypted and leaves out incognito tabs and sign-ins.
 - **Settings and tour:** settings are grouped into categories with their own screens, plus quick-toggle tiles for the switches you use most. A Hints category has a switch for each hint and a master switch. A short stories-style tour shows the gestures; start it from the Home screen card or from Settings → About.
 

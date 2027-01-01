@@ -41,6 +41,8 @@ import com.jestk.browser.engine.WallpaperStore
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.download.DownloadLocations
 import com.jestk.browser.engine.download.HoriDownloadManager
+import com.jestk.browser.engine.EXIT_CLEANUP_PREFS
+import com.jestk.browser.engine.ExitCleanup
 import com.jestk.browser.engine.onTrimMemory
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
 import com.jestk.browser.util.installedVersion
@@ -78,6 +80,8 @@ interface AppContainer {
     fun siteWindowViewModelFactory(pool: WebViewPool, shortcutUrl: String): ViewModelProvider.Factory
 
     /** Passes the system's memory warning to every live pool. */
+    val exitCleanup: ExitCleanup
+
     fun onTrimMemory(level: Int)
 
     /**
@@ -236,6 +240,15 @@ class DefaultAppContainer(
                 )
             }
         }
+
+    override val exitCleanup: ExitCleanup by lazy {
+        ExitCleanup(
+            context.getSharedPreferences(EXIT_CLEANUP_PREFS, Context.MODE_PRIVATE),
+            clearHistory = {
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { historyRepository.clearHistory() }
+            },
+        )
+    }
 
     override fun onTrimMemory(level: Int) {
         if (webViewPoolDelegate.isInitialized()) webViewPoolDelegate.value.onTrimMemory(level)

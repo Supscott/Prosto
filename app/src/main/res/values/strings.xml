@@ -718,4 +718,10 @@
     <string name="site_darkening_summary">In the dark theme, darken sites that have no dark theme of their own</string>
     <string name="tab_context_site_darkening">Darken this site</string>
     <string name="tab_context_darkening_off">Not darkened</string>
+    <string name="force_zoom_title">Zoom on every page</string>
+    <string name="force_zoom_summary">Pinch to zoom even where the site forbids it. Applies to pages loaded from now on</string>
+    <string name="clear_site_data_on_exit_title">Delete cookies on exit</string>
+    <string name="clear_site_data_on_exit_summary">When Prosto is opened again after you closed it, cookies and other site data are gone and you are signed out</string>
+    <string name="clear_history_on_exit_title">Delete history on exit</string>
+    <string name="clear_history_on_exit_summary">When Prosto is opened again after you closed it, the history is empty</string>
 </resources>

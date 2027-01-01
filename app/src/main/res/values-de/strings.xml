@@ -714,4 +714,10 @@
     <string name="site_darkening_summary">Im dunklen Design Websites ohne eigenes dunkles Design abdunkeln</string>
     <string name="tab_context_site_darkening">Website abdunkeln</string>
     <string name="tab_context_darkening_off">Nicht abgedunkelt</string>
+    <string name="force_zoom_title">Zoom auf jeder Seite</string>
+    <string name="force_zoom_summary">Mit zwei Fingern zoomen, auch wenn die Website es verbietet. Gilt für ab jetzt geladene Seiten</string>
+    <string name="clear_site_data_on_exit_title">Cookies beim Beenden löschen</string>
+    <string name="clear_site_data_on_exit_summary">Wenn du Prosto nach dem Schließen wieder öffnest, sind Cookies und andere Websitedaten gelöscht und du bist abgemeldet</string>
+    <string name="clear_history_on_exit_title">Verlauf beim Beenden löschen</string>
+    <string name="clear_history_on_exit_summary">Wenn du Prosto nach dem Schließen wieder öffnest, ist der Verlauf leer</string>
 </resources>

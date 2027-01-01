@@ -722,4 +722,10 @@
     <string name="site_darkening_summary">No tema escuro, escurecer os sites que não têm um próprio</string>
     <string name="tab_context_site_darkening">Escurecer este site</string>
     <string name="tab_context_darkening_off">Sem escurecimento</string>
+    <string name="force_zoom_title">Zoom em todas as páginas</string>
+    <string name="force_zoom_summary">Faça o gesto de pinça para ampliar mesmo que o site proíba. Vale para as páginas carregadas a partir de agora</string>
+    <string name="clear_site_data_on_exit_title">Apagar cookies ao sair</string>
+    <string name="clear_site_data_on_exit_summary">Ao abrir o Prosto de novo depois de fechá-lo, os cookies e outros dados dos sites terão sido apagados e você estará desconectado</string>
+    <string name="clear_history_on_exit_title">Apagar histórico ao sair</string>
+    <string name="clear_history_on_exit_summary">Ao abrir o Prosto de novo depois de fechá-lo, o histórico estará vazio</string>
 </resources>
