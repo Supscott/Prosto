@@ -220,6 +220,7 @@ fun TabCircleButton(
                 onShareLink = {
                     shareWebpageUrl(context, tab.url)
                 },
+                onForward = siteActions.onForward,
                 onReload = siteActions.onReload,
                 isLoading = siteActions.isLoading,
                 webPrefs = siteActions.webPrefs,

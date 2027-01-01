@@ -5,6 +5,7 @@
     <string name="settings">Configurações</string>
     <string name="close_tab">Fechar aba</string>
     <string name="reload_tab">Recarregar</string>
+    <string name="tab_context_forward">Avançar</string>
     <string name="stop_loading">Parar</string>
     <string name="clear_history">Limpar histórico</string>
     <string name="clear_history_confirm_title">Limpar todo o histórico?</string>

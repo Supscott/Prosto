@@ -97,6 +97,7 @@ class TabContextMenuPreviewTest {
                         onFindInPage = if (web) ({}) else null,
                         onAddToHomeScreen = if (web) ({}) else null,
                         media = TabMenuMedia(info = media, fallbackTitle = "Page title"),
+                        onForward = if (web) ({}) else null,
                     )
                 }
             }

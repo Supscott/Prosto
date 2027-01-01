@@ -46,11 +46,12 @@ internal class HttpsUpgrades {
         return if (state.isPageCovered) null else deferred.remove(tabId)?.httpUrl
     }
 
-    /** Back and Reload are other loads than the upgraded one. */
+    /** Back, Forward and Reload are other loads than the upgraded one. */
     fun dropFor(command: NavigationCommand, activeTabId: String?) {
         val tabId = when (command) {
             NavigationCommand.GoBack -> activeTabId
             is NavigationCommand.ReloadTab -> command.tabId
+            is NavigationCommand.GoForward -> command.tabId
             else -> null
         }
         tabId?.let(::drop)

@@ -5,6 +5,7 @@
     <string name="settings">Ajustes</string>
     <string name="close_tab">Cerrar pestaña</string>
     <string name="reload_tab">Recargar</string>
+    <string name="tab_context_forward">Adelante</string>
     <string name="stop_loading">Detener</string>
     <string name="clear_history">Borrar historial</string>
     <string name="clear_history_confirm_title">¿Borrar todo el historial?</string>

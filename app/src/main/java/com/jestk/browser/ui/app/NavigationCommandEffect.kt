@@ -10,6 +10,7 @@ import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.profileNameFor
 import com.jestk.browser.engine.webPrefsFor
 import com.jestk.browser.engine.adblock.goBackPastBlockPages
+import com.jestk.browser.engine.adblock.goForwardPastBlockPages
 import com.jestk.browser.ui.SiteWindowActivity
 import com.jestk.browser.ui.launchExternalApp
 import com.jestk.browser.ui.pinSiteShortcut
@@ -67,6 +68,10 @@ internal fun NavigationCommandEffect(
                 }
                 return@collectLatest
             }
+            if (command is NavigationCommand.GoForward) {
+                webViewPool.getWebView(command.tabId)?.goForwardPastBlockPages()
+                return@collectLatest
+            }
             val activeId = viewModel.uiState.value.activeTabId ?: return@collectLatest
             val currentTab = viewModel.uiState.value.allTabs.find { it.id == activeId } ?: viewModel.uiState.value.tabs.find { it.id == activeId }
             val activeWorkspaceId = currentTab?.workspaceId ?: viewModel.uiState.value.activeWorkspaceId
@@ -103,7 +108,7 @@ internal fun NavigationCommandEffect(
                     }
                 }
 
-                is NavigationCommand.DropWebView, is NavigationCommand.ReloadTab,
+                is NavigationCommand.DropWebView, is NavigationCommand.ReloadTab, is NavigationCommand.GoForward,
                 is NavigationCommand.ExitApp, NavigationCommand.ReturnToCallerApp, is NavigationCommand.OpenStorePage,
                 is NavigationCommand.PinShortcut, NavigationCommand.CloseSiteWindow, is NavigationCommand.OpenInBrowser -> {
                     Unit

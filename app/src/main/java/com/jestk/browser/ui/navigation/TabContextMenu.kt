@@ -45,7 +45,7 @@ private const val MEDIA_PROBE_WAIT_MS = 300L
  * Layout, top to bottom: an icon row (Close tab in red, Reload), Site settings (a second page with the blocking,
  * JavaScript and desktop site switches), the page group (Find in page on the active tab, Add to Home screen), the
  * Organize group (folders, workspace) and an icon row (Copy link, Share, Favorite toggle). The top row is Close tab,
- * Mute tab (audio tabs only) and Reload. The mini-player of a tab with audio is behind the dock's [DockAudioButton].
+ * Mute tab (audio tabs only), Forward (after going back) and Reload. The mini-player of a tab with audio is behind the dock's [DockAudioButton].
  * A null callback hides its item (Reload on home pages, Favorite and blocking on non-web URLs).
  * Flat tonal groups ([GroupedMenu]) without a shadow, 48dp touch targets for menu rows and icon buttons, NO BLUR.
  */
@@ -76,6 +76,7 @@ fun TabContextMenu(
     onAddToHomeScreen: (() -> Unit)? = null,
     media: TabMenuMedia = TabMenuMedia.None,
     darkening: TabMenuDarkening? = null,
+    onForward: (() -> Unit)? = null,
 ) {
     if (!expanded) return
 
@@ -129,6 +130,7 @@ fun TabContextMenu(
                 onAddToHomeScreen = onAddToHomeScreen,
                 media = media,
                 darkening = darkening,
+                onForward = onForward,
             )
         }
     }
@@ -161,6 +163,7 @@ internal fun TabContextMenuCard(
     onAddToHomeScreen: (() -> Unit)? = null,
     media: TabMenuMedia = TabMenuMedia.None,
     darkening: TabMenuDarkening? = null,
+    onForward: (() -> Unit)? = null,
 ) {
     // Only a dark page can be darkened.
     val siteDarkening = darkening.takeIf { LocalIsDarkTheme.current }
@@ -240,6 +243,7 @@ internal fun TabContextMenuCard(
                     isLoading = isLoading,
                     onToggleMute = mediaInfo?.takeIf { it.canMute }?.let { info -> { media.onCommand(TabMediaCommand.SetMuted(!info.isMuted)) } },
                     isMuted = mediaInfo?.isMuted == true,
+                    onForward = onForward?.let { forward -> { onDismissRequest(); forward() } },
                 )
             }
 

@@ -7,6 +7,19 @@ class BlockPageHistoryTest {
     private val block = "Page blocked${BlockPage.TITLE_MARKER}"
 
     @Test
+    fun forwardSteps_stepsOverBlockPagesToTheNextRealPage() {
+        assertThat(BlockPageHistory.forwardSteps(listOf("A", "B"), currentIndex = 0)).isEqualTo(1)
+        assertThat(BlockPageHistory.forwardSteps(listOf("A", block, "C"), currentIndex = 0)).isEqualTo(2)
+        assertThat(BlockPageHistory.forwardSteps(listOf("A", "B", "C"), currentIndex = 0) { it == 1 }).isEqualTo(2)
+    }
+
+    @Test
+    fun forwardSteps_isNullWhenNoRealPageIsAhead() {
+        assertThat(BlockPageHistory.forwardSteps(listOf("A"), currentIndex = 0)).isNull()
+        assertThat(BlockPageHistory.forwardSteps(listOf("A", block), currentIndex = 0)).isNull()
+    }
+
+    @Test
     fun backSteps_isOneWhenTheEntryBeforeIsARealPage() {
         assertThat(BlockPageHistory.backSteps(listOf("A", "B"), currentIndex = 1)).isEqualTo(-1)
     }
