@@ -475,8 +475,8 @@ fun SearchOverlay(
         // Layer 3: Floating Search Engine Dropdown Menu anchored right above the selector button
         AnimatedVisibility(
             visible = isDropdownOpen && !uiState.isSearchHistoryExpanded,
-            enter = fadeIn(Motion.standard(Motion.SHORT4)) + slideInVertically(Motion.enter(Motion.SHORT4)) { it / 3 },
-            exit = fadeOut(Motion.standard(Motion.SHORT2)) + slideOutVertically(Motion.exit(Motion.SHORT2)) { it / 3 },
+            enter = fadeIn(Motion.standard(Motion.SHORT4)) + Motion.moving(slideInVertically(Motion.enter(Motion.SHORT4)) { it / 3 }),
+            exit = fadeOut(Motion.standard(Motion.SHORT2)) + Motion.moving(slideOutVertically(Motion.exit(Motion.SHORT2)) { it / 3 }),
             modifier =
                 Modifier
                     .align(Alignment.BottomStart)

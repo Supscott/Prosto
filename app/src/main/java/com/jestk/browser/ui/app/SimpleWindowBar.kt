@@ -99,8 +99,8 @@ internal fun SimpleWindowLayer(uiState: BrowserUiState, onEvent: (BrowserUiEvent
     )
     AnimatedVisibility(
         visible = isShown,
-        enter = fadeIn(Motion.standard(Motion.MEDIUM1)) + slideInVertically(Motion.enter()) { -it },
-        exit = fadeOut(Motion.standard(Motion.SHORT4)) + slideOutVertically(Motion.exit()) { -it },
+        enter = fadeIn(Motion.standard(Motion.MEDIUM1)) + Motion.moving(slideInVertically(Motion.enter()) { -it }),
+        exit = fadeOut(Motion.standard(Motion.SHORT4)) + Motion.moving(slideOutVertically(Motion.exit()) { -it }),
     ) {
         SimpleWindowBar(uiState, onEvent, height)
     }

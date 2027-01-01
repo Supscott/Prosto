@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jestk.browser.R
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.theme.Motion
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -109,7 +110,7 @@ internal fun HomeStageSwitcher(
 ) {
     AnimatedContent(
         targetState = stage,
-        transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.92f)) togetherWith fadeOut() },
+        transitionSpec = { (fadeIn() + Motion.moving(scaleIn(initialScale = 0.92f))) togetherWith fadeOut() },
         contentAlignment = Alignment.Center,
         label = "HomeStage",
         modifier = modifier,

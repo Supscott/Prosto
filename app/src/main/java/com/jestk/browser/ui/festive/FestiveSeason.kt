@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.jestk.browser.ui.theme.Motion
 import java.time.Clock
 import java.time.LocalDate
 
@@ -60,7 +61,7 @@ val LocalFestiveDateClock = staticCompositionLocalOf<Clock> { Clock.systemDefaul
 @Composable
 fun rememberFestiveState(choice: Boolean?, settingsLoaded: Boolean): FestiveState {
     val today = LocalDate.now(LocalFestiveDateClock.current)
-    val motionAllowed = rememberFestiveMotionAllowed()
+    val motionAllowed = rememberFestiveMotionAllowed() && Motion.isFull
     return remember(choice, settingsLoaded, today, motionAllowed) {
         if (settingsLoaded) FestiveSeason.stateFor(choice, today).copy(motionAllowed = motionAllowed) else FestiveState.Off
     }

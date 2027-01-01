@@ -54,7 +54,7 @@ fun FloatingContextMenuContainer(
     val density = LocalDensity.current
 
     // animateIn = false shows the card fully opaque at once (a static preview draws one frame).
-    val animScale = remember { Animatable(if (animateIn) 0.92f else 1f) }
+    val animScale = remember { Animatable(if (animateIn && Motion.isFull) 0.92f else 1f) }
     val animAlpha = remember { Animatable(if (animateIn) 0f else 1f) }
 
     LaunchedEffect(Unit) {

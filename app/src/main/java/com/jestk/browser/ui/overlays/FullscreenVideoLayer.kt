@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.jestk.browser.R
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.views.FullscreenViewHost
 import com.jestk.browser.ui.views.FullscreenViewHostOwner
 import com.jestk.browser.util.findActivity
@@ -162,8 +163,8 @@ private fun FullscreenExitHint(modifier: Modifier = Modifier) {
 
     AnimatedVisibility(
         visible = showExitHint,
-        enter = fadeIn(animationSpec = tween(300)) + slideInVertically(animationSpec = tween(300)) { -it },
-        exit = fadeOut(animationSpec = tween(400)) + slideOutVertically(animationSpec = tween(400)) { -it },
+        enter = fadeIn(animationSpec = tween(300)) + Motion.moving(slideInVertically(animationSpec = tween(300)) { -it }),
+        exit = fadeOut(animationSpec = tween(400)) + Motion.moving(slideOutVertically(animationSpec = tween(400)) { -it }),
         modifier = modifier
             .statusBarsPadding()
             .padding(top = 16.dp),

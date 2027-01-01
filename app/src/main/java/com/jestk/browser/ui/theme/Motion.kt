@@ -12,6 +12,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.jestk.browser.domain.model.MotionMode
 
 /**
  * The Material 3 motion tokens and the specs made of them. Compose's `tween()` without an easing uses the Material 2 curve,
@@ -30,6 +34,17 @@ object Motion {
     const val MEDIUM1 = 250
     const val MEDIUM2 = 300
     const val MEDIUM3 = 350
+
+    /** The choice in Settings; snapshot state, so what reads it while composing follows a change. */
+    var mode by mutableStateOf(MotionMode.NORMAL)
+
+    /** False with "Reduced" or "Off": nothing slides, grows, flies or bounces on its own. */
+    val isFull: Boolean get() = mode == MotionMode.NORMAL
+
+    /** The moving part of a transition, dropped unless [isFull]; the fade beside it stays. */
+    fun moving(enter: EnterTransition): EnterTransition = if (isFull) enter else EnterTransition.None
+
+    fun moving(exit: ExitTransition): ExitTransition = if (isFull) exit else ExitTransition.None
 
     val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val StandardDecelerate = CubicBezierEasing(0f, 0f, 0f, 1f)
@@ -51,21 +66,25 @@ object Motion {
     fun <T> loop(millis: Int): TweenSpec<T> = tween(millis, easing = FastOutSlowInEasing)
 
     /** A notice pill at the bottom of the screen. */
-    val PillEnter: EnterTransition = fadeIn(standard(MEDIUM1)) + slideInVertically(enter()) { it }
-    val PillExit: ExitTransition = fadeOut(standard(SHORT4)) + slideOutVertically(exit()) { it }
+    val PillEnter: EnterTransition get() = fadeIn(standard(MEDIUM1)) + moving(slideInVertically(enter()) { it })
+    val PillExit: ExitTransition get() = fadeOut(standard(SHORT4)) + moving(slideOutVertically(exit()) { it })
 
     /** A card or a menu that opens over the page, near the bottom. */
-    val CardEnter: EnterTransition =
-        fadeIn(standard(SHORT4)) + scaleIn(enter(SHORT4), initialScale = 0.90f) + slideInVertically(enter(SHORT4)) { it / 3 }
-    val CardExit: ExitTransition =
-        fadeOut(standard(SHORT3)) + scaleOut(exit(SHORT3), targetScale = 0.90f) + slideOutVertically(exit(SHORT3)) { it / 3 }
+    val CardEnter: EnterTransition get() =
+        fadeIn(standard(SHORT4)) +
+            moving(scaleIn(enter(SHORT4), initialScale = 0.90f) + slideInVertically(enter(SHORT4)) { it / 3 })
+    val CardExit: ExitTransition get() =
+        fadeOut(standard(SHORT3)) +
+            moving(scaleOut(exit(SHORT3), targetScale = 0.90f) + slideOutVertically(exit(SHORT3)) { it / 3 })
 
     /** A hint in the row above the dock. */
-    val HintEnter: EnterTransition = fadeIn(standard(SHORT4)) + slideInVertically(enter(SHORT4)) { it / 2 }
-    val HintExit: ExitTransition = fadeOut(standard(SHORT3)) + slideOutVertically(exit(SHORT3)) { it / 2 }
+    val HintEnter: EnterTransition get() = fadeIn(standard(SHORT4)) + moving(slideInVertically(enter(SHORT4)) { it / 2 })
+    val HintExit: ExitTransition get() = fadeOut(standard(SHORT3)) + moving(slideOutVertically(exit(SHORT3)) { it / 2 })
 
     /** A whole screen that rises by one [part]th of its height. */
-    fun screenEnter(part: Int = 4): EnterTransition = fadeIn(standard(MEDIUM1)) + slideInVertically(enterScreen()) { it / part }
+    fun screenEnter(part: Int = 4): EnterTransition =
+        fadeIn(standard(MEDIUM1)) + moving(slideInVertically(enterScreen()) { it / part })
 
-    fun screenExit(part: Int = 4): ExitTransition = fadeOut(standard(SHORT4)) + slideOutVertically(exitScreen()) { it / part }
+    fun screenExit(part: Int = 4): ExitTransition =
+        fadeOut(standard(SHORT4)) + moving(slideOutVertically(exitScreen()) { it / part })
 }

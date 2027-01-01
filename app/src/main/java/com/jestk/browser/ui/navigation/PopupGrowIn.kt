@@ -22,7 +22,12 @@ internal fun PopupGrowIn(origin: () -> TransformOrigin, content: @Composable () 
     LaunchedEffect(Unit) { height.animateTo(1f, Motion.enter(Motion.SHORT3)) }
     Box(
         Modifier.graphicsLayer {
-            scaleY = height.value
+            if (Motion.isFull) {
+                scaleY = height.value
+            } else {
+                // The same run as a fade, from invisible to opaque.
+                alpha = (height.value - POPUP_START_HEIGHT) / (1f - POPUP_START_HEIGHT)
+            }
             transformOrigin = origin()
         },
     ) {

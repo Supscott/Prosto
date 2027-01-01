@@ -363,6 +363,10 @@
     <string name="tab_switch_animation_fade">Fade</string>
     <string name="tab_switch_animation_card">Card</string>
     <string name="tab_switch_animation_none">None</string>
+    <string name="motion_mode_title">Animations</string>
+    <string name="motion_mode_normal">Standard</string>
+    <string name="motion_mode_reduced">Reduced</string>
+    <string name="motion_mode_off">Off</string>
     <string name="dock_layout_tab_pill">Address in the tab</string>
     <string name="dock_layout_address_top">Address on top</string>
     <string name="dock_layout_dock_top">Dock on top</string>
