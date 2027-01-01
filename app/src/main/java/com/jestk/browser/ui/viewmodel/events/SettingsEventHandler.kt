@@ -338,9 +338,17 @@ internal class SettingsEventHandler(
             }
 
             is HomeUiEvent.SetHomeFrequentSitesEnabled -> {
-                updateUiState { it.copy(settings = it.settings.copy(isHomeFrequentSitesEnabled = event.enabled)) }
+                updateUiState {
+                    it.copy(
+                        settings = it.settings.copy(isHomeFrequentSitesEnabled = event.enabled),
+                        isFrequentSitesOffNoticeShown = it.isFrequentSitesOffNoticeShown && !event.enabled,
+                    )
+                }
                 scope.launch(ioDispatcher) { settingsRepository.setHomeFrequentSitesEnabled(event.enabled) }
             }
+
+            is HomeUiEvent.SetFrequentSitesOffNotice ->
+                updateUiState { it.copy(isFrequentSitesOffNoticeShown = event.isShown) }
 
             is HomeUiEvent.SetSearchRecentHistoryEnabled -> {
                 updateUiState { it.copy(settings = it.settings.copy(isSearchRecentHistoryEnabled = event.enabled)) }

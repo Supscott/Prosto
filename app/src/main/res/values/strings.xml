@@ -520,6 +520,8 @@
     <string name="settings_home_search_field_summary">A field that opens search, for a clean start</string>
     <string name="settings_home_frequent_sites_title">Frequently visited sites</string>
     <string name="settings_home_frequent_sites_summary">A row of the sites you open often</string>
+    <string name="frequent_sites_turn_off">Turn off frequently visited sites</string>
+    <string name="frequent_sites_off_pill">Frequently visited sites are off. You can turn them on in Settings</string>
     <string name="cb_level_standard">Standard</string>
     <string name="cb_level_strict">Strict</string>
     <string name="cb_level_standard_summary">Blocks ads and trackers with the fewest broken sites.</string>

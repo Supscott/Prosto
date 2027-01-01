@@ -77,22 +77,6 @@ private fun TabPreviewIcon(tab: Tab, size: Dp) {
     }
 }
 
-/** Turns the cards off, at their right end. Small, as it is used once; Compose widens its touch area to 48dp. */
-@Composable
-internal fun PreviewsOffButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.size(36.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(PreviewsOffIcon, stringResource(R.string.dock_previews_turn_off), Modifier.size(18.dp))
-        }
-    }
-}
-
 /** The name of the card under the finger: a small page alone is hard to tell from its neighbours. */
 @Composable
 internal fun PreviewLabel(item: DockItem, modifier: Modifier = Modifier) {

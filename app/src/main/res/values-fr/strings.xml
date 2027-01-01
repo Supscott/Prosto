@@ -523,6 +523,8 @@
     <string name="settings_home_search_field_summary">Un champ qui ouvre la recherche pour bien démarrer</string>
     <string name="settings_home_frequent_sites_title">Sites souvent visités</string>
     <string name="settings_home_frequent_sites_summary">Une rangée des sites que vous ouvrez souvent</string>
+    <string name="frequent_sites_turn_off">Désactiver les sites souvent visités</string>
+    <string name="frequent_sites_off_pill">Les sites souvent visités sont désactivés. Vous pouvez les réactiver dans les paramètres</string>
     <string name="cb_level_standard">Standard</string>
     <string name="cb_level_strict">Strict</string>
     <string name="cb_level_standard_summary">Bloque les pubs et les traceurs en cassant le moins de sites possible.</string>

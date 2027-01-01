@@ -516,6 +516,8 @@
     <string name="settings_home_search_field_summary">Ein Feld, das die Suche öffnet, damit der Einstieg klar ist</string>
     <string name="settings_home_frequent_sites_title">Häufig besuchte Seiten</string>
     <string name="settings_home_frequent_sites_summary">Eine Reihe der Seiten, die du oft öffnest</string>
+    <string name="frequent_sites_turn_off">Häufig besuchte Seiten ausschalten</string>
+    <string name="frequent_sites_off_pill">Häufig besuchte Seiten sind aus. Du kannst sie in den Einstellungen einschalten</string>
     <string name="cb_level_standard">Standard</string>
     <string name="cb_level_strict">Streng</string>
     <string name="cb_level_standard_summary">Blockiert Werbung und Tracker mit möglichst wenigen defekten Websites.</string>

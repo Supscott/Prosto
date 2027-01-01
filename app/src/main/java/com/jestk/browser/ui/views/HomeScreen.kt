@@ -157,6 +157,10 @@ private fun HomeScreenContent(
                 onSelectUrl = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
                 onPin = { domain -> onEvent(PinFrequentSite(domain)) },
                 onRemove = { domain -> onEvent(RemoveFrequentSite(domain)) },
+                onTurnOff = {
+                    onEvent(HomeUiEvent.SetHomeFrequentSitesEnabled(false))
+                    onEvent(HomeUiEvent.SetFrequentSitesOffNotice(true))
+                },
             )
         }
     }

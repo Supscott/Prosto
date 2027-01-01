@@ -534,6 +534,8 @@
     <string name="settings_home_search_field_summary">Поле, которое открывает поиск, чтобы было понятно, с чего начать</string>
     <string name="settings_home_frequent_sites_title">Часто посещаемые сайты</string>
     <string name="settings_home_frequent_sites_summary">Ряд сайтов, которые вы часто открываете</string>
+    <string name="frequent_sites_turn_off">Отключить часто посещаемые сайты</string>
+    <string name="frequent_sites_off_pill">Часто посещаемые сайты отключены. Включить можно в настройках</string>
     <string name="cb_level_standard">Стандартный</string>
     <string name="cb_level_strict">Строгий</string>
     <string name="cb_level_standard_summary">Блокирует рекламу и трекеры, почти не ломая сайты.</string>

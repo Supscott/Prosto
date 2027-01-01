@@ -32,6 +32,11 @@ sealed interface HomeUiEvent : SettingsUiEvent {
         val enabled: Boolean,
     ) : HomeUiEvent
 
+    /** The pill that says where to turn the frequent sites on again, after their off button. */
+    data class SetFrequentSitesOffNotice(
+        val isShown: Boolean,
+    ) : HomeUiEvent
+
     data class SetSearchRecentHistoryEnabled(
         val enabled: Boolean,
     ) : HomeUiEvent

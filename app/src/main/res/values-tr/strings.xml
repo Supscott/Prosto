@@ -516,6 +516,8 @@
     <string name="settings_home_search_field_summary">Aramayı açan ve başlamayı kolaylaştıran bir alan</string>
     <string name="settings_home_frequent_sites_title">Sık ziyaret edilen siteler</string>
     <string name="settings_home_frequent_sites_summary">Sık açtığın sitelerden oluşan bir sıra</string>
+    <string name="frequent_sites_turn_off">Sık ziyaret edilen siteleri kapat</string>
+    <string name="frequent_sites_off_pill">Sık ziyaret edilen siteler kapalı. Ayarlardan açabilirsin</string>
     <string name="cb_level_standard">Standart</string>
     <string name="cb_level_strict">Sıkı</string>
     <string name="cb_level_standard_summary">Reklamları ve izleyicileri, en az sitenin bozulmasıyla engeller.</string>

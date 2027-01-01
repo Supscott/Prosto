@@ -523,6 +523,8 @@
     <string name="settings_home_search_field_summary">Un campo que abre la búsqueda para empezar fácilmente</string>
     <string name="settings_home_frequent_sites_title">Sitios más visitados</string>
     <string name="settings_home_frequent_sites_summary">Una fila con los sitios que abres a menudo</string>
+    <string name="frequent_sites_turn_off">Desactivar sitios más visitados</string>
+    <string name="frequent_sites_off_pill">Los sitios más visitados están desactivados. Puedes activarlos en Ajustes</string>
     <string name="cb_level_standard">Estándar</string>
     <string name="cb_level_strict">Estricto</string>
     <string name="cb_level_standard_summary">Bloquea anuncios y rastreadores con el menor número de sitios rotos.</string>
