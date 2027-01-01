@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Smartphone
@@ -45,9 +46,9 @@ import com.jestk.browser.R
 import com.jestk.browser.domain.model.WebPrefs
 
 /**
- * The top row of the tab menu: Close tab in red on the left, Mute tab in the middle for a tab with audio, Reload
- * (Stop while loading) on the right. A null [onReload] hides Reload (home pages), a null [onToggleMute] hides Mute.
- * The buttons are evenly spaced.
+ * The top row of the tab menu: Close tab in red on the left, Mute tab for a tab with audio, Forward for a tab that
+ * went back, Reload (Stop while loading) on the right. A null [onReload] hides Reload (home pages), a null
+ * [onToggleMute] hides Mute, a null [onForward] hides Forward. The buttons are evenly spaced.
  */
 @Composable
 internal fun TabMenuTopRow(
@@ -56,6 +57,7 @@ internal fun TabMenuTopRow(
     isLoading: Boolean,
     onToggleMute: (() -> Unit)? = null,
     isMuted: Boolean = false,
+    onForward: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -77,6 +79,15 @@ internal fun TabMenuTopRow(
                 isActive = isMuted,
                 onClick = onToggleMute,
                 testTag = "tab_context_mute",
+            )
+        }
+        if (onForward != null) {
+            TabMenuIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                description = stringResource(R.string.tab_context_forward),
+                isActive = false,
+                onClick = onForward,
+                testTag = "tab_context_forward",
             )
         }
         if (onReload != null) {

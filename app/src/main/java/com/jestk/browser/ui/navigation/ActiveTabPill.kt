@@ -375,6 +375,7 @@ fun ActiveTabPill(
                 isSiteAllowlisted = siteActions.isSiteAllowlisted,
                 onToggleBlocking = siteActions.onToggleBlocking,
                 onShareLink = { onShare(url) },
+                onForward = siteActions.onForward,
                 onReload = siteActions.onReload,
                 isLoading = siteActions.isLoading,
                 webPrefs = siteActions.webPrefs,

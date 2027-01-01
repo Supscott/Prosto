@@ -6,6 +6,7 @@ import com.jestk.browser.ui.viewmodel.OnAppLinkCancelled
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.NavigationCommand
 import com.jestk.browser.ui.viewmodel.PageUiEvent
+import com.jestk.browser.ui.viewmodel.GoForwardTab
 import com.jestk.browser.ui.viewmodel.ReloadTab
 import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
@@ -56,6 +57,8 @@ internal class PageEventHandler(
             }
 
             is ReloadTab -> emitNavigation(NavigationCommand.ReloadTab(event.tabId))
+
+            is GoForwardTab -> emitNavigation(NavigationCommand.GoForward(event.tabId))
 
             is SetTabWebPrefs -> tabCoordinator.workspaces.setTabWebPrefs(event.tabId, event.prefs)
 

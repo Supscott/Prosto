@@ -10,6 +10,9 @@ sealed interface NavigationCommand {
     data class ReloadTab(val tabId: String) : NavigationCommand
     data object StopLoading : NavigationCommand
 
+    /** One step forward in the history of [tabId], which need not be the active tab. */
+    data class GoForward(val tabId: String) : NavigationCommand
+
     /** Destroys the WebView of [tabId] and forgets its history; its next load starts a fresh one. */
     data class DropWebView(val tabId: String) : NavigationCommand
     data object ExitApp : NavigationCommand

@@ -5,6 +5,7 @@
     <string name="settings">Paramètres</string>
     <string name="close_tab">Fermer l’onglet</string>
     <string name="reload_tab">Actualiser</string>
+    <string name="tab_context_forward">Suivant</string>
     <string name="stop_loading">Arrêter</string>
     <string name="clear_history">Effacer l’historique</string>
     <string name="clear_history_confirm_title">Effacer tout l’historique ?</string>

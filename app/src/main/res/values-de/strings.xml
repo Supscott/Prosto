@@ -5,6 +5,7 @@
     <string name="settings">Einstellungen</string>
     <string name="close_tab">Tab schließen</string>
     <string name="reload_tab">Neu laden</string>
+    <string name="tab_context_forward">Vorwärts</string>
     <string name="stop_loading">Stopp</string>
     <string name="clear_history">Verlauf löschen</string>
     <string name="clear_history_confirm_title">Gesamten Verlauf löschen?</string>

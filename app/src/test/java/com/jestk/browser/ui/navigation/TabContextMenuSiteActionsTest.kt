@@ -20,6 +20,7 @@ import com.jestk.browser.ui.theme.JestkBrowserTheme
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.EnableBlockingForSite
+import com.jestk.browser.ui.viewmodel.GoForwardTab
 import com.jestk.browser.ui.viewmodel.OpenDisableBlockingPrompt
 import com.jestk.browser.domain.model.WebPrefs
 import com.jestk.browser.ui.viewmodel.ReloadTab
@@ -65,6 +66,7 @@ class TabContextMenuSiteActionsTest {
                     onToggleBlocking = actions.onToggleBlocking,
                     onShareLink = {},
                     onReload = actions.onReload,
+                    onForward = actions.onForward,
                     webPrefs = actions.webPrefs,
                     onWebPrefsChange = actions.onWebPrefsChange,
                     onFindInPage = actions.onFindInPage,
@@ -151,6 +153,38 @@ class TabContextMenuSiteActionsTest {
         assertThat(links.map { it.x }).isInStrictOrder()
         assertThat(links.map { it.y }.distinct()).hasSize(1)
         assertThat(links.first().y).isGreaterThan(close.y)
+    }
+
+    @Test
+    fun tabThatWentBackOffersForwardBeforeReload() {
+        val (state, tabs) = stateOf("https://example.com/a")
+        show(state.copy(canGoForward = true), tabs.first())
+        val forward = composeRule.onNodeWithContentDescription(string(R.string.tab_context_forward))
+        val reload = composeRule.onNodeWithContentDescription(string(R.string.reload_tab))
+        assertThat(forward.fetchSemanticsNode().positionInRoot.x).isLessThan(reload.fetchSemanticsNode().positionInRoot.x)
+
+        forward.performClick()
+
+        assertThat(events).containsExactly(GoForwardTab("a"))
+        assertThat(dismissed).isTrue()
+    }
+
+    @Test
+    fun tabWithNothingAheadHasNoForward() {
+        val (state, tabs) = stateOf("https://example.com/a")
+        show(state, tabs.first())
+        node("tab_context_forward").assertDoesNotExist()
+    }
+
+    @Test
+    fun backgroundTabGoesForwardOnlyWhileItIsLoaded() {
+        val (base, tabs) = stateOf("https://example.com/a", inactiveUrl = "https://other.test/x")
+        val other = tabs.last().copy(canGoForward = true)
+
+        assertThat(tabMenuSiteActions(other, base) {}.onForward).isNull()
+        tabMenuSiteActions(other, base.copy(loadedTabIds = setOf("b"))) { events += it }.onForward!!.invoke()
+
+        assertThat(events).containsExactly(GoForwardTab("b"))
     }
 
     @Test
