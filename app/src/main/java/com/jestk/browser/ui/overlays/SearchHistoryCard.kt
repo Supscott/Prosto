@@ -45,7 +45,17 @@ import com.jestk.browser.ui.components.GroupedRow
 import com.jestk.browser.ui.components.SectionLabelAction
 import com.jestk.browser.ui.components.SectionLabelRow
 import com.jestk.browser.ui.theme.LocalProstoTypography
+import com.jestk.browser.ui.viewmodel.BrowserUiState
 import java.time.ZoneId
+
+/**
+ * The recent pages are switched off and nothing is typed (an empty field, or the open page's address
+ * it starts with). The history screen and matches for a typed query are not affected.
+ */
+internal fun BrowserUiState.isRecentHistoryHidden(): Boolean =
+    !settings.isSearchRecentHistoryEnabled &&
+        !isSearchHistoryExpanded &&
+        (searchQuery.isBlank() || searchQuery == currentUrl)
 
 /** The title with the address under it; a visit without its own title shows the address alone. */
 @Composable

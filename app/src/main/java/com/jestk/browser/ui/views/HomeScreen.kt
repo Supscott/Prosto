@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.FeatureTip
-import com.jestk.browser.domain.model.FrequentSites
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.domain.model.WallpaperTone
 import com.jestk.browser.ui.components.DockTopAboveNavBar
@@ -108,8 +107,9 @@ private fun HomeScreenContent(
             hasBlockerStats = hasStats,
             hasWallpaper = hasWallpaper,
         )
-    val frequentSites = FrequentSites.visibleRow(uiState.frequentSites, uiState.favorites.map { it.url })
-    val isNewcomer = frequentSites.isEmpty() && uiState.favorites.isEmpty()
+    val frequentSites = uiState.homeFrequentSites()
+    // Hiding the row does not turn a regular user back into a newcomer.
+    val isNewcomer = uiState.frequentSites.isEmpty() && uiState.favorites.isEmpty()
     val dockAtTop = settings.dockLayout.isDockAtTop
     val ink = if (hasWallpaper) photoColors.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
     val sheetState = rememberHomeSheetState(uiState.activeTabId to uiState.activeWorkspaceId)
@@ -157,6 +157,10 @@ private fun HomeScreenContent(
                 onSelectUrl = { url -> onEvent(BrowserUiEvent.LoadUrl(url)) },
                 onPin = { domain -> onEvent(PinFrequentSite(domain)) },
                 onRemove = { domain -> onEvent(RemoveFrequentSite(domain)) },
+                onTurnOff = {
+                    onEvent(HomeUiEvent.SetHomeFrequentSitesEnabled(false))
+                    onEvent(HomeUiEvent.SetFrequentSitesOffNotice(true))
+                },
             )
         }
     }

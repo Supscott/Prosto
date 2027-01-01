@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.ui.res.stringResource
+import com.jestk.browser.R
+import com.jestk.browser.ui.components.TurnOffButton
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.stopScroll
@@ -177,9 +180,11 @@ internal fun TabPreviewRow(
         screenWidth = it.size.width.toFloat()
     }.testTag("tab_previews")) {
         // Right after the last card, or, once the strip scrolls, in one place over the dock's button next to it; under the cards.
-        PreviewsOffButton(
-            onTurnOff,
-            Modifier
+        TurnOffButton(
+            icon = PreviewsOffIcon,
+            description = stringResource(R.string.dock_previews_turn_off),
+            onClick = onTurnOff,
+            modifier = Modifier
                 .layout { measurable, _ ->
                     val button = measurable.measure(Constraints())
                     layout(button.width, button.height) {

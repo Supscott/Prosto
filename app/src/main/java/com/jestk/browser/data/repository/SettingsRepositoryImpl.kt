@@ -135,6 +135,16 @@ class SettingsRepositoryImpl(
             settingDao.setSetting(SettingEntity(SettingKeys.HOME_SEARCH_FIELD_ENABLED, enabled.toString()))
         }
 
+    override suspend fun setHomeFrequentSitesEnabled(enabled: Boolean) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.HOME_FREQUENT_SITES_ENABLED, enabled.toString()))
+        }
+
+    override suspend fun setSearchRecentHistoryEnabled(enabled: Boolean) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.SEARCH_RECENT_HISTORY_ENABLED, enabled.toString()))
+        }
+
     override suspend fun setTutorialCompleted(completed: Boolean) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.TUTORIAL_COMPLETED, completed.toString()))

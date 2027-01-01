@@ -198,7 +198,7 @@ private fun BoxScope.NotificationPills(
 
     DownloadFailedPill(uiState, onEvent)
     FavoriteNoticePillHost(uiState, onEvent)
-    PreviewsOffPillHost(uiState, onEvent)
+    TurnedOffPillHosts(uiState, onEvent)
 
     // External App Floating Notification Pill
     AnimatedVisibility(

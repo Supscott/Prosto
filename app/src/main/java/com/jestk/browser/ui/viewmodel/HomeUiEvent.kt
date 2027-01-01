@@ -1,6 +1,6 @@
 package com.jestk.browser.ui.viewmodel
 
-/** Home page preferences and the Stories-style tutorial. */
+/** Home and search page preferences, and the Stories-style tutorial. */
 sealed interface HomeUiEvent : SettingsUiEvent {
     data object OpenTutorial : HomeUiEvent
 
@@ -25,6 +25,19 @@ sealed interface HomeUiEvent : SettingsUiEvent {
     ) : HomeUiEvent
 
     data class SetHomeSearchFieldEnabled(
+        val enabled: Boolean,
+    ) : HomeUiEvent
+
+    data class SetHomeFrequentSitesEnabled(
+        val enabled: Boolean,
+    ) : HomeUiEvent
+
+    /** The pill that says where to turn the frequent sites on again, after their off button. */
+    data class SetFrequentSitesOffNotice(
+        val isShown: Boolean,
+    ) : HomeUiEvent
+
+    data class SetSearchRecentHistoryEnabled(
         val enabled: Boolean,
     ) : HomeUiEvent
 }

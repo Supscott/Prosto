@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PublicOff
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,7 @@ import com.jestk.browser.engine.FaviconManager
 import com.jestk.browser.ui.components.GroupedMenu
 import com.jestk.browser.ui.components.SiteFavicon
 import com.jestk.browser.ui.components.SiteLetterTile
+import com.jestk.browser.ui.components.TurnOffButton
 import com.jestk.browser.ui.navigation.PopupMenuItem
 import com.jestk.browser.ui.overlays.FloatingContextMenuContainer
 import com.jestk.browser.ui.theme.LocalProstoTypography
@@ -55,7 +57,7 @@ import com.jestk.browser.ui.theme.LocalProstoTypography
 /**
  * "Frequently visited" under the search field (APP-585): the sites the user opens most, kept by the rules of
  * `FrequentSites`, as one line of pills that scrolls sideways from edge to edge. Long press offers "Pin to
- * favorites" and "Remove". Draws nothing while [domains] is empty, so a fresh Home stays quiet.
+ * favorites" and "Remove"; the button after the last pill switches the row off. Draws nothing while [domains] is empty, so a fresh Home stays quiet.
  */
 @Composable
 internal fun FrequentSitesStrip(
@@ -63,6 +65,7 @@ internal fun FrequentSitesStrip(
     onSelectUrl: (String) -> Unit,
     onPin: (String) -> Unit,
     onRemove: (String) -> Unit,
+    onTurnOff: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (domains.isEmpty()) return
@@ -85,6 +88,12 @@ internal fun FrequentSitesStrip(
                 onRemove = { onRemove(domain) },
             )
         }
+        TurnOffButton(
+            icon = Icons.Default.PublicOff,
+            description = stringResource(R.string.frequent_sites_turn_off),
+            onClick = onTurnOff,
+            modifier = Modifier.align(Alignment.CenterVertically).testTag("frequent_sites_off"),
+        )
     }
 }
 

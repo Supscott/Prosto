@@ -20,6 +20,10 @@ data class BrowserSettings(
     val feedbackPromptSnoozedUntil: Long = 0L,
     val isHomePrivacyCardEnabled: Boolean = true,
     val isHomeSearchFieldEnabled: Boolean = true,
+    /** Home's row of frequently visited sites. Visits are counted either way. */
+    val isHomeFrequentSitesEnabled: Boolean = true,
+    /** The last visited pages on the search page before anything is typed. History is kept either way. */
+    val isSearchRecentHistoryEnabled: Boolean = true,
     val isTutorialCompleted: Boolean = false,
     val isBackgroundPlaybackEnabled: Boolean = true,
     val isAskBeforeDownloadEnabled: Boolean = true,

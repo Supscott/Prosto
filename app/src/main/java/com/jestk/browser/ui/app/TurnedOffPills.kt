@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PublicOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -24,17 +27,45 @@ import com.jestk.browser.ui.navigation.PreviewsOffIcon
 import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.SetPreviewsOffNotice
 
-/** "Previews are off": shown while the dock is still raised; like every pill it stands over it and goes down with it. */
+/** What an off button leaves behind: where to turn the tab previews or the frequent sites on again. */
 @Composable
-internal fun BoxScope.PreviewsOffPillHost(
+internal fun BoxScope.TurnedOffPillHosts(
     uiState: BrowserUiState,
     onEvent: (BrowserUiEvent) -> Unit,
 ) {
-    val dismiss = { onEvent(SetPreviewsOffNotice(false)) }
+    TurnedOffPill(
+        uiState = uiState,
+        isShown = uiState.isPreviewsOffNoticeShown,
+        icon = PreviewsOffIcon,
+        text = stringResource(R.string.previews_off_pill),
+        tag = "previews_off_pill",
+        onDismiss = { onEvent(SetPreviewsOffNotice(false)) },
+    )
+    TurnedOffPill(
+        uiState = uiState,
+        isShown = uiState.isFrequentSitesOffNoticeShown,
+        icon = Icons.Default.PublicOff,
+        text = stringResource(R.string.frequent_sites_off_pill),
+        tag = "frequent_sites_off_pill",
+        onDismiss = { onEvent(HomeUiEvent.SetFrequentSitesOffNotice(false)) },
+    )
+}
+
+/** Like every pill it stands over the dock and goes down with it. */
+@Composable
+private fun BoxScope.TurnedOffPill(
+    uiState: BrowserUiState,
+    isShown: Boolean,
+    icon: ImageVector,
+    text: String,
+    tag: String,
+    onDismiss: () -> Unit,
+) {
     AnimatedVisibility(
-        visible = uiState.isPreviewsOffNoticeShown,
+        visible = isShown,
         enter = Motion.PillEnter,
         exit = Motion.PillExit,
         modifier = Modifier
@@ -47,17 +78,17 @@ internal fun BoxScope.PreviewsOffPillHost(
             ),
     ) {
         PillAutoDismissEffect(
-            active = uiState.isPreviewsOffNoticeShown,
+            active = isShown,
             restartKey = Unit,
             baseTimeoutMs = PILL_TIMEOUT_MS,
             containsIcons = true,
             containsControls = true,
-            onDismiss = dismiss,
+            onDismiss = onDismiss,
         )
-        NoticePill(Modifier.wrapContentSize().swipeToDismissPill(Unit, onDismiss = dismiss).testTag("previews_off_pill")) {
-            Icon(PreviewsOffIcon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        NoticePill(Modifier.wrapContentSize().swipeToDismissPill(Unit, onDismiss = onDismiss).testTag(tag)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             Text(
-                text = stringResource(R.string.previews_off_pill),
+                text = text,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
