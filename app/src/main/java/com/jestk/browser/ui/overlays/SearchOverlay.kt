@@ -302,7 +302,9 @@ fun SearchOverlay(
             ) {
                 // Search History Suggestions starting from the bottom
                 val suggestions = uiState.searchHistorySuggestions
-                if (suggestions.isNotEmpty()) {
+                if (uiState.isRecentHistoryHidden()) {
+                    // Nothing in its place: the user switched the recent pages off.
+                } else if (suggestions.isNotEmpty()) {
                     InsetGroupedHistoryCard(
                         items = suggestions,
                         isExpanded = isHistory,

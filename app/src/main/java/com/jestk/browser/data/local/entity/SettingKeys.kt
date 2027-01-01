@@ -42,4 +42,6 @@ object SettingKeys {
     const val HOME_DOWNLOAD_ID = "home_download_id"
     const val SEEN_VERSION = "seen_version"
     const val FEATURE_TIPS = "feature_tips"
+    const val HOME_FREQUENT_SITES_ENABLED = "home_frequent_sites_enabled"
+    const val SEARCH_RECENT_HISTORY_ENABLED = "search_recent_history_enabled"
 }

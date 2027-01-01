@@ -52,6 +52,10 @@ interface SettingsRepository {
 
     suspend fun setHomeSearchFieldEnabled(enabled: Boolean) {}
 
+    suspend fun setHomeFrequentSitesEnabled(enabled: Boolean) {}
+
+    suspend fun setSearchRecentHistoryEnabled(enabled: Boolean) {}
+
     suspend fun setTutorialCompleted(completed: Boolean) {}
 
     suspend fun setBackgroundPlaybackEnabled(enabled: Boolean) {}

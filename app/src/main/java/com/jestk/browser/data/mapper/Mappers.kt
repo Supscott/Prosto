@@ -219,6 +219,8 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         feedbackPromptSnoozedUntil = feedbackPromptSnoozedUntil,
         isHomePrivacyCardEnabled = isHomePrivacyCardEnabled,
         isHomeSearchFieldEnabled = isHomeSearchFieldEnabled,
+        isHomeFrequentSitesEnabled = map[SettingKeys.HOME_FREQUENT_SITES_ENABLED]?.toBooleanStrictOrNull() ?: true,
+        isSearchRecentHistoryEnabled = map[SettingKeys.SEARCH_RECENT_HISTORY_ENABLED]?.toBooleanStrictOrNull() ?: true,
         isTutorialCompleted = isTutorialCompleted,
         isBackgroundPlaybackEnabled = isBackgroundPlaybackEnabled,
         isAskBeforeDownloadEnabled = isAskBeforeDownloadEnabled,

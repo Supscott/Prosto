@@ -521,6 +521,8 @@
     <string name="settings_home_privacy_card_summary">Afficher les pubs et traceurs bloqués dès qu’il y en a</string>
     <string name="settings_home_search_field_title">Champ de recherche sur l’accueil</string>
     <string name="settings_home_search_field_summary">Un champ qui ouvre la recherche pour bien démarrer</string>
+    <string name="settings_home_frequent_sites_title">Sites souvent visités</string>
+    <string name="settings_home_frequent_sites_summary">Une rangée des sites que vous ouvrez souvent</string>
     <string name="cb_level_standard">Standard</string>
     <string name="cb_level_strict">Strict</string>
     <string name="cb_level_standard_summary">Bloque les pubs et les traceurs en cassant le moins de sites possible.</string>
@@ -692,6 +694,8 @@
     <string name="search_suggestions_offer_text">Ce que vous saisissez sera envoyé au moteur de recherche choisi. Jamais depuis les onglets de navigation privée.</string>
     <string name="search_suggestions_accept">Activer</string>
     <string name="search_suggestions_decline">Non merci</string>
+    <string name="settings_search_recent_history_title">Historique récent dans la recherche</string>
+    <string name="settings_search_recent_history_summary">Les dernières pages visitées, avant la saisie</string>
     <string name="search_suggestion_insert">Mettre « %1$s » dans le champ de recherche</string>
     <string name="hint_feature_tips_title">Astuces sur les fonctions</string>
     <string name="hint_feature_tips_summary">Des cartes sur l’accueil sur ce que sait faire Prosto, une par jour</string>

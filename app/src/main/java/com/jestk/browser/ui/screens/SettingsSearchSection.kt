@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
@@ -40,6 +41,7 @@ import com.jestk.browser.ui.components.GroupedRow
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
+import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.SetSearchSuggestions
 
 @Composable
@@ -61,6 +63,16 @@ internal fun SettingsSearchSection(
                 onCheckedChange = { isOn ->
                     onEvent(SetSearchSuggestions(if (isOn) SearchSuggestionsMode.ON else SearchSuggestionsMode.OFF))
                 },
+            )
+        }
+
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.History,
+                title = stringResource(R.string.settings_search_recent_history_title),
+                summary = stringResource(R.string.settings_search_recent_history_summary),
+                checked = uiState.settings.isSearchRecentHistoryEnabled,
+                onCheckedChange = { onEvent(HomeUiEvent.SetSearchRecentHistoryEnabled(it)) },
             )
         }
 

@@ -514,6 +514,8 @@
     <string name="settings_home_privacy_card_summary">Engellenen reklamlar ve izleyiciler oluştuğunda göster</string>
     <string name="settings_home_search_field_title">Ana sayfada arama alanı</string>
     <string name="settings_home_search_field_summary">Aramayı açan ve başlamayı kolaylaştıran bir alan</string>
+    <string name="settings_home_frequent_sites_title">Sık ziyaret edilen siteler</string>
+    <string name="settings_home_frequent_sites_summary">Sık açtığın sitelerden oluşan bir sıra</string>
     <string name="cb_level_standard">Standart</string>
     <string name="cb_level_strict">Sıkı</string>
     <string name="cb_level_standard_summary">Reklamları ve izleyicileri, en az sitenin bozulmasıyla engeller.</string>
@@ -684,6 +686,8 @@
     <string name="search_suggestions_offer_text">Yazdıkların seçtiğin arama motoruna gönderilir. Gizli sekmelerden asla.</string>
     <string name="search_suggestions_accept">Aç</string>
     <string name="search_suggestions_decline">Hayır, teşekkürler</string>
+    <string name="settings_search_recent_history_title">Aramada son geçmiş</string>
+    <string name="settings_search_recent_history_summary">Sen yazmadan önce son ziyaret edilen sayfalar</string>
     <string name="search_suggestion_insert">“%1$s” ifadesini arama alanına yaz</string>
     <string name="hint_feature_tips_title">Özellik ipuçları</string>
     <string name="hint_feature_tips_summary">Ana sayfada Prosto’nun yapabildiklerini anlatan kartlar, günde bir tane</string>

@@ -23,10 +23,14 @@ private const val READY_ICONS = 24
 /** The largest icon Home draws, a favourite's; a smaller place takes the same decoded icon. */
 private val LargestHomeIcon = 30.dp
 
+/** The frequent sites Home shows: none while the user has the row switched off. */
+internal fun BrowserUiState.homeFrequentSites(): List<String> =
+    if (settings.isHomeFrequentSitesEnabled) FrequentSites.visibleRow(frequentSites, favorites.map { it.url }) else emptyList()
+
 /** The sites whose own icon Home shows in the active workspace: the frequent ones, then favourites without a saved icon. */
 internal fun BrowserUiState.homeSiteIcons(): List<SiteIconModel> {
     val frequent =
-        FrequentSites.visibleRow(frequentSites, favorites.map { it.url })
+        homeFrequentSites()
             .take(FrequentSites.SLOTS)
             .map { FaviconManager.extractFallbackFaviconUrl("https://$it") }
     val ofFavorites = favorites.map { it.iconUrl ?: FaviconManager.extractFallbackFaviconUrl(it.url) }
@@ -39,7 +43,7 @@ internal fun BrowserUiState.homeSiteIcons(): List<SiteIconModel> {
  */
 @Composable
 internal fun KeepHomeIconsReady(uiState: BrowserUiState) {
-    val icons = remember(uiState.frequentSites, uiState.favorites) { uiState.homeSiteIcons() }
+    val icons = remember(uiState.frequentSites, uiState.favorites, uiState.settings.isHomeFrequentSitesEnabled) { uiState.homeSiteIcons() }
     if (icons.isEmpty()) return
     val context = LocalContext.current
     val sizePx = with(LocalDensity.current) { LargestHomeIcon.roundToPx() }

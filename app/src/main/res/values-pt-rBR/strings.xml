@@ -521,6 +521,8 @@
     <string name="settings_home_privacy_card_summary">Mostrar anúncios e rastreadores bloqueados assim que houver algum</string>
     <string name="settings_home_search_field_title">Campo de pesquisa na página inicial</string>
     <string name="settings_home_search_field_summary">Um campo que abre a pesquisa para começar com facilidade</string>
+    <string name="settings_home_frequent_sites_title">Sites mais visitados</string>
+    <string name="settings_home_frequent_sites_summary">Uma fileira com os sites que você abre com frequência</string>
     <string name="cb_level_standard">Padrão</string>
     <string name="cb_level_strict">Rigoroso</string>
     <string name="cb_level_standard_summary">Bloqueia anúncios e rastreadores quebrando o mínimo de sites.</string>
@@ -692,6 +694,8 @@
     <string name="search_suggestions_offer_text">O que você digitar será enviado ao buscador escolhido. Nunca a partir de abas anônimas.</string>
     <string name="search_suggestions_accept">Ativar</string>
     <string name="search_suggestions_decline">Não, obrigado</string>
+    <string name="settings_search_recent_history_title">Histórico recente na pesquisa</string>
+    <string name="settings_search_recent_history_summary">As últimas páginas visitadas, antes de você digitar</string>
     <string name="search_suggestion_insert">Colocar “%1$s” no campo de pesquisa</string>
     <string name="hint_feature_tips_title">Dicas sobre recursos</string>
     <string name="hint_feature_tips_summary">Cartões no Início sobre o que o Prosto faz, um por dia</string>

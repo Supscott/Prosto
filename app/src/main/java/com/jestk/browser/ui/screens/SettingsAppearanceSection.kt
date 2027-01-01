@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.runtime.Composable
@@ -140,6 +141,15 @@ internal fun SettingsAppearanceSection(
                 summary = stringResource(R.string.settings_home_search_field_summary),
                 checked = uiState.settings.isHomeSearchFieldEnabled,
                 onCheckedChange = { onEvent(HomeUiEvent.SetHomeSearchFieldEnabled(it)) },
+            )
+        }
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.Public,
+                title = stringResource(R.string.settings_home_frequent_sites_title),
+                summary = stringResource(R.string.settings_home_frequent_sites_summary),
+                checked = uiState.settings.isHomeFrequentSitesEnabled,
+                onCheckedChange = { onEvent(HomeUiEvent.SetHomeFrequentSitesEnabled(it)) },
             )
         }
     }
