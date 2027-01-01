@@ -18,6 +18,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.lifecycle.ViewModelProvider
 import com.jestk.browser.engine.adblock.DebugFilterListIntent
 import androidx.lifecycle.lifecycleScope
@@ -28,6 +29,8 @@ import com.jestk.browser.engine.media.OnScreenMediaButtons
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.engine.AdBlockerEngine
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.theme.AppMotionScale
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BackgroundStamp
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserViewModel
@@ -219,7 +222,17 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
                 .collect { enabled -> if (!enabled) backgroundPlayback.stop() }
         }
 
-        setContent {
+        val motionScale = AppMotionScale(contentResolver, lifecycle)
+        lifecycleScope.launch {
+            container.settingsRepository.getSettings()
+                .map { it.motionMode }
+                .distinctUntilChanged()
+                .collect { Motion.mode = it }
+        }
+
+        // Dialogs and popups compose under this recomposer too, so the scale reaches all of them.
+        val recomposer = window.decorView.createLifecycleAwareWindowRecomposer(motionScale, lifecycle)
+        setContent(parent = recomposer) {
             val vibration =
                 remember {
                     VibratorVibrationFeedback(applicationContext) {

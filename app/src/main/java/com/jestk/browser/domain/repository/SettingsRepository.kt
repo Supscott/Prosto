@@ -4,6 +4,7 @@ import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.DockOptions
 import com.jestk.browser.domain.model.HintSettings
+import com.jestk.browser.domain.model.MotionMode
 import com.jestk.browser.domain.model.SearchEngine
 import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.domain.model.ThemeMode
@@ -61,6 +62,8 @@ interface SettingsRepository {
     suspend fun setFestiveThemeEnabled(enabled: Boolean) {}
 
     suspend fun setDockLayout(layout: DockLayout) {}
+
+    suspend fun setMotionMode(mode: MotionMode) {}
 
     suspend fun setTabSwitchAnimation(animation: TabSwitchAnimation) {}
 

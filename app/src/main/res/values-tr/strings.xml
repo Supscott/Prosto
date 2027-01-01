@@ -360,6 +360,10 @@
     <string name="tab_switch_animation_fade">Solma</string>
     <string name="tab_switch_animation_card">Kart</string>
     <string name="tab_switch_animation_none">Yok</string>
+    <string name="motion_mode_title">Animasyonlar</string>
+    <string name="motion_mode_normal">Normal</string>
+    <string name="motion_mode_reduced">Az</string>
+    <string name="motion_mode_off">Kapalı</string>
     <string name="dock_layout_tab_pill">Adres sekmede</string>
     <string name="dock_layout_address_top">Adres üstte</string>
     <string name="dock_layout_dock_top">Dock üstte</string>

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.util.LocalVibrationFeedback
@@ -304,8 +305,9 @@ fun TabStripRow(
             dockItems = dockItems,
             activeWidth = activeTabWidth,
             // Circles do not change width on a tab switch: nothing to sequence.
-            bypass = circlesOnly || dragState.isDragging || dragState.isSettling,
-            draggedWidth = renderedActiveWidth,
+            bypass = circlesOnly || dragState.isDragging || dragState.isSettling || !Motion.isFull,
+            // Without full motion the pill takes its width at once; a drag still shrinks it under the finger.
+            draggedWidth = if (Motion.isFull || isDraggingActiveTab) renderedActiveWidth else activeTabWidth,
         )
 
         TabStripActiveTabCentering(
@@ -397,7 +399,7 @@ fun TabStripRow(
         // The "+" and its menu's regular tab; the menu's incognito tab comes with its own event.
         val onAddTab: (BrowserUiEvent) -> Unit = { event ->
             // Over the raised dock the pill is a circle and the row is busy with the previews.
-            if (event is BrowserUiEvent.OpenNewTab && collapse() == 0f) {
+            if (event is BrowserUiEvent.OpenNewTab && collapse() == 0f && Motion.isFull) {
                 shots.fire(
                     tabsBefore = uiState.tabs.mapTo(HashSet()) { it.id },
                     activeBefore = uiState.activeTabId,

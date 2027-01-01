@@ -34,6 +34,7 @@ import com.jestk.browser.ui.viewmodel.SetPageTextZoom
 import com.jestk.browser.ui.viewmodel.SetSiteDarkeningEnabled
 import com.jestk.browser.ui.viewmodel.ToggleSiteDarkening
 import com.jestk.browser.ui.viewmodel.allowlistSiteOf
+import com.jestk.browser.ui.viewmodel.SetMotionMode
 import com.jestk.browser.ui.viewmodel.SetTabSwitchAnimation
 import com.jestk.browser.ui.viewmodel.SettingsUiEvent
 import com.jestk.browser.ui.viewmodel.SiteDataEvent
@@ -232,6 +233,10 @@ internal class SettingsEventHandler(
                 }
             }
 
+            is SetMotionMode -> {
+                updateUiState { it.copy(settings = it.settings.copy(motionMode = event.mode)) }
+                scope.launch(ioDispatcher) { settingsRepository.setMotionMode(event.mode) }
+            }
             is SetTabSwitchAnimation -> {
                 updateUiState { it.copy(settings = it.settings.copy(tabSwitchAnimation = event.animation)) }
                 scope.launch(ioDispatcher) {

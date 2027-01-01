@@ -63,8 +63,8 @@ fun SettingsScreen(
             transitionSpec = {
                 val forward = targetState != null
                 val offset = { width: Int -> if (forward) width / 4 else -width / 4 }
-                (slideInHorizontally(Motion.enterScreen()) { offset(it) } + fadeIn(Motion.standard(Motion.MEDIUM1))) togetherWith
-                    (slideOutHorizontally(Motion.exitScreen()) { -offset(it) } + fadeOut(Motion.standard(Motion.SHORT2)))
+                (Motion.moving(slideInHorizontally(Motion.enterScreen()) { offset(it) }) + fadeIn(Motion.standard(Motion.MEDIUM1))) togetherWith
+                    (Motion.moving(slideOutHorizontally(Motion.exitScreen()) { -offset(it) }) + fadeOut(Motion.standard(Motion.SHORT2)))
             },
             modifier = Modifier.fillMaxSize(),
             label = "settingsCategory",

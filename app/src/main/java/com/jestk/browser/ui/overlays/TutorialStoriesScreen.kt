@@ -55,10 +55,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.jestk.browser.ui.theme.RealTimeMotion
 import com.jestk.browser.R
 import com.jestk.browser.ui.theme.LocalProstoTypography
 import com.jestk.browser.util.DefaultBrowserHelper
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val CLOSE_DRAG_THRESHOLD_PX = 160f
 private const val PREVIOUS_ZONE_FRACTION = 0.33f
@@ -98,7 +100,8 @@ internal fun TutorialStoriesScreen(
     LaunchedEffect(index, isHeld) {
         if (isHeld) return@LaunchedEffect
         val remaining = ((1f - progress.value) * TutorialSlides[index].durationMs).toInt()
-        progress.animateTo(1f, tween(remaining, easing = LinearEasing))
+        // The bar is the story's timer: with animations reduced it must not jump to the end.
+        withContext(RealTimeMotion) { progress.animateTo(1f, tween(remaining, easing = LinearEasing)) }
         if (index < lastIndex) index++
     }
 

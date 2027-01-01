@@ -13,6 +13,7 @@ import com.jestk.browser.domain.model.HintSettings
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockOptions
+import com.jestk.browser.domain.model.MotionMode
 import com.jestk.browser.domain.model.PageTextZoom
 import com.jestk.browser.domain.model.FavoriteItem
 import com.jestk.browser.domain.model.HistoryItem
@@ -224,6 +225,7 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         isAskBeforeDownloadEnabled = isAskBeforeDownloadEnabled,
         festiveThemeChoice = festiveThemeChoice,
         dockLayout = DockLayout.entries.firstOrNull { it.name == map[SettingKeys.DOCK_LAYOUT] } ?: DockLayout.TAB_PILL,
+        motionMode = MotionMode.entries.firstOrNull { it.name == map[SettingKeys.MOTION_MODE] } ?: MotionMode.NORMAL,
         tabSwitchAnimation =
             TabSwitchAnimation.entries.firstOrNull { it.name == map[SettingKeys.TAB_SWITCH_ANIMATION] }
                 ?: TabSwitchAnimation.NONE,

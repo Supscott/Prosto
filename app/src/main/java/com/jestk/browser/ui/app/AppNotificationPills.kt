@@ -266,17 +266,17 @@ private fun BoxScope.NotificationPills(
     val blockedNav = uiState.blockedAdNavigation
     AnimatedVisibility(
         visible = blockedNav != null,
-        enter = slideInVertically(
+        enter = Motion.moving(slideInVertically(
             initialOffsetY = { it + 200 },
             animationSpec = spring(
                 dampingRatio = 0.58f,
                 stiffness = Spring.StiffnessMediumLow,
             ),
-        ) + fadeIn(Motion.standard(Motion.SHORT2)),
-        exit = slideOutVertically(
+        )) + fadeIn(Motion.standard(Motion.SHORT2)),
+        exit = Motion.moving(slideOutVertically(
             targetOffsetY = { it + 200 },
             animationSpec = Motion.exit(),
-        ) + fadeOut(Motion.standard(Motion.SHORT4)),
+        )) + fadeOut(Motion.standard(Motion.SHORT4)),
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()

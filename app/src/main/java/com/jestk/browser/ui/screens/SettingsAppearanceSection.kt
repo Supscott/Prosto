@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jestk.browser.R
+import com.jestk.browser.domain.model.MotionMode
 import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.domain.model.ThemeMode
 import com.jestk.browser.ui.components.WorkspaceColorPicker
@@ -26,6 +27,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.HomeUiEvent
 import com.jestk.browser.ui.viewmodel.SetDockLayout
 import com.jestk.browser.ui.viewmodel.SetPageTextZoom
+import com.jestk.browser.ui.viewmodel.SetMotionMode
 import com.jestk.browser.ui.viewmodel.SetSiteDarkeningEnabled
 import com.jestk.browser.ui.viewmodel.SetTabSwitchAnimation
 
@@ -107,6 +109,22 @@ internal fun SettingsAppearanceSection(
             )
         },
         onSelect = { onEvent(SetTabSwitchAnimation(it)) },
+    )
+
+    SettingsSectionHeader(title = stringResource(R.string.motion_mode_title))
+    SettingsSegmentedControl(
+        options = MotionMode.entries,
+        selected = uiState.settings.motionMode,
+        label = { mode ->
+            stringResource(
+                when (mode) {
+                    MotionMode.NORMAL -> R.string.motion_mode_normal
+                    MotionMode.REDUCED -> R.string.motion_mode_reduced
+                    MotionMode.OFF -> R.string.motion_mode_off
+                },
+            )
+        },
+        onSelect = { onEvent(SetMotionMode(it)) },
     )
 
     SettingsSectionHeader(title = stringResource(R.string.settings_group_tabs))

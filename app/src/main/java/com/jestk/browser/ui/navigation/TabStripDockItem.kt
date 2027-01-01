@@ -27,6 +27,7 @@ import com.jestk.browser.ui.components.DockTabSize
 import com.jestk.browser.ui.festive.festiveGarland
 import com.jestk.browser.ui.festive.festiveOrnament
 import com.jestk.browser.ui.festive.festivePillLift
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import kotlinx.coroutines.flow.filter
@@ -71,7 +72,7 @@ internal fun LazyItemScope.TabStripDockItem(
                 } else {
                     Modifier.animateItem(
                         fadeOutSpec = null,
-                        placementSpec = TabSwitchAnimationSpecs.easeOutSpec(),
+                        placementSpec = if (Motion.isFull) TabSwitchAnimationSpecs.easeOutSpec() else null,
                     )
                 }
 
@@ -145,7 +146,7 @@ internal fun LazyItemScope.TabStripDockItem(
                         // A sequential switch moves neighbours with the animated pill width: a placement
                         // spring on top would lag behind it and overlap the growing pill.
                         placementSpec =
-                            if (tabSwitch.isSequencing) null else TabSwitchAnimationSpecs.easeOutSpec(),
+                            if (tabSwitch.isSequencing || !Motion.isFull) null else TabSwitchAnimationSpecs.easeOutSpec(),
                     )
                 }
 

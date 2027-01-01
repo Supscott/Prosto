@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import com.jestk.browser.ui.components.BottomCapsule
 import com.jestk.browser.ui.theme.LocalIsDarkTheme
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.views.HomeSearchField
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -182,6 +183,7 @@ private val FadeSpec = tween<Float>(280, easing = FastOutSlowInEasing)
 @Composable
 internal fun rememberSearchOpenAnimation(isShown: Boolean = true): SearchOpenAnimation? {
     val origin = LocalSearchOpenOrigin.current ?: return null
+    if (!Motion.isFull) return null
     val open = remember { Snapshot.withoutReadObservation { origin.expected ?: origin.fresh() }?.let(::SearchOpenAnimation) } ?: return null
     val density = LocalDensity.current
     val ime = WindowInsets.ime

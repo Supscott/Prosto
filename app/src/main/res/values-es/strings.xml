@@ -365,6 +365,10 @@
     <string name="tab_switch_animation_fade">Desvanecer</string>
     <string name="tab_switch_animation_card">Tarjeta</string>
     <string name="tab_switch_animation_none">Ninguna</string>
+    <string name="motion_mode_title">Animaciones</string>
+    <string name="motion_mode_normal">Normales</string>
+    <string name="motion_mode_reduced">Reducidas</string>
+    <string name="motion_mode_off">No</string>
     <string name="dock_layout_tab_pill">Dirección en la pestaña</string>
     <string name="dock_layout_address_top">Dirección arriba</string>
     <string name="dock_layout_dock_top">Dock arriba</string>

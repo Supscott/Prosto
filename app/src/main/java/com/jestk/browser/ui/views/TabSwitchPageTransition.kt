@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.IntSize
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.domain.model.TabSwitchAnimation
 import com.jestk.browser.engine.WebViewPool
+import com.jestk.browser.ui.theme.Motion
 import com.jestk.browser.ui.theme.ResolvedBarColors
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import java.util.Locale
@@ -141,7 +142,7 @@ internal fun rememberTabSwitchPageTransition(
     val animation = uiState.settings.tabSwitchAnimation
     if (tabId != null && oldTabId != null && oldTabId != tabId) {
         val skipExit = oldKind == TabSwitchPageKind.Neutral || animation == TabSwitchAnimation.NONE ||
-            !animatorsEnabled(context) || isResumeSwitch(uiState.lastTabPrompt, oldTabId, tabId)
+            !Motion.isFull || !animatorsEnabled(context) || isResumeSwitch(uiState.lastTabPrompt, oldTabId, tabId)
         val direction = if (skipExit) {
             null
         } else {

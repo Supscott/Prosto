@@ -4,7 +4,10 @@ import androidx.compose.animation.core.EaseOut
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.MotionDurationScale
+import com.jestk.browser.ui.theme.Motion
 import kotlin.math.abs
+import kotlinx.coroutines.currentCoroutineContext
 
 private const val MaxFollowMillis = 1500f
 
@@ -34,11 +37,14 @@ internal suspend fun LazyListState.centreTabEased(
     if (layoutInfo.visibleItemsInfo.none { it.key == targetKey }) {
         animateScrollToItem(targetIndex, farOffsetPx)
     }
+    // A loop of its own, so it applies the animation scale and mode itself: 0 jumps to the end.
+    val scale = if (Motion.isFull) currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f else 0f
+    val durationMillis = TabSwitchAnimationSpecs.EaseOutMillis * scale
     val startNanos = withFrameNanos { it }
     var previousProgress = 0f
     while (true) {
         val elapsedMillis = (withFrameNanos { it } - startNanos) / 1_000_000f
-        val raw = (elapsedMillis / TabSwitchAnimationSpecs.EaseOutMillis).coerceIn(0f, 1f)
+        val raw = if (durationMillis == 0f) 1f else (elapsedMillis / durationMillis).coerceIn(0f, 1f)
         val progress = EaseOut.transform(raw)
         val delta = remainingCenteringDelta(targetKey, pillTabId(), finalTargetWidthPx(), collapsedWidthPx) ?: return
         val step = delta * easedStepFraction(previousProgress, progress)

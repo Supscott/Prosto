@@ -365,6 +365,10 @@
     <string name="tab_switch_animation_fade">Esmaecer</string>
     <string name="tab_switch_animation_card">Cartão</string>
     <string name="tab_switch_animation_none">Nenhuma</string>
+    <string name="motion_mode_title">Animações</string>
+    <string name="motion_mode_normal">Normais</string>
+    <string name="motion_mode_reduced">Reduzidas</string>
+    <string name="motion_mode_off">Não</string>
     <string name="dock_layout_tab_pill">Endereço na aba</string>
     <string name="dock_layout_address_top">Endereço no topo</string>
     <string name="dock_layout_dock_top">Dock no topo</string>
