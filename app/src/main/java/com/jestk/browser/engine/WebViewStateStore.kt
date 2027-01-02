@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import android.webkit.WebView
-import androidx.annotation.VisibleForTesting
 import com.jestk.browser.data.repository.SiteWindowTabRepository
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -89,6 +88,17 @@ object WebViewStateStore {
         reloadPending.add(tabId, isIncognito)
     }
 
+    /**
+     * The pages' own data is gone: every saved tab keeps its back and forward list, and loads its page
+     * anew once restored instead of showing it as it was.
+     */
+    fun markSavedReloadPending() {
+        val saved = directory?.listFiles().orEmpty()
+            .filter { it.name.endsWith(".state") }
+            .map { it.name.removeSuffix(".state") }
+        (memory.keys + saved).forEach { markReloadPending(it) }
+    }
+
     /** Whether a reload is pending for [tabId]; clears the mark. */
     fun takeReloadPending(tabId: String): Boolean = reloadPending.remove(tabId)
 
@@ -126,8 +136,7 @@ object WebViewStateStore {
         diskExecutor.execute { File(dir, fileName(tabId)).delete() }
     }
 
-    /** Tests reset the singleton with it; closing tabs deletes per tab. */
-    @VisibleForTesting
+    /** Forgets every saved tab; closing tabs deletes per tab. */
     fun deleteAll() {
         memory.clear()
         reloadPending.clear()

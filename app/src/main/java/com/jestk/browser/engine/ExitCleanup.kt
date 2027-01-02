@@ -39,8 +39,8 @@ class ExitCleanup(
         val siteData = prefs.getBoolean(KEY_SITE_DATA, false)
         val history = prefs.getBoolean(KEY_HISTORY, false)
         if (!siteData && !history) return
-        // The saved pages of the tabs hold their back and forward lists: the tabs load their addresses anew.
-        WebViewStateStore.deleteAll()
+        // A tab's back and forward list is history: it goes with the history, and stays when only cookies go.
+        if (history) WebViewStateStore.deleteAll() else WebViewStateStore.markSavedReloadPending()
         SiteSnapshots.deleteAll()
         if (siteData) clearSiteData()
         if (history) clearHistory()
