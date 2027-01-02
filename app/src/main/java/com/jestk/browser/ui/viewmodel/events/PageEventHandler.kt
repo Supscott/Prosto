@@ -11,7 +11,9 @@ import com.jestk.browser.ui.viewmodel.SetTabWebPrefs
 import com.jestk.browser.ui.viewmodel.SearchCoordinator
 import com.jestk.browser.ui.viewmodel.TabCoordinator
 import com.jestk.browser.ui.viewmodel.OnCertificateError
+import com.jestk.browser.ui.viewmodel.DismissCachedPageNotice
 import com.jestk.browser.ui.viewmodel.OnDocumentStarted
+import com.jestk.browser.ui.viewmodel.OnRestoredFromCache
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
 import com.jestk.browser.ui.viewmodel.OnPageCommitted
 import com.jestk.browser.ui.viewmodel.OnRendererGone
@@ -89,7 +91,12 @@ internal class PageEventHandler(
 
             is OnAppLinkCancelled -> tabCoordinator.pageEvents.handleAppLinkCancelled(event.tabId, event.page)
 
+            is OnRestoredFromCache -> updateUiState { it.copy(cachedPageUrls = it.cachedPageUrls + (event.tabId to event.url)) }
+
+            is DismissCachedPageNotice -> updateUiState { it.copy(cachedPageUrls = it.cachedPageUrls - event.tabId) }
+
             is OnDocumentStarted -> {
+                updateUiState { it.copy(cachedPageUrls = it.cachedPageUrls - event.tabId) }
                 tabCoordinator.pageEvents.certificateErrors.clear(event.tabId)
                 tabCoordinator.pageEvents.rendererCrashes.clear(event.tabId)
                 tabCoordinator.pageAppearance.handleNewDocument(event.tabId)

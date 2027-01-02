@@ -714,4 +714,7 @@
     <string name="site_darkening_summary">Im dunklen Design Websites ohne eigenes dunkles Design abdunkeln</string>
     <string name="tab_context_site_darkening">Website abdunkeln</string>
     <string name="tab_context_darkening_off">Nicht abgedunkelt</string>
+    <string name="snapshot_notice">Bild der Seite, sie lädt noch</string>
+    <string name="cached_page_notice">Gespeicherte Kopie der Seite</string>
+    <string name="cached_page_reload">Neu laden</string>
 </resources>

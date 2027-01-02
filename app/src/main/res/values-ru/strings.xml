@@ -734,4 +734,7 @@
     <string name="site_darkening_summary">В тёмной теме затемнять сайты, у которых нет своей тёмной темы</string>
     <string name="tab_context_site_darkening">Затемнять сайт</string>
     <string name="tab_context_darkening_off">Без затемнения</string>
+    <string name="snapshot_notice">Это снимок страницы, она ещё грузится</string>
+    <string name="cached_page_notice">Сохранённая копия страницы</string>
+    <string name="cached_page_reload">Обновить</string>
 </resources>

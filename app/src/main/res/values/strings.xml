@@ -718,4 +718,7 @@
     <string name="site_darkening_summary">In the dark theme, darken sites that have no dark theme of their own</string>
     <string name="tab_context_site_darkening">Darken this site</string>
     <string name="tab_context_darkening_off">Not darkened</string>
+    <string name="snapshot_notice">Page snapshot, still loading</string>
+    <string name="cached_page_notice">Saved copy of the page</string>
+    <string name="cached_page_reload">Reload</string>
 </resources>

@@ -22,6 +22,8 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.CreateDomainGroup
 import com.jestk.browser.ui.viewmodel.DismissDomainGroup
+import com.jestk.browser.ui.viewmodel.FirstPaintPlaceholder
+import com.jestk.browser.ui.viewmodel.cachedPageTabId
 
 /** Overlays that cover the page and the dock; the chip belongs to the browsing view only. */
 internal val OVERLAYS_WITHOUT_CHIP = setOf(
@@ -32,8 +34,12 @@ internal val OVERLAYS_WITHOUT_CHIP = setOf(
     OverlayType.WORKSPACES,
 )
 
-/** A transient pill is on screen; the suggestion waits so that the two never overlap. */
+/** A pill is on screen; the suggestion waits so that the two never overlap. */
 internal fun BrowserUiState.hasTransientPill(): Boolean =
+    hasEventPill() || cachedPageTabId != null || firstPaintPlaceholder == FirstPaintPlaceholder.SNAPSHOT
+
+/** A pill that an event raised; the notices about a page that is not live wait for these. */
+internal fun BrowserUiState.hasEventPill(): Boolean =
     (showUndoTabCloseSnackbar && recentlyClosedTab != null) ||
         (showDownloadSnackbar && lastDownloadNotification != null) ||
         externalAppPrompt != null ||

@@ -11,6 +11,7 @@ import com.jestk.browser.ui.app.shouldShowDomainGroupChip
 import com.jestk.browser.ui.navigation.isSearchEngineSwitcherShown
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.FirstPaintPlaceholder
+import com.jestk.browser.ui.viewmodel.cachedPageTabId
 import kotlinx.coroutines.delay
 
 /** Longer than the exit animation of any layer over the page (the slowest slides for 250 ms). */
@@ -39,6 +40,7 @@ internal enum class PageLayer(val cover: PageCover, val isShown: (BrowserUiState
     DownloadFailedPill(PageCover.Pills, { it.downloadFailure != null }),
     FavoritePill(PageCover.Pills, { it.favoriteNotice != null }),
     PreviewsOffPill(PageCover.Pills, { it.isPreviewsOffNoticeShown }),
+    CachedPagePill(PageCover.Pills, { it.cachedPageTabId != null }),
     ExternalAppPill(PageCover.Pills, { it.externalAppPrompt != null }),
     OpenInAppExclusionPill(PageCover.Pills, { it.openInAppExclusionPrompt != null }),
     PopupBlockedPill(PageCover.Pills, { it.popupBlocked != null }),

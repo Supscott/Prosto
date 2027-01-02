@@ -38,6 +38,8 @@ data class WebViewClientHooks(
     val onRenderProcessGone: ((tabId: String) -> Unit)? = null,
     /** The page shows its first visible frame, or finished loading without reporting one. */
     val onFirstVisibleFrame: ((tabId: String) -> Unit)? = null,
+    /** A restored tab shows [url] as the HTTP cache had it, see [RestoredPageCheck]. */
+    val onRestoredFromCache: ((tabId: String, url: String) -> Unit)? = null,
     /** A main-frame app link loaded nothing; [page] is what the WebView still shows, if anything. */
     val onAppLinkCancelled: ((tabId: String, page: PageUnderneath?) -> Unit)? = null,
 )

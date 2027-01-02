@@ -714,4 +714,7 @@
     <string name="site_darkening_summary">Koyu temada, kendi koyu teması olmayan siteleri karart</string>
     <string name="tab_context_site_darkening">Bu siteyi karart</string>
     <string name="tab_context_darkening_off">Karartılmıyor</string>
+    <string name="snapshot_notice">Sayfanın görüntüsü, hâlâ yükleniyor</string>
+    <string name="cached_page_notice">Sayfanın kayıtlı kopyası</string>
+    <string name="cached_page_reload">Yenile</string>
 </resources>
