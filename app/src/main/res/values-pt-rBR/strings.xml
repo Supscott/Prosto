@@ -457,6 +457,7 @@
     <string name="ask_before_download_summary">Confirmar cada arquivo que um site quiser baixar</string>
     <string name="download_folder_title">Salvar em</string>
     <string name="download_folder_unavailable">Pasta indisponível: salvando em Downloads</string>
+    <string name="download_storage_denied">Sem acesso ao armazenamento. Permita nas configurações do Android</string>
     <string name="download_folder_reset">Usar Downloads novamente</string>
     <string name="settings_group_sign_in">Login</string>
     <string name="passwords_title">Senhas</string>

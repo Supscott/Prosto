@@ -457,6 +457,7 @@
     <string name="ask_before_download_summary">Confirmer chaque fichier qu’un site veut télécharger</string>
     <string name="download_folder_title">Enregistrer dans</string>
     <string name="download_folder_unavailable">Dossier indisponible : enregistrement dans Téléchargements</string>
+    <string name="download_storage_denied">Pas d’accès au stockage. Autorisez-le dans les paramètres Android</string>
     <string name="download_folder_reset">Réutiliser Téléchargements</string>
     <string name="settings_group_sign_in">Connexion</string>
     <string name="passwords_title">Mots de passe</string>

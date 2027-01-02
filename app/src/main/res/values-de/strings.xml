@@ -451,6 +451,7 @@
     <string name="ask_before_download_summary">Jede Datei bestätigen, die eine Website herunterladen möchte</string>
     <string name="download_folder_title">Speichern unter</string>
     <string name="download_folder_unavailable">Ordner nicht verfügbar: Speichern in Downloads</string>
+    <string name="download_storage_denied">Kein Speicherzugriff. Erlaube ihn in den Android-Einstellungen</string>
     <string name="download_folder_reset">Wieder Downloads verwenden</string>
     <string name="settings_group_sign_in">Anmeldung</string>
     <string name="passwords_title">Passwörter</string>

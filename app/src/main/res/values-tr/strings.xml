@@ -451,6 +451,7 @@
     <string name="ask_before_download_summary">Bir web sitesinin indirmek istediği her dosyayı onayla</string>
     <string name="download_folder_title">Kaydedilecek yer</string>
     <string name="download_folder_unavailable">Klasör kullanılamıyor: İndirilenler’e kaydediliyor</string>
+    <string name="download_storage_denied">Depolama erişimi yok. Android ayarlarından izin verin</string>
     <string name="download_folder_reset">İndirilenler’i yeniden kullan</string>
     <string name="settings_group_sign_in">Oturum açma</string>
     <string name="passwords_title">Parolalar</string>
