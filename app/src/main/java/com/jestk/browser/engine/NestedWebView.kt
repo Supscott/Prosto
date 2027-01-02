@@ -29,9 +29,6 @@ class NestedWebView @JvmOverloads constructor(
 ) : WebView(context, attrs, defStyleAttr), NestedScrollingChild3 {
 
     companion object {
-        const val PULL_TO_REFRESH_SLOP_DP = 40f
-        const val PULL_RESISTANCE_FACTOR = 0.5f
-        const val MAX_PTR_INITIAL_DOWN_Y_DP = 120f
         /** The renderer reports stale scroll positions for this long after the viewport moved. */
         const val VIEWPORT_ECHO_MS = 150L
     }
@@ -194,8 +191,11 @@ class NestedWebView @JvmOverloads constructor(
         ViewConfiguration.get(context).scaledTouchSlop
     }
 
-    private val pullThresholdPx: Float by lazy {
-        PULL_TO_REFRESH_SLOP_DP * resources.displayMetrics.density
+    private val pull by lazy {
+        PullGesture(resources.displayMetrics.density) { answer ->
+            val script = PullGesture.allowsScript(initialDownX / width, initialDownY / height)
+            evaluateJavascript(script) { answer(it != "false") }
+        }
     }
 
     private val finger by lazy { FingerDirection(touchSlop) }
@@ -266,6 +266,11 @@ class NestedWebView @JvmOverloads constructor(
         scrollSettle.cancel()
     }
 
+    override fun onOverScrolled(scrollX: Int, scrollY: Int, clampedX: Boolean, clampedY: Boolean) {
+        super.onOverScrolled(scrollX, scrollY, clampedX, clampedY)
+        if (clampedY && scrollY <= 0) pull.onPageOverscrolled(lastTouchY)
+    }
+
     override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
         super.onScrollChanged(left, top, oldLeft, oldTop)
         scrollSettle.onScroll()
@@ -294,8 +299,8 @@ class NestedWebView @JvmOverloads constructor(
                 lastTouchRawY = event.rawY
                 lastMotionY = y
                 isGestureActive = true
-                val maxInitialDownY = MAX_PTR_INITIAL_DOWN_Y_DP * resources.displayMetrics.density
-                isInitialAtTop = (!canScrollVertically(-1) && scrollY <= 0 && initialDownY <= maxInitialDownY)
+                pull.onDown(initialDownY)
+                isInitialAtTop = !canScrollVertically(-1) && scrollY <= 0
                 isLockedHorizontal = false
                 isPullToRefreshActive = false
                 accumulatedPullDistance = 0f
@@ -346,7 +351,7 @@ class NestedWebView @JvmOverloads constructor(
                 // If parent consumed upward motion while pull-to-refresh was active, reduce accumulated distance
                 if (scrollConsumed[1] > 0 && accumulatedPullDistance > 0f) {
                     accumulatedPullDistance = max(0f, accumulatedPullDistance - scrollConsumed[1])
-                    if (accumulatedPullDistance < pullThresholdPx) {
+                    if (accumulatedPullDistance < pull.thresholdPx) {
                         isPullToRefreshActive = false
                     }
                 }
@@ -367,22 +372,22 @@ class NestedWebView @JvmOverloads constructor(
                 }
 
                 // Step 2: Dispatch downward unconsumed scroll ONLY when:
-                // 1) The gesture originally started at the top (isInitialAtTop == true)
+                // 1) The gesture started on a page at its top, and may pull (see PullGesture)
                 // 2) Page cannot scroll up (!canScrollUp && scrollY <= 0)
                 // 3) Downward motion (dyUnconsumed < 0)
                 // 4) Motion is not horizontally locked (!isLockedHorizontal)
                 var unconsumedToDispatch = 0
-                if (isInitialAtTop && !canScrollUp && scrollY <= 0 && dyUnconsumed < 0) {
+                if (isInitialAtTop && pull.mayPull && !canScrollUp && scrollY <= 0 && dyUnconsumed < 0) {
                     if (!isLockedHorizontal) {
-                        val pullDelta = -dyUnconsumed.toFloat() * PULL_RESISTANCE_FACTOR
+                        val pullDelta = -dyUnconsumed.toFloat() * PullGesture.RESISTANCE_FACTOR
                         accumulatedPullDistance += pullDelta
-                        if (accumulatedPullDistance >= pullThresholdPx) {
+                        if (accumulatedPullDistance >= pull.thresholdPx) {
                             if (!isPullToRefreshActive) {
                                 isPullToRefreshActive = true
-                                val excess = accumulatedPullDistance - pullThresholdPx
+                                val excess = accumulatedPullDistance - pull.thresholdPx
                                 unconsumedToDispatch = -(excess.toInt().coerceAtLeast(1))
                             } else {
-                                unconsumedToDispatch = (dyUnconsumed * PULL_RESISTANCE_FACTOR).toInt().coerceAtMost(-1)
+                                unconsumedToDispatch = (dyUnconsumed * PullGesture.RESISTANCE_FACTOR).toInt().coerceAtMost(-1)
                             }
                         }
                     }
@@ -390,7 +395,7 @@ class NestedWebView @JvmOverloads constructor(
                     unconsumedToDispatch = dyUnconsumed
                 } else if (dyUnconsumed > 0 && accumulatedPullDistance > 0f) {
                     accumulatedPullDistance = max(0f, accumulatedPullDistance - dyUnconsumed)
-                    if (accumulatedPullDistance < pullThresholdPx) {
+                    if (accumulatedPullDistance < pull.thresholdPx) {
                         isPullToRefreshActive = false
                     }
                 }
