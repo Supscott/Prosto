@@ -41,23 +41,23 @@ fun AddressBar(
 ) {
     val tab = uiState.activeTab ?: return
     val vibration = LocalVibrationFeedback.current
-    // Outside the key: the swipe that switches the tab goes on to bring in the next pill.
+    // The bar itself stays across a switch: the swipe that switches goes on to bring in the next pill.
     val swipe = rememberAddressBarSwipe(uiState, onEvent)
-    // Keyed by the tab: nothing of the previous tab's pill survives a switch.
-    key(tab.id) {
-        var menuExpanded by remember { mutableStateOf(false) }
-        Box(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(AddressBarCapsuleHeight)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-                    .semantics { testTagsAsResourceId = true }
-                    .addressBarSwipe(swipe)
-                    .padding(4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .height(AddressBarCapsuleHeight)
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                .semantics { testTagsAsResourceId = true }
+                .addressBarSwipe(swipe)
+                .padding(4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Keyed by the tab: nothing of the previous tab's pill survives a switch.
+        key(tab.id) {
+            var menuExpanded by remember { mutableStateOf(false) }
             TabPill(
                 tab = tab,
                 uiState = uiState,

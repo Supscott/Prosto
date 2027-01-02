@@ -1,5 +1,8 @@
 package com.jestk.browser.ui.navigation
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -128,5 +131,23 @@ class DockOptionsTest {
         composeRule.onNodeWithTag("address_bar").performTouchInput { swipeRight() }
         composeRule.waitForIdle()
         assertThat(events).isEmpty()
+    }
+
+    @Test
+    fun theNextPillComesToRestAfterTheSwipe() {
+        val base = state(BrowserSettings(dockLayout = DockLayout.ADDRESS_TOP))
+        val other = base.tabs.first().copy(id = "next", isActive = false)
+        var uiState by mutableStateOf(base.copy(tabs = base.tabs.take(1) + other))
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                AddressBar(uiState = uiState, onEvent = { uiState = uiState.copy(activeTabId = "next") })
+            }
+        }
+        val rest = composeRule.onNodeWithTag("address_bar").fetchSemanticsNode().positionInRoot.x
+
+        composeRule.onNodeWithTag("address_bar").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+
+        assertThat(composeRule.onNodeWithTag("address_bar").fetchSemanticsNode().positionInRoot.x).isEqualTo(rest)
     }
 }
