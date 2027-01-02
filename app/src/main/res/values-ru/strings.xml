@@ -466,6 +466,7 @@
     <string name="ask_before_download_summary">Подтверждать каждый файл, который сайт хочет скачать</string>
     <string name="download_folder_title">Папка для файлов</string>
     <string name="download_folder_unavailable">Папка недоступна — сохраняем в «Загрузки»</string>
+    <string name="download_storage_denied">Нет доступа к памяти. Разрешите его в настройках Android</string>
     <string name="download_folder_reset">Снова сохранять в «Загрузки»</string>
     <string name="settings_group_sign_in">Вход на сайты</string>
     <string name="passwords_title">Пароли</string>

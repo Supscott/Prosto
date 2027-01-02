@@ -105,6 +105,8 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
 
     private val siteOsPermissions = SiteOsPermissionBridge(this)
 
+    private val storageAccess = StorageAccessBridge(this)
+
     private val notificationPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission(),
@@ -291,6 +293,7 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
     override fun onResume() {
         super.onResume()
         backgroundPlayback.onActivityResumed()
+        storageAccess.attach()
         viewModel.updateDefaultBrowserStatus(DefaultBrowserHelper.isDefaultBrowser(this))
     }
 
@@ -408,6 +411,7 @@ open class MainActivity : ComponentActivity(), FileChooserHandler, FullscreenVie
 
     override fun onDestroy() {
         super.onDestroy()
+        storageAccess.detach()
         // Not there in an Activity that only forwarded a shortcut.
         if (isFinishing && ::backgroundPlayback.isInitialized) backgroundPlayback.stop()
         if (::mediaButtons.isInitialized) mediaButtons.release()

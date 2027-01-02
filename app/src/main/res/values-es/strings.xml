@@ -457,6 +457,7 @@
     <string name="ask_before_download_summary">Confirmar cada archivo que un sitio web quiere descargar</string>
     <string name="download_folder_title">Guardar en</string>
     <string name="download_folder_unavailable">Carpeta no disponible: se guardará en Descargas</string>
+    <string name="download_storage_denied">Sin acceso al almacenamiento. Permítelo en los ajustes de Android</string>
     <string name="download_folder_reset">Usar Descargas de nuevo</string>
     <string name="settings_group_sign_in">Inicio de sesión</string>
     <string name="passwords_title">Contraseñas</string>

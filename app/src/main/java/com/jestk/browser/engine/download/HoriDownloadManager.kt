@@ -87,6 +87,7 @@ class HoriDownloadManager(
         profileName: String? = null
     ): Long = withContext(ioDispatcher) {
         val fileName = customFileName ?: DownloadFileNameResolver.resolveFileName(url, contentDisposition, mimeType)
+        StorageAccess.require(context)
         val targetFile = DownloadLocations.newTarget(context, fileName)
         val resolvedMime = DownloadFileNameResolver.resolveMimeType(targetFile.name, mimeType)
 
@@ -157,7 +158,13 @@ class HoriDownloadManager(
      */
     fun resumeDownload(id: Long) {
         Log.d(TAG, "Resuming download $id")
-        startServiceWithAction(HoriDownloadService.ACTION_RESUME, id)
+        if (!StorageAccess.isMissing(context)) {
+            startServiceWithAction(HoriDownloadService.ACTION_RESUME, id)
+            return
+        }
+        coroutineScope.launch {
+            if (StorageAccess.requestOrTell(context)) startServiceWithAction(HoriDownloadService.ACTION_RESUME, id)
+        }
     }
 
     /**
@@ -197,6 +204,7 @@ class HoriDownloadManager(
     fun retryDownload(id: Long) {
         coroutineScope.launch {
             val item = downloadRepository.getDownloadById(id) ?: return@launch
+            if (!StorageAccess.requestOrTell(context)) return@launch
             try {
                 val crdownload = File("${item.filePath}.crdownload")
                 if (crdownload.exists()) {
@@ -259,7 +267,10 @@ class HoriDownloadManager(
         url: String,
         contentDisposition: String?,
         mimeType: String?
-    ): Long = saveDataUrlDownload(url, contentDisposition, mimeType, context, downloadRepository, _completedDownloads, ioDispatcher)
+    ): Long {
+        StorageAccess.require(context)
+        return saveDataUrlDownload(url, contentDisposition, mimeType, context, downloadRepository, _completedDownloads, ioDispatcher)
+    }
 
     private fun startServiceWithAction(action: String, downloadId: Long) {
         val intent = Intent(context, HoriDownloadService::class.java).apply {
