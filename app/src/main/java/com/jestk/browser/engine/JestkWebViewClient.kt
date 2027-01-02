@@ -303,6 +303,7 @@ class JestkWebViewClient(
         val title = view?.title.orEmpty()
         hooks.onPageFinished(tabId, validUrl, title)
         view?.let { wv ->
+            RestoredPageCheck.onPageFinished(wv, validUrl) { hooks.onRestoredFromCache?.invoke(tabId, validUrl) }
             hooks.onNavigationStateChanged(tabId, wv.canGoBackPastBlockPages(), wv.canGoForward())
             injectPageScripts(wv, validUrl, title)
             wv.post {

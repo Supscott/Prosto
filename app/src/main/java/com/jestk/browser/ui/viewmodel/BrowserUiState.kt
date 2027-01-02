@@ -106,6 +106,8 @@ data class BrowserUiState(
     val downloadConfirmPrompt: com.jestk.browser.domain.model.DownloadConfirmRequest? = null,
     val activeDownloadIds: Set<Long> = emptySet(),
     val downloadProgressMap: Map<Long, DownloadProgressInfo> = emptyMap(),
+    /** Tabs whose page is an old copy from the HTTP cache, and the address of that copy. */
+    val cachedPageUrls: Map<String, String> = emptyMap(),
     // Settings
     val settings: BrowserSettings = BrowserSettings(),
     val isPreviewsOffNoticeShown: Boolean = false,

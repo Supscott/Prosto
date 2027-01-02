@@ -722,4 +722,7 @@
     <string name="site_darkening_summary">En thème sombre, assombrir les sites qui n’ont pas le leur</string>
     <string name="tab_context_site_darkening">Assombrir ce site</string>
     <string name="tab_context_darkening_off">Non assombri</string>
+    <string name="snapshot_notice">Aperçu de la page, chargement en cours</string>
+    <string name="cached_page_notice">Copie enregistrée de la page</string>
+    <string name="cached_page_reload">Actualiser</string>
 </resources>

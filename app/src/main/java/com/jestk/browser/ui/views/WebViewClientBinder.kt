@@ -23,6 +23,7 @@ import com.jestk.browser.ui.viewmodel.OnAppLinkCancelled
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.OnCertificateError
 import com.jestk.browser.ui.viewmodel.OnDocumentStarted
+import com.jestk.browser.ui.viewmodel.OnRestoredFromCache
 import com.jestk.browser.ui.viewmodel.OnHttpAuthPageStarted
 import com.jestk.browser.ui.viewmodel.OnHttpAuthRequest
 import com.jestk.browser.ui.viewmodel.OnLoadFailureChanged
@@ -129,6 +130,7 @@ internal fun bindWebViewClients(webView: WebView, tabId: String, deps: WebViewCl
                 deps.webViewPool.discardCrashedWebView(id)
             },
             onFirstVisibleFrame = { id -> if (!isDropped()) deps.webViewPool.markFirstPaint(id) },
+            onRestoredFromCache = { id, url -> onEvent(OnRestoredFromCache(id, url)) },
             onAppLinkCancelled = { id, page -> onEvent(OnAppLinkCancelled(id, page)) },
         ),
     ).apply {

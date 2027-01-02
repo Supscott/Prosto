@@ -8,4 +8,5 @@
     <item name="user_scripts" type="id" />
     <!-- Whether the last composition showed a window without a dock (APP-653). -->
     <item name="simple_window_composed" type="id" />
+    <item name="restored_url" type="id" />
 </resources>

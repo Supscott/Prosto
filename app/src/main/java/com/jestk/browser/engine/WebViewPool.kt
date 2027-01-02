@@ -171,7 +171,7 @@ class WebViewPool(
         val restoredUrl = webView.url?.takeIf { isSameDocument(it, url) } ?: return false
         (webView as? NestedWebView)?.loadedUrl = restoredUrl
         PageLoadTimer.onLoadRequested(tabId, restoredUrl)
-        if (reloadPending) webView.reload()
+        if (reloadPending) webView.reload() else RestoredPageCheck.expect(webView, restoredUrl)
         Log.d(TAG, "Restored saved history of tab $tabId")
         return true
     }

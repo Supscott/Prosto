@@ -722,4 +722,7 @@
     <string name="site_darkening_summary">Con el tema oscuro, oscurecer los sitios que no tienen uno propio</string>
     <string name="tab_context_site_darkening">Oscurecer este sitio</string>
     <string name="tab_context_darkening_off">Sin oscurecer</string>
+    <string name="snapshot_notice">Captura de la página, aún cargando</string>
+    <string name="cached_page_notice">Copia guardada de la página</string>
+    <string name="cached_page_reload">Recargar</string>
 </resources>
