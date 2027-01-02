@@ -30,6 +30,7 @@ import com.jestk.browser.util.LocalVibrationFeedback
 /**
  * The active tab on its own bar: the dock's pill stretched to the screen width, in a capsule like the
  * dock's. It behaves like the pill: tap opens search, × closes, a long press opens the tab menu.
+ * A horizontal swipe goes to the neighbouring tab of the dock.
  */
 @Composable
 fun AddressBar(
@@ -40,6 +41,8 @@ fun AddressBar(
 ) {
     val tab = uiState.activeTab ?: return
     val vibration = LocalVibrationFeedback.current
+    // Outside the key: the swipe that switches the tab goes on to bring in the next pill.
+    val swipe = rememberAddressBarSwipe(uiState, onEvent)
     // Keyed by the tab: nothing of the previous tab's pill survives a switch.
     key(tab.id) {
         var menuExpanded by remember { mutableStateOf(false) }
@@ -51,6 +54,7 @@ fun AddressBar(
                     .height(AddressBarCapsuleHeight)
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
                     .semantics { testTagsAsResourceId = true }
+                    .addressBarSwipe(swipe)
                     .padding(4.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -67,6 +71,7 @@ fun AddressBar(
                 },
                 modifier =
                     Modifier
+                        .addressBarSwipeTravel(swipe)
                         .festivePillLift()
                         .fillMaxWidth()
                         .testTag("address_bar")

@@ -6,6 +6,9 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockLayout
@@ -104,5 +107,26 @@ class DockOptionsTest {
         composeRule.onNodeWithText("example.com/docs").assertExists()
         composeRule.onNodeWithText("Example").assertDoesNotExist()
         composeRule.onNodeWithText("example.com").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSwipeOnTheAddressBarGoesToTheNeighbourTab() {
+        composeRule.setContent {
+            JestkBrowserTheme(themeMode = ThemeMode.LIGHT) {
+                val base = state(BrowserSettings(dockLayout = DockLayout.ADDRESS_TOP))
+                val other = base.tabs.first().copy(id = "next", isActive = false)
+                AddressBar(uiState = base.copy(tabs = base.tabs.take(1) + other), onEvent = { events += it })
+            }
+        }
+
+        composeRule.onNodeWithTag("address_bar").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        assertThat(events).containsExactly(BrowserUiEvent.SwipeNextTab)
+
+        // No tab before the first one: the swipe the other way does nothing, and is no tap.
+        events.clear()
+        composeRule.onNodeWithTag("address_bar").performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+        assertThat(events).isEmpty()
     }
 }

@@ -72,3 +72,27 @@ fun computeDockItems(
 
     return result
 }
+
+/**
+ * The tab next to [tabId] in the dock's order: the one after it for a positive [step], before it for a
+ * negative one. Null at the end of the strip. Tabs of a collapsed folder are passed over.
+ */
+fun dockNeighbourTab(
+    tabs: List<Tab>,
+    folders: List<TabFolder>,
+    tabId: String?,
+    step: Int,
+): Tab? {
+    val items = computeDockItems(tabs, folders)
+    var index = items.indexOfFirst { it is DockItem.TabItem && it.tab.id == tabId }
+    if (index < 0) {
+        // The tab itself is in a collapsed folder: count from the folder's chip.
+        val folderId = tabs.firstOrNull { it.id == tabId }?.folderId
+        index = items.indexOfFirst { it is DockItem.FolderItem && it.folder.id == folderId }
+    }
+    if (index < 0 || step == 0) return null
+    val direction = if (step > 0) 1 else -1
+    return generateSequence(index + direction) { it + direction }
+        .takeWhile { it in items.indices }
+        .firstNotNullOfOrNull { (items[it] as? DockItem.TabItem)?.tab }
+}
