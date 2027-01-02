@@ -5,6 +5,7 @@ import androidx.annotation.MainThread
 import com.jestk.browser.domain.model.OverlayType
 import com.jestk.browser.domain.model.Tab
 import com.jestk.browser.engine.adblock.canGoBackPastBlockPages
+import com.jestk.browser.ui.navigation.dockNeighbourTab
 import com.jestk.browser.util.UrlForLog
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -164,16 +165,11 @@ internal class TabActivation(
         webViewPool?.removeWebView(tabId)
     }
 
+    /** Goes to the tab next to the active one in the dock; does nothing at the end of the strip. */
     fun switchAdjacentTab(delta: Int) {
-        val currentTabs = getCurrentState().tabs
-        if (currentTabs.isEmpty() || currentTabs.size <= 1 || currentTabs.lastIndex <= 0) return
-        val currentIndex = getCurrentState().activeTabIndex
-        val maxIndex = currentTabs.lastIndex
-        if (maxIndex < 0) return
-        val targetIndex = (currentIndex + delta).coerceIn(0, maxIndex)
-        if (targetIndex in currentTabs.indices && targetIndex != currentIndex) {
-            Log.d(TAG, "Switching to adjacent tab ${currentTabs[targetIndex].id} (delta=$delta)")
-            selectTab(currentTabs[targetIndex].id)
-        }
+        val state = getCurrentState()
+        val target = dockNeighbourTab(state.tabs, state.folders, state.activeTabId, delta) ?: return
+        Log.d(TAG, "Switching to adjacent tab ${target.id} (delta=$delta)")
+        selectTab(target.id)
     }
 }
