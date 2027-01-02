@@ -221,6 +221,7 @@ class WebViewPool(
         private set
     internal var siteDarkening = SiteDarkening()
     internal var textZoomPercent = PageTextZoom.DEFAULT
+    internal var forceZoom = false
 
     private val scopeLock = Any()
 
@@ -359,6 +360,7 @@ class WebViewPool(
 
         currentIsDark?.let { applyThemeMode(webView, it) }
         applyTextZoom(webView, textZoomPercent)
+        applyForceZoom(webView, forceZoom)
         webPrefs?.let { applyWebPrefs(webView, it) }
         webView.tag = tabId
         pool[tabId] = webView

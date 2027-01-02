@@ -6,6 +6,7 @@ import com.jestk.browser.data.local.entity.SettingKeys
 import com.jestk.browser.data.mapper.serializeSiteCounts
 import com.jestk.browser.data.mapper.serializeSiteSet
 import com.jestk.browser.data.mapper.toBrowserSettings
+import com.jestk.browser.domain.model.ClearOnExit
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockOptions
@@ -182,6 +183,17 @@ class SettingsRepositoryImpl(
     override suspend fun setSiteDarkeningEnabled(enabled: Boolean) =
         withContext(ioDispatcher) {
             settingDao.setSetting(SettingEntity(SettingKeys.SITE_DARKENING_ENABLED, enabled.toString()))
+        }
+
+    override suspend fun setForceZoomEnabled(enabled: Boolean) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.FORCE_ZOOM, enabled.toString()))
+        }
+
+    override suspend fun setClearOnExit(clear: ClearOnExit) =
+        withContext(ioDispatcher) {
+            settingDao.setSetting(SettingEntity(SettingKeys.CLEAR_SITE_DATA_ON_EXIT, clear.siteData.toString()))
+            settingDao.setSetting(SettingEntity(SettingKeys.CLEAR_HISTORY_ON_EXIT, clear.history.toString()))
         }
 
     override suspend fun setDarkeningOffSites(sites: Set<String>) =

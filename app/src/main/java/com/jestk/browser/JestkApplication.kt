@@ -17,6 +17,8 @@ import com.jestk.browser.ui.markPinnedShortcuts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 open class JestkApplication : Application(), ImageLoaderFactory {
@@ -41,6 +43,14 @@ open class JestkApplication : Application(), ImageLoaderFactory {
         // makes the caller wait; do it here so the first composition of the domain-group chip does not.
         background.launch { registrableDomain("https://www.example.com/") }
         background.launch { markPinnedShortcuts() }
+        // Made here: opening its preferences from the background fails once a test's app is gone.
+        val exitCleanup = container.exitCleanup
+        background.launch {
+            container.settingsRepository.getSettings()
+                .map { it.clearOnExit }
+                .distinctUntilChanged()
+                .collect(exitCleanup::remember)
+        }
         // Delete the incognito profiles and deleted-workspace profiles an earlier process left on disk.
         // No WebView uses them (neither kind is ever restored), so running after onCreate is soon enough.
         ProfileCleanup.start(applicationContext)

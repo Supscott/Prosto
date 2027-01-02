@@ -722,4 +722,10 @@
     <string name="site_darkening_summary">Con el tema oscuro, oscurecer los sitios que no tienen uno propio</string>
     <string name="tab_context_site_darkening">Oscurecer este sitio</string>
     <string name="tab_context_darkening_off">Sin oscurecer</string>
+    <string name="force_zoom_title">Zoom en todas las páginas</string>
+    <string name="force_zoom_summary">Pellizca para ampliar aunque el sitio lo prohíba. Se aplica a las páginas que cargues desde ahora</string>
+    <string name="clear_site_data_on_exit_title">Borrar cookies al salir</string>
+    <string name="clear_site_data_on_exit_summary">Al volver a abrir Prosto después de cerrarlo, las cookies y otros datos de sitios se habrán borrado y se cerrarán las sesiones</string>
+    <string name="clear_history_on_exit_title">Borrar historial al salir</string>
+    <string name="clear_history_on_exit_summary">Al volver a abrir Prosto después de cerrarlo, el historial estará vacío</string>
 </resources>

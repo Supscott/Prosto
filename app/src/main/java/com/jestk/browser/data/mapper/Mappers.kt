@@ -7,6 +7,7 @@ import com.jestk.browser.data.local.entity.SettingKeys
 import com.jestk.browser.data.local.entity.TabEntity
 import com.jestk.browser.data.local.entity.TabFolderEntity
 import com.jestk.browser.data.local.entity.WorkspaceEntity
+import com.jestk.browser.domain.model.ClearOnExit
 import com.jestk.browser.domain.model.FeatureTips
 import com.jestk.browser.domain.model.Hint
 import com.jestk.browser.domain.model.HintSettings
@@ -203,6 +204,11 @@ fun List<SettingEntity>.toBrowserSettings(): BrowserSettings {
         openInAppExcludedSites = parseSiteSet(map[SettingKeys.OPEN_IN_APP_EXCLUDED_SITES]),
         isSiteDarkeningEnabled = map[SettingKeys.SITE_DARKENING_ENABLED]?.toBooleanStrictOrNull() ?: true,
         darkeningOffSites = parseSiteSet(map[SettingKeys.DARKENING_OFF_SITES]),
+        isForceZoomEnabled = map[SettingKeys.FORCE_ZOOM]?.toBooleanStrictOrNull() ?: false,
+        clearOnExit = ClearOnExit(
+            siteData = map[SettingKeys.CLEAR_SITE_DATA_ON_EXIT]?.toBooleanStrictOrNull() ?: false,
+            history = map[SettingKeys.CLEAR_HISTORY_ON_EXIT]?.toBooleanStrictOrNull() ?: false,
+        ),
         openInAppDismissCounts = parseSiteCounts(map[SettingKeys.OPEN_IN_APP_DISMISS_COUNTS]),
         themeMode = themeMode,
         searchEngine = searchEngine,

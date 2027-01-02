@@ -1,5 +1,6 @@
 package com.jestk.browser.domain.repository
 
+import com.jestk.browser.domain.model.ClearOnExit
 import com.jestk.browser.domain.model.BrowserSettings
 import com.jestk.browser.domain.model.DockLayout
 import com.jestk.browser.domain.model.DockOptions
@@ -71,6 +72,10 @@ interface SettingsRepository {
     suspend fun setSiteDarkeningEnabled(enabled: Boolean) {}
 
     suspend fun setDarkeningOffSites(sites: Set<String>) {}
+
+    suspend fun setForceZoomEnabled(enabled: Boolean) {}
+
+    suspend fun setClearOnExit(clear: ClearOnExit) {}
 
     suspend fun setDockSwipeCount(count: Int) {}
 

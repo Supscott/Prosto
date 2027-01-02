@@ -10,6 +10,7 @@ import com.jestk.browser.engine.SiteDarkening
 import com.jestk.browser.engine.WebViewPool
 import com.jestk.browser.engine.WindowTransportHandler
 import com.jestk.browser.engine.adblock.ServiceWorkerBlocking
+import com.jestk.browser.engine.updateForceZoom
 import com.jestk.browser.engine.updateSiteDarkening
 import com.jestk.browser.engine.updateTextZoom
 import com.jestk.browser.engine.userscript.syncUserScripts
@@ -49,6 +50,10 @@ internal fun WebViewPoolBindingEffects(
     val fontScale = LocalConfiguration.current.fontScale
     LaunchedEffect(uiState.settings.pageTextZoom, fontScale) {
         webViewPool.updateTextZoom(uiState.settings.pageTextZoom)
+    }
+
+    LaunchedEffect(uiState.settings.isForceZoomEnabled) {
+        webViewPool.updateForceZoom(uiState.settings.isForceZoomEnabled)
     }
 
     LaunchedEffect(uiState.settings.isSiteDarkeningEnabled, uiState.settings.darkeningOffSites) {

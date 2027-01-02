@@ -30,6 +30,8 @@ import com.jestk.browser.ui.viewmodel.SetPreviewsOffNotice
 import com.jestk.browser.ui.viewmodel.SetFestiveThemeEnabled
 import com.jestk.browser.ui.viewmodel.SetHintSettings
 import com.jestk.browser.ui.viewmodel.SetSearchSuggestions
+import com.jestk.browser.ui.viewmodel.SetClearOnExit
+import com.jestk.browser.ui.viewmodel.SetForceZoomEnabled
 import com.jestk.browser.ui.viewmodel.SetPageTextZoom
 import com.jestk.browser.ui.viewmodel.SetSiteDarkeningEnabled
 import com.jestk.browser.ui.viewmodel.ToggleSiteDarkening
@@ -114,6 +116,16 @@ internal class SettingsEventHandler(
             is SetSiteDarkeningEnabled -> {
                 updateUiState { it.copy(settings = it.settings.copy(isSiteDarkeningEnabled = event.enabled)) }
                 scope.launch(ioDispatcher) { settingsRepository.setSiteDarkeningEnabled(event.enabled) }
+            }
+
+            is SetForceZoomEnabled -> {
+                updateUiState { it.copy(settings = it.settings.copy(isForceZoomEnabled = event.enabled)) }
+                scope.launch(ioDispatcher) { settingsRepository.setForceZoomEnabled(event.enabled) }
+            }
+
+            is SetClearOnExit -> {
+                updateUiState { it.copy(settings = it.settings.copy(clearOnExit = event.clear)) }
+                scope.launch(ioDispatcher) { settingsRepository.setClearOnExit(event.clear) }
             }
 
             is ToggleSiteDarkening -> toggleSiteDarkening(event.url)

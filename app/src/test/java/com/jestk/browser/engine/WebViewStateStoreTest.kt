@@ -101,6 +101,19 @@ class WebViewStateStoreTest {
     }
 
     /** `init` is what a new process does: the store then knows only what is on disk. */
+    @Test
+    fun everySavedTabIsMarkedForReload() {
+        restartProcess()
+        val file = java.io.File(context.filesDir, "webview_state/saved.state")
+        WebViewStateStore.write(file, mapOf("key" to byteArrayOf(1)))
+
+        WebViewStateStore.markSavedReloadPending()
+
+        assertThat(file.isFile).isTrue()
+        assertThat(WebViewStateStore.takeReloadPending("saved")).isTrue()
+        assertThat(WebViewStateStore.takeReloadPending("never-saved")).isFalse()
+    }
+
     private fun restartProcess() = WebViewStateStore.init(context)
 
     @Test

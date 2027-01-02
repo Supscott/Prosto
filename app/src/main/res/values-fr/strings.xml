@@ -722,4 +722,10 @@
     <string name="site_darkening_summary">En thème sombre, assombrir les sites qui n’ont pas le leur</string>
     <string name="tab_context_site_darkening">Assombrir ce site</string>
     <string name="tab_context_darkening_off">Non assombri</string>
+    <string name="force_zoom_title">Zoom sur toutes les pages</string>
+    <string name="force_zoom_summary">Pincez pour zoomer même si le site l’interdit. S’applique aux pages chargées désormais</string>
+    <string name="clear_site_data_on_exit_title">Supprimer les cookies en quittant</string>
+    <string name="clear_site_data_on_exit_summary">Quand vous rouvrez Prosto après l’avoir fermé, les cookies et autres données des sites sont supprimés et vous êtes déconnecté</string>
+    <string name="clear_history_on_exit_title">Supprimer l’historique en quittant</string>
+    <string name="clear_history_on_exit_summary">Quand vous rouvrez Prosto après l’avoir fermé, l’historique est vide</string>
 </resources>

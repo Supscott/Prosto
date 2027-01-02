@@ -2,6 +2,8 @@ package com.jestk.browser.ui.screens
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Cookie
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -12,6 +14,7 @@ import com.jestk.browser.ui.viewmodel.BrowserUiEvent
 import com.jestk.browser.ui.viewmodel.BrowserUiState
 import com.jestk.browser.ui.viewmodel.RemoveAllSitePermissionSites
 import com.jestk.browser.ui.viewmodel.RemoveSitePermissionSite
+import com.jestk.browser.ui.viewmodel.SetClearOnExit
 
 /** Settings "Protection": ads and filter lists, tracking and cookie banners, site permissions and data. */
 @Composable
@@ -60,6 +63,25 @@ internal fun SettingsProtectionSection(
                 summary = stringResource(R.string.pref_auto_consent_summary),
                 checked = uiState.settings.autoConsentEnabled,
                 onCheckedChange = { onEvent(BrowserUiEvent.SetAutoConsentEnabled(it)) },
+            )
+        }
+        val clear = uiState.settings.clearOnExit
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.Cookie,
+                title = stringResource(R.string.clear_site_data_on_exit_title),
+                summary = stringResource(R.string.clear_site_data_on_exit_summary),
+                checked = clear.siteData,
+                onCheckedChange = { onEvent(SetClearOnExit(clear.copy(siteData = it))) },
+            )
+        }
+        row {
+            SettingToggleRow(
+                icon = Icons.Default.History,
+                title = stringResource(R.string.clear_history_on_exit_title),
+                summary = stringResource(R.string.clear_history_on_exit_summary),
+                checked = clear.history,
+                onCheckedChange = { onEvent(SetClearOnExit(clear.copy(history = it))) },
             )
         }
     }

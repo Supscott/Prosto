@@ -734,4 +734,10 @@
     <string name="site_darkening_summary">В тёмной теме затемнять сайты, у которых нет своей тёмной темы</string>
     <string name="tab_context_site_darkening">Затемнять сайт</string>
     <string name="tab_context_darkening_off">Без затемнения</string>
+    <string name="force_zoom_title">Масштаб на любых страницах</string>
+    <string name="force_zoom_summary">Увеличивать щипком, даже если сайт это запрещает. Действует на страницы, загруженные после включения</string>
+    <string name="clear_site_data_on_exit_title">Удалять cookie при выходе</string>
+    <string name="clear_site_data_on_exit_summary">После того как вы закрыли Prosto и открыли снова, cookie и другие данные сайтов удалены и входы на сайты сброшены</string>
+    <string name="clear_history_on_exit_title">Удалять историю при выходе</string>
+    <string name="clear_history_on_exit_summary">После того как вы закрыли Prosto и открыли снова, история пуста</string>
 </resources>
